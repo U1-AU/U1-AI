@@ -6,61 +6,34 @@
 </h1>
 
 <p align="center">
-  An AI workspace for your Mac. Chat, write code, make pictures and automate work,<br>
-  with free models on your own computer or with your own keys for Claude, OpenAI, Gemini or OpenRouter.
+  A private AI workspace for your Mac. Chat, code, research and create with local models<br>
+  or AI providers you choose.
 </p>
 
 <p align="center">
   <a href="#install">Install</a> ·
-  <a href="docs/guide.md">Guide</a> ·
+  <a href="docs/guide.md">User guide</a> ·
   <a href="#privacy">Privacy</a> ·
   <a href="#status">Status</a>
 </p>
 
-![The home screen: models in orbit, what needs you and what runs now](docs/images/home.webp)
+![U1 AI workspace home screen](docs/images/home.webp)
+![Reviewed coding work and test result](docs/images/approved.webp)
 
-![A finished coding task: the plan, the change and the test that passed](docs/images/approved.webp)
+## Features
 
-## Why U1
+- Chat, model selection and response comparison
+- Project folders, project instructions and reference documents
+- A coding workspace for file browsing, edits, Git changes and checkpoints
+- Reviewable proposed edits and approval-gated terminal commands
+- Web research, custom agent profiles and scheduled tasks
+- Canvas for documents, SVG and sandboxed HTML previews
+- Image and voice features where a compatible provider or local engine is available
+- Local conversation storage, memory and knowledge management
 
-U1 puts free, Claude and ChatGPT models in one window, and shows what happens with your words.
+Model availability and capabilities depend on your provider, installed models and hardware. Cloud providers process requests sent to them under their own terms. U1 AI does not include paid provider subscriptions.
 
-- **Your choice of model, in every chat.** Pick a model on this computer, a Claude model or a ChatGPT model, and how hard it should think. *Auto* picks a local one for you.
-- **You see where it ran.** Each answer says "On this computer" or names the company it was sent to. One switch blocks the outside world.
-- **It proves its work.** After a coding task, U1 shows which files changed and which checks passed, or says that nothing was tested.
-- **It works while you are away.** Give it a task for tonight. It works in a copy of your project, runs your tests, corrects its own mistakes, and shows you the result in the morning.
-- **Nothing changes without you.** Edits, commands, connectors and U1's own updates wait for your approval.
-
-## What it does
-
-| | |
-| --- | --- |
-| ![Reviewing a change before it is made](docs/images/code.webp) | **Code.** Give it a folder and a task. It plans, edits, runs commands and tests. You approve all at once or one by one, comment on lines, and commit. Two models can race on the same task. |
-| ![A picture made in a chat](docs/images/pictures.webp) | **Pictures.** Describe one in a chat, then change it in words. Uses OpenAI's image models, or a free app such as Draw Things on your Mac. |
-| ![Models from Hugging Face, with their tags explained](docs/images/models.webp) | **Models.** Search Hugging Face, see what each tag means and which size fits your computer, and pull any version with one click. *Try it on a small job* tests a model with real files. |
-| ![Two models answering the same question](docs/images/compare.webp) | **Compare.** Ask two models the same thing, keep the better answer, or combine them. |
-| ![Answers, tokens, speed and cost](docs/images/analytics.webp) | **Analytics.** Answers, tokens, speed and cost for each model. Counted and kept on your computer. |
-
-Also in the box:
-
-- **A live home screen.** Your models move in orbit, and the ones at work light up. Beside them: what waits for you, what runs now, and what comes next.
-- **Deep research.** U1 splits a question into parts, searches the web in rounds, reads the pages, and writes a report with sources. It looks up each figure in the source it cites.
-- **A browser and your Mac.** Let a model open sites, fill in forms and use your apps, while a sign with Stop stays on screen. Off until you switch it on.
-- **Recommended models.** By what you want to do, with what each is good and not good at.
-- **Voice.** Talk and listen, with speech recognition on your Mac. Option+Shift+Space writes what you say into any app.
-- **Helpers.** On big questions, up to four helpers read and search side by side.
-- **Plugins made for Claude and Codex.** Install them with their skills, commands, scripts and connectors. Nothing in them runs by itself until you allow it.
-- **Plugins, skills and bots.** Switch abilities on, save a way of working, or give a chat a personality. Pull them from public lists or any GitHub link, read them before you add them, and update or remove them later.
-- **Files.** Save any answer as a Word, Excel, PowerPoint, PDF or Markdown file.
-- **Backup.** One file with your chats, settings and pictures, with a password if you want. Using it can be undone.
-- **Connectors.** Tools from other apps, over the Model Context Protocol. About 50 are ready to add, many with a normal sign-in in your browser, and you can search the public directory for more. U1 can bring over the ones you already have in Claude and Codex.
-- **Canvas and Library.** Pages, drawings and documents open beside the chat. 14 small tools work offline.
-- **Bring your chats.** Pick the ones you want from a ChatGPT or Claude export, and carry on with any model.
-- **Pull requests.** Send finished work to GitHub on its own branch.
-- **Scheduled tasks, memory, documents and projects.** Each answer shows the memories it used.
-- **The next step.** When an answer is done, U1 suggests what to ask next. Press Tab to use it.
-- **Self-care.** U1 looks for updates and unsafe packages, and can write improvements to itself. It tests each change in a separate copy. You press Install.
-- **Menu bar, desktop widget, notifications and sounds.**
+See the [user guide](docs/guide.md), [installation](#install), [privacy](#privacy) and [project status](#status).
 
 ## Install
 
@@ -73,7 +46,7 @@ npm ci
 ./install-app.sh
 ```
 
-This builds **U1 Ai** and puts it in your Applications folder. The first start looks at your Mac and suggests models that fit it. To try U1 in your browser instead, run `./start.sh`.
+This builds **U1 AI** and puts it in your Applications folder. The first start looks at your Mac and suggests models that fit it. To try U1 in your browser instead, run `./start.sh`.
 
 Keep the folder: U1 updates itself from it.
 
@@ -94,7 +67,7 @@ Version 3 is new. Its automatic tests pass on Linux, and it was built and tested
 
 Found a problem? [Open an issue](https://github.com/U1-AU/U1-Ai/issues).
 
-## Develop
+## Development
 
 ```bash
 npm ci
