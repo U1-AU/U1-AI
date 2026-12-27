@@ -40,32 +40,31 @@ See the [user guide](docs/guide.md), [installation](#install), [privacy](#privac
 You need a Mac with [Node.js](https://nodejs.org) 22.13 or newer, and [Ollama](https://ollama.com/download) for models on your computer.
 
 ```bash
-git clone https://github.com/U1-AU/U1-Ai.git
-cd U1-Ai
+git clone https://github.com/U1-AU/U1-AI.git
+cd U1-AI
 npm ci
 ./install-app.sh
 ```
 
 This builds **U1 AI** and puts it in your Applications folder. The first start looks at your Mac and suggests models that fit it. To try U1 in your browser instead, run `./start.sh`.
 
-Keep the folder: U1 updates itself from it.
+Keep the project folder available for development and desktop updates.
 
 ## Privacy
 
-- Models on your computer answer without the internet. Chats, pictures, memory and statistics are saved on your computer, and U1 has no account and sends no statistics.
-- Claude, ChatGPT, Gemini and OpenRouter models use your own API key, and that company bills you. A Claude, ChatGPT or Gemini subscription does not cover it. Your messages go to that company only when you pick its model.
-- A project can be set to *Never leaves this Mac*. Its chats then use only models on your computer, without the web.
-- A monthly limit stops cloud models before they cost more than you want.
-- Settings lists every address U1 contacted, and has one switch to block them all.
-- On a Mac, approved commands run in a sandbox that can only write to your project.
+U1 AI supports local models and configured cloud providers. Choose the provider and model for each task. Requests sent to a cloud provider are handled under that provider’s terms and may be billed to your account.
 
-Chats and keys are not encrypted by U1. Keys are in a file that only your user account can read. More in the [guide](docs/guide.md#data-and-permissions).
+Conversation data, settings and local knowledge are stored on your Mac. Connected services and optional features may access the network. The System panel shows outside connections and provides a control to block them. Review provider settings before sending confidential material.
+
+Workspace changes and agent commands use the app’s review and approval controls. The exact isolation available depends on the feature and operating system. U1 AI does not encrypt your local database.
+
+For details, see [data and permissions](docs/guide.md#data-and-permissions).
 
 ## Status
 
-Version 3 is new. Its automatic tests pass on Linux, and it was built and tested on an Intel Mac, where the command sandbox works. These parts still need a run on a real Mac: the installer, the menu bar, notifications and voice. The pictures above show sample data.
+U1 AI 3.0 is under active development. The repository includes automated tests and a macOS desktop app. Features depend on the connected provider, installed models, hardware and operating system. Screenshots use sample content.
 
-Found a problem? [Open an issue](https://github.com/U1-AU/U1-Ai/issues).
+Found a problem? [Open an issue](https://github.com/U1-AU/U1-AI/issues).
 
 ## Development
 
@@ -77,4 +76,4 @@ npm test
 npm run build
 ```
 
-React and Vite in `src`, an Express server in `server`, shared code in `shared`, and the Mac window in `electron`. The server listens on 127.0.0.1 only.
+React and Vite in `src`, an Express server in `server`, shared code in `shared`, and the Mac window in `electron`. The local server binds to 127.0.0.1.
