@@ -631,6 +631,13 @@ export type TerminalEvent =
   | { type: 'run'; run: TerminalRun }
   | { type: 'output'; id: string; chunk: string };
 
+export interface RaceTestResult {
+  exitCode: number;
+  durationMs: number;
+  output: string;
+  timedOut?: boolean;
+}
+
 export interface RaceEntry {
   model: string;
   state: 'waiting' | 'answering' | 'testing' | 'done' | 'failed' | 'stopped';
@@ -641,7 +648,9 @@ export interface RaceEntry {
   answer?: string;
   error?: string;
   files: ChangedFile[];
-  test?: { exitCode: number; durationMs: number; output: string };
+  baselineTest?: RaceTestResult;
+  test?: RaceTestResult;
+  omittedFiles?: number;
   /** How many times the model corrected its work after a failed test */
   corrections?: number;
 }
