@@ -544,11 +544,12 @@ export function executeCommand(
   const realRoot = fs.realpathSync(workspaceRoot);
   const start = Date.now();
   const maxOutput = 100_000;
+  if (options.sandbox && !sandboxAvailable()) throw new Error('The requested command sandbox is unavailable.');
 
   return new Promise((resolve) => {
     const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'u1-command-'));
     const profile =
-      options.sandbox && sandboxAvailable()
+      options.sandbox
         ? seatbeltProfile({ root: realRoot, tempDir, writable: options.writable, ...options.sandbox })
         : undefined;
     const { file, args } = shellInvocation(command, profile);

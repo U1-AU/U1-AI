@@ -1358,6 +1358,10 @@ export default function App() {
               setNextSend({ id: created.id, text: prompt });
             }}
             onOpenFolder={handleAttachWorkspace}
+            onOpenDock={(next) => {
+              setDockTab(next);
+              setDockOpen(true);
+            }}
             onWrite={(text) => {
               if (narrow()) setDockOpen(false);
               window.dispatchEvent(new CustomEvent('u1:focus-composer', { detail: text }));

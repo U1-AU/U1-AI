@@ -181,7 +181,7 @@ export function commandAccess(
   if (network || !sandboxed || (blocked && request.network)) {
     recordConnection({
       host: 'Command',
-      purpose: `${request.by}: ${request.command.slice(0, 160)}`,
+      purpose: request.by,
       result: blocked ? 'blocked' : 'possible',
     });
   }

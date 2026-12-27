@@ -16,6 +16,7 @@ import { InboxPanel } from './InboxPanel';
 import { LibraryPanel, type LibraryTab } from './LibraryPanel';
 import type { StudySource } from './StudyPanel';
 import { ModelsPanel } from './ModelsPanel';
+import { MissionControl } from './MissionControl';
 import { PluginsPanel } from './PluginsPanel';
 import { SettingsPanel } from './SettingsPanel';
 import { SystemPanel } from './SystemPanel';
@@ -50,6 +51,7 @@ interface Props {
   /** Starts a coding task in a folder */
   onWriteTask: ComponentProps<typeof Upkeep>['onWrite'];
   onOpenFolder?: (dirPath: string) => Promise<void>;
+  onOpenDock?: (tab: DockTab) => void;
   /** Puts a beginning in the message box */
   onWrite: (text: string) => void;
   onMakePicture: (from?: MadeImage) => void;
@@ -89,6 +91,7 @@ export function DockPanels({
   onImported,
   onWriteTask,
   onOpenFolder,
+  onOpenDock,
   onWrite,
   onMakePicture,
   onCompare,
@@ -111,6 +114,17 @@ export function DockPanels({
         />
       )}
       {tab === 'inbox' && <InboxPanel {...inbox} />}
+      {tab === 'mission' && (
+        <MissionControl
+          settings={settings}
+          activeModel={activeModel}
+          onUpdateSettings={onUpdateSettings}
+          onSelectModel={onSelectModel}
+          onOpenFolder={onOpenFolder}
+          onOpenDock={onOpenDock}
+          onToast={onToast}
+        />
+      )}
       {tab === 'models' && (
         <ModelsPanel
           library={library}

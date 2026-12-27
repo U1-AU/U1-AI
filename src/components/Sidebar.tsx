@@ -7,6 +7,7 @@ import {
   ChartNoAxesColumn,
   ChevronRight,
   CodeXml,
+  Compass,
   Ellipsis,
   Folder,
   FolderCode,
@@ -68,6 +69,7 @@ const IN_RECENT = 30;
 const CLOSED = 'u1:closed-folders';
 
 const NAV = [
+  ['mission', 'Mission Control', Compass],
   ['models', 'Models', Box],
   ['plugins', 'Plugins', Puzzle],
   ['apps', 'Library', LayoutGrid],

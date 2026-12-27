@@ -54,11 +54,6 @@ test('Answers, approvals and history survive real use', { timeout: 60000 }, asyn
   const root = mkdtempSync(join(process.cwd(), '.tmp-u1-'));
   // Beside U1's data and not in it, because commands cannot read U1's data.
   const project = mkdtempSync(join(process.cwd(), '.tmp-u1-project-'));
-  const probe = createServer().listen(0, '127.0.0.1');
-  await once(probe, 'listening');
-  const port = (probe.address() as { port: number }).port;
-  await new Promise<void>((resolve) => probe.close(() => resolve()));
-  const base = `http://127.0.0.1:${port}/api/`;
 
   // A scripted engine: tests push replies, and `gate` holds a reply halfway.
   type Reply = { content?: string; rest?: string; tools?: Array<[string, object]>; gate?: Promise<void> };
@@ -99,22 +94,51 @@ test('Answers, approvals and history survive real use', { timeout: 60000 }, asyn
       ],
     }),
   );
-  const child = spawn(process.execPath, ['--import', 'tsx', 'server/index.ts'], {
-    env: { ...process.env, PORT: String(port), AETHER_DATA_DIR: root },
-    stdio: ['ignore', 'ignore', 'inherit'],
-  });
+  let child: ReturnType<typeof spawn> | undefined;
   t.after(async () => {
-    child.kill();
-    if (child.exitCode === null && child.signalCode === null) await once(child, 'exit');
+    if (child && child.exitCode === null && child.signalCode === null) {
+      const exited = once(child, 'exit');
+      child.kill();
+      await exited;
+    }
     engine.closeAllConnections();
     engine.close();
     rmSync(root, { recursive: true, force: true });
     rmSync(project, { recursive: true, force: true });
   });
-  for (let i = 0; i < 150; i++) {
-    if (await fetch(base + 'turns').then((r) => r.ok, () => false)) break;
-    await wait(100);
-  }
+  // Parallel suites can take a free port between the probe and the child binding.
+  // Only this child writes the key in our fresh data directory after it listens.
+  const startServer = async () => {
+    for (let attempt = 1; attempt <= 3; attempt++) {
+      const probe = createServer().listen(0, '127.0.0.1');
+      await once(probe, 'listening');
+      const port = (probe.address() as { port: number }).port;
+      await new Promise<void>((resolve) => probe.close(() => resolve()));
+      const url = `http://127.0.0.1:${port}/api/`;
+      child = spawn(process.execPath, ['--import', 'tsx', 'server/index.ts'], {
+        env: { ...process.env, PORT: String(port), AETHER_DATA_DIR: root },
+        stdio: ['ignore', 'ignore', 'pipe'],
+      });
+      let collision = false;
+      child.stderr!.on('data', (chunk: Buffer) => {
+        if (chunk.includes('EADDRINUSE')) collision = true;
+        process.stderr.write(chunk);
+      });
+      for (let i = 0; i < 150; i++) {
+        if (child.exitCode !== null || child.signalCode !== null) break;
+        if (existsSync(join(root, 'door.key'))) {
+          const response = await fetch(url + 'turns', { signal: AbortSignal.timeout(3000) });
+          assert.equal(response.status, 200, 'Test server rejected its readiness check');
+          await response.text();
+          return url;
+        }
+        await wait(100);
+      }
+      if (!collision || child.exitCode === null) throw new Error(`Test server failed to start on port ${port} (exit ${child.exitCode})`);
+    }
+    throw new Error('Could not bind a test server after three port collisions');
+  };
+  const base = await startServer();
   const post = (path: string, body: object, signal?: AbortSignal) =>
     fetch(base + path, {
       method: 'POST',

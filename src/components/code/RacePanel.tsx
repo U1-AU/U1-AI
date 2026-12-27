@@ -1,3 +1,6 @@
+import { runsOnline } from '../../../shared/models';
+import { FileCheck2, Download } from 'lucide-react';
+import { request } from '../../lib/local';
 import { useCallback, useEffect, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
@@ -29,6 +32,24 @@ function result(entry: RaceEntry, testCommand: string): string {
 
 function RaceResult({ race, busy, onKeep }: { race: Race; busy: boolean; onKeep: (index: number) => void }) {
   const [open, setOpen] = useState(0);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  async function download() {
+    setError('');
+    setSaving(true);
+    try {
+      const data = await request('/api/races/' + encodeURIComponent(race.id) + '/passport');
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+      link.download = 'u1-evidence-' + race.id + '.json';
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+    } catch (err) {
+      setError(String(err));
+    } finally {
+      setSaving(false);
+    }
+  }
   const total = (entry: RaceEntry, key: 'added' | 'removed') => entry.files.reduce((sum, file) => sum + file[key], 0);
   const shown = race.entries[open];
   const rows: Array<[string, (entry: RaceEntry) => React.ReactNode]> = [
@@ -100,7 +121,16 @@ function RaceResult({ race, busy, onKeep }: { race: Race; busy: boolean; onKeep:
           )}
         </tbody>
       </table>
-      <p className="muted">Original commit: <code title={race.base}>{race.base.slice(0, 12)}</code>. A passing command is evidence, not a guarantee of correctness.</p>
+      <section className="passport" aria-label="Evidence Passport">
+        <header><FileCheck2 size={17} /> Evidence Passport</header>
+        <code title={race.base}>{race.base.slice(0, 12)} · {race.environment?.platform ?? 'Unknown platform'}</code>
+        <p>Checks run inside the project copy. Review the diff before accepting changes.</p>
+        <p>JSON includes file paths and model names. Source text, prompts and logs are omitted.</p>
+        <button type="button" className="btn" disabled={saving || isActive(race)} onClick={download}>
+          <Download size={14} /> {isActive(race) ? 'Export after completion' : saving ? 'Preparing…' : 'Export JSON'}
+        </button>
+        {error && <p role="alert">{error}</p>}
+      </section>
       {raceEvidence(shown, race.testCommand).verificationFiles.length > 0 && (
         <p role="status">Review changes to verification files before keeping this result: {raceEvidence(shown, race.testCommand).verificationFiles.join(', ')}.</p>
       )}
@@ -161,7 +191,7 @@ export function RacePanel({
   openId?: string;
   onToast: (message: string, kind?: 'info' | 'success' | 'error') => void;
 }) {
-  const names = models.map((model) => model.name).filter((name) => !/embed|rerank/i.test(name));
+  const names = models.map((model) => model.name).filter((name) => !runsOnline(name) && !/embed|rerank/i.test(name));
   const [races, setRaces] = useState<Race[] | null>(null);
   const [selected, setSelected] = useState<string>();
   const [task, setTask] = useState('');
@@ -279,7 +309,7 @@ export function RacePanel({
             <label>
               Test command
               <input spellCheck={false} value={testCommand} placeholder="Leave empty to skip tests" onChange={(event) => setTestCommand(event.target.value)} />
-              <small>Runs on the original commit and each candidate. On supported macOS configurations the command is sandboxed. Review the command first.</small>
+              <small>Runs on the original commit and each candidate. Requires the macOS sandbox. Review the command first.</small>
             </label>
             {dirty && <small>The copies start from your last commit, so your uncommitted changes are not in them.</small>}
             <button className="btn primary" disabled={working || active || first === second || !task.trim()}>

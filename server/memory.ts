@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
-import type { Conversation, MemoryItem } from '../shared/types.js';
-import { settingsFor } from './limits.js';
+import type { AppSettings, Conversation, MemoryItem } from '../shared/types.js';
+import { runsOnline } from '../shared/models.js';
+import { isThisComputer } from './connections.js';
 import { listInstalledModels, streamProviderChat } from './providers.js';
 import { store } from './store.js';
 
@@ -36,21 +37,45 @@ export function readLearned(text: string, known: MemoryItem[], said: string): Ar
     const replaces = match[2] ? known[Number(match[2]) - 1] : undefined;
     // A fact must use the person's own words. Small models like to repeat the examples, or to make things up.
     const shared = [...words(fact)].filter((word) => source.has(word)).length;
-    if (SECRET.test(fact) || shared < 1 || (match[2] && !replaces)) return [];
+    if (SECRET.test(fact) || shared < 1 || (match[2] && replaces?.source !== 'auto')) return [];
     return [{ text: fact, category: (match[1]?.toLowerCase() as MemoryItem['category']) ?? replaces?.category ?? 'preference', replaces }];
   }).slice(0, 2);
+}
+
+/** Learned facts enter the shared memory bank. Unknown project scopes fail closed. */
+export function mayLearn(settings: AppSettings, projectId: Conversation['projectId']): boolean {
+  if (settings.autoLearnMemory !== true) return false;
+  if (projectId != null) {
+    const project = settings.projects?.find((item) => item.id === projectId);
+    if (!project || project.isolated || project.localOnly) return false;
+  }
+  try {
+    const engine = new URL(settings.provider === 'local_api' ? settings.localApiUrl : settings.ollamaUrl);
+    return ['http:', 'https:'].includes(engine.protocol) && isThisComputer(engine.hostname);
+  } catch {
+    return false;
+  }
 }
 
 /** Asks a model on this computer whether the last message says something lasting about the person. */
 export async function learnFrom(conversation: Conversation): Promise<MemoryItem[]> {
   const said = conversation.messages.findLast((message) => message.role === 'user')?.content.trim() ?? '';
   if (said.length < 12 || said.length > 3000 || !ABOUT_ME.test(said) || SECRET.test(said)) return [];
-  const settings = settingsFor(conversation);
-  const local = (await listInstalledModels(settings).catch(() => [])).filter((model) => !model.cloud && !model.remote && !model.capabilities?.includes('embedding'));
+  const settings = store.getSettings();
+  const projectId = conversation.projectId;
+  if (!mayLearn(settings, projectId)) return [];
+  // The user can revoke learning, delete a chat or change its scope while inference runs.
+  const stillAllowed = () => {
+    const current = store.getConversation(conversation.id);
+    return current && current.projectId === projectId && mayLearn(store.getSettings(), projectId)
+      && current.messages.findLast((message) => message.role === 'user')?.content.trim() === said;
+  };
+  const local = (await listInstalledModels(settings).catch(() => [])).filter((model) =>
+    !model.cloud && !model.remote && !runsOnline(model.name) && !model.capabilities?.includes('embedding'));
   // What the person says about themselves is never sent to another company just to be remembered.
   const model = local.find((item) => item.name === conversation.model) ?? local.find((item) => item.loaded) ?? local.find((item) => item.name === settings.defaultModel);
-  if (!model) return [];
-  const known = memoriesFor(said, store.getMemories(), 8);
+  if (!model || !stillAllowed()) return [];
+  const known = memoriesFor(said, store.getMemories(), 8).map((item) => ({ ...item }));
   let text = '';
   try {
     await streamProviderChat({
@@ -86,10 +111,11 @@ Never keep passwords, keys, addresses, health or money details.`,
   } catch {
     return [];
   }
+  if (!stillAllowed()) return [];
   const from = { id: conversation.id, title: conversation.title };
   return readLearned(text, known, said).flatMap(({ text: fact, category, replaces }) => {
     if (replaces) {
-      if (replaces.text === fact) return [];
+      if (replaces.text === fact || store.getMemories().find((item) => item.id === replaces.id)?.text !== replaces.text) return [];
       const changed = store.changeMemory(replaces.id, fact, from);
       return changed ? [changed] : [];
     }

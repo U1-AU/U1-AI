@@ -1,3 +1,4 @@
+import { sandboxAvailable } from '../server/sandbox.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
@@ -81,6 +82,11 @@ test('Work without the person, projects that stay here, and the monthly limit', 
       await wait(100);
       done = (await get('studio/tasks')).find((item: any) => item.id === made.id);
     }
+    if (!sandboxAvailable()) {
+      assert.match(done.error, /sandbox/);
+      assert.equal(readFileSync(join(project, 'sum.txt'), 'utf8'), '1 - 1\n');
+      return;
+    }
     assert.equal(done.error, undefined);
     const race = (await get(`races?root=${encodeURIComponent(project)}`)).races.find((item: any) => item.id === done.raceId);
     const [entry] = race.entries;
@@ -125,7 +131,12 @@ for await (const line of createInterface({ input: process.stdin })) {
     assert.equal(received.at(-1).tools, undefined);
 
     const before = received.length;
-    await send('POST', 'memories/distill', {});
+    // Default opt-in policy: distillation refuses while autoLearnMemory is off.
+    assert.equal((await send('POST', 'memories/distill', {})).status, 403);
+    assert.equal(received.length, before);
+    await send('PATCH', 'settings', { autoLearnMemory: true });
+    assert.equal((await send('POST', 'memories/distill', {})).status, 200);
+    await send('PATCH', 'settings', { autoLearnMemory: false });
     assert.equal(received.length, before + 1);
     assert.match(JSON.stringify(received.at(-1).messages), /short answers/);
     assert.doesNotMatch(JSON.stringify(received.at(-1).messages), /hidden plan/);

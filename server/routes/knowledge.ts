@@ -18,6 +18,9 @@ import {
 } from '../embeddings.js';
 import { extractDocumentText } from '../docs.js';
 import { runDiscoveryScan } from '../evolution.js';
+import { detectMemoryConflicts, exportCortexBundle } from '../cortex.js';
+import { mayLearn } from '../memory.js';
+import { runsOnline } from '../../shared/models.js';
 
 export const knowledgeRoutes = express.Router();
 const router = knowledgeRoutes;
@@ -154,6 +157,26 @@ router.get('/api/memories', (_req, res) => {
   res.json({ memories: store.getMemories() });
 });
 
+router.get('/api/memories/conflicts', (_req, res) => {
+  const memories = store.getMemories();
+  res.json({ conflicts: detectMemoryConflicts(memories), count: memories.length });
+});
+
+router.get('/api/memories/export', (_req, res) => {
+  const bundle = exportCortexBundle(store.getMemories(), store.getSettings());
+  res.setHeader('Cache-Control', 'no-store');
+  res.attachment('u1-cortex-memories.json').json(bundle);
+});
+
+router.delete('/api/memories', (req, res) => {
+  if (req.body?.confirm !== true) {
+    res.status(400).json({ error: 'Confirmation is required to clear all memories.' });
+    return;
+  }
+  store.clearMemories();
+  res.json({ ok: true, memories: [] });
+});
+
 router.post('/api/memories', (req, res) => {
   const schema = z.object({
     text: z.string().min(2).max(400),
@@ -196,6 +219,16 @@ router.delete('/api/memories/:id', (req, res) => {
 
 router.post('/api/memories/distill', async (_req, res) => {
   const settings = store.getSettings();
+  if (!mayLearn(settings, null)) {
+    res.status(403).json({
+      error: 'Automatic memory learning is off, or the active model engine is not on this computer.',
+    });
+    return;
+  }
+  if (runsOnline(settings.defaultModel)) {
+    res.status(403).json({ error: 'Memory distillation stays local and refuses cloud models.' });
+    return;
+  }
   const convs = sharedChats().slice(0, 6);
   const snippets: string[] = [];
   for (const c of convs) {
