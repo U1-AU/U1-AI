@@ -1,0 +1,35 @@
+{
+  "build": "npm ci --no-audit --no-fund && npm run build",
+  "start": "mkdir -p \"$AETHER_DATA_DIR\" && echo '{\"settings\":{}}' > \"$AETHER_DATA_DIR/state.json\" && exec node dist-server/server/index.js",
+  "env": {
+    "PORT": "4397",
+    "U1_DOOR_KEY": "pictures-only-demo-key-with-no-real-data",
+    "AETHER_DATA_DIR": "/tmp/u1-pictures"
+  },
+  "url": "http://127.0.0.1:4397/",
+  "shots": [
+    {
+      "name": "home",
+      "path": "/?key=pictures-only-demo-key-with-no-real-data"
+    },
+    {
+      "name": "code",
+      "path": "/?key=pictures-only-demo-key-with-no-real-data",
+      "click": [
+        ".view-switch button:nth-of-type(2)"
+      ]
+    },
+    {
+      "name": "models",
+      "path": "/?key=pictures-only-demo-key-with-no-real-data",
+      "click": [
+        ".rail-nav button:has-text('Models')"
+      ]
+    },
+    {
+      "name": "phone",
+      "path": "/?key=pictures-only-demo-key-with-no-real-data",
+      "phone": true
+    }
+  ]
+}

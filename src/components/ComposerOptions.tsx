@@ -1,0 +1,148 @@
+import { useState, type ReactNode } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { Paperclip, Plus, X } from 'lucide-react';
+import type { ContextLimit, Skill } from '../../shared/types';
+import { useMenuRoom } from '../lib/useMenuRoom';
+import { getSuperpower, SUPERPOWERS, type SuperpowerGroup } from '../lib/superpowers';
+
+const LENGTHS: Array<[ContextLimit, string]> = [
+  [0, 'Best fit for this computer'],
+  [4096, 'About 3,000 words, fastest'],
+  [8192, 'About 6,000 words'],
+  [16384, 'About 12,000 words'],
+  [32768, 'About 24,000 words, slower'],
+  [65536, 'About 48,000 words, needs a lot of memory'],
+  [131072, 'About 96,000 words, needs the most memory'],
+];
+const GROUPS: Array<[SuperpowerGroup, string]> = [
+  ['everyday', 'Everyday'],
+  ['core', 'Think and build'],
+  ['engineering', 'Code'],
+  ['creative', 'Creative'],
+  ['research', 'Documents and routines'],
+];
+
+export interface ComposerOptionsProps {
+  /** With a short name, it also shows in the message box while it is on */
+  toggles: Array<{ label: string; short?: string; hint: string; on: boolean; onToggle: () => void }>;
+  skill: string | null;
+  onSkill: (id: string | null) => void;
+  /** Skills that the person made */
+  ownSkills: Skill[];
+  contextLimit: ContextLimit;
+  /** The model's own limit when it runs in the cloud. Null when the company doesn't say */
+  cloudLimit?: number | null;
+  /** The size that the last answer used, when U1 picks it */
+  usedLimit?: number;
+  contextUsed: number;
+  onContextLimit: (limit: ContextLimit) => void;
+  /** Missing while the chat is too short to shorten */
+  onShorten?: () => void;
+  shortening: boolean;
+}
+
+/** Everything that changes how the next answer is made, in one menu beside the model. */
+export function ComposerOptions({ onAttach, children, ...props }: ComposerOptionsProps & { onAttach: () => void; children?: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const { anchor, style } = useMenuRoom(open);
+  const cloud = props.cloudLimit !== undefined;
+  const limit = cloud ? props.cloudLimit : props.contextLimit || props.usedLimit;
+  const left = limit ? Math.max(0, 100 - Math.round((props.contextUsed / limit) * 100)) : null;
+  return (
+    <>
+    <div ref={anchor} className="model-picker options-picker" onKeyDown={(event) => event.key === 'Escape' && setOpen(false)}>
+      <button type="button" className="plus" aria-expanded={open} aria-label="Add files and choose options" title="Add files and choose options" onClick={() => setOpen(!open)}>
+        <Plus />
+      </button>
+      {open && (
+        <>
+          <button type="button" className="menu-shade" aria-label="Close menu" onClick={() => setOpen(false)} />
+          <div className="menu custom-scroll" style={style}>
+            <button
+              type="button"
+              className="attach"
+              onClick={() => {
+                setOpen(false);
+                onAttach();
+              }}
+            >
+              <Paperclip /> Add pictures and files
+            </button>
+            {props.toggles.map((item) => (
+              <label key={item.label} className="setting">
+                <span>
+                  {item.label}
+                  <small>{item.hint}</small>
+                </span>
+                <input type="checkbox" role="switch" checked={item.on} onChange={item.onToggle} />
+              </label>
+            ))}
+            <label className="setting stacked">
+              Way of working
+              <select value={props.skill ?? ''} onChange={(event) => props.onSkill(event.target.value || null)}>
+                <option value="">Normal</option>
+                {props.ownSkills.length > 0 && (
+                  <optgroup label="Yours">
+                    {props.ownSkills.map((item) => (
+                      <option key={item.id} value={item.id}>
+                        {item.name}
+                      </option>
+                    ))}
+                  </optgroup>
+                )}
+                {GROUPS.map(([group, label]) => (
+                  <optgroup key={group} label={label}>
+                    {SUPERPOWERS.filter((item) => item.group === group).map((item) => (
+                      <option key={item.id} value={item.id}>
+                        {item.label}
+                      </option>
+                    ))}
+                  </optgroup>
+                ))}
+              </select>
+              {props.skill && <small>{getSuperpower(props.skill, props.ownSkills)?.shortDesc}</small>}
+            </label>
+            {!cloud && <label className="setting stacked">
+              How much the model can see at once
+              <select value={props.contextLimit} onChange={(event) => props.onContextLimit(Number(event.target.value) as ContextLimit)}>
+                {LENGTHS.map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </label>}
+            {props.onShorten && (
+              <button type="button" className="btn" disabled={props.shortening} onClick={props.onShorten}>
+                {props.shortening ? 'Shortening…' : 'Replace older messages with a summary'}
+              </button>
+            )}
+          </div>
+        </>
+      )}
+    </div>
+    {children}
+    <AnimatePresence initial={false}>
+      {props.toggles
+        .filter((item) => item.on && item.short)
+        .map((item) => (
+          <motion.button key={item.label} type="button" className="stays" title={`Turn off: ${item.label}`} onClick={item.onToggle} initial={{ opacity: 0, scale: 0.85 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.85 }} transition={{ duration: 0.16 }}>
+            {item.short} <X />
+          </motion.button>
+        ))}
+    </AnimatePresence>
+    {left !== null && props.contextUsed > 0 && (
+      <button
+        type="button"
+        className="context-left"
+        data-tone={left <= 15 ? 'bad' : left <= 40 ? 'warn' : undefined}
+        style={{ '--p': left } as React.CSSProperties}
+        title={`${props.contextUsed.toLocaleString()} of ${limit!.toLocaleString()} tokens used. When none are left, the model stops seeing the oldest messages.`}
+        onClick={() => setOpen(true)}
+      >
+        <i /> {left}% left
+      </button>
+    )}
+    </>
+  );
+}

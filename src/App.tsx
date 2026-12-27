@@ -1,0 +1,1730 @@
+import { every } from './lib/every';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import type {
+    AppSettings,
+    LocalTask,
+    ArtifactItem,
+    AssistantMode,
+    AttachmentItem,
+    AuditEntry, Conversation, SpeedSample,
+    StreamEvent,
+    SystemTelemetry,
+    ImageRequest,
+    Skill,
+} from '../shared/types';
+import { api } from './lib/api';
+import { extractArtifactsFromMessages } from './lib/artifacts';
+import { cloudProviderOf, runsOnline } from '../shared/models';
+import { notify, setBadge } from './lib/notify';
+import { pickSmartModel } from './lib/smartRouter';
+import { getSuperpower } from './lib/superpowers';
+import { applyStreamEvent } from './lib/streamEvents';
+import { applyTheme } from './lib/theme';
+import { messageInHash, openWidget, widgetChannel, type WidgetMessage } from './lib/widget';
+import { Warnings } from './components/Warnings';
+import { useTurns } from './lib/useTurns';
+import { isSoundEnabled, setSoundEnabled, sounds } from './lib/sounds';
+import { Halo } from './components/Halo';
+import { TemporaryChat } from './components/TemporaryChat';
+import { Tasks } from './components/Tasks';
+import { ShieldCheck, X } from 'lucide-react';
+import { Sidebar } from './components/Sidebar';
+import { ChatHeader, type DockTab, type StudioView } from './components/ChatHeader';
+import { ModelPicker } from './components/ModelPicker';
+import { CodeScreen } from './components/code/CodeScreen';
+import { PermissionPicker, type Permission } from './components/code/PermissionPicker';
+import { GoalPicker } from './components/code/GoalPicker';
+import { FindInChat } from './components/FindInChat';
+import { chatApi } from './lib/plugins';
+import type { Decision } from './components/ApprovalCard';
+import { Setup } from './components/Setup';
+import { DockPanels } from './components/DockPanels';
+import type { LibraryTab } from './components/LibraryPanel';
+import type { StudySource } from './components/StudyPanel';
+import { Alerts, type AlertItem } from './components/Alerts';
+import { DownloadTray, DropOverlay, Toasts, type ToastItem } from './components/Overlays';
+import { isNewMorning, morningText, stopEverything, useInbox } from './lib/useInbox';
+import { useLibrary } from './lib/useLibrary';
+import { useImageMode } from './lib/useImageMode';
+import { useStickToBottom } from './lib/useStickToBottom';
+import { Transcript, type TranscriptActions } from './components/Transcript';
+import { Composer } from './components/Composer';
+import { AskStronger } from './components/AskStronger';
+import { Home } from './components/Home';
+import { useTasks } from './lib/useTasks';
+import { CommandPalette } from './components/CommandPalette';
+import { Page, SidePanel } from './components/Page';
+import { FolderPicker } from './components/FolderPicker';
+import { CompareModal } from './components/CompareModal';
+import { SureDialog } from './components/Sure';
+import { SaveDialog } from './components/SaveAs';
+import { Senses } from './components/Senses';
+import { VoiceChat } from './components/VoiceChat';
+import { useScreen } from './lib/useScreen';
+import { IN_APP, ON_MAC } from './lib/utils';
+
+const viewOf = (conversation: Conversation): StudioView => (conversation.mode === 'chat' ? 'chat' : 'code');
+
+interface Queued {
+  key: string;
+  chat: string;
+  text: string;
+  attachments: AttachmentItem[];
+  image?: ImageRequest;
+  research?: boolean;
+}
+
+export default function App() {
+  const [settings, setSettings] = useState<AppSettings | null>(null);
+  const [conversations, setConversations] = useState<Conversation[]>([]);
+  const [activeConvId, showConv] = useState<string | null>(null);
+  /** The dashboard is the first screen. Opening any chat leaves it. */
+  const [homeOpen, setHomeOpen] = useState(true);
+  const setActiveConvId = useCallback((id: string | null) => {
+    showConv(id);
+    setHomeOpen(false);
+  }, []);
+  const [auditLog, setAuditLog] = useState<AuditEntry[]>([]);
+  const [speedSamples, setSpeedSamples] = useState<SpeedSample[]>([]);
+  const [telemetry, setTelemetry] = useState<SystemTelemetry | null>(null);
+  const [cpuHistory, setCpuHistory] = useState<number[]>([]);
+
+  useEffect(()=>{
+    const media=window.matchMedia('(max-width:799px)');
+    const sync=()=>setSidebarOpen(!media.matches);
+    media.addEventListener('change',sync);
+    return ()=>media.removeEventListener('change',sync);
+  },[]);
+  const [sidebarOpen, setSidebarOpen] = useState(()=>window.innerWidth>=800);
+  const [studioView, setStudioView] = useState<StudioView>('chat');
+  const [dockOpen, setDockOpen] = useState(false);
+  const [dockTab, setDockTab] = useState<DockTab>('models');
+  const [temporary,setTemporary]=useState(false);
+  const [tasksOpen,setTasksOpen]=useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [compareModalOpen, setCompareModalOpen] = useState(false);
+  /** Messages that were written while an answer was still coming */
+  const [queue, setQueue] = useState<Queued[]>([]);
+  const [voiceModalOpen, setVoiceModalOpen] = useState(false);
+  /** What was said right after "Hey U1" */
+  const [wokenWith, setWokenWith] = useState('');
+  const [setupOpen, setSetupOpen] = useState(false);
+  const [modelsTab, setModelsTab] = useState<'cloud' | 'hub' | 'suggested' | undefined>();
+  const [libraryTab, setLibraryTab] = useState<LibraryTab>('tools');
+  const [studySource, setStudySource] = useState<StudySource>();
+  const forgetSource = useCallback(() => setStudySource(undefined), []);
+  const [pluginsTab, setPluginsTab] = useState<'store' | undefined>();
+  /** Only the next message becomes a report */
+  const [research, setResearch] = useState(false);
+  const [askingStronger, setAskingStronger] = useState(false);
+  const [openRace, setOpenRace] = useState<{ id: string }>();
+  const [folderModalOpen, setFolderModalOpen] = useState(false);
+  const [activeArtifactId, setActiveArtifactId] = useState<string | null>(null);
+  const [customArtifacts, setCustomArtifacts] = useState<ArtifactItem[]>([]);
+
+  const [streamElapsedMs, setStreamElapsedMs] = useState(0);
+  const [resolvingIds, setResolvingIds] = useState<Set<string>>(new Set());
+  const [toasts, setToasts] = useState<ToastItem[]>([]);
+  const [windowDragging, setWindowDragging] = useState(false);
+  const [incomingAttachments, setIncomingAttachments] = useState<AttachmentItem[]>([]);
+  const [speakingId, setSpeakingId] = useState<string | null>(null);
+  const [compacting, setCompacting] = useState(false);
+  const [activeSuperpower, setActiveSuperpower] = useState<string | null>(null);
+  const [finding, setFinding] = useState(false);
+  const [fileSkills, setFileSkills] = useState<Skill[]>([]);
+  const [soundEnabled, setSoundEnabledState] = useState<boolean>(() => isSoundEnabled());
+  const [autoRouteEnabled, setAutoRouteEnabled] = useState<boolean>(() => {
+    try {
+      const saved = window.localStorage.getItem('aether:autoRoute');
+      return saved === null ? true : saved === '1';
+    } catch {
+      return true;
+    }
+  });
+
+  const initialBuildIdRef = useRef<string | null>(null);
+  const dragDepthRef = useRef(0);
+
+  const [alerts, setAlerts] = useState<AlertItem[]>([]);
+  /** Shows a short message. Problems, and what can be opened, also stay under the bell. */
+  const pushToast = useCallback((message: string, kind: ToastItem['kind'] = 'info', action?: ToastItem['open'] | ToastItem['action']) => {
+    const id = Date.now() + Math.random();
+    const open = typeof action === 'function' ? action : undefined;
+    const own = typeof action === 'object' ? action : undefined;
+    const item = { id, message, kind, open, action: own };
+    setToasts((prev) => [...prev.slice(-3), item]);
+    if (open || kind === 'error') setAlerts((prev) => [{ ...item, at: Date.now(), seen: false }, ...prev].slice(0, 40));
+    setTimeout(() => setToasts((prev) => prev.filter((t) => t.id !== id)), open || own ? 9000 : 3600);
+  }, []);
+
+  const library = useLibrary(setSettings, pushToast);
+  const noticeShown = useRef(false);
+  const {
+    models,
+    downloads,
+    modelStats,
+    hasActiveDownloads,
+    refreshModels,
+    syncDownloads,
+    setBuildInfo,
+    setMemories,
+    setModelStats,
+    setPlaybooks,
+  } = library;
+
+  const toggleAutoRoute = useCallback(() => {
+    setAutoRouteEnabled((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem('aether:autoRoute', next ? '1' : '0');
+      } catch {
+        // ignore storage errors
+      }
+      pushToast(
+        next ? 'Smart Auto-Router enabled (picks best model per prompt)' : 'Manual model pinning enabled',
+        'info',
+      );
+      return next;
+    });
+  }, [pushToast]);
+
+  const refreshState = useCallback(async () => {
+    const data = await api.getState();
+    setSettings(data.settings);
+    setConversations(data.conversations);
+    setAuditLog(data.auditLog);
+    setSpeedSamples(data.speedSamples);
+    library.load(data);
+    if (data.notice && !noticeShown.current) {
+      noticeShown.current = true;
+      pushToast(data.notice, 'error');
+    }
+    document.documentElement.dataset.accent = data.settings.accent;
+  }, [library.load, pushToast]);
+
+  const speakMessage = useCallback(
+    (msgId: string, rawText: string) => {
+      if (!('speechSynthesis' in window)) {
+        pushToast('Speech synthesis is unavailable in this browser.', 'info');
+        return;
+      }
+      if (speakingId === msgId) {
+        window.speechSynthesis.cancel();
+        setSpeakingId(null);
+        return;
+      }
+      window.speechSynthesis.cancel();
+      const plain = rawText
+        .replace(/```[\s\S]*?```/g, ' code block omitted ')
+        .replace(/[#*_`>~]/g, '')
+        .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+        .trim();
+      if (!plain) return;
+      const utter = new SpeechSynthesisUtterance(plain.slice(0, 1800));
+      utter.rate = 1.02;
+      utter.onend = () => setSpeakingId(null);
+      utter.onerror = () => setSpeakingId(null);
+      setSpeakingId(msgId);
+      window.speechSynthesis.speak(utter);
+    },
+    [speakingId, pushToast],
+  );
+
+  const [unread, setUnread] = useState<Set<string>>(new Set());
+  useEffect(() => {
+    if (activeConvId) setUnread((prev) => new Set([...prev].filter((id) => id !== activeConvId)));
+  }, [activeConvId]);
+  const voiceOpenRef = useRef(voiceModalOpen);
+  voiceOpenRef.current = voiceModalOpen;
+  const conversationsRef = useRef(conversations);
+  conversationsRef.current = conversations;
+  const openChatRef = useRef<(id: string) => void>(() => {});
+  const activeConvIdRef = useRef(activeConvId);
+  activeConvIdRef.current = activeConvId;
+  const handleStreamEvent = (convId: string, event: StreamEvent) => {
+    setConversations((prev) => applyStreamEvent(prev, convId, event));
+    const visible = activeConvIdRef.current === convId;
+    if (event.type === 'error') {
+      sounds.alert();
+      pushToast(event.error, 'error');
+    }
+    if (event.type !== 'done') return;
+    if (!visible) setUnread((prev) => new Set(prev).add(convId));
+    const waiting = event.message.toolCalls?.some((call) => call.status === 'pending_approval');
+    const title = event.conversation?.title ?? conversationsRef.current.find((item) => item.id === convId)?.title ?? 'A chat';
+    const show = () => openChatRef.current(convId);
+    notify(waiting ? 'U1 needs your approval' : 'U1 has finished', title, show);
+    if (!visible) pushToast(waiting ? `${title} needs your approval` : `${title} is ready`, waiting ? 'info' : 'success', show);
+    if (event.speedSample) {
+      setSpeedSamples((prev) => [...prev.slice(-39), event.speedSample!]);
+    }
+    if (event.message.toolCalls?.length) {
+      void api.getAuditLog().then(setAuditLog, () => {});
+    }
+    if (event.message.interrupted) return;
+    if (!waiting) lastFinished.current = event.message.id;
+    // Only the chat on screen may open panels or speak.
+    const preview = extractArtifactsFromMessages([event.message]).find(
+      (item) => item.kind === 'html' || item.kind === 'svg',
+    );
+    if (visible && preview && studioView === 'chat') {
+      setActiveArtifactId(preview.id);
+      setDockOpen(true);
+      setDockTab('canvas');
+    }
+    if (visible && settings?.voiceAutoSpeak && !voiceOpenRef.current && event.message.content) {
+      speakMessage(event.message.id, event.message.content);
+    } else if (!voiceOpenRef.current) {
+      if (waiting) sounds.notify();
+      else sounds.complete();
+    }
+  };
+  useEffect(() => setBadge(unread.size), [unread]);
+  const { turns, follow } = useTurns(handleStreamEvent);
+  const anyTurn = Object.keys(turns).length > 0;
+  const activeTurn = activeConvId ? turns[activeConvId] : undefined;
+  const streaming = Boolean(activeTurn);
+  const streamStartedAt = activeTurn?.startedAt ?? null;
+
+  // When an answer is finished, think of what the person may want next.
+  const [suggestion, setSuggestion] = useState('');
+  const suggestFor = settings?.suggestNext && !streaming && !voiceModalOpen ? activeConvId : null;
+  const lastFinished = useRef('');
+  useEffect(() => {
+    setSuggestion('');
+    const conversation = conversationsRef.current.find((item) => item.id === suggestFor);
+    const last = conversation?.messages.at(-1);
+    // Only right after an answer, not each time an old chat is opened.
+    if (!conversation || last?.role !== 'assistant' || last.id !== lastFinished.current || last.image) return;
+    const stop = new AbortController();
+    api.suggestNext(conversation.id, stop.signal).then(setSuggestion, () => {});
+    return () => stop.abort();
+  }, [suggestFor]);
+
+  // Then see whether the message said something worth remembering.
+  const learnFor = settings?.autoLearnMemory && !streaming ? activeConvId : null;
+  useEffect(() => {
+    const conversation = conversationsRef.current.find((item) => item.id === learnFor);
+    const last = conversation?.messages.at(-1);
+    if (!conversation || last?.role !== 'assistant' || last.id !== lastFinished.current) return;
+    void api.learnFrom(conversation.id).then(
+      ({ learned, memories }) => {
+        if (!learned.length) return;
+        setMemories(memories);
+        for (const item of learned) {
+          pushToast(`${item.before ? 'Now remembers' : 'Remembered'}: ${item.text}`, 'success', {
+            label: 'Undo',
+            run: () => void api.undoMemory(item.id).then(setMemories, () => pushToast('That could not be undone', 'error')),
+          });
+        }
+      },
+      () => {},
+    );
+  }, [learnFor]);
+
+  // Initial load + gentle update check
+  useEffect(() => {
+    void (async () => {
+      try {
+        await refreshState();
+        await Promise.all([refreshModels(), syncDownloads()]);
+        // macOS takes a while to say which graphics chip it has.
+        window.setTimeout(() => void api.getState().then((data) => library.setHardware(data.hardware), () => {}), 12_000);
+
+        void api.getBuildInfo().then((info) => {
+          setBuildInfo(info);
+          initialBuildIdRef.current = info.buildId;
+        }).catch(() => {});
+      } catch (err) {
+        pushToast(err instanceof Error ? err.message : 'Failed to connect to local server', 'error');
+      }
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Poll build stamp so app auto-reloads cleanly when updated here or by any other AI
+  useEffect(() => {
+    return every(() => {
+      if (anyTurn || hasActiveDownloads) return;
+      void api
+        .getBuildInfo()
+        .then((info) => {
+          setBuildInfo(info);
+          if (
+            initialBuildIdRef.current &&
+            info.buildId &&
+            info.buildId !== initialBuildIdRef.current
+          ) {
+            initialBuildIdRef.current = info.buildId;
+            pushToast('U1 AI was updated. Opening the new version…', 'success');
+            window.setTimeout(() => window.location.reload(), 900);
+          }
+        })
+        .catch(() => {});
+    }, 20_000);
+  }, [anyTurn, hasActiveDownloads, pushToast]);
+
+  // Poll live telemetry
+  useEffect(() => {
+    let alive = true;
+    const poll = async () => {
+      try {
+        const snap = await api.getTelemetry();
+        if (!alive) return;
+        setTelemetry(snap);
+        setCpuHistory((prev) => [...prev.slice(-29), snap.cpuPercent]);
+      } catch {
+        // ignore transient poll failure
+      }
+    };
+    void poll();
+    const stop = every(poll, 3000);
+    return () => {
+      alive = false;
+      stop();
+    };
+  }, []);
+
+  // Stream elapsed timer
+  useEffect(() => {
+    if (!streamStartedAt) {
+      setStreamElapsedMs(0);
+      return;
+    }
+    const id = window.setInterval(() => {
+      setStreamElapsedMs(Date.now() - streamStartedAt);
+    }, 120);
+    return () => window.clearInterval(id);
+  }, [streamStartedAt]);
+
+  // Sync accent theme
+  useEffect(() => {
+    if (!settings) return;
+    document.documentElement.dataset.accent = settings.accent;
+    return applyTheme(settings.theme);
+  }, [settings?.accent, settings?.theme]);
+
+  // Keyboard shortcuts
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if(document.querySelector('dialog[open]'))return;
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setPaletteOpen((v) => !v);
+      } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'f') {
+        // A file that is being edited has its own search.
+        if (!document.querySelector('main .turn') || (e.target as HTMLElement).closest?.('.file-editor')) return;
+        e.preventDefault();
+        setFinding(true);
+        window.dispatchEvent(new Event('u1:find'));
+      } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'b') {
+        e.preventDefault();
+        setSidebarOpen((v) => !v);
+      } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'n') {
+        e.preventDefault();
+        startNew();
+      } else if ((e.metaKey || e.ctrlKey) && e.key === '.') {
+        e.preventDefault();
+        stopAllRef.current();
+      } else if ((e.metaKey || e.ctrlKey) && e.key === '1') {
+        e.preventDefault();
+        handleSelectStudioView('chat');
+      } else if ((e.metaKey || e.ctrlKey) && e.key === '2') {
+        e.preventDefault();
+        handleSelectStudioView('code');
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [settings,activeConvId,studioView,homeOpen,conversations]);
+
+  const activeConv = useMemo(
+    () => conversations.find((c) => c.id === activeConvId) ?? null,
+    [conversations, activeConvId],
+  );
+
+  // The list holds only the end of each chat, so opening one reads the rest.
+  const missing = activeConv?.partial ? activeConv.id : undefined;
+  useEffect(() => {
+    if (!missing) return;
+    api.getConversation(missing).then(
+      (chat) => setConversations((prev) => prev.map((item) => (item.id === chat.id && item.partial ? chat : item))),
+      (error: Error) => pushToast(error.message, 'error'),
+    );
+  }, [missing, pushToast]);
+
+  const activeModel = activeConv?.model || settings?.defaultModel || models[0]?.name || 'qwen3.5:4b';
+  const activeMode: AssistantMode =
+    studioView === 'chat' ? 'chat' : activeConv?.mode === 'plan' ? 'plan' : 'agent';
+  const activeWorkspace = activeConv?.workspacePath ?? settings?.workspacePath ?? null;
+
+  const artifacts = useMemo(() => {
+    const extracted = activeConv ? extractArtifactsFromMessages(activeConv.messages) : [];
+    const seen = new Set(extracted.map((a) => a.id));
+    return [...extracted, ...customArtifacts.filter((a) => !seen.has(a.id))];
+  }, [activeConv, customArtifacts]);
+
+  // Skills that a project, or the person, keeps for Claude Code and Codex.
+  useEffect(() => {
+    let alive = true;
+    chatApi.skills(activeWorkspace).then((list) => alive && setFileSkills(list), () => alive && setFileSkills([]));
+    return () => {
+      alive = false;
+    };
+  }, [activeWorkspace]);
+  const ownSkills = useMemo(() => [...library.extras.skills, ...fileSkills], [library.extras.skills, fileSkills]);
+  useEffect(() => setFinding(false), [activeConvId, studioView, homeOpen]);
+  const screen = useScreen(Boolean(settings?.screenLook), (text) => pushToast(text, 'info'));
+  const imageMode = useImageMode();
+  const scroll = useStickToBottom(activeConv?.messages);
+  const empty = !activeConv?.messages.length;
+  const handleSelectStudioView = (next: StudioView) => {
+    const page = dockOpen && dockTab !== 'canvas';
+    if (next === studioView && !page && !(homeOpen && next === 'code')) return;
+    if (next === 'code') sounds.power();
+    else sounds.tick();
+    if (narrow()) setSidebarOpen(false);
+    // Each chat belongs to one view. Its first screen is where a new one starts.
+    const stays = activeConv && viewOf(activeConv) === next;
+    if (next === 'chat' && !stays) return goHome();
+    setStudioView(next);
+    setDockOpen(false);
+    if (!stays) setActiveConvId(null);
+  };
+  const narrow = () => window.innerWidth < 800;
+  const goHome = () => {
+    showConv(null);
+    setHomeOpen(true);
+    setStudioView('chat');
+    setDockOpen(false);
+    setActiveSuperpower(null);
+    if (narrow()) setSidebarOpen(false);
+  };
+  const openModels = (tab?: 'cloud' | 'hub' | 'suggested') => {
+    openDock('models');
+    setModelsTab(tab);
+  };
+  const openLibrary = (tab: LibraryTab) => {
+    setLibraryTab(tab);
+    openDock('apps');
+  };
+  const openDock = (tab:DockTab) => {
+    setPluginsTab(undefined);
+    setModelsTab(undefined);
+    setDockTab(tab);
+    setDockOpen(true);
+    if(narrow()) setSidebarOpen(false);
+  };
+  const project = settings?.projects?.find(item=>item.id===activeConv?.projectId);
+  const localOnly = Boolean(project?.localOnly);
+  const isOnline = (name: string) => Boolean(cloudProviderOf(name)) || runsOnline(name) || Boolean(models.find((model) => model.name === name)?.remote);
+  const usableModels = localOnly ? models.filter((model) => !isOnline(model.name)) : models;
+  // Any other model can give a second opinion. Those on this computer come first, because they cost nothing.
+  const otherModels = models
+    .filter((model) => model.name !== activeModel && !model.capabilities?.includes('embedding') && !(localOnly && isOnline(model.name)))
+    .sort((a, b) => Number(Boolean(a.cloud || a.remote)) - Number(Boolean(b.cloud || b.remote)));
+
+  /** A plain chat starts on the first screen, so nothing is saved until something is sent. */
+  const startNew = (where?: { project?: string; folder?: string }) => {
+    setDockOpen(false);
+    if (narrow()) setSidebarOpen(false);
+    if (where?.folder) {
+      setStudioView('code');
+      void handleNewChat('agent', undefined, where.folder);
+    } else if (where?.project) {
+      setStudioView('chat');
+      void handleNewChat('chat', where.project);
+    } else if (studioView === 'code') void handleNewChat('agent', project?.id);
+    else {
+      goHome();
+      window.setTimeout(() => window.dispatchEvent(new Event('u1:focus-composer')), 260);
+    }
+  };
+
+  const openTask = async (task: LocalTask) => {
+    try {
+      if (task.raceId && task.folder) {
+        const chat =
+          conversations.filter((item) => item.workspacePath === task.folder && viewOf(item) === 'code').sort((a, b) => b.updatedAt - a.updatedAt)[0] ??
+          (await api.createConversation({ model: activeModel, mode: 'agent', workspacePath: task.folder }));
+        setConversations((prev) => (prev.some((item) => item.id === chat.id) ? prev : [chat, ...prev]));
+        setActiveConvId(chat.id);
+        setStudioView('code');
+        setOpenRace({ id: task.raceId });
+      } else if (task.resultId) {
+        const result = await api.getConversation(task.resultId!).catch(() => undefined);
+        if (!result) throw new Error('This result was removed from chat history.');
+        setConversations((prev) => [result, ...prev.filter((item) => item.id !== result.id)]);
+        setActiveConvId(result.id);
+        setStudioView('chat');
+        setCustomArtifacts([]);
+      } else {
+        setTasksOpen(true);
+        return;
+      }
+      setTasksOpen(false);
+      setDockOpen(false);
+      if (narrow()) setSidebarOpen(false);
+    } catch (error) {
+      pushToast(error instanceof Error ? error.message : String(error), 'error');
+    }
+  };
+  const { tasks } = useTasks((task) => {
+    if (task.error) sounds.alert();
+    else sounds.complete();
+    notify(task.error ? 'A scheduled task did not finish' : 'A scheduled task has finished', task.name, () => void openTask(task));
+    pushToast(task.error ? `${task.name}: ${task.error}` : `${task.name} has finished`, task.error ? 'error' : 'success');
+  });
+
+  const inbox = useInbox(Object.keys(turns).length + tasks.filter((task) => task.running).length);
+  const stopAll = () =>
+    void stopEverything().then(
+      ({ stopped }) => {
+        pushToast(stopped ? 'Stopped everything' : 'Nothing was running', 'success');
+        void inbox.load();
+      },
+      (error: Error) => pushToast(error.message, 'error'),
+    );
+  const stopAllRef = useRef(stopAll);
+  stopAllRef.current = stopAll;
+  // Once a morning, say what happened since yesterday.
+  const morning = settings?.morningSummary && inbox.inbox;
+  useEffect(() => {
+    if (!morning || !isNewMorning()) return;
+    const text = morningText(morning, inbox.fresh);
+    if (!text) return;
+    notify('U1 AI', text, () => openDock('inbox'));
+    pushToast(text, 'info', () => openDock('inbox'));
+  }, [morning]);
+
+  // Less motion on battery, and while a model on this computer needs the processor.
+  const calm =
+    telemetry?.thermal?.powerSource === 'Battery' || Object.values(turns).some((turn) => turn.state === 'running' && !isOnline(turn.model)) || tasks.some((task) => task.running);
+  useEffect(() => {
+    document.documentElement.dataset.calm = String(calm);
+  }, [calm]);
+
+  const applyUpdateSettings = async (patch: Partial<AppSettings>) => {
+    const updated = await api.updateSettings(patch);
+    setSettings(updated);
+  };
+
+  const handleNewChat = async (modeOverride?: AssistantMode, projectId?: string, folder?: string) => {
+    if(!homeOpen && activeConv?.messages.length===0 && (!folder || activeConv.workspacePath===folder) && (activeConv.projectId??null)===(projectId??null) && activeConv.mode===modeOverride && !sessionStorage.getItem('u1:draft:'+activeConv.id)){
+      window.dispatchEvent(new Event('u1:focus-composer'));
+      return;
+    }
+    const nextMode = modeOverride ?? settings?.defaultMode ?? 'chat';
+    const conv = await api.createConversation({
+      model: activeModel,
+      mode: nextMode,
+      projectId,
+      workspacePath: folder ?? activeWorkspace,
+    });
+    setConversations((prev) => [conv, ...prev]);
+    setActiveConvId(conv.id);
+    setCustomArtifacts([]);
+    setActiveSuperpower(null);
+    scroll.stick.current = true;
+  };
+
+  const handleCompactChat = async () => {
+    if (!activeConvId || compacting || streaming) return;
+    setCompacting(true);
+    try {
+      const res = await api.compactConversation(activeConvId);
+      setConversations((prev) =>
+        prev.map((c) => (c.id === res.conversation.id ? res.conversation : c)),
+      );
+      if (res.compacted) {
+        pushToast('Older messages are summarized for the model. Your chat is unchanged.', 'success');
+      } else {
+        pushToast('Not enough messages to compact yet (need 5+)', 'info');
+      }
+    } catch (err) {
+      pushToast(err instanceof Error ? err.message : 'Failed to compact chat', 'error');
+    } finally {
+      setCompacting(false);
+    }
+  };
+
+  const handleSelectModel = async (name: string) => {
+    if(autoRouteEnabled) toggleAutoRoute();
+    await applyUpdateSettings({ defaultModel: name });
+    if (activeConv) {
+      const updated = await api.updateConversation(activeConv.id, { model: name });
+      setConversations((prev) => prev.map((c) => (c.id === updated.id ? updated : c)));
+    }
+    pushToast(`Switched to ${name}`, 'info');
+  };
+
+  const permission: Permission = activeMode === 'plan' ? 'plan' : activeConv?.autoRun ? 'auto' : activeConv?.autoEdits ? 'edits' : 'ask';
+  const handlePermission = async (next: Permission) => {
+    try {
+      const mode = next === 'plan' ? 'plan' : 'agent';
+      const conv =
+        activeConv ?? (await api.createConversation({ model: activeModel, mode, workspacePath: activeWorkspace }));
+      const updated = await api.updateConversation(conv.id, { mode, autoEdits: next === 'edits' || next === 'auto', autoRun: next === 'auto' });
+      setConversations((prev) => [updated, ...prev].filter((c, i, all) => all.findIndex((x) => x.id === c.id) === i));
+      setActiveConvId(updated.id);
+    } catch (err) {
+      pushToast(err instanceof Error ? err.message : String(err), 'error');
+    }
+  };
+
+  const handleAttachWorkspace = async (dirPath: string) => {
+    const res = await api.attachWorkspace(dirPath, activeConv?.id);
+    setSettings(res.settings);
+    if (res.conversation) {
+      setConversations((prev) => prev.map((c) => (c.id === res.conversation!.id ? res.conversation! : c)));
+    }
+    // Automatically enable agent mode when attaching a workspace
+    const nextMode = activeMode === 'plan' ? 'plan' : 'agent';
+    if(res.conversation){
+      const updated=await api.updateConversation(res.conversation.id,{mode:nextMode});
+      setConversations(prev=>prev.map(c=>c.id===updated.id?updated:c));
+    }
+    setStudioView('code');
+    setHomeOpen(false);
+    setDockOpen(false);
+    pushToast(`Working in ${dirPath.split('/').pop()}`, 'success');
+  };
+
+  const handleDetachWorkspace = async () => {
+    const res = await api.detachWorkspace(activeConv?.id);
+    setSettings(res.settings);
+    if (res.conversation) {
+      setConversations((prev) => prev.map((c) => (c.id === res.conversation!.id ? res.conversation! : c)));
+    }
+    pushToast('This chat no longer works in a folder', 'info');
+  };
+
+  const handleSend = async (
+    text: string,
+    given: AttachmentItem[],
+    { retry = false, image, research: report, askModel }: { retry?: boolean; image?: ImageRequest; research?: boolean; askModel?: string } = {},
+  ) => {
+    if(streaming) {
+      // Goes out by itself when this answer is done.
+      if (retry || askModel || !activeConvId) pushToast('Wait for this answer, or stop it first.', 'info');
+      else setQueue((all) => [...all, { key: crypto.randomUUID(), chat: activeConvId, text, attachments: given, image, research: report }]);
+      return;
+    }
+    const chosen = askModel ?? activeModel;
+    const goesOut = !autoRouteEnabled && isOnline(chosen);
+    const sees = autoRouteEnabled ? models.some((model) => !isOnline(model.name) && model.capabilities?.includes('vision')) : models.find((model) => model.name === chosen)?.capabilities?.includes('vision');
+    let attachments = given;
+    if (screen.on && !retry && !image && !askModel) {
+      const picture = screen.take();
+      if (goesOut && !settings?.screenToCloud) pushToast('Your screen was left out, because this model runs in the cloud. You can allow it in Settings, Permissions.', 'info');
+      else if (!sees) pushToast('Your screen was left out, because no model that can see pictures is chosen.', 'info');
+      else if (picture) attachments = [...given, picture].slice(-8);
+    }
+    // Auto picks the model on this computer that fits the message.
+    let targetModel = askModel ?? activeModel;
+    if (!image && !askModel && autoRouteEnabled && models.filter((model) => !model.cloud).length > 1) {
+      const decision = pickSmartModel({
+        prompt: text,
+        attachments,
+        mode: activeMode,
+        installed: models.filter((model) => !model.cloud),
+        currentModel: activeModel,
+        modelStats,
+        memoryBytes: telemetry?.ramTotalBytes,
+        cpuSpeedLimit: telemetry?.thermal?.cpuSpeedLimit,
+        powerSource: telemetry?.thermal?.powerSource,
+      });
+      if (decision.model) {
+        targetModel = decision.model;
+      }
+    }
+
+    let convId = activeConvId;
+    if (!convId) {
+      const created = await api.createConversation({
+        model: targetModel,
+        mode: activeMode,
+        workspacePath: activeWorkspace,
+      });
+      setConversations((prev) => [created, ...prev]);
+      setActiveConvId(created.id);
+      convId = created.id;
+    }
+
+    const tempUserId = `u-${Date.now()}`;
+    const tempAsstId = `a-${Date.now()}`;
+    setConversations((prev) =>
+      prev.map((c) => {
+        if (c.id !== convId) return c;
+        if (retry) return c;
+        return {
+          ...c,
+          title: c.messages.length === 0 ? text.slice(0, 48) : c.title,
+          updatedAt: Date.now(),
+          messages: [
+            ...c.messages,
+            {
+              id: tempUserId,
+              role: 'user',
+              content: text,
+              attachments,
+              askedModel: askModel,
+              createdAt: Date.now(),
+            },
+            {
+              id: tempAsstId,
+              role: 'assistant',
+              content: '',
+              thinking: '',
+              createdAt: Date.now() + 1,
+              streaming: true,
+              image,
+              research: report,
+              askedModel: askModel,
+            },
+          ],
+        };
+      }),
+    );
+
+    scroll.stick.current = true;
+    sounds.send();
+    const powerDef = getSuperpower(activeSuperpower, ownSkills);
+    const id = convId;
+    try {
+      await follow(id, targetModel, (onEvent) =>
+        api.streamChat(
+          {
+            conversationId: id,
+            content: text,
+            retry,
+            model: askModel ? activeModel : targetModel,
+            mode: activeMode,
+            workspacePath: activeWorkspace,
+            superpowerPrompt: powerDef?.instruction,
+            webResearch: activeMode!=='plan' && (settings?.webResearchEnabled ?? false),
+            selfCritique: settings?.selfCritiqueEnabled ?? false,
+            attachments: retry ? undefined : attachments,
+            image,
+            research: report,
+            askModel,
+          },
+          onEvent,
+        ),
+      );
+    } catch (err) {
+      pushToast(err instanceof Error ? err.message : String(err), 'error');
+      // The server refused the prompt, so drop the messages that were shown early.
+      setConversations((prev) =>
+        prev.map((c) =>
+          c.id === id ? { ...c, messages: c.messages.filter((m) => m.id !== tempUserId && m.id !== tempAsstId) } : c,
+        ),
+      );
+    }
+  };
+
+  // A task that was made elsewhere is sent once its new conversation is the open one.
+  const last = activeConv?.messages.at(-1);
+  const waits = queue.filter((item) => item.chat === activeConvId);
+  const [first] = waits;
+  // After Stop, a failure or a question to the person, the next message waits until the person sends it.
+  const free = !streaming && !last?.streaming && !last?.interrupted && !last?.error && !last?.toolCalls?.some((call) => call.status === 'pending_approval');
+  const sendQueued = (item: Queued) => {
+    setQueue((all) => all.filter((other) => other.key !== item.key));
+    void handleSend(item.text, item.attachments, { image: item.image, research: item.research });
+  };
+  useEffect(() => {
+    if (first && free) sendQueued(first);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [first, free]);
+
+  const [nextSend, setNextSend] = useState<{ id: string; text: string } | null>(null);
+  useEffect(() => {
+    if (!nextSend || nextSend.id !== activeConvId) return;
+    setNextSend(null);
+    void handleSend(nextSend.text, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [nextSend, activeConvId]);
+
+  // The desktop widget sends questions and asks to open chats.
+  const fromWidget = useRef<(message: WidgetMessage) => void>(() => {});
+  fromWidget.current = (message) => {
+    if ('ask' in message) {
+      setStudioView('chat');
+      void handleSend(message.ask, []);
+      return;
+    }
+    if ('new' in message) {
+      setStudioView('chat');
+      void handleNewChat('chat');
+      return;
+    }
+    const chosen = conversations.find((item) => item.id === message.open);
+    if (!chosen) return;
+    setActiveConvId(chosen.id);
+    setStudioView(viewOf(chosen));
+  };
+  useEffect(() => {
+    const channel = widgetChannel();
+    channel.onmessage = (event) => fromWidget.current(event.data);
+    return () => channel.close();
+  }, []);
+  const ready = settings !== null;
+  useEffect(() => {
+    if (!ready) return;
+    const read = () => {
+      const message = messageInHash(location.hash);
+      if (!message) return;
+      history.replaceState(null, '', location.pathname);
+      fromWidget.current(message);
+    };
+    read();
+    window.addEventListener('hashchange', read);
+    return () => window.removeEventListener('hashchange', read);
+  }, [ready]);
+
+  const openChat = (id: string) => {
+    setActiveConvId(id);
+    const chosen = conversations.find((c) => c.id === id);
+    if (chosen) setStudioView(viewOf(chosen));
+    setDockOpen(false);
+    setCustomArtifacts([]);
+    if (narrow()) setSidebarOpen(false);
+    scroll.stick.current = true;
+  };
+  openChatRef.current = openChat;
+
+  const handleStop = () => {
+    if (activeConvId) void api.stopStream(activeConvId);
+  };
+
+  const handleResolveApprovals = async (decisions: Decision[], reply?: string) => {
+    if (!activeConvId || streaming || !decisions.length) return;
+    const ids = decisions.map((decision) => decision.id);
+    setResolvingIds((prev) => new Set([...prev, ...ids]));
+    try {
+      await follow(activeConvId, activeModel, (onEvent) => api.resolveApprovals(decisions, onEvent, reply));
+      setAuditLog(await api.getAuditLog());
+    } catch (err) {
+      pushToast(err instanceof Error ? err.message : String(err), 'error');
+    } finally {
+      setResolvingIds((prev) => new Set([...prev].filter((id) => !ids.includes(id))));
+    }
+  };
+
+  const handleRetry = (msgId: string) => {
+    const messages = activeConv?.messages ?? [];
+    const index = messages.findIndex((m) => m.id === msgId);
+    const prompt = messages[index - 1];
+    if (prompt?.role !== 'user') return;
+    sounds.power();
+    void handleSend(prompt.content, prompt.attachments ?? [], { retry: true, image: messages[index].image });
+  };
+
+  const transcriptActions: TranscriptActions = {
+    openArtifact: (artifact) => handleOpenArtifact(artifact),
+    feedback: async (msgId, feedback) => {
+      if (!activeConvId) return;
+      setConversations((prev) =>
+        prev.map((c) =>
+          c.id !== activeConvId
+            ? c
+            : {
+                ...c,
+                messages: c.messages.map((m) => (m.id === msgId ? { ...m, feedback: feedback ?? undefined } : m)),
+              },
+        ),
+      );
+      const res = await api.sendFeedback(activeConvId, msgId, feedback);
+      if (res.modelStats) setModelStats(res.modelStats);
+    },
+    saveMemory: async (text) => {
+      const saved = await api.addMemory(text, 'preference');
+      setMemories((prev) => (prev.some((m) => m.id === saved.id) ? prev : [saved, ...prev]));
+      pushToast('U1 will remember this', 'success');
+    },
+    savePlaybook: async (title, prompt) => {
+      const saved = await api.addPlaybook({ title, prompt, source: 'manual' });
+      setPlaybooks((prev) => (prev.some((p) => p.id === saved.id) ? prev : [saved, ...prev]));
+      pushToast('Saved. Find it in Settings, under Saved prompts', 'success');
+    },
+    retry: handleRetry,
+    chooseVersion: async (msgId, index) => {
+      if (!activeConvId) return;
+      try {
+        const updated = await api.chooseVersion(activeConvId, msgId, index);
+        setConversations((prev) => prev.map((c) => (c.id === updated.id ? updated : c)));
+      } catch (err) {
+        pushToast(err instanceof Error ? err.message : String(err), 'error');
+      }
+    },
+    speak: speakMessage,
+    followUp: (prompt) => void handleSend(prompt, []),
+    changePicture: imageMode.start,
+    forget: async (id) => {
+      try {
+        await api.deleteMemory(id);
+        setMemories((prev) => prev.filter((item) => item.id !== id));
+        pushToast('Forgotten. U1 will not use it again.', 'success');
+      } catch (err) {
+        pushToast(err instanceof Error ? err.message : String(err), 'error');
+      }
+    },
+    studyCards: (messageId) => {
+      if (!activeConv) return;
+      setStudySource({ chatId: activeConv.id, messageId, title: activeConv.title });
+      openLibrary('study');
+    },
+    openModels: () => openModels(),
+    askStronger: otherModels.length ? () => setAskingStronger(true) : undefined,
+    edit: async (message, text) => {
+      if (!activeConv) return;
+      try {
+        const { conversation, copy } = await api.rewind(activeConv.id, message.id);
+        setConversations((prev) => [copy, ...prev.map((chat) => (chat.id === conversation.id ? conversation : chat))]);
+        pushToast('The chat as it was is kept as a copy', 'info');
+        await handleSend(text, message.attachments ?? []);
+      } catch (failure) {
+        pushToast(failure instanceof Error ? failure.message : String(failure), 'error');
+      }
+    },
+    branch: async (message) => {
+      if (!activeConv) return;
+      try {
+        const copy = await api.branch(activeConv.id, message.id);
+        setConversations((prev) => [copy, ...prev]);
+        setActiveConvId(copy.id);
+        setCustomArtifacts([]);
+        scroll.stick.current = true;
+        pushToast('This is a new chat, with everything up to that answer', 'success');
+      } catch {
+        pushToast('The new chat could not be made. Try again.', 'error');
+      }
+    },
+  };
+
+  const handleOpenArtifact = (artifact: ArtifactItem) => {
+    sounds.power();
+    setCustomArtifacts((prev) => {
+      if (prev.some((a) => a.id === artifact.id)) return prev;
+      return [...prev, artifact];
+    });
+    setActiveArtifactId(artifact.id);
+    // The Code screen has its own preview tab.
+    if (studioView === 'code') return;
+    setDockOpen(true);
+    setDockTab('canvas');
+  };
+
+  const toggleSound = () => {
+    const next = !soundEnabled;
+    setSoundEnabled(next);
+    setSoundEnabledState(next);
+    if (next) sounds.toggle(true);
+  };
+
+  const archiveChat = async (id: string, archived: boolean) => {
+    try {
+      const updated = await chatApi.archive(id, archived);
+      setConversations((prev) => prev.map((c) => (c.id === id ? updated : c)));
+      if (archived && activeConvId === id) setActiveConvId(null);
+      pushToast(archived ? 'Archived. It is at the end of the sidebar.' : 'The chat is back', 'success', archived ? { label: 'Undo', run: () => void archiveChat(id, false) } : undefined);
+    } catch (error) {
+      pushToast(error instanceof Error ? error.message : String(error), 'error');
+    }
+  };
+
+  const handleExport = () => {
+    if (!activeConv) return;
+    const text = activeConv.messages
+      .map((m) => `### ${m.role === 'user' ? 'You' : 'U1 AI'}\n\n${m.content}`)
+      .join('\n\n---\n\n');
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(new Blob([text], { type: 'text/markdown;charset=utf-8' }));
+    link.download = `${activeConv.title.toLowerCase().replace(/[^a-z0-9]+/g, '-') || 'chat'}.md`;
+    link.click();
+    URL.revokeObjectURL(link.href);
+  };
+
+  const lastSpeed = speedSamples[speedSamples.length - 1]?.tokPerSec;
+
+  const lastMessage = activeConv?.messages.at(-1);
+  const closeVoice = useCallback(() => {
+    setVoiceModalOpen(false);
+    setWokenWith('');
+  }, []);
+
+  const contextUsedTokens = useMemo(() => {
+    if (!activeConv || activeConv.messages.length === 0) return 0;
+    for (let i = activeConv.messages.length - 1; i >= 0; i -= 1) {
+      const metrics = activeConv.messages[i].metrics;
+      const total = metrics?.contextTokens ?? metrics?.totalTokens;
+      if (total && total > 0) return total;
+    }
+    const chars = activeConv.messages.reduce(
+      (sum, m) => sum + (m.content?.length ?? 0) + (m.thinking?.length ?? 0),
+      0,
+    );
+    return Math.ceil(chars / 4);
+  }, [activeConv]);
+
+  const handleWindowDrop = async (e: React.DragEvent) => {
+    e.preventDefault();
+    dragDepthRef.current = 0;
+    setWindowDragging(false);
+    if (!e.dataTransfer.files?.length) return;
+    const files = Array.from(e.dataTransfer.files).slice(0, 6);
+    const items: AttachmentItem[] = [];
+    for (const file of files) {
+      if (file.type.startsWith('image/')) {
+        const dataUrl = await new Promise<string>((resolve) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(String(reader.result || ''));
+          reader.readAsDataURL(file);
+        });
+        items.push({
+          id: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
+          name: file.name,
+          kind: 'image',
+          mimeType: file.type,
+          size: file.size,
+          data: dataUrl.includes(',') ? dataUrl.split(',')[1] : dataUrl,
+          previewUrl: dataUrl,
+        });
+      } else {
+        const text = await file.text();
+        items.push({
+          id: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
+          name: file.name,
+          kind: 'text',
+          mimeType: file.type || 'text/plain',
+          size: file.size,
+          data: text.slice(0, 120_000),
+        });
+      }
+    }
+    setIncomingAttachments(items);
+    pushToast(`Attached ${items.length} file${items.length > 1 ? 's' : ''}`, 'success');
+  };
+
+  const composer = settings && (
+    <>
+      {waits.length > 0 && (
+        <ul className="queued" aria-label="Messages that go out next">
+          {waits.map((item, index) => (
+            <li key={item.key}>
+              <span>{item.text || `${item.attachments.length} files`}</span>
+              {streaming ? (
+                <small>{index ? 'After that' : 'Sent after this answer'}</small>
+              ) : (
+                <button type="button" className="link" onClick={() => sendQueued(item)}>
+                  Send now
+                </button>
+              )}
+              <button type="button" aria-label="Don’t send this" title="Don’t send this" onClick={() => setQueue((all) => all.filter((other) => other.key !== item.key))}>
+                <X />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <Composer
+        offline={Boolean(settings?.blockOutside)}
+        key={activeConvId??'home'}
+        draftId={activeConvId??'home'}
+        compact={studioView === 'code'}
+        welcome={studioView === 'chat' && empty}
+        filesIn={studioView === 'code' ? activeWorkspace : null}
+        leading={
+          <>
+            {studioView === 'code' && (
+              <PermissionPicker value={permission} disabled={streaming} onChange={(next) => void handlePermission(next)} />
+            )}
+            {studioView === 'code' && activeConv && activeWorkspace && permission !== 'plan' && (
+              <GoalPicker
+                goal={activeConv.goal}
+                disabled={streaming}
+                onChange={async (goal) => {
+                  try {
+                    const updated = await chatApi.goal(activeConv.id, goal);
+                    setConversations((prev) => prev.map((c) => (c.id === updated.id ? updated : c)));
+                    return true;
+                  } catch (error) {
+                    pushToast(error instanceof Error ? error.message : String(error), 'error');
+                    return false;
+                  }
+                }}
+              />
+            )}
+            {localOnly && (
+              <span className="stays" title="Chats in this project use only models on this computer, and nothing in them goes online.">
+                <ShieldCheck /> Stays on this Mac
+              </span>
+            )}
+          </>
+        }
+        trailing={
+  <ModelPicker
+            models={usableModels}
+            active={activeModel}
+            auto={autoRouteEnabled}
+            effort={settings.effort}
+            fast={settings.fastMode}
+            disabled={streaming}
+            onSelect={(name) => void handleSelectModel(name)}
+            onAuto={toggleAutoRoute}
+            onEffort={(effort) => void applyUpdateSettings({ effort })}
+            onFast={() => void applyUpdateSettings({ fastMode: !settings.fastMode })}
+            onManage={() => openModels()}
+            onPull={settings.provider === 'ollama' ? () => openModels('suggested') : undefined}
+          />
+        }
+        onSend={(text, atts) => {
+          void handleSend(text, atts, { image: studioView === 'chat' ? imageMode.request : undefined, research: (studioView === 'chat' && research) || undefined });
+          setResearch(false);
+          imageMode.forgetFrom();
+        }}
+        onStop={handleStop}
+        streaming={streaming}
+        disabled={!models.length || (!telemetry?.engineOnline && !cloudProviderOf(activeModel))}
+        suggestion={suggestion}
+        options={{
+          toggles: [
+            {
+              label: 'Search the web',
+              short: 'Search',
+              hint: settings.blockOutside ? 'Outside connections are blocked in Settings.' : 'Adds links to what it finds.',
+              on: settings.webResearchEnabled,
+              onToggle: () => void applyUpdateSettings({ webResearchEnabled: !settings.webResearchEnabled }),
+            },
+            // Only the app can open a browser or use the Mac, so a phone or another browser doesn't show these.
+            ...(IN_APP
+              ? [
+                  {
+                    label: 'Use a browser',
+                    short: 'Browser',
+                    hint: settings.blockOutside || localOnly ? 'Outside connections are blocked here.' : 'U1 opens sites, reads them and fills them in, in its own window.',
+                    on: settings.browserUse !== 'off',
+                    onToggle: () => void applyUpdateSettings({ browserUse: settings.browserUse === 'off' ? 'ask' : 'off' }),
+                  },
+                  ...(ON_MAC ? [{
+                    label: 'Use this Mac',
+                    short: 'Mac',
+                    hint: 'U1 clicks and types in your apps while a sign with Stop stays on screen.',
+                    on: settings.macUse !== 'off',
+                    onToggle: () => void applyUpdateSettings({ macUse: settings.macUse === 'off' ? 'ask' : 'off' }),
+                  }] : []),
+                ]
+              : []),
+            ...(studioView === 'chat'
+              ? [
+                  ...(settings.screenLook
+                    ? [
+                        {
+                          label: 'Show U1 my screen',
+                          short: 'Screen',
+                          hint: 'You choose the screen or window. U1 gets one picture with each message that you send.',
+                          on: screen.on,
+                          onToggle: screen.on ? screen.stop : () => void screen.start(),
+                        },
+                      ]
+                    : []),
+                  {
+                    label: 'Deep research',
+                    short: 'Research',
+                    hint:
+                      settings.blockOutside || localOnly
+                        ? 'It needs the web, and outside connections are blocked here.'
+                        : 'Searches in several rounds, then writes a report with its sources. For your next message only.',
+                    on: research,
+                    onToggle: () => {
+                      if (!research && (settings.blockOutside || localOnly)) return pushToast('Deep research needs the web, and outside connections are blocked here.', 'info');
+                      setResearch(!research);
+                    },
+                  },
+                  {
+                    label: 'Make a picture',
+                    hint: 'Your next message becomes a picture instead of an answer.',
+                    on: imageMode.on,
+                    onToggle: imageMode.on ? imageMode.stop : () => imageMode.start(),
+                  },
+                  {
+                    label: 'Check the answer twice',
+                    short: 'Double check',
+                    hint: 'Writes a draft, corrects it, then answers. Slower.',
+                    on: settings.selfCritiqueEnabled,
+                    onToggle: () => void applyUpdateSettings({ selfCritiqueEnabled: !settings.selfCritiqueEnabled }),
+                  },
+                ]
+              : []),
+            {
+              label: 'Suggest the next step',
+              hint: 'Shows an idea after each answer. Press Tab to use it.',
+              on: settings.suggestNext,
+              onToggle: () => void applyUpdateSettings({ suggestNext: !settings.suggestNext }),
+            },
+            {
+              label: 'Read answers aloud',
+              hint: 'Uses the voice on this computer.',
+              on: settings.voiceAutoSpeak,
+              onToggle: () => void applyUpdateSettings({ voiceAutoSpeak: !settings.voiceAutoSpeak }),
+            },
+          ],
+          skill: activeSuperpower,
+          ownSkills,
+          onSkill: (id) => {
+            if (id) sounds.power();
+            else sounds.tick();
+            setActiveSuperpower(id);
+          },
+          contextLimit: settings.contextLimit,
+          cloudLimit: cloudProviderOf(activeModel) ? (models.find((model) => model.name === activeModel)?.contextLength ?? null) : undefined,
+          usedLimit: activeConv?.messages.findLast((message) => message.metrics?.contextLimit)?.metrics?.contextLimit,
+          contextUsed: contextUsedTokens,
+          onContextLimit: (contextLimit) => void applyUpdateSettings({ contextLimit }),
+          onShorten: (activeConv?.messages.length ?? 0) > 4 && !streaming ? () => void handleCompactChat() : undefined,
+          shortening: compacting,
+        }}
+        liveTokPerSec={lastSpeed}
+        streamElapsedMs={streamElapsedMs}
+        activeModel={activeModel}
+        installedModels={models}
+        autoRouteEnabled={autoRouteEnabled}
+        onSwitchModel={(m) => void handleSelectModel(m)}
+        onOpenVoiceChat={() => {
+          sounds.open();
+          setVoiceModalOpen(true);
+        }}
+        imageMode={studioView === 'chat' ? imageMode : undefined}
+        onAddKey={() => openModels('cloud')}
+        incomingAttachments={incomingAttachments}
+        onConsumeIncomingAttachments={() => setIncomingAttachments([])}
+        onToast={pushToast}
+        cpuSpeedLimit={telemetry?.thermal?.cpuSpeedLimit}
+        powerSource={telemetry?.thermal?.powerSource}
+      />
+    </>
+  );
+
+  const panels = settings && (
+          <DockPanels
+            inbox={{
+              state: inbox,
+              onOpen: (item) => {
+                const task = item.taskId && tasks.find((entry) => entry.id === item.taskId);
+                if (task) void openTask(task);
+                else if (item.chatId) openChat(item.chatId);
+                if (item.kind !== 'approval') inbox.finish([item.id]);
+              },
+              onOpenChat: openChat,
+              onStop: stopAll,
+              onTasks: () => setTasksOpen(true),
+              onLimits: () => openModels('cloud'),
+            }}
+            tab={dockTab}
+            settings={settings}
+            library={library}
+            activeModel={activeModel}
+            artifacts={artifacts}
+            activeArtifactId={activeArtifactId}
+            telemetry={telemetry}
+            cpuHistory={cpuHistory}
+            speedSamples={speedSamples}
+            modelsTab={modelsTab}
+            pluginsTab={pluginsTab}
+            libraryTab={libraryTab}
+            onLibraryTab={setLibraryTab}
+            studySource={studySource}
+            onStudySourceUsed={forgetSource}
+            onSelectArtifact={setActiveArtifactId}
+            onOpenArtifact={handleOpenArtifact}
+            onSettings={(next) => setSettings(next)}
+            onUpdateSettings={applyUpdateSettings}
+            onSelectModel={(name) => void handleSelectModel(name)}
+            onSend={(prompt) => handleSend(prompt, [])}
+            onImported={(chats) => setConversations((prev) => [...prev, ...chats.filter((chat) => !prev.some((item) => item.id === chat.id))])}
+            onOpenConversation={(conversation) => {
+              setConversations((prev) => [conversation, ...prev.filter((c) => c.id !== conversation.id)]);
+              setActiveConvId(conversation.id);
+            }}
+            onWriteTask={async ({ folder, title, prompt }) => {
+              const created = await api.createConversation({ title, model: activeModel, mode: 'agent', workspacePath: folder });
+              setConversations((prev) => [created, ...prev]);
+              setActiveConvId(created.id);
+              setStudioView('code');
+              setDockOpen(false);
+              setNextSend({ id: created.id, text: prompt });
+            }}
+            onOpenFolder={handleAttachWorkspace}
+            onWrite={(text) => {
+              if (narrow()) setDockOpen(false);
+              window.dispatchEvent(new CustomEvent('u1:focus-composer', { detail: text }));
+            }}
+            onMakePicture={(from) => {
+              if (narrow()) setDockOpen(false);
+              setStudioView('chat');
+              imageMode.start(from);
+            }}
+            onCompare={() => setCompareModalOpen(true)}
+            onUseSkill={(id) => {
+              sounds.power();
+              setActiveSuperpower(id);
+              window.dispatchEvent(new CustomEvent('u1:focus-composer'));
+            }}
+            onStartBot={async (bot) => {
+              const created = await api.createConversation({ botId: bot.id, title: bot.name, model: bot.model ?? activeModel, mode: 'chat', workspacePath: null });
+              setConversations((prev) => [created, ...prev]);
+              setActiveConvId(created.id);
+              setStudioView('chat');
+              if (bot.model) setAutoRouteEnabled(false);
+            }}
+            sound={soundEnabled}
+            onSound={toggleSound}
+            onToast={pushToast}
+          />
+  );
+  /** Models, plugins and the other screens fill the middle. Only Canvas opens beside a chat. */
+  const page = dockOpen && dockTab !== 'canvas' ? dockTab : undefined;
+
+  return (
+    <div
+      data-live={streaming ? 'answering' : lastMessage?.toolCalls?.some((call) => call.status === 'pending_approval') ? 'waiting' : 'idle'}
+      className="studio"
+      onDragEnter={(e) => {
+        if (!e.dataTransfer.types.includes('Files')) return;
+        dragDepthRef.current += 1;
+        setWindowDragging(true);
+      }}
+      onDragOver={(e) => {
+        if (e.dataTransfer.types.includes('Files')) e.preventDefault();
+      }}
+      onDragLeave={() => {
+        dragDepthRef.current = Math.max(0, dragDepthRef.current - 1);
+        if (dragDepthRef.current === 0) setWindowDragging(false);
+      }}
+      onDrop={(e) => void handleWindowDrop(e)}
+    >
+
+      <DropOverlay visible={windowDragging} />
+
+      {/* Left Sidebar */}
+      <Sidebar
+        open={sidebarOpen}
+        onClose={() => setSidebarOpen(false)}
+        conversations={conversations}
+        onHome={goHome}
+        activeId={activeConvId}
+        turns={turns}
+        downloads={downloads}
+        unread={unread}
+        onSelect={openChat}
+        onNewChat={startNew}
+        onSearch={() => setPaletteOpen(true)}
+        models={models.length}
+        projects={settings?.projects??[]}
+        onProjects={projects=>applyUpdateSettings({projects})}
+        onMove={async(id,projectId)=>{
+          const updated=await api.updateConversation(id,{projectId});
+          setConversations(prev=>prev.map(c=>c.id===id?updated:c));
+        }}
+        onTasks={()=>setTasksOpen(true)}
+        inboxCount={inbox.count}
+        working={Object.keys(turns).length || (inbox.inbox?.running.length ?? 0)}
+        onStopAll={stopAll}
+        view={studioView} onView={handleSelectStudioView}
+        dock={dockOpen?dockTab:undefined}
+        onDock={openDock}
+        onRename={async (id, title) => {
+          const updated = await api.updateConversation(id, { title });
+          setConversations((prev) => prev.map((c) => (c.id === id ? updated : c)));
+        }}
+        onTogglePin={async (id, pinned) => {
+          const updated = await api.updateConversation(id, { pinned });
+          setConversations((prev) => prev.map((c) => (c.id === id ? updated : c)));
+        }}
+        onArchive={(id, archived) => void archiveChat(id, archived)}
+        onDelete={async (id) => {
+          await api.deleteConversation(id);
+          setConversations((prev) => {
+            const next = prev.filter((c) => c.id !== id);
+            if (activeConvId === id) setActiveConvId(next.find((c) => viewOf(c) === studioView)?.id ?? null);
+            return next;
+          });
+        }}
+        alerts={<Alerts items={alerts} onSeen={() => setAlerts((prev) => prev.map((item) => ({ ...item, seen: true })))} onClear={() => setAlerts([])} />}
+        engineOnline={Boolean(telemetry?.engineOnline)}
+        blocked={Boolean(settings?.blockOutside)}
+      />
+
+      {/* Main Column */}
+      <main data-view={page ? 'page' : homeOpen ? 'home' : studioView}>
+        {studioView === 'chat' && !homeOpen && !page && (
+          <ChatHeader
+            title={empty || !activeConv ? 'New chat' : activeConv.title}
+            project={project?.name}
+            artifactCount={artifacts.length}
+            onOpenSidebar={sidebarOpen ? undefined : () => setSidebarOpen(true)}
+            onCanvas={() => openDock('canvas')}
+            onOpenFolder={() => setFolderModalOpen(true)}
+            actions={[
+              { label: 'Search and commands  ⌘K', run: () => setPaletteOpen(true) },
+              { label: 'Find in this chat  ⌘F', run: () => setFinding(true), disabled: empty },
+              { label: 'Archive this chat', run: () => activeConv && void archiveChat(activeConv.id, true), disabled: empty || streaming },
+              { label: 'Open the desktop widget', run: openWidget },
+              { label: 'Start a temporary chat', run: () => setTemporary(true) },
+              { label: 'Compare two models', run: () => setCompareModalOpen(true) },
+              {
+                label: 'Shorten what the model sees',
+                run: () => void handleCompactChat(),
+                disabled: compacting || streaming || (activeConv?.messages.length ?? 0) < 5,
+              },
+              { label: 'Export as Markdown', run: handleExport, disabled: empty },
+            ]}
+          />
+        )}
+
+        <Warnings telemetry={telemetry} onOpen={openDock} />
+        {finding && !page && !homeOpen && <FindInChat version={activeConv?.messages} onClose={() => setFinding(false)} />}
+
+        {/* Active Workspace Stage: U1 Chat OR U1 Code Workbench */}
+        <AnimatePresence mode="wait" initial={false}>
+          {page && panels ? (
+            <Page key={'page-' + page} tab={page} onOpenSidebar={sidebarOpen ? undefined : () => setSidebarOpen(true)} onClose={() => setDockOpen(false)}>
+              {panels}
+            </Page>
+          ) : homeOpen && settings ? (
+            <motion.div key="view-home" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }} className="flex min-h-0 flex-1 flex-col overflow-hidden">
+              <Home
+                library={library}
+                conversations={conversations}
+                turns={turns}
+                tasks={tasks}
+                telemetry={telemetry}
+                cpuHistory={cpuHistory}
+                analytics={settings.analytics}
+                composer={composer}
+                onOpenSidebar={sidebarOpen ? undefined : () => setSidebarOpen(true)}
+                onOpenChat={openChat}
+                onOpenTask={(task) => void openTask(task)}
+                onTasks={() => setTasksOpen(true)}
+                onUseModel={(name) => {
+                  void handleSelectModel(name);
+                  window.dispatchEvent(new Event('u1:focus-composer'));
+                }}
+                onModels={openModels}
+                onPlugins={() => {
+                  openDock('plugins');
+                  setPluginsTab('store');
+                }}
+                onAnalytics={() => openDock('analytics')}
+                onCode={() => void handleNewChat('agent').then(() => setStudioView('code'))}
+                onPull={async (model) => {
+                  try {
+                    library.setDownloads((await api.startDownload(model)).downloads ?? []);
+                  } catch (error) {
+                    pushToast(error instanceof Error ? error.message : String(error), 'error');
+                  }
+                }}
+              />
+            </motion.div>
+          ) : studioView === 'code' && settings ? (
+            <motion.div
+              key="view-code"
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -4 }}
+              transition={{ duration: 0.18, ease: 'easeOut' }}
+              className="flex min-h-0 flex-1 flex-col overflow-hidden"
+            >
+              <CodeScreen
+                key={activeConvId ?? 'new'}
+                onOpenSidebar={sidebarOpen ? undefined : () => setSidebarOpen(true)}
+                conversation={activeConv}
+                workspacePath={activeWorkspace}
+                settings={settings}
+                models={models}
+                auditLog={auditLog}
+                artifacts={artifacts}
+                activeArtifactId={activeArtifactId}
+                onSelectArtifact={setActiveArtifactId}
+                resolvingIds={resolvingIds}
+                speakingId={speakingId}
+                busy={streaming}
+                composer={composer}
+                transcriptActions={transcriptActions}
+                onDecide={(decisions, reply) => void handleResolveApprovals(decisions, reply)}
+                onSend={(prompt) => void handleSend(prompt, [])}
+                onOpenFolder={() => setFolderModalOpen(true)}
+                onAttach={handleAttachWorkspace}
+                onDetach={handleDetachWorkspace}
+                onToast={pushToast}
+                openRace={openRace}
+              />
+            </motion.div>
+          ) : (
+            <motion.div
+              key="view-chat"
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -4 }}
+              transition={{ duration: 0.18, ease: 'easeOut' }}
+              className="flex min-h-0 flex-1 flex-col overflow-hidden"
+            >
+        <div className={empty?'welcome':'thread'}>
+          {empty ? <div className="intro">
+            <Halo/>
+            <h1>What can I help with?</h1>
+            {telemetry && !cloudProviderOf(activeModel)&&(!telemetry.engineOnline||!models.length)&&
+              <button className="setup" onClick={()=>setSetupOpen(true)}>
+                {telemetry.engineOnline?'Choose a model to start with':'Ollama is not running. See how to start it'}
+              </button>}
+          </div> : activeConv&&<div ref={scroll.ref} onScroll={scroll.onScroll} className="custom-scroll flex-1 overflow-y-auto px-4 py-4">
+            <div className="mx-auto max-w-3xl space-y-6 pb-4">
+              <Transcript
+                conversation={activeConv}
+                actions={transcriptActions}
+                busy={streaming}
+                speakingId={speakingId}
+                resolvingIds={resolvingIds}
+                onDecide={(decisions) => void handleResolveApprovals(decisions)}
+              />
+            </div>
+          </div>}
+        {composer}
+        {empty&&<div className="privacy"><ShieldCheck size={14}/>Chats are stored on this device.<button onClick={()=>setTemporary(true)}>Start a chat that isn’t saved</button></div>}
+        </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </main>
+
+      <SidePanel open={dockOpen && dockTab === 'canvas' && !(studioView === 'code' && !homeOpen)} title="Canvas" onClose={() => setDockOpen(false)}>
+        {panels}
+      </SidePanel>
+
+      {folderModalOpen && (
+        <FolderPicker
+          recent={settings?.recentWorkspaces ?? []}
+          active={activeWorkspace}
+          onChoose={handleAttachWorkspace}
+          onLeave={handleDetachWorkspace}
+          onClose={() => setFolderModalOpen(false)}
+        />
+      )}
+
+      {temporary&&<TemporaryChat models={models} model={activeModel} onClose={()=>setTemporary(false)}/>}
+      {tasksOpen&&<Tasks models={models} model={activeModel} onClose={()=>setTasksOpen(false)} folders={settings?.recentWorkspaces??[]} onResult={openTask}/>}
+      {askingStronger && activeConv && otherModels.length > 0 && (
+        <AskStronger
+          conversation={activeConv}
+          models={otherModels}
+          onClose={() => setAskingStronger(false)}
+          onSend={(model, text) => {
+            setAskingStronger(false);
+            void handleSend(text, [], { askModel: model });
+          }}
+        />
+      )}
+      {paletteOpen && (
+        <CommandPalette
+          models={models}
+          onClose={() => setPaletteOpen(false)}
+          onSelectModel={(name) => void handleSelectModel(name)}
+          onNewChat={() => startNew()}
+          onOpenChat={openChat}
+          onHome={goHome}
+          onStopAll={stopAll}
+          onPull={() => openModels('suggested')}
+          onStore={() => {
+            openDock('plugins');
+            setPluginsTab('store');
+          }}
+          onTasks={() => setTasksOpen(true)}
+          onPicture={() => {
+            handleSelectStudioView('chat');
+            imageMode.start();
+          }}
+          onToggleThinking={() => void applyUpdateSettings({ enableThinking: !(settings?.enableThinking ?? true) })}
+          onTemporary={() => setTemporary(true)}
+          onView={handleSelectStudioView}
+          onOpenDock={openDock}
+          onLibrary={openLibrary}
+          onHuggingFace={() => openModels('hub')}
+          onCompare={() => {
+            sounds.power();
+            setCompareModalOpen(true);
+          }}
+          onCompact={() => void handleCompactChat()}
+          onToggleSound={toggleSound}
+          onFolder={() => setFolderModalOpen(true)}
+          onTheme={(theme) => void applyUpdateSettings({ theme })}
+        />
+      )}
+
+      {compareModalOpen && (
+        <CompareModal
+          models={usableModels}
+          activeModel={activeModel}
+          conversationId={activeConv?.id}
+          onClose={() => setCompareModalOpen(false)}
+          onKeep={async (prompt, answer, model) => {
+            const saved = await api.keepCompared({ prompt, answer, model, conversationId: studioView === 'chat' ? activeConv?.id : undefined });
+            setConversations((all) => [saved, ...all.filter((item) => item.id !== saved.id)]);
+            setActiveConvId(saved.id);
+            setStudioView('chat');
+            setCompareModalOpen(false);
+            scroll.stick.current = true;
+          }}
+        />
+      )}
+
+      <SureDialog />
+      <SaveDialog />
+      <Senses
+        listen={Boolean(settings?.wakeWord)}
+        paused={voiceModalOpen}
+        screen={screen.on}
+        onWake={(words) => {
+          // In the app this brings the window to the front.
+          if (/Electron\//.test(navigator.userAgent)) window.open('/');
+          setWokenWith(words);
+          setVoiceModalOpen(true);
+        }}
+        onStopListening={() => void applyUpdateSettings({ wakeWord: false })}
+        onStopScreen={screen.stop}
+        onProblem={(text) => pushToast(text, 'error')}
+      />
+      {voiceModalOpen && (
+        <VoiceChat
+          model={models.find((model) => model.name === activeModel)?.label ?? activeModel}
+          streaming={streaming}
+          reply={lastMessage?.role === 'assistant' ? lastMessage.content : ''}
+          opening={wokenWith}
+          onSend={(text) => void handleSend(text, [])}
+          onStop={handleStop}
+          onClose={closeVoice}
+        />
+      )}
+
+      <DownloadTray
+        downloads={sidebarOpen || homeOpen ? [] : downloads}
+        onOpen={() => openDock('models')}
+        onCancel={async (id) => library.setDownloads((await api.cancelDownload(id)).downloads ?? [])}
+      />
+      {settings && (setupOpen || !settings.setupDone) && (
+        <Setup
+          onFinish={async ({ settings: patch, download, cloud }) => {
+            if (download) library.setDownloads((await api.startDownload(download)).downloads ?? []);
+            await applyUpdateSettings(patch);
+            setSetupOpen(false);
+            if (cloud) openModels('cloud');
+            if (download) pushToast(`Downloading ${download}. You can look around while it arrives.`, 'info');
+          }}
+        />
+      )}
+      <Toasts items={toasts} onDismiss={(id) => setToasts((prev) => prev.filter((toast) => toast.id !== id))} />
+    </div>
+  );
+}

@@ -1,0 +1,194 @@
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
+import { promisify } from 'node:util';
+import express from 'express';
+import { strFromU8, strToU8, unzip, zip, type AsyncZippable, type Unzipped } from 'fflate';
+import { z } from 'zod';
+import type { BackupState } from '../shared/types.js';
+import { beforeFolder, manifestOf, nextFolder, PICTURES, readStaged, SAVED_FILES, type Staged } from './restore.js';
+import { DATA_DIR, store } from './store.js';
+
+/** A locked backup starts with this, then salt (16), nonce (12) and tag (16). An open one is a zip file. */
+const LOCKED = Buffer.from('U1-BACKUP-LOCKED-1');
+const HEAD = LOCKED.length + 16 + 12 + 16;
+const MAX = 2_000_000_000;
+const PICTURE = /^images\/[0-9a-f-]{36}\.(image|json)$/;
+
+const keyFrom = (password: string, salt: Buffer) =>
+  promisify<string, Buffer, number, crypto.ScryptOptions, Buffer>(crypto.scrypt)(password.normalize('NFKC'), salt, 32, { N: 2 ** 16, r: 8, p: 1, maxmem: 2 ** 27 });
+
+/** A copy of a database that is in use, complete at one moment. */
+function databaseCopy(file: string): Buffer {
+  const copy = path.join(DATA_DIR, `backup-${crypto.randomUUID()}.tmp`);
+  const database = new DatabaseSync(file, { readOnly: true });
+  try {
+    database.prepare('VACUUM INTO ?').run(copy);
+    return fs.readFileSync(copy);
+  } finally {
+    database.close();
+    fs.rmSync(copy, { force: true });
+  }
+}
+
+export async function makeBackup(password?: string): Promise<Buffer> {
+  store.flush(true);
+  const files: AsyncZippable = {};
+  let size = 0;
+  const add = (name: string, data: Buffer, level: 0 | 6) => {
+    size += data.length;
+    if (size > MAX) throw new Error('Your pictures are too large for one backup. Delete some in Library, Pictures, and try again.');
+    files[name] = [data, { level }];
+  };
+  for (const name of SAVED_FILES) {
+    const file = path.join(DATA_DIR, name);
+    if (fs.existsSync(file)) add(name, name.endsWith('.sqlite') ? databaseCopy(file) : fs.readFileSync(file), 6);
+  }
+  const pictures = path.join(DATA_DIR, PICTURES);
+  for (const name of fs.existsSync(pictures) ? fs.readdirSync(pictures) : []) {
+    if (PICTURE.test(`${PICTURES}/${name}`)) add(`${PICTURES}/${name}`, fs.readFileSync(path.join(pictures, name)), 0);
+  }
+  files['backup.json'] = strToU8(JSON.stringify({ app: 'U1 AI', format: 1, madeAt: Date.now() }));
+  const open = Buffer.from(await promisify<AsyncZippable, Uint8Array>(zip)(files));
+  if (!password) return open;
+  const salt = crypto.randomBytes(16);
+  const nonce = crypto.randomBytes(12);
+  const cipher = crypto.createCipheriv('aes-256-gcm', await keyFrom(password, salt), nonce);
+  const data = Buffer.concat([cipher.update(open), cipher.final()]);
+  return Buffer.concat([LOCKED, salt, nonce, cipher.getAuthTag(), data]);
+}
+
+export class NeedsPassword extends Error {}
+
+async function unlocked(backup: Buffer, password?: string): Promise<Buffer> {
+  if (!backup.subarray(0, LOCKED.length).equals(LOCKED)) return backup;
+  if (!password) throw new NeedsPassword('This backup is locked. Type its password.');
+  const part = (from: number, length: number) => backup.subarray(LOCKED.length + from, LOCKED.length + from + length);
+  const cipher = crypto.createDecipheriv('aes-256-gcm', await keyFrom(password, part(0, 16)), part(16, 12));
+  cipher.setAuthTag(part(28, 16));
+  try {
+    return Buffer.concat([cipher.update(backup.subarray(HEAD)), cipher.final()]);
+  } catch {
+    throw new NeedsPassword('That is not the password of this backup, or the file is damaged.');
+  }
+}
+
+async function readFiles(open: Buffer): Promise<Unzipped> {
+  let size = 0;
+  const read = promisify<Uint8Array, { filter: (file: { name: string; originalSize: number }) => boolean }, Unzipped>(unzip);
+  try {
+    return await read(open, {
+      // Nothing else in the file is even unpacked.
+      filter: ({ name, originalSize }) => {
+        if (name !== 'backup.json' && !SAVED_FILES.includes(name) && !PICTURE.test(name)) return false;
+        size += originalSize;
+        if (size > MAX) throw new Error('too large');
+        return true;
+      },
+    });
+  } catch {
+    throw new Error('This is not a backup of U1 AI, or the file is damaged.');
+  }
+}
+
+/** Checks a backup and keeps it ready. It is put in place when U1 starts again. */
+export async function stageBackup(backup: Buffer, password?: string): Promise<Staged> {
+  const files = await readFiles(await unlocked(backup, password));
+  const wrong = new Error('This is not a backup of U1 AI, or the file is damaged.');
+  let madeAt: number;
+  try {
+    const about = z.object({ app: z.literal('U1 AI'), format: z.number(), madeAt: z.number() }).parse(JSON.parse(strFromU8(files['backup.json'])));
+    if (about.format !== 1) throw new Error('This backup was made by a newer U1 AI. Update U1 first.');
+    madeAt = about.madeAt;
+    for (const [name, data] of Object.entries(files)) {
+      if (name.endsWith('.json')) JSON.parse(strFromU8(data));
+      if (name.endsWith('.sqlite') && strFromU8(data.subarray(0, 15)) !== 'SQLite format 3') throw wrong;
+    }
+    if (!files['state.json'] || !files['chats.sqlite']) throw wrong;
+  } catch (error) {
+    throw error instanceof Error && error.message.includes('newer') ? error : wrong;
+  }
+  const next = nextFolder(DATA_DIR);
+  fs.rmSync(next, { recursive: true, force: true });
+  fs.mkdirSync(path.join(next, PICTURES), { recursive: true, mode: 0o700 });
+  for (const [name, data] of Object.entries(files)) {
+    if (name === 'backup.json') continue;
+    fs.writeFileSync(path.join(next, name), name === 'state.json' ? cautious(data) : data, { mode: 0o600 });
+  }
+  return finish(next, madeAt);
+}
+
+/** What listens, watches or was waiting for a yes stays off until the person turns it on again. */
+function cautious(data: Uint8Array): string {
+  const state = JSON.parse(strFromU8(data)) as { settings?: object; pendingApprovals?: unknown[] };
+  return JSON.stringify({ ...state, pendingApprovals: [], settings: { ...state.settings, wakeWord: false, screenLook: false, screenToCloud: false, browserUse: 'off', macUse: 'off' } });
+}
+
+/** The list is written last. Without it, U1 leaves the folder alone. */
+function finish(folder: string, madeAt: number): Staged {
+  const files = fs.readdirSync(folder);
+  const staged: Staged = { madeAt, stagedAt: Date.now(), pid: process.pid, files };
+  fs.writeFileSync(manifestOf(folder), JSON.stringify(staged), { mode: 0o600 });
+  return staged;
+}
+
+/** Makes the data from before the last restore ready again. */
+export function stageUndo(): Staged {
+  const before = beforeFolder(DATA_DIR);
+  const earlier = readStaged(before);
+  if (!earlier) throw new Error('There is nothing to go back to.');
+  const next = nextFolder(DATA_DIR);
+  fs.rmSync(next, { recursive: true, force: true });
+  fs.cpSync(before, next, { recursive: true });
+  fs.rmSync(manifestOf(next));
+  // A database and what was not yet written into it belong together.
+  for (const name of fs.readdirSync(next).filter((file) => file.endsWith('.sqlite'))) {
+    const database = new DatabaseSync(path.join(next, name));
+    database.exec('PRAGMA wal_checkpoint(TRUNCATE); PRAGMA journal_mode = DELETE;');
+    database.close();
+  }
+  for (const name of fs.readdirSync(next)) if (/-(wal|shm)$/.test(name)) fs.rmSync(path.join(next, name));
+  return finish(next, earlier.madeAt);
+}
+
+export function backupState(): BackupState {
+  return { waiting: readStaged(nextFolder(DATA_DIR))?.madeAt, before: readStaged(beforeFolder(DATA_DIR))?.madeAt };
+}
+
+const Password = z.string().max(200).optional();
+
+export function backupRoutes() {
+  const router = express.Router();
+  router.get('/', (_req, res) => void res.json(backupState()));
+  router.post('/', async (req, res) => {
+    try {
+      const backup = await makeBackup(Password.parse(req.body?.password || undefined));
+      res.type('application/octet-stream').send(backup);
+    } catch (error) {
+      res.status(500).json({ error: error instanceof Error ? error.message : String(error) });
+    }
+  });
+  router.post('/restore', express.raw({ type: 'application/octet-stream', limit: MAX + 1000 }), async (req, res) => {
+    try {
+      const given = req.headers['x-backup-password'];
+      await stageBackup(req.body as Buffer, typeof given === 'string' && given ? decodeURIComponent(given) : undefined);
+      res.json(backupState());
+    } catch (error) {
+      res.status(400).json({ error: error instanceof Error ? error.message : String(error), locked: error instanceof NeedsPassword });
+    }
+  });
+  router.post('/undo', (_req, res) => {
+    try {
+      stageUndo();
+      res.json(backupState());
+    } catch (error) {
+      res.status(409).json({ error: error instanceof Error ? error.message : String(error) });
+    }
+  });
+  router.delete('/waiting', (_req, res) => {
+    fs.rmSync(nextFolder(DATA_DIR), { recursive: true, force: true });
+    res.json(backupState());
+  });
+  return router;
+}

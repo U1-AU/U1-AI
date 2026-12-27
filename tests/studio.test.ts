@@ -1,0 +1,285 @@
+import { mkdirSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { createServer as httpServer } from 'node:http';
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
+import { createServer } from 'node:net';
+import { mkdtempSync, writeFileSync, readFileSync, rmSync } from 'node:fs';
+import { join } from 'node:path';
+import { randomUUID } from 'node:crypto';
+
+test('Local studio workspace and history', { timeout: 60000 }, async (t) => {
+  const root = mkdtempSync(join(process.cwd(), '.tmp-u1-'));
+  const server = createServer();
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  const addr = server.address();
+  assert.ok(addr && typeof addr === 'object');
+  const base = 'http://127.0.0.1:' + addr.port;
+  await new Promise<void>((resolve) => server.close(() => resolve()));
+  const project = { id: randomUUID(), name: 'Test', instructions: 'Keep replies short.' };
+  const conversation = {
+    id: randomUUID(),
+    title: 'Original',
+    model: 'example',
+    mode: 'chat',
+    projectId: project.id,
+    messages: [
+      { id: 'first', role: 'user', content: 'Question' },
+      {
+        id: 'second',
+        role: 'assistant',
+        content: 'Answer',
+        toolCalls: [{ id: 'approval', status: 'pending_approval' }],
+      },
+      { id: 'third', role: 'user', content: 'Later' },
+    ],
+  };
+  writeFileSync(join(root, 'state.json'), JSON.stringify({ conversations: [conversation] }));
+  const child = spawn(process.execPath, ['--import', 'tsx', 'server/index.ts'], {
+    env: { ...process.env, PORT: String(addr.port), HOME: join(root, 'home'), AETHER_DATA_DIR: root },
+    stdio: ['ignore', 'pipe', 'inherit'],
+  });
+  t.after(async () => {
+    if (child.exitCode === null && child.signalCode === null) {
+      child.kill();
+      await once(child, 'exit');
+    }
+    rmSync(root, { recursive: true, force: true });
+  });
+  for (let i = 0; i < 150; i++) {
+    if (
+      await fetch(base + '/api/conversations')
+        .then((r) => r.ok)
+        .catch(() => false)
+    )
+      break;
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+  const request = (path: string, body: unknown, method = 'POST') =>
+    fetch(base + '/api/' + path, {
+      method,
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+  await t.test('project settings and new conversations survive API round trip', async () => {
+    assert.equal((await request('settings', { projects: [{ ...project, name: ' ' }] }, 'PATCH')).status, 400);
+    const saved = await request('settings', { projects: [project] }, 'PATCH');
+    assert.deepEqual((await saved.json()).projects, [project]);
+    const created = await request('conversations', { projectId: project.id });
+    assert.equal((await created.json()).projectId, project.id);
+  });
+  await t.test('branches stop at the selected turn and never inherit approvals', async () => {
+    const path = 'conversations/' + conversation.id + '/branch';
+    assert.equal((await request(path, { messageId: 'missing' })).status, 400);
+    const copy = await (await request(path, { messageId: 'second' })).json();
+    assert.equal(copy.messages.length, 2);
+    assert.equal(copy.projectId, project.id);
+    assert.notEqual(copy.messages[1].id, 'second');
+    assert.equal(copy.messages[1].toolCalls, undefined);
+    const history = await (await fetch(base + '/api/conversations')).json();
+    assert.equal(history.find((c) => c.id === conversation.id).messages.length, 3);
+  });
+  await t.test('edits require attached folder, explicit review and matching contents', async () => {
+    const file = join(root, 'sample.txt');
+    writeFileSync(file, 'before');
+    const edit = { root, path: 'sample.txt', original: 'before', content: 'after', approved: true };
+    assert.equal((await request('workspace/edit', edit)).status, 409);
+    const attached = await request('workspace/attach', { path: root });
+    assert.equal(attached.status, 200);
+    assert.equal((await request('workspace/edit', { ...edit, approved: false })).status, 400);
+    assert.equal((await request('workspace/edit', { ...edit, path: '../package.json' })).status, 400);
+    assert.equal((await request('workspace/edit', edit)).status, 200);
+    assert.equal(readFileSync(file, 'utf8'), 'after');
+    assert.equal((await request('workspace/edit', edit)).status, 409);
+    const { checkpoints } = await (await fetch(base + '/api/checkpoints')).json();
+    assert.equal((await request('checkpoints/' + checkpoints[0].id + '/restore', {})).status, 200);
+    assert.equal(readFileSync(file, 'utf8'), 'before');
+  });
+  await t.test('Canvas versions are independent and deleting a version preserves the others', async () => {
+    const doc = {
+      documentId: randomUUID(),
+      kind: 'markdown',
+      title: 'Draft',
+      language: 'md',
+      content: 'one',
+    };
+    const first = await (await request('studio/versions', doc)).json();
+    const second = await (await request('studio/versions', { ...doc, content: 'two' })).json();
+    const rows = await (await fetch(base + '/api/studio/versions')).json();
+    assert.equal(rows.length, 2);
+    assert.equal(rows[0].id, second.id);
+    assert.equal(rows[0].content, undefined);
+    await fetch(base + '/api/studio/versions/' + second.id, { method: 'DELETE' });
+    assert.equal((await (await fetch(base + '/api/studio/versions/' + first.id)).json()).content, 'one');
+  });
+  await t.test('edit in branch omits the original prompt and following turns', async () => {
+    const copy = await (
+      await request('conversations/' + conversation.id + '/branch', { messageId: 'third', before: true })
+    ).json();
+    assert.deepEqual(
+      copy.messages.map((m) => m.content),
+      ['Question', 'Answer'],
+    );
+  });
+  const received: any[] = [];
+  const engine = httpServer(async (req, res) => {
+    let raw = '';
+    for await (const chunk of req) raw += chunk;
+    // U1 also asks the engine which models it has and what they can do.
+    if (req.url !== '/api/chat') return void res.writeHead(200, { 'content-type': 'application/json' }).end('{}');
+    const input = JSON.parse(raw || '{}');
+    received.push(input);
+    const tool_calls =
+      received.length === 1
+        ? [{ function: { name: 'write_file', arguments: { path: 'sample.txt', content: 'should not run' } } }]
+        : undefined;
+    res.writeHead(200, { 'content-type': 'application/x-ndjson' });
+    res.end(JSON.stringify({ message: { content: 'Test output', tool_calls }, done: true }) + '\n');
+  });
+  engine.listen(0, '127.0.0.1');
+  await once(engine, 'listening');
+  t.after(() => {
+    engine.closeAllConnections();
+    engine.close();
+  });
+  const engineAddr = engine.address();
+  assert.ok(engineAddr && typeof engineAddr === 'object');
+  await t.test('Plan only allows inspection and isolated projects use their own excerpts', async () => {
+    const source = await (
+      await request('studio/extract', {
+        filename: 'notes.txt',
+        base64: Buffer.from('The launch is on Thursday.').toString('base64'),
+      })
+    ).json();
+    assert.equal(source.name, 'notes.txt');
+    const saved = await request(
+      'settings',
+      {
+        ollamaUrl: 'http://127.0.0.1:' + engineAddr.port,
+        projects: [
+          { ...project, isolated: true, sources: [source] },
+          {
+            ...project,
+            id: randomUUID(),
+            name: 'Other',
+            sources: [{ name: 'other.txt', text: 'Other launch is Wednesday.' }],
+          },
+        ],
+      },
+      'PATCH',
+    );
+    assert.equal(saved.status, 200);
+    const result = await request('chat/stream', {
+      conversationId: conversation.id,
+      workspacePath: root,
+      mode: 'plan',
+      content: 'What day is the launch?',
+      webResearch: false,
+    });
+    const stream = await result.text();
+    assert.match(stream, /Test output/);
+    assert.equal(received.length, 2);
+    // Helpers only read, and are offered only where the computer is fast enough (tests/helpers.test.ts), so this list must hold on any machine.
+    const offered = received[0].tools.map((t) => t.function.name).filter((name) => name !== 'ask_helpers');
+    assert.deepEqual(offered.sort(), [
+      'list_files',
+      'read_file',
+      'search_files',
+      'update_plan',
+    ]);
+    assert.match(received[0].messages[0].content, /Thursday/);
+    assert.doesNotMatch(received[0].messages[0].content, /Wednesday/);
+    assert.doesNotMatch(stream, /"type":"tool_call"/);
+    assert.equal(readFileSync(join(root, 'sample.txt'), 'utf8'), 'before');
+  });
+  await t.test(
+    'tasks support manual runs, suspension, result chats and removal without tool access',
+    async () => {
+      const body = {
+        name: 'Review',
+        model: 'example',
+        prompt: 'Start the day',
+        nextRun: Date.now() + 3600000,
+        enabled: true,
+        repeat: 'daily',
+      };
+      const task = await (await request('studio/tasks', body)).json();
+      const path = 'studio/tasks/' + task.id;
+      assert.equal((await request(path + '/pause', {})).status, 200);
+      assert.equal((await request(path + '/run', {})).status, 200);
+      let row;
+      for (let i = 0; i < 60; i++) {
+        [row] = await (await fetch(base + '/api/studio/tasks')).json();
+        if (row.resultId) break;
+        await new Promise((resolve) => setTimeout(resolve, 50));
+      }
+      assert.equal(row.enabled, false);
+      assert.ok(row.resultId);
+      const output = (await (await fetch(base + '/api/conversations')).json()).find(
+        (c) => c.id === row.resultId,
+      );
+      assert.equal(output.workspacePath, null);
+      assert.equal(output.messages[1].content, 'Test output');
+      assert.equal(received.at(-1).tools, undefined);
+      assert.equal(received.at(-1).messages.length, 2);
+      assert.equal((await request(path + '/delete', {})).status, 200);
+      assert.deepEqual(await (await fetch(base + '/api/studio/tasks')).json(), []);
+    },
+  );
+  await t.test('temporary prompts never enter app history or memory', async () => {
+    const state = async () => await (await fetch(base + '/api/state')).json();
+    const before = await state();
+    const resp = await request('studio/temporary', {
+      model: 'example',
+      messages: [{ role: 'user', content: 'I prefer transient test messages' }],
+    });
+    assert.match(await resp.text(), /Test output/);
+    const after = await state();
+    assert.deepEqual(after.conversations, before.conversations);
+    assert.deepEqual(after.memories, before.memories);
+    assert.equal(received.at(-1).tools, undefined);
+    assert.equal(received.at(-1).messages.length, 2);
+  });
+  await t.test(
+    'Git worktrees use committed files and preserve uncommitted edits in the original',
+    async () => {
+      const repo = join(root, 'demo');
+      mkdirSync(repo);
+      const git = (...args: string[]) => execFileSync('/usr/bin/git', args, { cwd: repo, encoding: 'utf8' });
+      git('init', '-q');
+      writeFileSync(join(repo, 'file.txt'), 'original');
+      git('add', 'file.txt');
+      git(
+        '-c',
+        'user.name=U1 Test',
+        '-c',
+        'user.email=test@example.invalid',
+        '-c',
+        'commit.gpgsign=false',
+        '-c',
+        'core.hooksPath=/dev/null',
+        'commit',
+        '-qm',
+        'Initial',
+      );
+      writeFileSync(join(repo, 'file.txt'), 'unsaved');
+      await request('workspace/attach', { path: repo });
+      const input = { root: repo, slug: 'feature', approved: true };
+      assert.equal((await request('studio/worktrees', { ...input, approved: false })).status, 409);
+      assert.equal((await request('studio/worktrees', { ...input, slug: '../bad' })).status, 400);
+      const response = await request('studio/worktrees', input);
+      assert.equal(response.status, 201);
+      const tree = await response.json();
+      assert.equal(tree.branch, 'u1/feature');
+      assert.equal(readFileSync(join(tree.folder, 'file.txt'), 'utf8'), 'original');
+      assert.equal(readFileSync(join(repo, 'file.txt'), 'utf8'), 'unsaved');
+      assert.equal(
+        (await (await fetch(base + '/api/studio/worktrees?root=' + encodeURIComponent(repo))).json()).length,
+        2,
+      );
+    },
+  );
+});

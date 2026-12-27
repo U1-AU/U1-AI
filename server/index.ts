@@ -1,0 +1,167 @@
+import { turns } from './answers.js';
+import { cloudRoutes } from './routes/cloud.js';
+import { botsRoutes } from './routes/bots.js';
+import { chatRoutes } from './routes/chat.js';
+import { compareRoutes } from './routes/compare.js';
+import { conversationsRoutes } from './routes/conversations.js';
+import { pluginRoutes } from './routes/plugins.js';
+import { extensionsRoutes } from './routes/extensions.js';
+import { imagesRoutes } from './routes/images.js';
+import { knowledgeRoutes } from './routes/knowledge.js';
+import { modelsRoutes } from './routes/models.js';
+import { setupRoutes } from './routes/setup.js';
+import { systemRoutes } from './routes/system.js';
+import { analyticsRoutes } from './routes/analytics.js';
+import { upkeepRoutes } from './routes/upkeep.js';
+import { dailyCheck } from './upkeep.js';
+import { workspaceRoutes } from './routes/workspace.js';
+import { cardRoutes } from './cards.js';
+import { backupRoutes } from './backup.js';
+import { practiceRoutes } from './practice.js';
+import { inboxRoutes, readInbox } from './inbox.js';
+import { createPhone } from './phone.js';
+import { studioRoutes } from './studio.js';
+import fs from 'node:fs';
+import path from 'node:path';
+import express from 'express';
+import { store } from './store.js';
+import { getHardwareProfile } from './system.js';
+import { runAutoUpdatePass } from './updates.js';
+import { runDiscoveryScan } from './evolution.js';
+import {
+    applySecurityHeaders, isAllowedHostHeader,
+    isAllowedOrigin
+} from './security.js';
+import {
+    stopAllCommands
+} from './workspace.js';
+import { installConnectionGuard } from './connections.js';
+import { killConnectors } from './connectors.js';
+import { handsRoutes, startHands } from './hands.js';
+import { raceRoutes } from './races.js';
+import { guardDoor, saveDoorKey } from './door.js';
+import { terminalRoutes } from './terminal.js';
+
+const PORT = Number(process.env.PORT || 4321);
+const HOST = '127.0.0.1';
+
+installConnectionGuard();
+startHands((conversationId) => void turns.stop(conversationId));
+process.on('exit', () => {
+  store.flush();
+  stopAllCommands();
+  killConnectors();
+});
+for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) process.on(signal, () => process.exit(0));
+
+const app = express();
+app.disable('x-powered-by');
+app.use(express.json({ limit: '20mb' }));
+
+// Security headers + DNS-rebinding Host guard + strict localhost origin guard
+app.use((req, res, next) => {
+  applySecurityHeaders(res);
+  if (!isAllowedHostHeader(req.headers.host, PORT)) {
+    res.status(403).json({ error: 'Forbidden host header' });
+    return;
+  }
+  const origin = req.headers.origin;
+  if (origin) {
+    const allowed = isAllowedOrigin(origin, PORT);
+    if (!allowed) {
+      res.status(403).json({ error: 'Forbidden origin' });
+      return;
+    }
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PATCH,DELETE,OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  }
+  if (req.method === 'OPTIONS') {
+    res.status(204).end();
+    return;
+  }
+  next();
+});
+app.use(guardDoor);
+const studio = studioRoutes(turns);
+app.use('/api/studio', studio.router);
+app.use('/api/practice', practiceRoutes());
+app.use('/api/cards', cardRoutes());
+app.use('/api/backup', backupRoutes());
+app.use(inboxRoutes(turns, studio.tasks));
+const phone = createPhone({
+  turns,
+  port: PORT,
+  dist: path.join(store.getProjectRoot(), 'dist'),
+  inbox: () => readInbox(studio.tasks.list(), turns.list().map((turn) => turn.conversationId)),
+});
+app.use('/api/phone', phone.router);
+app.use('/api/races', raceRoutes(turns));
+app.use('/api/terminal', terminalRoutes());
+for (const routes of [
+  botsRoutes,
+  chatRoutes,
+  cloudRoutes,
+  compareRoutes,
+  conversationsRoutes,
+  extensionsRoutes,
+  handsRoutes,
+  imagesRoutes,
+  knowledgeRoutes,
+  modelsRoutes,
+  pluginRoutes,
+  setupRoutes,
+  systemRoutes,
+  upkeepRoutes,
+  analyticsRoutes,
+  workspaceRoutes,
+]) {
+  app.use(routes);
+}
+
+// Serve built frontend in production
+const distDir = path.join(store.getProjectRoot(), 'dist');
+if (fs.existsSync(distDir)) {
+  app.use(express.static(distDir));
+  app.get('/{*splat}', (req, res, next) => {
+    if (req.path.startsWith('/api/')) return next();
+    res.sendFile(path.join(distDir, 'index.html'));
+  });
+}
+
+app.locals.server = app.listen(PORT, HOST, (error) => {
+  // Another U1 may already run here. Its key must stay as it is.
+  if (error) {
+    console.error(`U1 AI can’t use port ${PORT}: ${error.message}`);
+    process.exit(1);
+  }
+  saveDoorKey();
+  void phone.start();
+  const hw = getHardwareProfile();
+  console.log(`\nU1 AI is running. The app opens it by itself. For a browser, run: node u1.mjs open`);
+  console.log(`  Hardware: ${hw.modelName} · ${hw.cpuCores} cores · ${Math.round(hw.totalRamBytes / 1024 ** 3)} GB RAM`);
+  console.log(`  Security: Bound strictly to ${HOST} (workspace access OFF by default)\n`);
+
+  // Safe background model update check (runs quietly shortly after startup, then every 12h)
+  setTimeout(() => {
+    void runAutoUpdatePass(store.getSettings()).catch(() => {});
+  }, 45_000).unref();
+  setInterval(() => {
+    void runAutoUpdatePass(store.getSettings()).catch(() => {});
+  }, 12 * 60 * 60 * 1000).unref();
+
+  // Looks after U1 itself once a day, when the person turned that on.
+  const lookAfter = () => void dailyCheck().catch((error) => console.error('The daily check failed:', error));
+  setTimeout(lookAfter, 120_000).unref();
+  setInterval(lookAfter, 60 * 60 * 1000).unref();
+
+  // Looks for new models every 6 hours, when the person turned that on.
+  setTimeout(() => {
+    const s = store.getSettings();
+    if (s.autoDiscoveryEnabled) void runDiscoveryScan(s).catch(() => {});
+  }, 90_000).unref();
+  setInterval(() => {
+    const s = store.getSettings();
+    if (s.autoDiscoveryEnabled) void runDiscoveryScan(s).catch(() => {});
+  }, 6 * 60 * 60 * 1000).unref();
+});

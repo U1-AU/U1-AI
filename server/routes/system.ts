@@ -1,0 +1,253 @@
+import os from 'node:os';
+import type { Server } from 'node:http';
+import express from 'express';
+import { z } from 'zod';
+import { notice } from '../upkeep.js';
+import { spending } from '../limits.js';
+import { store } from '../store.js';
+import { buildTelemetrySnapshot, getHardwareProfile, getMemory, measure } from '../system.js';
+import { turnProgress } from '../../shared/progress.js';
+import type { Conversation, Overview, SystemTelemetry } from '../../shared/types.js';
+import { turns } from '../answers.js';
+import { answerTo } from '../door.js';
+import { downloadManager } from '../downloads.js';
+import {
+    checkEngineHealth
+} from '../providers.js';
+import { getBuildInfo } from '../updates.js';
+import {
+    getSecurityPosture
+} from '../security.js';
+import { getVoiceStatus, listLocalVoices, synthesizeLocalSpeech, transcribeAudioBuffer } from '../voice.js';
+import { clearConnections, cutConnections, listConnections } from '../connections.js';
+import { closeConnectors } from '../connectors.js';
+
+/** Enough of a chat for a list. The window reads the rest when the chat is opened. */
+export function lightChat(chat: Conversation): Conversation {
+  if (chat.messages.length < 2) return chat;
+  const { thinking: _thinking, versions: _versions, image: _image, attachments: _attachments, ...last } = chat.messages.at(-1)!;
+  return { ...chat, compacted: undefined, partial: true, messages: [{ ...last, content: last.content.slice(0, 200) }] };
+}
+
+export const systemRoutes = express.Router();
+const router = systemRoutes;
+
+
+router.get('/api/model-stats', (_req, res) => {
+  res.json({ modelStats: store.getModelStats() });
+});
+
+router.get('/api/connections', (_req, res) => {
+  res.json({ connections: listConnections() });
+});
+
+router.delete('/api/connections', (_req, res) => {
+  clearConnections();
+  res.json({ ok: true });
+});
+
+/** Says that the server runs, and nothing else, so that asking often costs nothing. */
+router.get('/api/health', (req, res) => {
+  const challenge = String(req.query.challenge ?? '').slice(0, 100);
+  res.json({ ok: true, ...(challenge && { answer: answerTo(challenge) }) });
+});
+
+router.get('/api/audit', (_req, res) => {
+  res.json({ auditLog: store.getAuditLog() });
+});
+
+router.get('/api/state', (_req, res) => {
+  const busy = new Set([...turns.list().map((turn) => turn.conversationId), ...store.getPendingApprovals().map((call) => call.conversationId)]);
+  res.json({
+    notice: store.notice,
+    settings: { ...store.getSettings(), localApiKey: '' },
+    conversations: store.listConversations().map((chat) => (busy.has(chat.id) ? chat : lightChat(chat))),
+    auditLog: store.getAuditLog(),
+    pendingApprovals: store.getPendingApprovals(),
+    speedSamples: store.getSpeedSamples(),
+    memories: store.getMemories(),
+    modelStats: store.getModelStats(),
+    ...store.getDiscoveries(),
+    playbooks: store.getPlaybooks(),
+    knowledgeDocs: store.getKnowledgeDocs(),
+    plugins: store.getPlugins(),
+    mcpServers: store.getMcpServers(),
+    extras: store.getExtras(),
+    hardware: getHardwareProfile(),
+  });
+});
+
+router.get('/api/build-info', (_req, res) => {
+  res.json(getBuildInfo(store.getProjectRoot()));
+});
+
+router.get('/api/telemetry', async (_req, res) => {
+  const settings = store.getSettings();
+  const [health] = await Promise.all([checkEngineHealth(settings), measure()]);
+  res.json({
+    ...buildTelemetrySnapshot({
+      online: health.online,
+      provider: settings.provider,
+      version: health.version,
+      runningModels: health.runningModels,
+      lastOutside: listConnections().find((entry) => entry.result === 'ok'),
+    }),
+    upkeep: notice(),
+  } satisfies SystemTelemetry);
+});
+
+router.get('/api/spending', (_req, res) => {
+  res.json(spending());
+});
+
+/** What the desktop widget and the menu bar show. */
+router.get('/api/overview', async (_req, res) => {
+  const [health] = await Promise.all([checkEngineHealth(store.getSettings()), measure()]);
+  const running = turns.list().flatMap((turn) => {
+    const conversation = store.getConversation(turn.conversationId);
+    if (!conversation) return [];
+    const { steps: _steps, ...progress } = turnProgress(conversation, turn);
+    return [progress];
+  });
+  const waitingIds = new Set(store.getPendingApprovals().map((call) => call.conversationId));
+  const overview: Overview = {
+    running,
+    waiting: [...waitingIds].flatMap((id) => {
+      const conversation = store.getConversation(id);
+      return conversation ? [{ id, title: conversation.title }] : [];
+    }),
+    downloads: downloadManager.list().filter((job) => job.state === 'downloading'),
+    memoryUsed: getMemory().used,
+    memoryTotal: os.totalmem(),
+    engineOnline: health.online,
+  };
+  res.json(overview);
+});
+
+// Offline Whisper + ffmpeg voice status, local voices, transcription & TTS
+router.get('/api/security/status', (req, res) => {
+  const address = (req.app.locals.server as Server).address();
+  res.json(getSecurityPosture(typeof address === 'object' ? address?.address : undefined));
+});
+
+router.get('/api/voice/status', (_req, res) => {
+  res.json(getVoiceStatus());
+});
+
+router.get('/api/voice/voices', async (_req, res) => {
+  const voices = await listLocalVoices();
+  res.json({ voices });
+});
+
+router.post('/api/voice/speak', async (req, res) => {
+  const schema = z.object({
+    text: z.string().min(1).max(2500),
+    voice: z.string().max(80).optional(),
+  });
+  const parsed = schema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Valid text is required.' });
+    return;
+  }
+  try {
+    const out = await synthesizeLocalSpeech(parsed.data.text, parsed.data.voice);
+    res.setHeader('Content-Type', 'audio/wav');
+    res.setHeader('X-U1-Voice', out.voice);
+    res.send(out.audio);
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : String(err) });
+  }
+});
+
+router.post('/api/voice/transcribe', async (req, res) => {
+  const schema = z.object({
+    audioBase64: z.string().min(10),
+    mimeType: z.string().max(80).optional(),
+  });
+  const parsed = schema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Invalid audio payload.' });
+    return;
+  }
+  try {
+    const clean = parsed.data.audioBase64.replace(/^data:[^;]+;base64,/, '');
+    const buf = Buffer.from(clean, 'base64');
+    const result = await transcribeAudioBuffer(buf, parsed.data.mimeType || 'audio/webm');
+    res.json(result);
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : String(err) });
+  }
+});
+
+const settingsPatchSchema = z.object({
+  provider: z.enum(['ollama', 'local_api']).optional(),
+  ollamaUrl: z.string().url().optional(),
+  localApiUrl: z.string().url().optional(),
+  localApiKey: z.string().max(400).optional(),
+  defaultModel: z.string().min(1).max(160).optional(),
+  defaultMode: z.enum(['chat', 'agent','plan']).optional(),
+  contextLimit: z
+    .union([
+      z.literal(0),
+      z.literal(4096),
+      z.literal(8192),
+      z.literal(16384),
+      z.literal(32768),
+      z.literal(65536),
+      z.literal(131072),
+    ])
+    .optional(),
+  temperature: z.number().min(0).max(2).optional(),
+  enableThinking: z.boolean().optional(),
+  effort: z.enum(['low', 'medium', 'high', 'xhigh', 'max']).optional(),
+  fastMode: z.boolean().optional(),
+  suggestNext: z.boolean().optional(),
+  askBeforeRead: z.boolean().optional(),
+  commandTimeoutSec: z.number().int().min(5).max(300).optional(),
+  maxParallelTurns: z.number().int().min(1).max(4).optional(),
+  dailyChecks: z.boolean().optional(),
+  analytics: z.boolean().optional(),
+  setupDone: z.boolean().optional(),
+  commandSandbox: z.boolean().optional(),
+  blockOutside: z.boolean().optional(),
+  monthlyLimit: z.number().min(0).max(10_000).optional(),
+  dailyLimit: z.number().min(0).max(10_000).optional(),
+  accent: z.enum(['aurora', 'emerald', 'amber', 'violet']).optional(),
+  theme: z.enum(['system', 'light', 'dark']).optional(),
+  projects: z.array(z.object({
+    id: z.string().uuid(),
+    name: z.string().trim().min(1).max(80),
+    isolated:z.boolean().optional(),
+    localOnly: z.boolean().optional(),
+    sources:z.array(z.object({name:z.string().trim().min(1).max(255),text:z.string().max(75000)})).max(10).optional(),
+    instructions: z.string().max(4000),
+  })).max(100).optional(),
+  systemPrompt: z.string().max(4000).optional(),
+  autoUpdateModels: z.boolean().optional(),
+  autoLearnMemory: z.boolean().optional(),
+  webResearchEnabled: z.boolean().optional(),
+  selfCritiqueEnabled: z.boolean().optional(),
+  autoDiscoveryEnabled: z.boolean().optional(),
+  morningSummary: z.boolean().optional(),
+  wakeWord: z.boolean().optional(),
+  screenLook: z.boolean().optional(),
+  screenToCloud: z.boolean().optional(),
+  browserUse: z.enum(['off', 'ask', 'full']).optional(),
+  macUse: z.enum(['off', 'ask', 'full']).optional(),
+  voiceAutoSpeak: z.boolean().optional(),
+  voiceAutoListen: z.boolean().optional(),
+});
+
+router.patch('/api/settings', (req, res) => {
+  const parsed = settingsPatchSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.issues[0]?.message || 'Invalid settings' });
+    return;
+  }
+  const updated = store.updateSettings(parsed.data);
+  if (parsed.data.blockOutside) {
+    cutConnections();
+    closeConnectors('programs');
+  }
+  res.json(updated);
+});

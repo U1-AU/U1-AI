@@ -1,0 +1,10 @@
+node_modules/
+dist/
+dist-server/
+data/
+.env
+.env.*
+*.log
+*.tmp-*
+build-stamp.json
+.DS_Store

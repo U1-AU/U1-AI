@@ -1,0 +1,46 @@
+import express from 'express';
+import { z } from 'zod';
+import * as upkeep from '../upkeep.js';
+
+export const upkeepRoutes = express.Router();
+
+const Request = z.discriminatedUnion('action', [
+  z.object({ action: z.literal('look') }),
+  z.object({ action: z.literal('prepare'), kind: z.enum(['update', 'patch', 'check']) }),
+  z.object({ action: z.literal('improve'), goal: z.string().trim().min(4).max(4000) }),
+  z.object({ action: z.enum(['test', 'stop', 'install', 'discard']), id: z.string().uuid() }),
+]);
+
+const Id = z.object({ id: z.string().uuid() });
+
+upkeepRoutes.get('/api/upkeep', (_req, res) => {
+  res.json(upkeep.report());
+});
+
+upkeepRoutes.get('/api/upkeep/:id/patch', (req, res) => {
+  try {
+    res.json({ patch: upkeep.patchOf(Id.parse(req.params).id) });
+  } catch {
+    res.status(404).json({ error: 'That change is not there any more.' });
+  }
+});
+
+upkeepRoutes.post('/api/upkeep', async (req, res) => {
+  const parsed = Request.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'U1 did not understand that request.' });
+    return;
+  }
+  const request = parsed.data;
+  try {
+    if (request.action === 'look') await upkeep.check();
+    else if (request.action === 'prepare') upkeep.prepare(request.kind);
+    else if (request.action === 'improve') upkeep.prepare('improve', request.goal);
+    // The tests take minutes. The page asks again to see how they are going.
+    else if (request.action === 'test') void upkeep.test(request.id).catch(() => {});
+    else upkeep[request.action](request.id);
+    res.json(upkeep.report());
+  } catch (error) {
+    res.status(409).json({ error: error instanceof Error ? error.message : String(error) });
+  }
+});

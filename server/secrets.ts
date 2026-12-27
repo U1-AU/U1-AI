@@ -1,0 +1,149 @@
+import { execFile, execFileSync } from 'node:child_process';
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+
+/** Where the key that locks the files is kept. */
+export interface KeyHolder {
+  read(): Buffer | undefined;
+  /** Makes and keeps a new key. Undefined when it could not be kept. */
+  create(): Buffer | undefined;
+}
+
+const SECURITY = '/usr/bin/security';
+const ITEM = ['-s', 'U1 AI keys', '-a', 'master'];
+
+function keychainRead(): Buffer | undefined {
+  try {
+    const text = execFileSync(SECURITY, ['find-generic-password', ...ITEM, '-w'], { encoding: 'utf8', timeout: 10_000, stdio: ['ignore', 'pipe', 'ignore'] });
+    const key = Buffer.from(text.trim(), 'hex');
+    return key.length === 32 ? key : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** The Mac's own Keychain. The key goes in on standard input, so it is never visible in the list of running programs. */
+const keychain: KeyHolder = {
+  read: keychainRead,
+  create() {
+    const key = crypto.randomBytes(32).toString('hex');
+    try {
+      execFileSync(SECURITY, ['-i'], { input: `add-generic-password -s "U1 AI keys" -a master -w ${key}\n`, timeout: 10_000, stdio: ['pipe', 'ignore', 'ignore'] });
+    } catch {
+      return undefined;
+    }
+    const kept = keychainRead();
+    return kept?.toString('hex') === key ? kept : undefined;
+  },
+};
+
+/** Only the installed app uses the Keychain. Tests, previews and other data folders never touch it. */
+function defaultHolder(file: string): KeyHolder | undefined {
+  const installed = path.join(os.homedir(), 'Library', 'Application Support');
+  return process.platform === 'darwin' && file.startsWith(installed + path.sep) && fs.existsSync(SECURITY) ? keychain : undefined;
+}
+
+interface Locked {
+  locked: 1;
+  iv: string;
+  tag: string;
+  data: string;
+}
+
+function lock(text: string, key: Buffer): Locked {
+  const iv = crypto.randomBytes(12);
+  const cipher = crypto.createCipheriv('aes-256-gcm', key, iv);
+  const data = Buffer.concat([cipher.update(text, 'utf8'), cipher.final()]);
+  return { locked: 1, iv: iv.toString('base64'), tag: cipher.getAuthTag().toString('base64'), data: data.toString('base64') };
+}
+
+function unlock(box: Locked, key: Buffer): string {
+  const cipher = crypto.createDecipheriv('aes-256-gcm', key, Buffer.from(box.iv, 'base64'));
+  cipher.setAuthTag(Buffer.from(box.tag, 'base64'));
+  return Buffer.concat([cipher.update(Buffer.from(box.data, 'base64')), cipher.final()]).toString('utf8');
+}
+
+/** Replaces a file in one step, readable only by this user. */
+export function writePrivate(file: string, text: string): void {
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  const temporary = `${file}.tmp-${process.pid}`;
+  fs.writeFileSync(temporary, text, { mode: 0o600 });
+  fs.renameSync(temporary, file);
+}
+
+/**
+ * A small file of passwords and keys. On the installed Mac app its contents are locked with a key
+ * from the Keychain, so a copied or backed-up file is useless by itself. Without a Keychain it stays
+ * a private file, as before.
+ */
+export class SecretFile<T extends object> {
+  private known?: T;
+  private key?: Buffer;
+
+  constructor(
+    private file: string,
+    private holder: KeyHolder | undefined = defaultHolder(file),
+  ) {}
+
+  get isLocked(): boolean {
+    try {
+      return Boolean((JSON.parse(fs.readFileSync(this.file, 'utf8')) as Partial<Locked>).locked);
+    } catch {
+      return false;
+    }
+  }
+
+  read(): T {
+    if (this.known) return this.known;
+    let saved: T | Locked;
+    try {
+      saved = JSON.parse(fs.readFileSync(this.file, 'utf8')) as T | Locked;
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') console.error(`${path.basename(this.file)} could not be read.`);
+      return {} as T;
+    }
+    if (!('locked' in saved)) {
+      this.known = saved;
+      // A file from an older version is locked the first time it is used.
+      if (this.holder && Object.keys(saved).length) this.write(saved);
+      return saved;
+    }
+    this.key ??= this.holder?.read();
+    if (!this.key) {
+      // Not remembered, because the Keychain can be locked now and open later.
+      console.error('The Keychain did not give U1 its key, so saved keys cannot be used.');
+      return {} as T;
+    }
+    try {
+      return (this.known = JSON.parse(unlock(saved as Locked, this.key)) as T);
+    } catch {
+      console.error(`${path.basename(this.file)} was locked with another key. Add your keys again.`);
+      return {} as T;
+    }
+  }
+
+  write(next: T): void {
+    const text = JSON.stringify(next);
+    this.key ??= this.holder?.read();
+    if (!this.key && this.isLocked && this.holder) throw new Error('The Mac’s Keychain is locked, so U1 can’t save keys. Unlock it and try again.');
+    this.key ??= this.holder?.create();
+    let content = text;
+    if (this.key) {
+      const box = lock(text, this.key);
+      // The readable file is replaced only when the locked one opens again.
+      if (unlock(box, this.key) === text) content = JSON.stringify(box);
+    }
+    writePrivate(this.file, content);
+    this.known = next;
+  }
+}
+
+/** Whether the disk of this Mac is encrypted. Undefined when that can't be told. */
+export function diskEncrypted(): Promise<boolean | undefined> {
+  if (process.platform !== 'darwin') return Promise.resolve(undefined);
+  return new Promise((resolve) => {
+    execFile('/usr/bin/fdesetup', ['status'], { timeout: 5000 }, (error, out) => resolve(error ? undefined : /FileVault is On/i.test(out)));
+  });
+}

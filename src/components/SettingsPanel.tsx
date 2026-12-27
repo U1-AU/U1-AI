@@ -1,0 +1,246 @@
+import { Backup } from './Backup';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { notificationsOn, setNotifications } from '../lib/notify';
+import { openWidget } from '../lib/widget';
+import type { AccentTheme, AppSettings } from '../../shared/types';
+import { ConnectionLog } from './ConnectionLog';
+import { AllowedCommands, SearchSettings } from './WebSettings';
+import { HandsSettings } from './HandsSettings';
+import { PhoneSettings } from './PhoneSettings';
+import { PARTS, PartContext, SettingsPart, onWantedPart, type Part } from './SettingsPart';
+
+const THEMES = [
+  ['system', 'Match system'],
+  ['light', 'Light'],
+  ['dark', 'Dark'],
+] as const;
+const ACCENTS: Array<[AccentTheme, string]> = [
+  ['aurora', 'Blue'],
+  ['violet', 'Indigo'],
+  ['emerald', 'Green'],
+  ['amber', 'Amber'],
+];
+
+function Row({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
+  return (
+    <label className="setting">
+      <span>
+        {label}
+        {hint && <small>{hint}</small>}
+      </span>
+      {children}
+    </label>
+  );
+}
+
+/** Leaves only the rows on the page that hold every word of the search. A part whose name fits stays whole. */
+function useSearch(query: string) {
+  const list = useRef<HTMLDivElement>(null);
+  const [none, setNone] = useState(false);
+  useEffect(() => {
+    const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+    const fits = (text: string | null) => words.every((word) => (text ?? '').toLowerCase().includes(word));
+    const look = () => {
+      let found = 0;
+      for (const part of list.current?.querySelectorAll<HTMLElement>('.settings-part') ?? []) {
+        const whole = !words.length || fits(part.dataset.part ?? '');
+        let shown = 0;
+        for (const row of [...part.children].slice(1)) {
+          const show = whole || fits(row.textContent);
+          row.toggleAttribute('data-miss', !show);
+          if (show) shown += 1;
+        }
+        part.toggleAttribute('data-miss', !whole && !shown);
+        if (whole || shown) found += 1;
+      }
+      setNone(words.length > 0 && !found);
+    };
+    look();
+    if (!words.length) return;
+    // Some parts load what they show.
+    const watch = new MutationObserver(look);
+    watch.observe(list.current!, { childList: true, subtree: true });
+    return () => watch.disconnect();
+  }, [query]);
+  return { list, none };
+}
+
+export function SettingsPanel({
+  settings,
+  sound,
+  onSound,
+  onUpdate,
+  assistant,
+  upkeep,
+  children,
+}: {
+  settings: AppSettings;
+  sound: boolean;
+  onSound: () => void;
+  onUpdate: (patch: Partial<AppSettings>) => Promise<void>;
+  /** Memory, documents, prompts and the engine */
+  assistant: ReactNode;
+  /** Updates, repairs and improvements of U1 itself */
+  upkeep: ReactNode;
+  /** Hardware, speed and protection checks */
+  children: ReactNode;
+}) {
+  const [part, setPart] = useState<Part>('Appearance');
+  const [query, setQuery] = useState('');
+  const { list, none } = useSearch(query.trim());
+  const page = useRef<HTMLDivElement>(null);
+  const show = (next: Part) => {
+    setQuery('');
+    setPart(next);
+    if (page.current) page.current.scrollTop = 0;
+  };
+  useEffect(() => onWantedPart(show), []);
+  const [notifying, setNotifying] = useState(notificationsOn);
+  const toggle = (key: 'askBeforeRead' | 'commandSandbox' | 'enableThinking' | 'blockOutside' | 'wakeWord' | 'screenLook' | 'screenToCloud') => (
+    <input
+      type="checkbox"
+      role="switch"
+      checked={settings[key]}
+      onChange={(event) => void onUpdate({ [key]: event.target.checked })}
+    />
+  );
+  return (
+    <PartContext.Provider value={{ part, searching: Boolean(query.trim()) }}>
+    <div className="settings custom-scroll" ref={page}>
+      <nav aria-label="Settings">
+        <input type="search" aria-label="Search settings" placeholder="Search settings" value={query} onChange={(event) => setQuery(event.target.value)} />
+        {PARTS.map((name) => (
+          <button key={name} type="button" aria-current={(!query.trim() && part === name) || undefined} onClick={() => show(name)}>
+            {name}
+          </button>
+        ))}
+      </nav>
+      <div className="settings-parts" ref={list}>
+      <SettingsPart name="Appearance">
+      <Row label="Theme">
+        <select value={settings.theme} onChange={(e) => void onUpdate({ theme: e.target.value as AppSettings['theme'] })}>
+          {THEMES.map(([id, label]) => (
+            <option key={id} value={id}>
+              {label}
+            </option>
+          ))}
+        </select>
+      </Row>
+      <Row label="Accent colour">
+        <select value={settings.accent} onChange={(e) => void onUpdate({ accent: e.target.value as AccentTheme })}>
+          {ACCENTS.map(([id, label]) => (
+            <option key={id} value={id}>
+              {label}
+            </option>
+          ))}
+        </select>
+      </Row>
+      <Row label="Notifications" hint="Tells you when an answer is ready or needs your approval while you use another app.">
+        <input
+          type="checkbox"
+          role="switch"
+          checked={notifying}
+          onChange={(event) => void setNotifications(event.target.checked).then(setNotifying)}
+        />
+      </Row>
+      <Row label="Morning summary" hint="The first time you open U1 each day, it says what finished and what waits.">
+        <input type="checkbox" role="switch" checked={settings.morningSummary} onChange={(event) => void onUpdate({ morningSummary: event.target.checked })} />
+      </Row>
+      <Row label="Desktop widget" hint="A small window that stays on top and shows what is running.">
+        <button type="button" className="btn" onClick={openWidget}>
+          Open
+        </button>
+      </Row>
+      <Row label="Interface sounds">
+        <input type="checkbox" role="switch" checked={sound} onChange={onSound} />
+      </Row>
+
+      </SettingsPart>
+      <SettingsPart name="Permissions">
+      <Row label="Limit commands to the project folder" hint="On a Mac, commands can't change other files or read saved keys.">
+        {toggle('commandSandbox')}
+      </Row>
+      <Row label="Ask before reading files" hint="U1 also asks before it searches the web.">
+        {toggle('askBeforeRead')}
+      </Row>
+      <AllowedCommands />
+      <Row label="Listen for “Hey U1”" hint="Keeps the microphone on while U1 AI is open. Your words are written down on this Mac, and everything that doesn’t start with “Hey U1” is thrown away. A sign stays on screen while it listens.">
+        {toggle('wakeWord')}
+      </Row>
+      <Row label="Dictate into any app" hint="Press Option+Shift+Space, talk, and press it again. Your words are written down on this Mac and put where you are typing. The microphone is only on in between.">
+        <kbd>⌥⇧ Space</kbd>
+      </Row>
+      <Row label="Let me show U1 my screen" hint="Adds this to the + menu in chats. You choose the screen or window each time, and U1 gets one picture with each message.">
+        {toggle('screenLook')}
+      </Row>
+      <HandsSettings settings={settings} onUpdate={onUpdate} />
+      {(settings.screenLook || settings.macUse !== 'off') && (
+        <Row label="Cloud models may see my screen" hint="Off: pictures of your screen only go to models on this Mac. What an answer says about them stays in the chat.">
+          {toggle('screenToCloud')}
+        </Row>
+      )}
+
+      </SettingsPart>
+      <SettingsPart name="Outside connections">
+      <Row
+        label="Block outside connections"
+        hint="Stops searches, downloads, updates, cloud models and connectors. Commands run without a network. An app you preview, or a connector on this computer, can still go online by itself."
+      >
+        {toggle('blockOutside')}
+      </Row>
+      <SearchSettings />
+      <ConnectionLog />
+
+      </SettingsPart>
+      <SettingsPart name="Phone">
+      <PhoneSettings />
+
+      </SettingsPart>
+      <SettingsPart name="Answers">
+      <Row label="Think before answering" hint="For models that can. At medium effort, a model on this Mac thinks only when a question needs it. On a Mac without an Apple chip, only when you ask it to think.">
+        {toggle('enableThinking')}
+      </Row>
+      <Row label="Answers at the same time" hint="For chats that use the same model. More needs more memory.">
+        <select
+          value={settings.maxParallelTurns}
+          onChange={(e) => void onUpdate({ maxParallelTurns: Number(e.target.value) })}
+        >
+          {[1, 2, 3, 4].map((count) => (
+            <option key={count}>{count}</option>
+          ))}
+        </select>
+      </Row>
+      <Row label="Wait for a command" hint="A slower command goes on in the background, and U1 checks on it.">
+        <select
+          value={settings.commandTimeoutSec}
+          onChange={(e) => void onUpdate({ commandTimeoutSec: Number(e.target.value) })}
+        >
+          {[...new Set([30, 60, 120, 300, settings.commandTimeoutSec])]
+            .sort((a, b) => a - b)
+            .map((seconds) => (
+              <option key={seconds} value={seconds}>
+                {seconds < 120 ? `${seconds} seconds` : `${seconds / 60} minutes`}
+              </option>
+            ))}
+        </select>
+      </Row>
+
+      </SettingsPart>
+      {assistant}
+      <SettingsPart name="Updates and improvements">
+      {upkeep}
+
+      </SettingsPart>
+      <SettingsPart name="Backup">
+      <Backup />
+
+      </SettingsPart>
+      <SettingsPart name="This computer">
+      {children}
+      </SettingsPart>
+      {none && <p className="muted">No setting has these words. Try a shorter one.</p>}
+      </div>
+    </div>
+    </PartContext.Provider>
+  );
+}

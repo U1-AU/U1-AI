@@ -1,0 +1,414 @@
+import { DatabaseSync } from 'node:sqlite';
+import { join } from 'node:path';
+import { randomUUID } from 'node:crypto';
+import { validateWorkspaceRoot } from './workspace.js';
+import { listWorktrees, createWorktree } from './git.js';
+import { Router } from 'express';
+import { z } from 'zod';
+import type { LocalTask, Conversation, WebSource } from '../shared/types.js';
+import { DATA_DIR, store } from './store.js';
+import { recordAnswer } from './analytics.js';
+import { markOutside, OUTSIDE_RULE } from './outside.js';
+import { plainFailure, streamProviderChat } from './providers.js';
+import { checkTrigger, lookAt, lookEvery } from './triggers.js';
+import { fetchPageText, searchWeb } from './web.js';
+import { extractDocumentText } from './docs.js';
+import { baseOf, startRace, stopRace } from './races.js';
+import type { TurnManager } from './turns.js';
+
+export function nextOccurrence(scheduled: number, repeat: LocalTask['repeat'], now: number) {
+  if (repeat === 'once') return scheduled;
+  const date = new Date(scheduled);
+  do {
+    if (repeat === 'hourly') date.setTime(date.getTime() + 3_600_000);
+    else date.setDate(date.getDate() + (repeat === 'weekly' ? 7 : 1));
+  } while (date.getTime() <= now || (repeat === 'weekdays' && [0, 6].includes(date.getDay())));
+  return date.getTime();
+}
+
+/** What the last look found, kept with the task but not shown */
+type SavedTask = LocalTask & { seen?: string };
+
+/** Pages from a search, for a task that may use the web. */
+async function fromTheWeb(prompt: string): Promise<{ sources: WebSource[]; text: string }> {
+  const { sources } = await searchWeb(prompt.slice(0, 220), 6);
+  const pages = await Promise.allSettled(sources.slice(0, 3).map((source) => fetchPageText(source.url, 4000)));
+  const text = sources.map((source, index) => {
+    const page = pages[index]?.status === 'fulfilled' ? pages[index].value.text : '';
+    return `[${index + 1}] ${source.title}\n${source.url}\n${page || source.snippet}`;
+  });
+  return { sources, text: text.join('\n\n') };
+}
+
+export function studioRoutes(turns: TurnManager): { router: Router; tasks: { list: () => LocalTask[]; stop: () => boolean } } {
+  const hasInteractiveTurn = () => turns.size > 0;
+  const db = new DatabaseSync(join(DATA_DIR, 'studio.sqlite'));
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS versions(
+      id INTEGER PRIMARY KEY AUTOINCREMENT,documentId TEXT NOT NULL,title TEXT NOT NULL,
+      kind TEXT NOT NULL,language TEXT NOT NULL,content TEXT NOT NULL,createdAt INTEGER NOT NULL);
+    CREATE INDEX IF NOT EXISTS version_history ON versions(documentId,id);
+    CREATE TABLE IF NOT EXISTS tasks(id TEXT PRIMARY KEY, definition TEXT NOT NULL);
+  `);
+  const router = Router();
+  router.get('/worktrees', (req, res) => {
+    try {
+      const root = validateWorkspaceRoot(String(req.query.root ?? ''));
+      res.json(listWorktrees(root));
+    } catch (error) {
+      res.status(400).json({ error: String(error) });
+    }
+  });
+  router.post('/worktrees', (req, res) => {
+    const input = z
+      .object({ root: z.string().min(1), slug: z.string().min(1), approved: z.literal(true) })
+      .safeParse(req.body);
+    if (!input.success || input.data.root !== store.getSettings().workspacePath) {
+      res.status(409).json({ error: 'Attach this repository and confirm creation first.' });
+      return;
+    }
+    try {
+      const root = validateWorkspaceRoot(input.data.root);
+      if (root !== input.data.root) throw new Error('Workspace changed. Reattach it first.');
+      res.status(201).json(createWorktree(root, input.data.slug));
+    } catch (error) {
+      res.status(400).json({ error: String(error) });
+    }
+  });
+  router.post('/temporary', async (req, res) => {
+    const input = z
+      .object({
+        model: z.string().min(1).max(160),
+        messages: z
+          .array(
+            z.object({
+              role: z.enum(['user', 'assistant']),
+              content: z.string().max(100000),
+            }),
+          )
+          .min(1)
+          .max(39),
+      })
+      .safeParse(req.body);
+    if (!input.success) {
+      res.status(400).json({ error: 'Invalid temporary chat.' });
+      return;
+    }
+    const ac = new AbortController();
+    res.on('close', () => ac.abort());
+    res.set({ 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store' });
+    const send = (data: object) => {
+      if (!res.destroyed) res.write('data: ' + JSON.stringify(data) + '\n\n');
+    };
+    try {
+      await streamProviderChat({
+        settings: store.getSettings(),
+        model: input.data.model,
+        signal: ac.signal,
+        uncounted: true,
+        enableThinking: false,
+        messages: [
+          {
+            role: 'system',
+            content:
+              'You are U1 AI in a temporary chat. Do not claim access to files, other conversations, memory or web searches.',
+          },
+          ...input.data.messages,
+        ],
+        onToken: (delta) => send({ delta }),
+        onThinking: () => {},
+        onThinkingDone: () => {},
+      });
+    } catch {
+      send({ error: 'Temporary generation failed. Check your model connection.' });
+    } finally {
+      res.end();
+    }
+  });
+  router.post('/extract', (req, res) => {
+    const input = z
+      .object({ filename: z.string().min(1).max(255), base64: z.string().max(14000000) })
+      .safeParse(req.body);
+    if (!input.success) {
+      res.status(400).json({ error: 'Choose a readable file up to 10 MB.' });
+      return;
+    }
+    try {
+      const { filename, base64 } = input.data;
+      const text = extractDocumentText(filename, base64);
+      if (text.includes('\0')) throw new Error('Choose a text document.');
+      res.json({ name: filename, text });
+    } catch (e) {
+      res.status(400).json({ error: e instanceof Error ? e.message : 'Extraction failed.' });
+    }
+  });
+  router.get('/versions', (_req, res) => {
+    res.json(
+      db.prepare('SELECT id,documentId,title,kind,language,createdAt FROM versions ORDER BY id DESC').all(),
+    );
+  });
+  router.get('/versions/:id', (req, res) => {
+    const row = db.prepare('SELECT * FROM versions WHERE id=?').get(req.params.id);
+    if (!row) {
+      res.status(404).json({ error: 'Version no longer available.' });
+      return;
+    }
+    res.json(row);
+  });
+  router.post('/versions', (req, res) => {
+    const input = z
+      .object({
+        documentId: z.string().min(1).max(200),
+        title: z.string().trim().min(1).max(120),
+        language: z.string().max(80),
+        kind: z.enum(['code', 'markdown', 'html', 'svg']),
+        content: z.string().max(1000000),
+      })
+      .safeParse(req.body);
+    if (!input.success) {
+      res.status(400).json({ error: 'Enter a title and keep the document under one million characters.' });
+      return;
+    }
+    const { documentId, title, kind, language, content } = input.data;
+    const result = db
+      .prepare('INSERT INTO versions(documentId,title,kind,language,content,createdAt) VALUES(?,?,?,?,?,?)')
+      .run(documentId, title, kind, language, content, Date.now());
+    res.status(201).json({ id: Number(result.lastInsertRowid) });
+  });
+  router.delete('/versions/:id', (req, res) => {
+    db.prepare('DELETE FROM versions WHERE id=?').run(req.params.id);
+    res.json({ ok: true });
+  });
+
+  const list = (): SavedTask[] =>
+    db
+      .prepare('SELECT definition FROM tasks ORDER BY rowid DESC')
+      .all()
+      .map((row) => JSON.parse(String(row.definition)));
+  const save = (task: SavedTask) =>
+    db
+      .prepare('INSERT INTO tasks VALUES(?,?) ON CONFLICT(id) DO UPDATE SET definition=excluded.definition')
+      .run(task.id, JSON.stringify(task));
+  let looking = false;
+  let running: string | undefined;
+  let controller: AbortController | undefined;
+  /** Works on a copy of the project. The result waits there until the person keeps it. */
+  async function runInFolder(task: LocalTask, updated: LocalTask, signal: AbortSignal) {
+    const { race, finished } = startRace(turns, {
+      root: task.folder!,
+      task: task.prompt,
+      models: [task.model],
+      testCommand: task.testCommand ?? '',
+      scheduled: task.id,
+    });
+    save({ ...updated, raceId: race.id, error: 'Interrupted before completion.' });
+    signal.addEventListener('abort', () => stopRace(turns, race));
+    const [entry] = (await finished).entries;
+    save({
+      ...updated,
+      raceId: race.id,
+      finishedAt: Date.now(),
+      error: entry.state === 'stopped' ? 'Stopped.' : entry.state === 'failed' ? (entry.error ?? 'It failed.') : undefined,
+    });
+  }
+  async function run(given: SavedTask, scheduled: boolean, news?: string) {
+    const task = news ? { ...given, prompt: `${given.prompt}\n\n${news}` } : given;
+    running = task.id;
+    controller = new AbortController();
+    const now = Date.now();
+    const updated: SavedTask = { ...given, lastRun: now, error: undefined };
+    if (scheduled && !task.trigger) {
+      updated.enabled = task.repeat !== 'once';
+      updated.nextRun = nextOccurrence(task.nextRun, task.repeat, now);
+    }
+    // Claim the occurrence before inference so restarts cannot replay it.
+    save({ ...updated, error: 'Interrupted before completion.' });
+    // Work on a project has its own, longer limit.
+    const timer = task.folder ? undefined : setTimeout(() => controller?.abort(), 600000);
+    try {
+      if (task.folder) {
+        await runInFolder(task, updated, controller.signal);
+        return;
+      }
+      const settings = store.getSettings();
+      const web = task.web ? await fromTheWeb(given.prompt) : undefined;
+      let text = '';
+      await streamProviderChat({
+        settings,
+        model: task.model,
+        enableThinking: false,
+        signal: controller.signal,
+        messages: [
+          {
+            role: 'system',
+            content:
+              (web
+                ? 'Complete the scheduled prompt. U1 searched the web for it, and the results come with the prompt. Cite them as [1], [2]. Never invent a source. '
+                : 'Complete the scheduled prompt using only the given text. No tools, web, or files are available. ') +
+              OUTSIDE_RULE +
+              ' Local time: ' +
+              new Date().toString(),
+          },
+          { role: 'user', content: web?.sources.length ? `${task.prompt}\n\nWeb results:\n${markOutside(web.text)}` : task.prompt },
+        ],
+        onToken: (delta) => {
+          text += delta;
+        },
+        onThinking: () => {},
+        onThinkingDone: () => {},
+      });
+      if (controller.signal.aborted) throw new Error('Stopped');
+      if (!text.trim()) throw new Error('The model returned no answer.');
+      recordAnswer(task.model, true);
+      const result: Conversation = {
+        id: randomUUID(),
+        title: 'Task · ' + task.name,
+        mode: 'chat',
+        model: task.model,
+        workspacePath: null,
+        pinned: false,
+        createdAt: now,
+        updatedAt: Date.now(),
+        messages: [
+          { id: randomUUID(), role: 'user', content: task.prompt, createdAt: now },
+          { id: randomUUID(), role: 'assistant', content: text, createdAt: Date.now(), sources: web?.sources.length ? web.sources : undefined },
+        ],
+      };
+      store.saveConversation(result);
+      save({ ...updated, resultId: result.id, finishedAt: Date.now() });
+    } catch (error) {
+      save({
+        ...updated,
+        finishedAt: Date.now(),
+        error: controller.signal.aborted ? 'Stopped or timed out.' : plainFailure(error, task.model).slice(0, 350),
+      });
+    } finally {
+      clearTimeout(timer);
+      running = undefined;
+      controller = undefined;
+    }
+  }
+  const tick = () => {
+    if (running || hasInteractiveTurn()) return;
+    const due = list()
+      .filter((item) => item.enabled && item.nextRun <= Date.now())
+      .sort((a, b) => a.nextRun - b.nextRun)[0];
+    if (due?.trigger) void look(due);
+    else if (due) void run(due, true);
+  };
+  /** Sees whether the thing changed that this task waits for. */
+  async function look(task: SavedTask) {
+    const { trigger } = task;
+    if (looking || !trigger) return;
+    looking = true;
+    const again = { ...task, nextRun: Date.now() + lookEvery(trigger) };
+    try {
+      // Written first, so that a page that never answers isn't asked again at once.
+      save(again);
+      const { seen, news } = await lookAt(trigger, task.seen);
+      const now = list().find((item) => item.id === task.id);
+      // It may have been changed, paused or deleted in the meantime.
+      if (!now?.enabled || JSON.stringify(now.trigger) !== JSON.stringify(trigger)) return;
+      if (news && (running || hasInteractiveTurn())) return;
+      const next = { ...now, seen, error: now.error?.startsWith('It could not look') ? undefined : now.error };
+      save(next);
+      if (news) void run(next, true, news);
+    } catch (error) {
+      const now = list().find((item) => item.id === task.id);
+      if (now) save({ ...now, error: `It could not look: ${error instanceof Error ? error.message : String(error)}`.slice(0, 350) });
+    } finally {
+      looking = false;
+    }
+  }
+  setInterval(tick, 15000).unref();
+  const schema = z.object({
+    name: z.string().trim().min(1).max(90),
+    prompt: z.string().trim().min(1).max(16000),
+    model: z.string().trim().min(1).max(160),
+    nextRun: z.number().int().min(1).max(4102444800000),
+    repeat: z.enum(['once', 'hourly', 'daily', 'weekdays', 'weekly']),
+    web: z.boolean().optional(),
+    trigger: z
+      .discriminatedUnion('kind', [
+        z.object({ kind: z.literal('file'), path: z.string().trim().min(1).max(1000) }),
+        z.object({ kind: z.literal('page'), url: z.url({ protocol: /^https?$/ }).max(1000) }),
+        z.object({ kind: z.literal('price'), symbol: z.string().trim().min(1).max(20).regex(/^[\w.-]+$/), when: z.enum(['above', 'below']), price: z.number().positive() }),
+      ])
+      .optional(),
+    enabled: z.boolean(),
+    folder: z.string().max(1000).optional(),
+    testCommand: z.string().trim().max(2000).optional(),
+  });
+  /** Finds a folder problem while the person is still there to fix it. */
+  const withFolder = (given: z.infer<typeof schema>) => {
+    // Forgets what an earlier trigger saw, and looks at once.
+    const task = { ...given, trigger: given.trigger && checkTrigger(given.trigger), ...(given.trigger && { nextRun: Date.now(), repeat: 'daily' as const, seen: undefined }) };
+    if (!task.folder) return { ...task, folder: undefined, testCommand: undefined };
+    const folder = validateWorkspaceRoot(task.folder);
+    baseOf(folder);
+    return { ...task, folder };
+  };
+  const listed = () => list().map(({ seen: _seen, ...item }) => ({ ...item, running: item.id === running, error: item.id === running ? undefined : item.error }));
+  router.get('/tasks', (_req, res) => res.json(listed()));
+  router.post('/tasks', (req, res) => {
+    const parsed = schema.safeParse(req.body);
+    if (!parsed.success || (!parsed.data.trigger && parsed.data.nextRun < Date.now() - 60000)) {
+      res.status(400).json({ error: 'Enter a name, prompt, model and future run time.' });
+      return;
+    }
+    try {
+      const task = { ...withFolder(parsed.data), id: randomUUID() };
+      save(task);
+      res.status(201).json(task);
+    } catch (error) {
+      res.status(400).json({ error: error instanceof Error ? error.message : String(error) });
+    }
+  });
+  router.post('/tasks/:id/:action', (req, res) => {
+    const task = list().find((item) => item.id === req.params.id);
+    if (!task) {
+      res.status(404).json({ error: 'Task no longer exists.' });
+      return;
+    }
+    const action = req.params.action;
+    if (action === 'stop' && running === task.id) {
+      controller?.abort();
+      res.json({ ok: true });
+      return;
+    }
+    if (running === task.id || (action === 'run' && (running || hasInteractiveTurn()))) {
+      res.status(409).json({ error: 'Wait for the current response to finish.' });
+      return;
+    }
+    if (action === 'run') void run(task, false);
+    else if (action === 'delete') db.prepare('DELETE FROM tasks WHERE id=?').run(task.id);
+    else if (action === 'pause' || action === 'resume') save({ ...task, enabled: action === 'resume' });
+    else if (action === 'edit') {
+      const parsed = schema.safeParse(req.body);
+      if (!parsed.success || (!parsed.data.trigger && parsed.data.nextRun < Date.now() - 60000)) {
+        res.status(400).json({ error: 'Check the task fields and future run time.' });
+        return;
+      }
+      try {
+        save({ ...task, ...withFolder(parsed.data) });
+      } catch (error) {
+        res.status(400).json({ error: error instanceof Error ? error.message : String(error) });
+        return;
+      }
+    } else {
+      res.status(400).json({ error: 'Invalid task action.' });
+      return;
+    }
+    res.json({ ok: true });
+  });
+  return {
+    router,
+    tasks: {
+      list: listed,
+      stop: () => {
+        controller?.abort();
+        return Boolean(running);
+      },
+    },
+  };
+}

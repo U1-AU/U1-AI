@@ -1,0 +1,137 @@
+import express, { type Response } from 'express';
+import { z } from 'zod';
+import { closeConnector, forgetConnector } from '../connectors.js';
+import { changePlugin, connectorOf, copyPlugin, installedPlugins, installPlugin, pluginsOnDisk, removePlugin, sourceOf } from '../plugins.js';
+import { commandRules, forgetCommand } from '../rules.js';
+import { forgetSearchKey, saveSearch, searchState, searchWithService } from '../searchService.js';
+import { skillsIn } from '../skills.js';
+import { store } from '../store.js';
+import { validateWorkspaceRoot } from '../workspace.js';
+import { forPerson } from '../plugins.js';
+import { addConnector } from './extensions.js';
+
+/** Plugins with all their files, the skills of a project, commands that need no question, and the search service. */
+export const pluginRoutes = express.Router();
+const router = pluginRoutes;
+
+const everything = () => ({ installed: installedPlugins(), extras: store.getExtras(), mcpServers: store.getMcpServers() });
+const fail = (res: Response, error: unknown, status = 400) => res.status(status).json({ error: error instanceof Error ? error.message : String(error) });
+
+router.get('/api/plugins', (_req, res) => {
+  res.json({ ...everything(), onDisk: pluginsOnDisk() });
+});
+
+router.post('/api/plugins', async (req, res) => {
+  const body = z
+    .union([
+      z.object({ link: z.string().min(1).max(500), name: z.string().trim().min(1).max(120), parts: z.array(z.string().max(300)).max(200).optional() }),
+      z.object({ path: z.string().min(1).max(1000) }),
+    ])
+    .safeParse(req.body);
+  if (!body.success) return void fail(res, 'Paste a link to a plugin on GitHub.');
+  try {
+    const plugin = 'path' in body.data ? copyPlugin(body.data.path) : await installPlugin(body.data.link, body.data.name, body.data.parts);
+    res.status(201).json({ plugin, ...everything() });
+  } catch (error) {
+    fail(res, error, 502);
+  }
+});
+
+/** Gets the newest files. The hooks stay off until the person agrees again, when anything changed. */
+router.post('/api/plugins/:id/update', async (req, res) => {
+  const source = sourceOf(req.params.id);
+  if (!source) return void fail(res, 'This plugin is no longer here.', 404);
+  try {
+    const plugin = source.from.startsWith('/') ? copyPlugin(source.from) : await installPlugin(source.from, source.id, source.parts);
+    for (const server of store.getMcpServers()) if (server.pluginId === source.id) closeConnector(server.id);
+    res.json({ plugin, ...everything() });
+  } catch (error) {
+    fail(res, error, 502);
+  }
+});
+
+router.patch('/api/plugins/:id', (req, res) => {
+  const body = z.object({ enabled: z.boolean().optional(), hooksOn: z.boolean().optional() }).safeParse(req.body);
+  const plugin = body.success && changePlugin(req.params.id, body.data);
+  if (!plugin) return void fail(res, 'This plugin is no longer here.', 404);
+  if (body.data!.enabled !== undefined) {
+    for (const server of store.getMcpServers().filter((item) => item.pluginId === plugin.id)) {
+      store.updateMcpServer(server.id, { enabled: body.data!.enabled });
+      if (!body.data!.enabled) closeConnector(server.id);
+    }
+  }
+  res.json({ plugin, ...everything() });
+});
+
+router.delete('/api/plugins/:id', (req, res) => {
+  if (!removePlugin(req.params.id)) return void fail(res, 'This plugin is no longer here.', 404);
+  for (const server of store.getMcpServers().filter((item) => item.pluginId === req.params.id)) {
+    forgetConnector(server.id);
+    store.deleteMcpServer(server.id);
+  }
+  res.json(everything());
+});
+
+router.post('/api/plugins/:id/connectors', (req, res) => {
+  // The person saw the command or the address first.
+  const body = z.object({ name: z.string().max(60), keys: z.record(z.string().regex(/^[\w-]{1,80}$/), z.string().max(4000).regex(/^[^\r\n\0]*$/)).default({}), trusted: z.literal(true) }).safeParse(req.body);
+  const found = body.success && connectorOf(req.params.id, body.data.name);
+  if (!found) return void fail(res, 'This connector can’t be added.');
+  try {
+    const old = store.getMcpServers().find((server) => server.pluginId === req.params.id && server.name === body.data!.name);
+    if (old) {
+      forgetConnector(old.id);
+      store.deleteMcpServer(old.id);
+    }
+    const server = addConnector(body.data!.name, found.target, { ...found.fixed, ...body.data!.keys });
+    store.updateMcpServer(server.id, { pluginId: req.params.id });
+    res.status(201).json(everything());
+  } catch (error) {
+    fail(res, error);
+  }
+});
+
+/** Skills and commands that a project, or the person, keeps for Claude Code and Codex. Those of plugins are in the library. */
+router.get('/api/skills', (req, res) => {
+  try {
+    const root = typeof req.query.root === 'string' && req.query.root ? validateWorkspaceRoot(req.query.root) : null;
+    res.json({ skills: skillsIn(root).filter((skill) => !skill.hidden && !('plugin' in skill)).map((skill) => ({ id: `file/${skill.name}`, name: skill.name, description: skill.about.slice(0, 200), instructions: forPerson(skill) })) });
+  } catch (error) {
+    fail(res, error);
+  }
+});
+
+router.get('/api/command-rules', (_req, res) => {
+  res.json({ rules: commandRules() });
+});
+router.post('/api/command-rules/forget', (req, res) => {
+  const body = z.object({ root: z.string().max(2000), command: z.string().max(4000) }).safeParse(req.body);
+  if (body.success) forgetCommand(body.data.root, body.data.command);
+  res.json({ rules: commandRules() });
+});
+
+router.get('/api/search-service', (_req, res) => {
+  res.json(searchState());
+});
+router.put('/api/search-service', async (req, res) => {
+  const body = z.object({ service: z.enum(['free', 'brave', 'tavily', 'searxng']), address: z.string().max(500).optional(), key: z.string().trim().max(500).regex(/^\S*$/, 'A key has no spaces.').optional() }).safeParse(req.body);
+  if (!body.success) return void fail(res, body.error.issues[0].message);
+  try {
+    const state = saveSearch(body.data);
+    let problem: string | undefined;
+    try {
+      const found = await searchWithService('weather', 3);
+      if (found && !found.sources.length) problem = 'It answers, but it found nothing for a test search.';
+    } catch (error) {
+      problem = error instanceof Error ? error.message : String(error);
+    }
+    res.json({ ...state, problem });
+  } catch (error) {
+    fail(res, error);
+  }
+});
+router.delete('/api/search-service/:service', (req, res) => {
+  const service = z.enum(['brave', 'tavily']).safeParse(req.params.service);
+  if (!service.success) return void fail(res, 'There is no such key.', 404);
+  res.json(forgetSearchKey(service.data));
+});
