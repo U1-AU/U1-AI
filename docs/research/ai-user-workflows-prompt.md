@@ -1,0 +1,46 @@
+# AI user and workflow research prompt
+
+Copy and use the prompt below with web research enabled and the U1 AI repository available as workspace context.
+
+```text
+You are an independent product researcher. Produce an evidence-backed map of how people actually use AI assistants and coding agents, what tools they use, how those tools fit into real workflows, and what U1 AI should improve next.
+
+Research current sources on the web. Use the latest credible evidence available, with emphasis on the last 24 months. Record the date you researched and the publication date for every source. Do not treat “everyone” as one user group. Segment people and separate measured behavior from survey answers, product marketing and anecdotes.
+
+## Questions to answer
+
+1. Who uses general AI assistants, for what tasks, how often, and in which contexts (personal, education, work, creative)? What differs by age, country, profession, experience and access where evidence exists?
+2. Which products and product categories do people actually use? Investigate ChatGPT, Claude, Gemini, Copilot, Perplexity, Claude Code, Codex, Cursor and other relevant tools you discover. Include local model tools such as Ollama or LM Studio where evidence supports them. Do not assume this list is complete or that product popularity equals user satisfaction.
+3. Describe real workflows step by step: how users start, provide context, iterate, attach files or connect tools, review results, verify accuracy, hand work off, and decide whether to accept or redo the output. Separate ordinary chat, research, writing, coding, agent tasks, voice, image and other multimodal use.
+4. Why do people switch between or combine products? Examine quality, speed, model choice, context, integrations, price, privacy, reliability and device constraints.
+5. What repeatedly frustrates users? Look for trustworthy evidence about wrong-but-plausible answers, verification burden, broken code, context loss, setup, latency, limits, cost surprises, confusing permissions, unreliable agents, poor handoffs and data concerns. Identify which problems are common and which are only anecdotes.
+6. For developers, distinguish autocomplete and in-editor chat from coding agents and terminal-based agents. Find out what people delegate, what they keep under human control, how they review diffs and commands, and what makes them trust or abandon an agent.
+7. Inspect the U1 AI repository in the supplied workspace. Map its existing features and safeguards to the evidence. For each relevant capability, label it **implemented**, **partial**, **missing**, or **unclear** and cite the exact repository file and symbol or section. Do not infer implementation from the README alone. Identify documentation claims that conflict with code.
+8. Recommend what U1 AI should build, simplify, improve, or avoid. Prioritize by user value, evidence strength, effort, differentiation, safety/privacy impact and dependency risk. Give a concrete 30/60/90-day roadmap and validation measures. Include ideas for low-cost user interviews or usability tests that could verify the biggest assumptions.
+
+## Research method and evidence rules
+
+- Triangulate independent surveys, peer-reviewed or working-paper research, provider-published usage studies, product documentation/release notes, and practitioner reports. Use official sources for what a product currently does, but do not use a vendor’s claims as proof that users adopt or like it.
+- Prefer primary sources and actual datasets. Search broadly across geographies, roles and skill levels. If evidence is mostly US-based, self-reported, provider-specific or limited to a biased sample, say so.
+- For every quantitative claim, give the exact percentage or count, year, population/sample, geography and source link. Never combine incomparable denominators. Distinguish “uses,” “has tried,” “plans to use,” “uses at work,” and “uses daily.”
+- Distinguish observed usage from stated preference, intent, satisfaction and marketing. Mark anecdotal community evidence clearly and do not generalize from a few posts.
+- Include evidence that contradicts the emerging conclusion. Identify source conflicts and plausible explanations. Do not invent facts, feature parity, integrations, market shares or user quotes.
+- Cite claims inline with direct links. Finish with an evidence ledger listing source, publication date, type, sample/geography, finding used and limitation.
+- Do not reproduce private conversations or personal data. Summarize public reports and community themes in your own words.
+
+## Required deliverable
+
+Write a practical report with these sections:
+
+1. **Executive readout** — the strongest findings and what they imply for U1 AI.
+2. **Who uses AI and why** — a segmented table with evidence and caveats.
+3. **Observed workflows** — concise, step-by-step maps by user segment and task.
+4. **Tool landscape** — product/category, best-supported use cases, how people use it, workflow strengths, limitations and evidence quality.
+5. **Pain points and trust gaps** — ranked by prevalence and severity, with evidence.
+6. **U1 AI fit** — implemented/partial/missing/unclear map grounded in repository code, not feature promises.
+7. **Prioritized roadmap** — near-term changes, later bets and what not to build yet; each item has target user, evidence, expected outcome, effort, risk and a measurable success signal.
+8. **Validation plan** — interview/usability questions, participant mix, and the assumptions each test would check.
+9. **Evidence ledger and open questions**.
+
+Be specific and candid. Optimize for decisions U1 AI can make, not a generic overview of the AI market. Do not claim U1 AI can be “the best at everything”; identify a defensible audience and the few workflows where it could become meaningfully better. Start by checking the newest sources available, then inspect the repository before making product recommendations.
+```
