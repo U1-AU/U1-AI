@@ -12,17 +12,17 @@ const words = (text: string) => new Set(text.toLowerCase().match(/[\p{L}\d]{3,}/
 
 /** The memories that fit what is being talked about, and those about how the person wants every answer. */
 export function memoriesFor(said: string, all: MemoryItem[], most = 14): MemoryItem[] {
-  if (all.length <= most) return all;
   const topic = words(said);
   return all
     .map((item, index) => {
       const own = [...words(item.text)];
       const shared = own.filter((word) => topic.has(word)).length / Math.max(3, own.length);
       const general = item.category === 'style' || item.category === 'preference' ? 0.25 : 0;
-      return { item, points: shared * 2 + general + (item.source === 'manual' ? 0.15 : 0) - index / all.length / 10 };
+      return { item, relevant: shared > 0 || general > 0, points: shared * 2 + general + (item.source === 'manual' ? 0.15 : 0) - index / all.length / 10 };
     })
+    .filter(({ relevant }) => relevant)
     .sort((a, b) => b.points - a.points)
-    .slice(0, most)
+    .slice(0, Math.max(0, most))
     .map(({ item }) => item);
 }
 
