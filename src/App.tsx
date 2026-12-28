@@ -1715,12 +1715,13 @@ export default function App() {
       />
       {settings && (setupOpen || !settings.setupDone) && (
         <Setup
+          verifyInstalled={settings.provider === 'ollama'}
           onFinish={async ({ settings: patch, download, cloud }) => {
             if (download) library.setDownloads((await api.startDownload(download)).downloads ?? []);
             await applyUpdateSettings(patch);
             setSetupOpen(false);
             if (cloud) openModels('cloud');
-            if (download) pushToast(`Downloading ${download}. You can look around while it arrives.`, 'info');
+            if (download) pushToast(`Downloading ${download}. Choose it in setup when it is ready.`, 'info');
           }}
         />
       )}

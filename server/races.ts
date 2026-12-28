@@ -1,3 +1,4 @@
+import { sandboxAvailable } from './sandbox.js';
 import crypto from 'node:crypto';
 import { execFile, spawn } from 'node:child_process';
 import fs from 'node:fs';
@@ -54,12 +55,22 @@ function races(): SavedRace[] {
 
 function persist(): void {
   const list = races();
-  list.splice(KEEP);
+  let completed = 0;
+  for (let index = 0; index < list.length; index++) {
+    if (list[index].entries.some((entry) => ACTIVE.has(entry.state))) continue;
+    if (++completed > KEEP) list.splice(index--, 1);
+  }
   fs.writeFileSync(FILE + '.tmp', JSON.stringify(list), { mode: 0o600 });
   fs.renameSync(FILE + '.tmp', FILE);
 }
 
 const visible = ({ contents: _contents, ...race }: SavedRace): Race => race;
+
+/** A persisted result is enough to reconcile a scheduler receipt after restart. */
+export function findRace(id: string): Race | undefined {
+  const race = races().find((item) => item.id === id);
+  return race && visible(race);
+}
 
 /** A scheduled run may correct its own work this many times after a failed test. */
 const CORRECTIONS = 2;
@@ -76,6 +87,21 @@ function stayAwake(): () => void {
 async function runEntry(race: SavedRace, index: number, stop: AbortSignal): Promise<void> {
   const entry = race.entries[index];
   const signal = race.scheduled ? AbortSignal.any([stop, AbortSignal.timeout(SCHEDULED_MS)]) : stop;
+  try {
+    signal.throwIfAborted();
+    await runInCopy(race, index, signal);
+    signal.throwIfAborted();
+    entry.state = 'done';
+  } catch (error) {
+    entry.state = stop.aborted ? 'stopped' : 'failed';
+    if (!stop.aborted) entry.error = signal.aborted ? 'It took longer than three hours.' : plainFailure(error, entry.model);
+  } finally {
+    persist();
+  }
+}
+
+async function runInCopy(race: SavedRace, index: number, signal: AbortSignal): Promise<void> {
+  const entry = race.entries[index];
   const top = runGit(race.root, ['rev-parse', '--show-toplevel']).trim();
   const inside = path.relative(top, race.root);
   const parent = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'u1-race-')));
@@ -166,6 +192,7 @@ async function runEntry(race: SavedRace, index: number, stop: AbortSignal): Prom
     // Without this, a model says that nothing was tested, although U1 tests the work right after it.
     const check = race.testCommand ? `When you finish, U1 runs \`${race.testCommand}\` by itself and shows the result beside your answer. So do not write that it could not be run.` : 'No command runs after your work, so say that it is not tested.';
     await work(`${race.task}\n\n(${check})`);
+    signal.throwIfAborted();
     collect();
     if (race.testCommand && entry.files.length) {
       let passed = await test();
@@ -182,10 +209,6 @@ async function runEntry(race: SavedRace, index: number, stop: AbortSignal): Prom
       }
       store.recordModelResult(entry.model, passed ? 'testsPassed' : 'testsFailed');
     }
-    entry.state = 'done';
-  } catch (error) {
-    entry.state = stop.aborted ? 'stopped' : 'failed';
-    if (!stop.aborted) entry.error = signal.aborted ? 'It took longer than three hours.' : plainFailure(error, entry.model);
   } finally {
     sleep();
     fs.rmSync(parent, { recursive: true, force: true });
@@ -194,7 +217,6 @@ async function runEntry(race: SavedRace, index: number, stop: AbortSignal): Prom
     } catch {
       // Git removes the leftover entry by itself later.
     }
-    if (races().includes(race)) persist();
   }
 }
 
@@ -203,6 +225,9 @@ export function startRace(
   turns: TurnManager,
   input: { root: string; task: string; models: string[]; testCommand: string; scheduled?: string },
 ): { race: Race; finished: Promise<Race> } {
+  if (input.scheduled && input.testCommand && !sandboxAvailable()) {
+    throw new Error('Scheduled project checks require a supported command sandbox.');
+  }
   const root = validateWorkspaceRoot(input.root);
   if (races().some((race) => race.root === root && race.entries.some((entry) => ACTIVE.has(entry.state)))) {
     throw new BusyError('Models are already working on this folder.');

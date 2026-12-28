@@ -1,3 +1,4 @@
+import { sandboxAvailable } from '../server/sandbox.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
@@ -80,6 +81,11 @@ test('Work without the person, projects that stay here, and the monthly limit', 
     for (let i = 0; i < 150 && !done?.finishedAt; i++) {
       await wait(100);
       done = (await get('studio/tasks')).find((item: any) => item.id === made.id);
+    }
+    if (!sandboxAvailable()) {
+      assert.match(done.error, /command sandbox/);
+      assert.equal(readFileSync(join(project, 'sum.txt'), 'utf8'), '1 - 1\n');
+      return;
     }
     assert.equal(done.error, undefined);
     const race = (await get(`races?root=${encodeURIComponent(project)}`)).races.find((item: any) => item.id === done.raceId);

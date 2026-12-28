@@ -31,10 +31,22 @@ test('Connections, terminal and races', { timeout: 60000 }, async (t) => {
   // The engine edits the file well as "good", and badly as "bad".
   const received: any[] = [];
   let seenModels: string[] = [];
+  const setupProbes: any[] = [];
   const engine = httpServer(async (req, res) => {
     let raw = '';
     for await (const chunk of req) raw += chunk;
     if (req.url === '/moved') return void res.writeHead(302, { Location: 'http://example.com/' }).end();
+    if (req.url === '/api/tags') return void res.end(JSON.stringify({ models: [
+      { name: 'good', capabilities: ['completion'] },
+      { name: 'bad', capabilities: ['completion'] },
+      { name: 'search', capabilities: ['embedding'] },
+      { name: 'remote', remote_host: 'https://example.com', capabilities: ['completion'] },
+    ] }));
+    if (req.url === '/api/generate') {
+      const body = JSON.parse(raw);
+      setupProbes.push(body);
+      return void res.end(JSON.stringify({ done: true, response: body.model === 'good' ? 'OK' : '' }));
+    }
     if (req.url !== '/api/chat') return void res.end('{}');
     const body = JSON.parse(raw);
     received.push(body);
@@ -136,6 +148,20 @@ test('Connections, terminal and races', { timeout: 60000 }, async (t) => {
     const response = await send('POST', 'terminal', { root: project, command: 'touch hacked' }, { Origin: 'http://localhost:5173' });
     assert.equal(response.status, 403);
     assert.equal(existsSync(join(project, 'hacked')), false);
+  });
+
+  await t.test('setup checks one installed local chat model with a bounded synthetic prompt', async () => {
+    assert.equal((await send('POST', 'setup/probe-model', { model: 'remote' })).status, 409);
+    assert.equal((await send('POST', 'setup/probe-model', { model: 'search' })).status, 409);
+    assert.equal((await send('POST', 'setup/probe-model', { model: 'online:cloud' })).status, 400);
+    assert.equal(setupProbes.length, 0);
+    assert.equal((await send('POST', 'setup/probe-model', { model: 'bad' })).status, 502);
+    const probe = await send('POST', 'setup/probe-model', { model: 'good' });
+    assert.equal(probe.status, 200);
+    assert.equal((await probe.json()).ok, true);
+    assert.equal(setupProbes.at(-1).options.num_predict, 16);
+    assert.equal(setupProbes.at(-1).prompt, 'Reply with OK.');
+    assert.equal((await get('state')).settings.defaultModel, 'good');
   });
 
   await t.test('a race works in copies, runs the tests, and copies only the result you keep', async () => {

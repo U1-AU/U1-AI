@@ -948,3 +948,12 @@ button:focus-visible {
   display: flex;
   gap: 12px;
 }
+
+.task-history {
+  margin-top: 12px;
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
+}
+.task-history summary { cursor: pointer; }
+.task-history ul { display: grid; gap: 5px; padding-left: 18px; color: var(--text-2); }
+.task-history li button { margin-left: 8px; }

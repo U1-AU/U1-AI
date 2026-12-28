@@ -1011,6 +1011,18 @@ export type TaskTrigger =
   | { kind: 'page'; url: string }
   | { kind: 'price'; symbol: string; when: 'above' | 'below'; price: number };
 
+export interface TaskRunReceipt {
+  id: string;
+  taskId: string;
+  model: string;
+  trigger: 'manual' | 'schedule' | 'watch';
+  status: 'running' | 'succeeded' | 'failed' | 'stopped' | 'interrupted';
+  startedAt: number;
+  finishedAt?: number;
+  resultId?: string;
+  raceId?: string;
+}
+
 export interface LocalTask {
   id:string;
   name:string;

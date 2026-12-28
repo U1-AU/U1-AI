@@ -185,6 +185,15 @@ export const api = {
     return data;
   },
 
+  async probeSetupModel(model: string): Promise<{ ok: true; elapsedMs: number }> {
+    const res = await fetch('/api/setup/probe-model', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ model }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'The local model check failed.');
+    return data;
+  },
+
   async getUpkeep(): Promise<UpkeepReport> {
     const res = await fetch('/api/upkeep');
     if (!res.ok) throw new Error('U1 could not look at itself.');

@@ -11,7 +11,7 @@ import {
   X,
   ArrowUpRight,
 } from 'lucide-react';
-import type { LocalTask, InstalledModel, TaskTrigger } from '../../shared/types';
+import type { LocalTask, InstalledModel, TaskRunReceipt, TaskTrigger } from '../../shared/types';
 import { ModelSelect } from './ModelSelect';
 import { studio } from '../lib/studio';
 import { sure } from './Sure';
@@ -75,6 +75,46 @@ function TriggerFields({ trigger, onChange }: { trigger: TaskTrigger; onChange: 
       </div>
       <p>U1 looks every 15 minutes, and prices can be a day old. It tells you about the price. It never buys or sells.</p>
     </>
+  );
+}
+
+const runLabels: Record<TaskRunReceipt['status'], string> = {
+  running: 'Running', succeeded: 'Completed', failed: 'Failed', stopped: 'Stopped', interrupted: 'Interrupted',
+};
+
+function RunHistory({ task, onResult }: { task: LocalTask; onResult: (task: LocalTask) => Promise<void> }) {
+  const [open, setOpen] = useState(false);
+  const [rows, setRows] = useState<TaskRunReceipt[]>();
+  const [error, setError] = useState('');
+  useEffect(() => {
+    if (!open) return;
+    let live = true;
+    void studio<TaskRunReceipt[]>(`tasks/${encodeURIComponent(task.id)}/history`).then(
+      (history) => { if (live) { setRows(history); setError(''); } },
+      () => { if (live) setError('Run history could not be loaded. Reopen it to try again.'); },
+    );
+    return () => { live = false; };
+  }, [open, task.id, task.lastRun, task.finishedAt]);
+  return (
+    <details onToggle={(event) => setOpen(event.currentTarget.open)} className="task-history">
+      <summary>Run history</summary>
+      {error && <p role="alert">{error}</p>}
+      {!rows && !error && <p role="status">Loading history…</p>}
+      {rows?.length === 0 && <p>No runs have been recorded yet.</p>}
+      <ul>
+        {rows?.map((run) => (
+          <li key={run.id}>
+            <time dateTime={new Date(run.startedAt).toISOString()}>{new Date(run.startedAt).toLocaleString()}</time>
+            {' · '}{runLabels[run.status]}{' · '}{run.model}
+            {run.status === 'succeeded' && run.resultId && (
+              <button type="button" className="link" onClick={() => {
+                void onResult({ ...task, raceId: undefined, resultId: run.resultId }).catch(() => setError('This result could not be opened.'));
+              }}>Open chat</button>
+            )}
+          </li>
+        ))}
+      </ul>
+    </details>
   );
 }
 
@@ -320,6 +360,7 @@ export function Tasks({
                     </button>
                   )}
                 </footer>
+                <RunHistory task={t} onResult={onResult} />
               </article>
             );
           })}
