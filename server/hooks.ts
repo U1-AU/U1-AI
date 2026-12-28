@@ -104,7 +104,7 @@ export function readAnswer(event: string, result: { exitCode: number; stdout: st
 }
 
 async function runOne(hook: Hook & { plugin: string; id: string }, input: object, root: string | null, settings: AppSettings, signal?: AbortSignal): Promise<HookOutcome> {
-  if (process.platform === 'darwin' && !sandboxAvailable()) throw new Error('Hooks only run inside the sandbox of macOS.');
+  if (!sandboxAvailable()) throw new Error('Executable plugin hooks require a supported command sandbox.');
   const event = hook.event;
   const own = dataOf(hook.id);
   fs.mkdirSync(own, { recursive: true });
