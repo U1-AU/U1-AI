@@ -308,14 +308,14 @@ router.post('/api/workspace/git/commit-message', async (req, res) => {
   }
   try {
     const valid = validateWorkspaceRoot(wsPath);
+    const settings = store.getSettings();
+    assertMayUseFolder(valid, settings.defaultModel);
     const status = getGitStatus(valid);
     if (!status.isRepo || status.dirtyCount === 0) {
       res.json({ message: 'chore: clean working tree' });
       return;
     }
     const diff = getGitDiff(valid).slice(0, 6000);
-    const settings = store.getSettings();
-    assertMayUseFolder(valid, settings.defaultModel);
     let msg = '';
     const ac = new AbortController();
     const timer = setTimeout(() => ac.abort(), 35_000);
