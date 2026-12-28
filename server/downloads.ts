@@ -53,7 +53,9 @@ class DownloadManager {
     this.lastPersistAt = now;
     try {
       fs.mkdirSync(DATA_DIR, { recursive: true });
-      const items = this.list().slice(0, 20);
+      const queue = this.list();
+      const recentCompleted = new Set(queue.filter((job) => job.state === 'completed').sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 20).map((job) => job.id));
+      const items = queue.filter((job) => job.state !== 'completed' || recentCompleted.has(job.id));
       const tmp = `${DOWNLOADS_FILE}.tmp`;
       fs.writeFileSync(tmp, JSON.stringify(items, null, 2), 'utf8');
       fs.renameSync(tmp, DOWNLOADS_FILE);
@@ -63,13 +65,8 @@ class DownloadManager {
   }
 
   list(): DownloadJob[] {
-    return Array.from(this.jobs.values())
-      .map((m) => ({ ...m.job }))
-      .sort((a, b) => {
-        if (a.state === 'downloading' && b.state !== 'downloading') return -1;
-        if (b.state === 'downloading' && a.state !== 'downloading') return 1;
-        return b.updatedAt - a.updatedAt;
-      });
+    // Map insertion order is stable across progress updates and retries.
+    return Array.from(this.jobs.values(), (m) => ({ ...m.job }));
   }
 
   hasActive(): boolean {
@@ -120,6 +117,7 @@ class DownloadManager {
           settings,
           normalized,
           (ev) => {
+            if (this.jobs.get(normalized) !== managed || controller.signal.aborted) return;
             const t = Date.now();
             if (typeof ev.total === 'number' && ev.total > 0) {
               job.total = ev.total;
@@ -150,6 +148,7 @@ class DownloadManager {
           },
           controller.signal,
         );
+        if (this.jobs.get(normalized) !== managed || controller.signal.aborted) return;
         job.state = 'completed';
         job.status = 'ready';
         if (job.total > 0) job.completed = job.total;
@@ -158,6 +157,7 @@ class DownloadManager {
         job.updatedAt = Date.now();
         this.persist(true);
       } catch (err) {
+        if (this.jobs.get(normalized) !== managed) return;
         if (controller.signal.aborted) {
           job.state = 'cancelled';
           job.status = 'cancelled';
