@@ -2,6 +2,17 @@
 
 The original assignment is preserved below as acceptance requirements. Checkboxes track outstanding verification even for existing capabilities. See the milestone notes for partial delivery.
 
+## Workspace refresh and data protection
+
+- [x] Refresh Home, navigation, and the coding workspace while keeping existing controls.
+- [x] Keep the engine inventory intact. Model names are available for searching and tags. Engine capabilities determine chat eligibility.
+- [x] Disable model deletion and destructive rename in the UI and the API.
+- [x] Show clickable source badges in live activity and finished answers. Accept the next-step suggestion with Tab.
+- [x] Require encryption for new backup downloads. Preserve restoration for existing files.
+- [x] Refuse new plaintext credential writes when the installed Mac app cannot access Keychain.
+- [ ] Ship and verify application-level encryption for live data and migration of existing profiles.
+- [ ] Verify Developer ID signing, notarization, and updates on a clean system.
+
 ## Race lifecycle reliability
 
 - [x] A race cancelled before execution saves a stopped result.

@@ -1,3 +1,4 @@
+import { supportsChat } from '../shared/modelTags';
 import { every } from './lib/every';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -520,10 +521,11 @@ export default function App() {
   const project = settings?.projects?.find(item=>item.id===activeConv?.projectId);
   const localOnly = Boolean(project?.localOnly);
   const isOnline = (name: string) => Boolean(cloudProviderOf(name)) || runsOnline(name) || Boolean(models.find((model) => model.name === name)?.remote);
-  const usableModels = localOnly ? models.filter((model) => !isOnline(model.name)) : models;
+  const chatModels = models.filter(supportsChat);
+  const usableModels = localOnly ? chatModels.filter((model) => !isOnline(model.name)) : chatModels;
   // Any other model can give a second opinion. Those on this computer come first, because they cost nothing.
-  const otherModels = models
-    .filter((model) => model.name !== activeModel && !model.capabilities?.includes('embedding') && !(localOnly && isOnline(model.name)))
+  const otherModels = chatModels
+    .filter((model) => model.name !== activeModel && !(localOnly && isOnline(model.name)))
     .sort((a, b) => Number(Boolean(a.cloud || a.remote)) - Number(Boolean(b.cloud || b.remote)));
 
   /** A plain chat starts on the first screen, so nothing is saved until something is sent. */
@@ -724,12 +726,12 @@ export default function App() {
     }
     // Auto picks the model on this computer that fits the message.
     let targetModel = askModel ?? activeModel;
-    if (!image && !askModel && autoRouteEnabled && models.filter((model) => !model.cloud).length > 1) {
+    if (!image && !askModel && autoRouteEnabled && chatModels.filter((model) => !model.cloud).length > 1) {
       const decision = pickSmartModel({
         prompt: text,
         attachments,
         mode: activeMode,
-        installed: models.filter((model) => !model.cloud),
+        installed: chatModels.filter((model) => !model.cloud),
         currentModel: activeModel,
         modelStats,
         memoryBytes: telemetry?.ramTotalBytes,
@@ -1548,7 +1550,7 @@ export default function App() {
                 conversation={activeConv}
                 workspacePath={activeWorkspace}
                 settings={settings}
-                models={models}
+                models={chatModels}
                 auditLog={auditLog}
                 artifacts={artifacts}
                 activeArtifactId={activeArtifactId}
@@ -1618,8 +1620,8 @@ export default function App() {
         />
       )}
 
-      {temporary&&<TemporaryChat models={models} model={activeModel} onClose={()=>setTemporary(false)}/>}
-      {tasksOpen&&<Tasks models={models} model={activeModel} onClose={()=>setTasksOpen(false)} folders={settings?.recentWorkspaces??[]} onResult={openTask}/>}
+      {temporary&&<TemporaryChat models={chatModels} model={activeModel} onClose={()=>setTemporary(false)}/>}
+      {tasksOpen&&<Tasks models={chatModels} model={activeModel} onClose={()=>setTasksOpen(false)} folders={settings?.recentWorkspaces??[]} onResult={openTask}/>}
       {askingStronger && activeConv && otherModels.length > 0 && (
         <AskStronger
           conversation={activeConv}
@@ -1633,7 +1635,7 @@ export default function App() {
       )}
       {paletteOpen && (
         <CommandPalette
-          models={models}
+          models={chatModels}
           onClose={() => setPaletteOpen(false)}
           onSelectModel={(name) => void handleSelectModel(name)}
           onNewChat={() => startNew()}

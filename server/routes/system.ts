@@ -1,3 +1,4 @@
+import { diskEncrypted } from '../secrets.js';
 import os from 'node:os';
 import type { Server } from 'node:http';
 import express from 'express';
@@ -125,9 +126,10 @@ router.get('/api/overview', async (_req, res) => {
 });
 
 // Offline Whisper + ffmpeg voice status, local voices, transcription & TTS
-router.get('/api/security/status', (req, res) => {
+router.get('/api/security/status', async (req, res) => {
   const address = (req.app.locals.server as Server).address();
-  res.json(getSecurityPosture(typeof address === 'object' ? address?.address : undefined));
+  const posture = getSecurityPosture(typeof address === 'object' ? address?.address : undefined);
+  res.json({ ...posture, fileVault: (await diskEncrypted()) ?? null });
 });
 
 router.get('/api/voice/status', (_req, res) => {

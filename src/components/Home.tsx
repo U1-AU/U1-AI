@@ -1,7 +1,8 @@
-import { motion } from 'framer-motion';
+import '../home-refresh.css';
+import { motion, useReducedMotion } from 'framer-motion';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { CalendarClock, CodeXml, Download, Gauge, MessageSquare, PanelLeft, Puzzle } from 'lucide-react';
-import { searchesOnly, tagsOfInstalled } from '../../shared/modelTags';
+import { Activity, CalendarClock, CodeXml, Cpu, Download, Gauge, History, MessageSquare, PanelLeft, Puzzle } from 'lucide-react';
+import { supportsChat } from '../../shared/modelTags';
 import { CLOUD, runsOnline } from '../../shared/models';
 import { RECOMMENDED, suits } from '../../shared/recommended';
 import { modelName, timeLeft, turnProgress } from '../../shared/progress';
@@ -26,7 +27,7 @@ function bodiesOf(library: Library, turns: TurnInfo[], telemetry: SystemTelemetr
   const loaded = new Set(telemetry?.runningModels.map((model) => model.name));
   const size = (bytes: number) => Math.min(1, Math.sqrt(bytes / 30e9));
   const local = library.models
-    .filter((model) => !companyOf(model) && !searchesOnly(tagsOfInstalled(model)))
+    .filter((model) => !companyOf(model) && supportsChat(model))
     .map((model): Body => {
       const near = loaded.has(model.name) || model.loaded || working.has(model.name);
       return {
@@ -122,6 +123,7 @@ export interface HomeProps {
 /** The first screen: what runs, what waits, every model, and how this computer is doing. */
 export function Home(p: HomeProps) {
   const { library, telemetry } = p;
+  const reduceMotion = useReducedMotion();
   const [report, setReport] = useState<AnalyticsReport>();
   const [spent, setSpent] = useState<Spending>();
   const running = Object.values(p.turns);
@@ -153,7 +155,7 @@ export function Home(p: HomeProps) {
   const quiet = !waiting.length && !working.length && !activeTasks.length && !downloads.length && !ready.length && !next.length;
 
   return (
-    <div className="home custom-scroll">
+    <div className="home u1-home custom-scroll">
       {p.onOpenSidebar && (
         <button type="button" className="btn quiet home-open" aria-label="Open sidebar" title="Open sidebar (⌘B)" onClick={p.onOpenSidebar}>
           <PanelLeft />
@@ -171,8 +173,8 @@ export function Home(p: HomeProps) {
             }}
           />
         </div>
-        <motion.h1 initial={{ opacity: 0, y: 10, filter: 'blur(8px)' }} animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }} transition={{ duration: 0.6, ease: [0.2, 0.8, 0.2, 1] }}>
-          What should we do next?
+        <motion.h1 initial={reduceMotion ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: reduceMotion ? 0 : 0.35 }}>
+          What should we work on?
         </motion.h1>
         {bodies.length ? p.composer : (
           <button type="button" className="btn primary home-first" onClick={() => p.onModels('suggested')}>
@@ -181,10 +183,13 @@ export function Home(p: HomeProps) {
         )}
       </div>
 
-      <h2 className="home-state">{headline(waiting.length, working.length + activeTasks.length, downloads.length)}</h2>
+      <div className="home-overview">
+        <h2>Workspace</h2>
+        <p className="home-summary"><Activity aria-hidden="true" /> {headline(waiting.length, working.length + activeTasks.length, downloads.length)}</p>
+      </div>
       <div className="home-columns">
         <section aria-labelledby="home-now">
-          <h2 id="home-now">Now</h2>
+          <h2 id="home-now"><Activity aria-hidden="true" /> Activity</h2>
           <ul>
             {waiting.map((chat) => (
               <li key={chat.id} data-tone="wait">
@@ -255,7 +260,7 @@ export function Home(p: HomeProps) {
         </section>
 
         <section aria-labelledby="home-recent">
-          <h2 id="home-recent">Pick up where you left off</h2>
+          <h2 id="home-recent"><History aria-hidden="true" /> Recent work</h2>
           <ul>
             {recent.map((chat) => (
               <li key={chat.id}>
@@ -281,7 +286,7 @@ export function Home(p: HomeProps) {
         </section>
 
         <section aria-labelledby="home-pull">
-          <h2 id="home-pull">Pull something new</h2>
+          <h2 id="home-pull"><Download aria-hidden="true" /> Suggested models</h2>
           <ul>
             {toPull.map((model) => (
               <li key={model.id} className="home-pull">
@@ -309,7 +314,7 @@ export function Home(p: HomeProps) {
         </section>
 
         <section aria-labelledby="home-computer" className="home-computer">
-          <h2 id="home-computer">This computer</h2>
+          <h2 id="home-computer"><Cpu aria-hidden="true" /> This computer</h2>
           {telemetry ? (
             <>
               <Trace label="Processor" values={p.cpuHistory} max={100} now={`${Math.round(telemetry.cpuPercent)}%`} />

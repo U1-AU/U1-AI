@@ -1,3 +1,4 @@
+import { supportsChat } from '../../../shared/modelTags';
 import { runsOnline } from '../../../shared/models';
 import { FileCheck2, Download } from 'lucide-react';
 import { request } from '../../lib/local';
@@ -191,7 +192,7 @@ export function RacePanel({
   openId?: string;
   onToast: (message: string, kind?: 'info' | 'success' | 'error') => void;
 }) {
-  const names = models.map((model) => model.name).filter((name) => !runsOnline(name) && !/embed|rerank/i.test(name));
+  const names = models.filter((model) => supportsChat(model) && !model.remote && !runsOnline(model.name)).map((model) => model.name);
   const [races, setRaces] = useState<Race[] | null>(null);
   const [selected, setSelected] = useState<string>();
   const [task, setTask] = useState('');

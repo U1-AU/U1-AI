@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { isChatModel, readEntry, readFiles, withoutWrongSize } from '../server/huggingface.js';
-import { compressionWords, contextWords, licenceWords, modelTags, tagsOfHub, type TagSource } from '../shared/modelTags.js';
+import { compressionWords, contextWords, licenceWords, modelTags, supportsChat, tagsOfHub, type TagSource } from '../shared/modelTags.js';
 import { runsOnline } from '../shared/models.js';
 
 const labels = (source: TagSource) => modelTags(source).map((tag) => tag.label);
@@ -111,4 +111,10 @@ test('numbers and licences are put in plain words', () => {
   assert.match(licenceWords('mit'), /also for business/);
   assert.match(licenceWords('cc-by-nc-sa-4.0'), /not for business/);
   assert.match(licenceWords('llama3.1'), /its own terms/);
+});
+
+test('chat eligibility uses reported capabilities and allows unknown ones', () => {
+  assert.equal(supportsChat({ capabilities: [] }), true);
+  assert.equal(supportsChat({ capabilities: ['embedding'] }), false);
+  assert.equal(supportsChat({ capabilities: ['completion', 'embedding'] }), true);
 });

@@ -21,14 +21,16 @@ const keyFrom = (password: string, salt: Buffer) =>
 
 /** A copy of a database that is in use, complete at one moment. */
 function databaseCopy(file: string): Buffer {
-  const copy = path.join(DATA_DIR, `backup-${crypto.randomUUID()}.tmp`);
-  const database = new DatabaseSync(file, { readOnly: true });
+  const folder = fs.mkdtempSync(path.join(DATA_DIR, '.backup-'));
+  const copy = path.join(folder, 'snapshot.sqlite');
+  let database: DatabaseSync | undefined;
   try {
+    database = new DatabaseSync(file, { readOnly: true });
     database.prepare('VACUUM INTO ?').run(copy);
     return fs.readFileSync(copy);
   } finally {
-    database.close();
-    fs.rmSync(copy, { force: true });
+    database?.close();
+    fs.rmSync(folder, { recursive: true, force: true });
   }
 }
 
@@ -156,15 +158,20 @@ export function backupState(): BackupState {
   return { waiting: readStaged(nextFolder(DATA_DIR))?.madeAt, before: readStaged(beforeFolder(DATA_DIR))?.madeAt };
 }
 
-const Password = z.string().max(200).optional();
+const Password = z.string().min(12).max(200).refine((value) => Boolean(value.trim()));
 
 export function backupRoutes() {
   const router = express.Router();
   router.get('/', (_req, res) => void res.json(backupState()));
   router.post('/', async (req, res) => {
+    const password = Password.safeParse(req.body?.password);
+    if (!password.success) {
+      res.status(400).json({ error: 'Enter a backup password with 12 to 200 characters.' });
+      return;
+    }
     try {
-      const backup = await makeBackup(Password.parse(req.body?.password || undefined));
-      res.type('application/octet-stream').send(backup);
+      const backup = await makeBackup(password.data);
+      res.set('Cache-Control', 'no-store').type('application/octet-stream').send(backup);
     } catch (error) {
       res.status(500).json({ error: error instanceof Error ? error.message : String(error) });
     }

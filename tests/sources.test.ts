@@ -15,6 +15,7 @@ test('normalizeModelPullRef handles ollama URLs, CLI commands, and HF repos', ()
   assert.equal(normalizeModelPullRef('ollama run gemma3:4b'), 'gemma3:4b');
   assert.equal(normalizeModelPullRef('https://ollama.com/library/codestral:22b'), 'codestral:22b');
   assert.equal(normalizeModelPullRef('https://huggingface.co/owner/repo', 'Q4_K_M'), 'hf.co/owner/repo:Q4_K_M');
+  assert.equal(normalizeModelPullRef('https://hf.co/owner/repo:Q8_0'), 'hf.co/owner/repo:Q8_0');
 });
 
 test('normalizeGithubCloneUrl permits clean public repos and blocks injection/paths', () => {

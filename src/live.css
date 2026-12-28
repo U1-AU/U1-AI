@@ -4217,3 +4217,27 @@ p > .link {
 .extensions .muted + .tool-rows {
   margin-top: 8px;
 }
+
+button.suggest-key {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  padding: 6px 8px;
+  margin-bottom: 5px;
+  text-align: left;
+}
+.suggest-key span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.suggest-key kbd,
+.sources-row a svg {
+  flex-shrink: 0;
+}
+.sources-row a {
+  align-items: center;
+}
+.activity .sources-row,
+.activity-now .sources-row {
+  margin-block: 5px;
+}

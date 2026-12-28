@@ -1,0 +1,123 @@
+.home.u1-home {
+  --home-width: 1120px;
+  padding-inline: clamp(16px, 4cqi, 48px);
+}
+
+.u1-home .home-start {
+  position: relative;
+  isolation: isolate;
+  justify-content: flex-start;
+  width: min(100%, var(--home-width));
+  min-height: auto;
+  margin-inline: auto;
+  padding: clamp(6px, 3vh, 30px) 0 clamp(32px, 6vh, 66px);
+}
+
+.u1-home .home-start::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 20%;
+  background: radial-gradient(ellipse at 50% 40%, var(--accent-soft), transparent 62%);
+  pointer-events: none;
+  content: '';
+}
+
+.u1-home .home-sky {
+  height: clamp(174px, 26vh, 270px);
+}
+
+.u1-home .home-start h1 {
+  margin: 4px 0 clamp(18px, 3vh, 30px);
+  font-size: clamp(27px, 4.8cqi, 50px);
+  line-height: 1.1;
+  font-weight: 610;
+  letter-spacing: -0.044em;
+  text-wrap: balance;
+}
+
+.u1-home .home-start .compose {
+  width: min(100%, 840px);
+}
+
+.u1-home .home-overview {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 16px;
+  width: min(100%, var(--home-width));
+  margin: 0 auto 14px;
+}
+
+.u1-home .home-overview h2 {
+  padding: 0;
+  border: 0;
+  font-size: 21px;
+  letter-spacing: -0.025em;
+}
+
+.u1-home .home-summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--text-2);
+  font-size: 13px;
+}
+
+.u1-home .home-summary svg,
+.u1-home .home-columns h2 svg {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  color: var(--accent-a);
+}
+
+.home.u1-home .home-columns {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  max-width: var(--home-width);
+}
+
+.u1-home .home-columns > section {
+  padding: 14px 16px 12px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: linear-gradient(150deg, var(--hover), transparent 85%);
+}
+
+.u1-home .home-columns h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.u1-home .home-columns :is(button, a):focus-visible {
+  outline: 2px solid var(--accent-a);
+  outline-offset: 2px;
+}
+
+@container (min-width: 990px) {
+  .home.u1-home .home-columns {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@container (max-width: 565px) {
+  .home.u1-home .home-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .u1-home .home-start .compose {
+    padding-inline: 0;
+  }
+
+  .u1-home .home-sky {
+    height: clamp(152px, 22vh, 190px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .u1-home .home-columns > section {
+    animation: none;
+  }
+}

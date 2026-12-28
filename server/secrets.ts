@@ -105,9 +105,16 @@ export class SecretFile<T extends object> {
       return {} as T;
     }
     if (!('locked' in saved)) {
-      this.known = saved;
-      // A file from an older version is locked the first time it is used.
-      if (this.holder && Object.keys(saved).length) this.write(saved);
+      // Retry migration on a later read if the Keychain is temporarily unavailable.
+      if (this.holder && Object.keys(saved).length) {
+        try {
+          this.write(saved);
+        } catch {
+          console.error('U1 could not move older credentials into encrypted storage.');
+        }
+      } else {
+        this.known = saved;
+      }
       return saved;
     }
     this.key ??= this.holder?.read();
@@ -129,11 +136,13 @@ export class SecretFile<T extends object> {
     this.key ??= this.holder?.read();
     if (!this.key && this.isLocked && this.holder) throw new Error('The Mac’s Keychain is locked, so U1 can’t save keys. Unlock it and try again.');
     this.key ??= this.holder?.create();
+    if (this.holder && !this.key) throw new Error('The Mac’s Keychain is unavailable. Unlock it before saving credentials.');
     let content = text;
     if (this.key) {
       const box = lock(text, this.key);
       // The readable file is replaced only when the locked one opens again.
-      if (unlock(box, this.key) === text) content = JSON.stringify(box);
+      if (unlock(box, this.key) !== text) throw new Error('U1 could not verify encrypted credential storage.');
+      content = JSON.stringify(box);
     }
     writePrivate(this.file, content);
     this.known = next;

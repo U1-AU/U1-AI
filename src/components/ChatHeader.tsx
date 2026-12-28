@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { Ellipsis, FolderOpen, Layers, PanelLeft } from 'lucide-react';
+import { ChevronRight, Ellipsis, FolderOpen, Layers, PanelLeft } from 'lucide-react';
 
 export type DockTab = 'canvas' | 'mission' | 'inbox' | 'models' | 'apps' | 'plugins' | 'system' | 'analytics';
 export type StudioView = 'chat' | 'code';
@@ -34,25 +34,27 @@ export function ChatHeader({
 }): ReactNode {
   const [open, setOpen] = useState(false);
   return (
-    <header className="code-head">
+    <header className="code-head workspace-chat-head">
       <SidebarButton onOpen={onOpenSidebar} />
-      <strong>{title}</strong>
-      {project && <span className="muted">{project}</span>}
-      <span className="grow" />
+      <div className="workspace-chat-title">
+        {project && <><span title={project}>{project}</span><ChevronRight aria-hidden="true" /></>}
+        <strong title={title}>{title}</strong>
+      </div>
       {artifactCount > 0 && (
-        <button type="button" className="btn quiet" onClick={onCanvas}>
+        <button type="button" className="btn quiet" aria-label="Open Canvas" onClick={onCanvas}>
           <Layers /> <span>Canvas</span>
         </button>
       )}
       <button
         type="button"
         className="btn quiet"
+        aria-label="Work in a folder"
         title="Give U1 a folder to work in. This chat then opens in Code."
         onClick={onOpenFolder}
       >
         <FolderOpen /> <span>Work in a folder</span>
       </button>
-      <div className="place">
+      <div className="place" onKeyDown={(event) => { if (event.key === 'Escape') setOpen(false); }}>
         <button type="button" aria-label="More actions" aria-expanded={open} onClick={() => setOpen(!open)}>
           <Ellipsis />
         </button>
