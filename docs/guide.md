@@ -85,10 +85,10 @@ Type `/image`, or describe a picture and press *Make this as a picture*. Choose 
 
 ## Models
 
-- **Yours** lists what is installed, with what each model is like, its size, its speed here, and how often you kept its work.
+- **Yours** lists every model reported by your engine. Search by name or tag and filter by category. U1 keeps search models visible for inventory and offers **Save a copy** to preserve the original.
 - **Pull** offers the versions of a model, with their size and whether they fit your computer. You can paste a name or a link. *Pull a model* is in the model menu too.
 - **Can it do a job?** gives a model three small tasks with real files in an empty folder, and checks the files afterwards.
-- **Suggested** and **Hugging Face** show which size fits your computer. Downloads show their progress in the sidebar and continue while you chat.
+- **Model catalog** browses downloadable models and shows hardware-fit information. Downloads show their progress in the sidebar and continue while you chat.
 - **Tags** say what a model can do and how it was made, and each tag explains itself. *Uncensored*, *Abliterated* and *Heretic* models were changed to refuse less. They can give harmful or wrong answers more easily.
 - **Cloud** connects Anthropic and OpenAI with an API key. They bill you for each use. With a *monthly limit*, U1 stops using them when the estimated cost reaches your amount. The answer that crosses it is still finished. A Claude or ChatGPT subscription is separate and cannot be used here.
 

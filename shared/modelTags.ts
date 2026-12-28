@@ -191,6 +191,11 @@ export type HubFilter = (typeof HUB_FILTERS)[number];
 export const tagById = (id: string) => RULES.find((rule) => rule.tag.id === id)?.tag;
 
 export const isOpen = (tags: ModelTag[]) => tags.some((item) => item.kind === 'open');
+/** Model names are descriptive only. Let the runtime handle unknown capabilities. */
+export const supportsChat = ({ capabilities = [] }: Pick<InstalledModel, 'capabilities'>) =>
+  capabilities.some((capability) => capability === 'chat' || capability === 'completion') ||
+  !capabilities.some((capability) => capability === 'embedding' || capability === 'rerank');
+
 export const searchesOnly = (tags: ModelTag[]) => tags.some((item) => item.id === 'embedding');
 
 /** The words after a name in a plain list, such as " (Uncensored, Vision)" */

@@ -1,4 +1,7 @@
+import { passport } from './passport.js';
 import { sandboxAvailable } from './sandbox.js';
+import { verificationPaths } from '../shared/raceEvidence.js';
+import { runsOnline } from '../shared/models.js';
 import crypto from 'node:crypto';
 import { execFile, spawn } from 'node:child_process';
 import fs from 'node:fs';
@@ -55,10 +58,10 @@ function races(): SavedRace[] {
 
 function persist(): void {
   const list = races();
-  let completed = 0;
-  for (let index = 0; index < list.length; index++) {
-    if (list[index].entries.some((entry) => ACTIVE.has(entry.state))) continue;
-    if (++completed > KEEP) list.splice(index--, 1);
+  let finished = 0;
+  for (let i = 0; i < list.length; i++) {
+    if (list[i].entries.some((entry) => ACTIVE.has(entry.state))) continue;
+    if (++finished > KEEP) list.splice(i--, 1);
   }
   fs.writeFileSync(FILE + '.tmp', JSON.stringify(list), { mode: 0o600 });
   fs.renameSync(FILE + '.tmp', FILE);
@@ -66,7 +69,7 @@ function persist(): void {
 
 const visible = ({ contents: _contents, ...race }: SavedRace): Race => race;
 
-/** A persisted result is enough to reconcile a scheduler receipt after restart. */
+/** Find a locally saved result for task recovery without restarting its work. */
 export function findRace(id: string): Race | undefined {
   const race = races().find((item) => item.id === id);
   return race && visible(race);
@@ -111,7 +114,10 @@ async function runInCopy(race: SavedRace, index: number, signal: AbortSignal): P
 
   /** Reads what the model changed. Before the tests, because tests can write files too. */
   const collect = () => {
-    entry.files = getProjectChanges(root).files;
+    const changes = getProjectChanges(root);
+    entry.files = changes.files;
+    entry.omittedFiles = changes.omitted;
+    if (changes.omitted) throw new Error('Too many changed files to preserve this result safely. Reduce the task size.');
     race.contents[index] = {};
     for (const { path: file, status } of entry.files) {
       race.contents[index][file] = status === 'deleted' ? null : fs.readFileSync(resolveSafePath(root, file).absPath, 'utf8');
@@ -119,16 +125,18 @@ async function runInCopy(race: SavedRace, index: number, signal: AbortSignal): P
   };
   /** Puts the copy back to what the model left, without the files that the tests made. */
   const undoTests = () => {
-    fs.rmSync(path.join(root, 'node_modules'), { force: true });
-    runGit(tree, ['reset', '--hard', '--quiet']);
-    runGit(tree, ['clean', '-fdq']);
+    fs.rmSync(path.join(root, 'node_modules'), { force: true, recursive: true });
+    runGit(tree, ['reset', '--hard', '--quiet', race.base]);
+    runGit(tree, ['clean', '-fdxq']);
     for (const [file, content] of Object.entries(race.contents[index])) {
       if (content === null) applyFileDelete(root, file);
       else applyFileWrite(root, file, content);
     }
   };
-  const test = async () => {
+  const test = async (baseline = false) => {
     entry.state = 'testing';
+    if (!sandboxAvailable()) throw new Error('Automatic checks require the macOS command sandbox.');
+    persist();
     const modules = path.join(race.root, 'node_modules');
     if (fs.existsSync(modules) && !fs.existsSync(path.join(root, 'node_modules'))) {
       fs.symlinkSync(modules, path.join(root, 'node_modules'));
@@ -143,8 +151,10 @@ async function runInCopy(race: SavedRace, index: number, signal: AbortSignal): P
       }),
     });
     if (signal.aborted) throw new Error('Stopped');
-    entry.test = { exitCode: result.exitCode, durationMs: result.durationMs, output: result.output.slice(-8000) };
-    return result.exitCode === 0;
+    const evidence = { exitCode: result.exitCode, durationMs: result.durationMs, output: result.output.slice(-8000), timedOut: result.timedOut };
+    if (baseline) entry.baselineTest = evidence;
+    else entry.test = evidence;
+    return result.exitCode === 0 && !result.timedOut;
   };
 
   try {
@@ -155,6 +165,12 @@ async function runInCopy(race: SavedRace, index: number, signal: AbortSignal): P
       ['-c', 'core.fsmonitor=false', '-c', 'core.hooksPath=/dev/null', 'worktree', 'add', '--detach', tree, race.base],
       { cwd: top, timeout: 300_000, signal },
     );
+    // Establish evidence before the model touches files. Remove test-created files
+    // (including ignored build artifacts) from this disposable worktree before editing.
+    if (race.testCommand) {
+      await test(true);
+      undoTests();
+    }
     const now = Date.now();
     const conversation: Conversation = {
       id: `race:${race.id}:${index}`,
@@ -172,6 +188,8 @@ async function runInCopy(race: SavedRace, index: number, signal: AbortSignal): P
       const message: ChatMessage = { id: crypto.randomUUID(), role: 'assistant', content: '', createdAt: Date.now(), streaming: true };
       conversation.messages.push({ id: crypto.randomUUID(), role: 'user', content, createdAt: Date.now() }, message);
       entry.state = 'answering';
+      persist();
+      const attemptStart = Date.now();
       try {
         await runAssistantTurn({
           conversation,
@@ -182,8 +200,11 @@ async function runInCopy(race: SavedRace, index: number, signal: AbortSignal): P
           unattended: true,
           maxSteps: race.scheduled ? 40 : undefined,
         });
+        signal.throwIfAborted();
       } finally {
-        entry.durationMs = Date.now() - now;
+        const durationMs = Date.now() - attemptStart;
+        (entry.attempts ??= []).push({ durationMs, tokens: message.metrics?.totalTokens, estimatedUSD: message.metrics?.cost });
+        entry.durationMs = (entry.durationMs ?? 0) + durationMs;
         entry.answer = message.content.trim().slice(0, 20_000);
         entry.tokensPerSecond = message.metrics?.tokensPerSecond;
       }
@@ -192,7 +213,6 @@ async function runInCopy(race: SavedRace, index: number, signal: AbortSignal): P
     // Without this, a model says that nothing was tested, although U1 tests the work right after it.
     const check = race.testCommand ? `When you finish, U1 runs \`${race.testCommand}\` by itself and shows the result beside your answer. So do not write that it could not be run.` : 'No command runs after your work, so say that it is not tested.';
     await work(`${race.task}\n\n(${check})`);
-    signal.throwIfAborted();
     collect();
     if (race.testCommand && entry.files.length) {
       let passed = await test();
@@ -204,10 +224,13 @@ async function runInCopy(race: SavedRace, index: number, signal: AbortSignal): P
         );
         collect();
         // Everything was taken back, so there is nothing to test.
-        if (!entry.files.length) break;
+        if (!entry.files.length) {
+          entry.test = undefined;
+          break;
+        }
         passed = await test();
       }
-      store.recordModelResult(entry.model, passed ? 'testsPassed' : 'testsFailed');
+      if (entry.test && !verificationPaths(entry.files).length) store.recordModelResult(entry.model, passed ? 'testsPassed' : 'testsFailed');
     }
   } finally {
     sleep();
@@ -225,10 +248,11 @@ export function startRace(
   turns: TurnManager,
   input: { root: string; task: string; models: string[]; testCommand: string; scheduled?: string },
 ): { race: Race; finished: Promise<Race> } {
-  if (input.scheduled && input.testCommand && !sandboxAvailable()) {
-    throw new Error('Scheduled project checks require a supported command sandbox.');
-  }
   const root = validateWorkspaceRoot(input.root);
+  if (input.testCommand && !sandboxAvailable()) {
+    throw new Error('Automatic checks require the macOS command sandbox. Clear the test command to compare edits only.');
+  }
+  if (!input.scheduled && input.models.some(runsOnline)) throw new Error('Choose two local models for a race.');
   if (races().some((race) => race.root === root && race.entries.some((entry) => ACTIVE.has(entry.state)))) {
     throw new BusyError('Models are already working on this folder.');
   }
@@ -238,6 +262,13 @@ export function startRace(
     task: input.task,
     testCommand: input.testCommand,
     base: baseOf(root),
+    environment: {
+      platform: process.platform,
+      arch: process.arch,
+      node: process.version,
+      provider: store.getSettings().provider,
+      isolation: sandboxAvailable() ? 'macos-seatbelt' : 'none',
+    },
     createdAt: Date.now(),
     scheduled: input.scheduled,
     entries: input.models.map((model) => ({ model, state: 'waiting', files: [] })),
@@ -283,6 +314,10 @@ export function keepResult(race: SavedRace, index: number): void {
   }
 }
 
+export function listAllRaces(): Race[] {
+  return races().map(visible);
+}
+
 export function raceRoutes(turns: TurnManager): Router {
   const router = Router();
   router.get('/', (req, res) => {
@@ -314,6 +349,15 @@ export function raceRoutes(turns: TurnManager): Router {
     } catch (error) {
       res.status(error instanceof BusyError ? 409 : 400).json({ error: error instanceof Error ? error.message : String(error) });
     }
+  });
+
+  router.get('/:id/passport', (req, res) => {
+    const race = races().find((item) => item.id === req.params.id);
+    if (!race) return res.status(404).json({ error: 'Race not found.' });
+    if (race.entries.some((entry) => ACTIVE.has(entry.state))) {
+      return res.status(409).json({ error: 'Wait for both results before exporting.' });
+    }
+    res.set('Cache-Control', 'no-store').json(passport(race, race.contents));
   });
 
   router.post('/:id/:action', (req, res) => {

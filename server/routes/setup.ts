@@ -5,7 +5,7 @@ import path from 'node:path';
 import express from 'express';
 import { z } from 'zod';
 import { runsOnline } from '../../shared/models.js';
-import { searchesOnly, tagsOfInstalled } from '../../shared/modelTags.js';
+import { supportsChat } from '../../shared/modelTags.js';
 import type { SetupReport } from '../../shared/types.js';
 import { pickModels } from '../catalog.js';
 import { checkEngineHealth, listInstalledModels } from '../providers.js';
@@ -39,7 +39,7 @@ setupRoutes.get('/api/setup', async (_req, res) => {
     canOpenOllama: Boolean(ollamaApp()),
     voice: getVoiceStatus().available,
     // A model that only searches can't answer, so it is never offered to start with.
-    installed: health.online ? (await listInstalledModels(settings)).filter((model) => !model.cloud && !searchesOnly(tagsOfInstalled(model))).map((model) => model.name) : [],
+    installed: health.online ? (await listInstalledModels(settings)).filter((model) => !model.cloud && !model.remote && !runsOnline(model.name) && supportsChat(model)).map((model) => model.name) : [],
     ...pickModels(hardware.computer),
     parallel: computer.memoryGb >= 32 ? 2 : 1,
   };
@@ -81,7 +81,7 @@ setupRoutes.post('/api/setup/probe-model', async (req, res) => {
   probing = true;
   try {
     const model = (await listInstalledModels(settings)).find((entry) => entry.name === input.data.model);
-    if (!model || model.remote || model.cloud || (model.capabilities?.includes('embedding') && !model.capabilities?.some((capability) => capability === 'completion' || capability === 'chat'))) {
+    if (!model || model.remote || model.cloud || !supportsChat(model)) {
       res.status(409).json({ error: 'This model must be installed locally and support chat.' });
       return;
     }

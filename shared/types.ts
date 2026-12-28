@@ -631,6 +631,13 @@ export type TerminalEvent =
   | { type: 'run'; run: TerminalRun }
   | { type: 'output'; id: string; chunk: string };
 
+export interface RaceTestResult {
+  exitCode: number;
+  durationMs: number;
+  output: string;
+  timedOut?: boolean;
+}
+
 export interface RaceEntry {
   model: string;
   state: 'waiting' | 'answering' | 'testing' | 'done' | 'failed' | 'stopped';
@@ -641,7 +648,10 @@ export interface RaceEntry {
   answer?: string;
   error?: string;
   files: ChangedFile[];
-  test?: { exitCode: number; durationMs: number; output: string };
+  attempts?: Array<{ durationMs: number; tokens?: number; estimatedUSD?: number }>;
+  baselineTest?: RaceTestResult;
+  test?: RaceTestResult;
+  omittedFiles?: number;
   /** How many times the model corrected its work after a failed test */
   corrections?: number;
 }
@@ -655,6 +665,13 @@ export interface Race {
   /** The commit that both copies start from */
   base: string;
   createdAt: number;
+  environment?: {
+    platform: string;
+    arch: string;
+    node: string;
+    provider: string;
+    isolation?: 'macos-seatbelt' | 'none';
+  };
   entries: RaceEntry[];
   /** Index of the result that the user copied into the project */
   kept?: number;

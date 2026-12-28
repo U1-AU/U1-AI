@@ -1042,3 +1042,34 @@
 .commit > label > :is(input, textarea):focus {
   border-color: var(--action);
 }
+
+.passport {
+  display: grid;
+  gap: 8px;
+  margin: 12px 20px;
+  padding: 12px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: var(--panel-raised);
+  font-size: 12.5px;
+}
+.passport > header {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+}
+.passport > code {
+  color: var(--text-2);
+  font-size: 12px;
+}
+.passport > p {
+  margin: 0;
+  color: var(--text-3);
+  line-height: 1.45;
+}
+.passport > .btn {
+  justify-self: start;
+}
