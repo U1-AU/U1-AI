@@ -136,3 +136,10 @@ test('the answer of npm audit is read, with the cause of each problem', () => {
   ]);
   assert.throws(() => upkeep.readAudit('{"error":{"summary":"offline"}}'), /offline/);
 });
+
+test('an encrypted profile only accepts updates that declare the supported chat format', () => {
+  assert.throws(() => upkeep.requireChatStorageSupport(true, '{}'), /cannot open encrypted chats/);
+  assert.throws(() => upkeep.requireChatStorageSupport(true, '{"u1ChatStorageFormat":2}'), /cannot open encrypted chats/);
+  assert.doesNotThrow(() => upkeep.requireChatStorageSupport(true, '{"u1ChatStorageFormat":1}'));
+  assert.doesNotThrow(() => upkeep.requireChatStorageSupport(false, '{}'));
+});

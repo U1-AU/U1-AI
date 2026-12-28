@@ -56,7 +56,7 @@ U1 AI supports local models and configured cloud providers. Choose the provider 
 
 Conversation data, settings and local knowledge are stored on your Mac. Connected services and optional features may access the network. The System panel shows outside connections and provides a control to block them. Review provider settings before sending confidential material.
 
-Workspace changes and agent commands use the app’s review and approval controls. The exact isolation available depends on the feature and operating system. U1 AI does not encrypt your local database.
+Workspace changes and agent commands use the app’s review and approval controls. The exact isolation available depends on the feature and operating system. The installed Mac app encrypts live chat contents with a key in macOS Keychain. Settings and other local data rely on disk protection, such as FileVault.
 
 For details, see [data and permissions](docs/guide.md#data-and-permissions).
 

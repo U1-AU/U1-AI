@@ -1,3 +1,4 @@
+import { sandboxAvailable } from '../server/sandbox.js';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
@@ -219,7 +220,9 @@ test('The app installs a plugin, uses it, and works toward a goal', { timeout: 6
   assert.match(told, /demo:tidy/);
   assert.match(told, /Read [^"]*-plugins\/demo\/notes\.md, then tidy up/);
 
-  assert.match(told, /From the plugin Demo[^"]*The secret word is plum/);
+  const hookOutput = /From the plugin Demo[^"]*The secret word is plum/;
+  if (sandboxAvailable()) assert.match(told, hookOutput);
+  else assert.doesNotMatch(told, hookOutput);
 
   // A goal is checked when the model says that it is done, and it goes on until the check succeeds.
   assert.equal((await api(`conversations/${chat.id}`, 'PATCH', { goal: { command: 'rm -rf ~' } })).status, 400);

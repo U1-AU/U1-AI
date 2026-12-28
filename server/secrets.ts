@@ -12,11 +12,10 @@ export interface KeyHolder {
 }
 
 const SECURITY = '/usr/bin/security';
-const ITEM = ['-s', 'U1 AI keys', '-a', 'master'];
 
-function keychainRead(): Buffer | undefined {
+function keychainRead(item: string[]): Buffer | undefined {
   try {
-    const text = execFileSync(SECURITY, ['find-generic-password', ...ITEM, '-w'], { encoding: 'utf8', timeout: 10_000, stdio: ['ignore', 'pipe', 'ignore'] });
+    const text = execFileSync(SECURITY, ['find-generic-password', ...item, '-w'], { encoding: 'utf8', timeout: 10_000, stdio: ['ignore', 'pipe', 'ignore'] });
     const key = Buffer.from(text.trim(), 'hex');
     return key.length === 32 ? key : undefined;
   } catch {
@@ -25,24 +24,27 @@ function keychainRead(): Buffer | undefined {
 }
 
 /** The Mac's own Keychain. The key goes in on standard input, so it is never visible in the list of running programs. */
-const keychain: KeyHolder = {
-  read: keychainRead,
-  create() {
-    const key = crypto.randomBytes(32).toString('hex');
-    try {
-      execFileSync(SECURITY, ['-i'], { input: `add-generic-password -s "U1 AI keys" -a master -w ${key}\n`, timeout: 10_000, stdio: ['pipe', 'ignore', 'ignore'] });
-    } catch {
-      return undefined;
-    }
-    const kept = keychainRead();
-    return kept?.toString('hex') === key ? kept : undefined;
-  },
-};
+function macKeychain(service: 'U1 AI keys' | 'U1 AI chats'): KeyHolder {
+  const item = ['-s', service, '-a', 'master'];
+  return {
+    read: () => keychainRead(item),
+    create() {
+      const key = crypto.randomBytes(32).toString('hex');
+      try {
+        execFileSync(SECURITY, ['-i'], { input: `add-generic-password -s "${service}" -a master -w ${key}\n`, timeout: 10_000, stdio: ['pipe', 'ignore', 'ignore'] });
+      } catch {
+        return undefined;
+      }
+      const kept = keychainRead(item);
+      return kept?.toString('hex') === key ? kept : undefined;
+    },
+  };
+}
 
 /** Only the installed app uses the Keychain. Tests, previews and other data folders never touch it. */
 function defaultHolder(file: string): KeyHolder | undefined {
   const installed = path.join(os.homedir(), 'Library', 'Application Support');
-  return process.platform === 'darwin' && file.startsWith(installed + path.sep) && fs.existsSync(SECURITY) ? keychain : undefined;
+  return process.platform === 'darwin' && file.startsWith(installed + path.sep) && fs.existsSync(SECURITY) ? macKeychain('U1 AI keys') : undefined;
 }
 
 interface Locked {
@@ -105,9 +107,16 @@ export class SecretFile<T extends object> {
       return {} as T;
     }
     if (!('locked' in saved)) {
-      this.known = saved;
-      // A file from an older version is locked the first time it is used.
-      if (this.holder && Object.keys(saved).length) this.write(saved);
+      // Retry migration on a later read if the Keychain is temporarily unavailable.
+      if (this.holder && Object.keys(saved).length) {
+        try {
+          this.write(saved);
+        } catch {
+          console.error('U1 could not move older credentials into encrypted storage.');
+        }
+      } else {
+        this.known = saved;
+      }
       return saved;
     }
     this.key ??= this.holder?.read();
@@ -129,11 +138,13 @@ export class SecretFile<T extends object> {
     this.key ??= this.holder?.read();
     if (!this.key && this.isLocked && this.holder) throw new Error('The Mac’s Keychain is locked, so U1 can’t save keys. Unlock it and try again.');
     this.key ??= this.holder?.create();
+    if (this.holder && !this.key) throw new Error('The Mac’s Keychain is unavailable. Unlock it before saving credentials.');
     let content = text;
     if (this.key) {
       const box = lock(text, this.key);
       // The readable file is replaced only when the locked one opens again.
-      if (unlock(box, this.key) === text) content = JSON.stringify(box);
+      if (unlock(box, this.key) !== text) throw new Error('U1 could not verify encrypted credential storage.');
+      content = JSON.stringify(box);
     }
     writePrivate(this.file, content);
     this.known = next;
@@ -146,4 +157,11 @@ export function diskEncrypted(): Promise<boolean | undefined> {
   return new Promise((resolve) => {
     execFile('/usr/bin/fdesetup', ['status'], { timeout: 5000 }, (error, out) => resolve(error ? undefined : /FileVault is On/i.test(out)));
   });
+}
+
+/** A separate Keychain entry for installed chat profiles. */
+export function chatKeyHolder(file: string): KeyHolder | undefined {
+  const installed = path.join(os.homedir(), 'Library', 'Application Support', 'Aether', 'data');
+  return process.platform === 'darwin' && path.resolve(path.dirname(file)) === installed
+    ? macKeychain('U1 AI chats') : undefined;
 }

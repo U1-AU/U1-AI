@@ -192,11 +192,11 @@ The app binds to 127.0.0.1 on port 4321. If the desktop app is running, use a di
 
 Run `./install-app.sh` from the project folder to build and replace `/Applications/U1 Ai.app`. It uses the cached Electron runtime or downloads it on first install. It stages and verifies the ad-hoc signed bundle before stopping the old app. If the old local.aether.autoupdate watcher is on the Mac, the script asks to remove it and keeps a copy in the backup. Updates in Settings replaced it.
 
-The existing desktop data location is `~/Library/Application Support/Aether/data`. The installer saves the previous bundle, data and the old watcher in a dated directory under `~/Library/Application Support/Aether/Backups`. For rollback, quit the app, move the new bundle aside and restore U1 Ai.previous as U1 Ai.app. Keep newer data unless a separate recovery is needed.
+The existing desktop data location is `~/Library/Application Support/Aether/data`. The installer saves the previous bundle, data and the old watcher in a dated directory under `~/Library/Application Support/Aether/Backups`. For rollback, quit the app, move the new bundle aside and restore U1 Ai.previous as U1 Ai.app. An older app cannot open the encrypted chat database. To roll back across the encryption upgrade, use the pre-upgrade data snapshot. Keep the newer data and its Keychain entry separately so you can return to it.
 
 ## Data and permissions
 
-Everything is in one data folder, without encryption by U1. Treat copies of it as private.
+U1 keeps live chats and settings in a local data folder. It uses macOS FileVault for disk protection when FileVault is enabled. The installed Mac app encrypts chat contents with a separate key in macOS Keychain and migrates existing chat rows on first launch. Record identifiers and timestamps remain visible to SQLite. The migration leaves settings in place. Older installer snapshots and earlier exports can still contain plaintext. The installed Mac app also uses Keychain to protect saved API credentials. New backup downloads require a password and are encrypted. Restore an encrypted-chat export using this version or newer. It is portable and does not contain your Keychain key. Existing backups can still be restored.
 
 | File | What it holds |
 | --- | --- |
