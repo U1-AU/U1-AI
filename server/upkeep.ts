@@ -317,7 +317,7 @@ export async function test(id: string): Promise<void> {
     change.files = totals.length;
     change.added = totals.reduce((sum, [added]) => sum + (Number(added) || 0), 0);
     change.removed = totals.reduce((sum, [, removed]) => sum + (Number(removed) || 0), 0);
-    change.sensitive = change.kind === 'improve' ? totals.map(([, , file]) => file).filter((file) => SENSITIVE.test(file)) : [];
+    change.sensitive = totals.map(([, , file]) => file).filter((file) => SENSITIVE.test(file));
 
     for (const step of STEPS) {
       change.step = step.name;
@@ -370,7 +370,10 @@ export function install(id: string): void {
     stdio: ['ignore', log, log],
     env: { HOME, USER, LOGNAME, LANG, TMPDIR, SHELL },
   });
-  child.on('error', () => {});
+  child.on('error', (error) => {
+    fail(change, `Installer could not start: ${error.message}`);
+    save();
+  });
   child.unref();
   fs.closeSync(log);
   Object.assign(change, { state: 'installing', step: 'Installing', percent: 0 });
