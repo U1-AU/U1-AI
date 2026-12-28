@@ -10,7 +10,8 @@ The original assignment is preserved below as acceptance requirements. Checkboxe
 - [x] Show clickable source badges in live activity and finished answers. Accept the next-step suggestion with Tab.
 - [x] Require encryption for new backup downloads. Preserve restoration for existing files.
 - [x] Refuse new plaintext credential writes when the installed Mac app cannot access Keychain.
-- [ ] Ship and verify application-level encryption for live data and migration of existing profiles.
+- [x] Add Keychain-backed live chat encryption for installed macOS profiles, a transactional migration and portable encrypted exports.
+- [ ] Add separate encryption for non-chat live data, including settings and artifacts.
 - [ ] Verify Developer ID signing, notarization, and updates on a clean system.
 
 ## Race lifecycle reliability
@@ -45,7 +46,7 @@ The original assignment is preserved below as acceptance requirements. Checkboxe
 
 ### Open gaps & honest blockers (not yet shipped)
 - `npm audit` reports 1 high advisory: `image-size@1.2.1` (transitive via `pptxgenjs@4.0.0`, JXL/HEIF/ICNS parser DoS). Requires upstream upgrade or tested override.
-- Local SQLite chat/state storage is not yet encrypted at rest; OS keychain integration for local DB key remains pending.
+- This earlier milestone did not encrypt the live chat database. See the workspace refresh and data protection milestone for the macOS chat migration.
 - Windows/Linux unattended command sandbox isolation is unavailable; race tests refuse to run without macOS Seatbelt.
 - Full multi-agent DAG execution (`U1 Collective`), `U1 Vision` browser automation, `U1 Factory` end-to-end pipeline, `U1 Sentinel`, `U1 Business Studio`, team/self-hosted RBAC/SSO, and native mobile apps remain future phases (see roadmap below).
 - PR #1 (`codex/evidence-driven-agent`) remains open pending review/merge. Local Discord webhook for `u1-ai` is not saved in `/Users/u1/claude/discord-server` (GitHub Actions posts pushes automatically).

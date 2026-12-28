@@ -129,7 +129,7 @@ router.get('/api/overview', async (_req, res) => {
 router.get('/api/security/status', async (req, res) => {
   const address = (req.app.locals.server as Server).address();
   const posture = getSecurityPosture(typeof address === 'object' ? address?.address : undefined);
-  res.json({ ...posture, fileVault: (await diskEncrypted()) ?? null });
+  res.json({ ...posture, fileVault: (await diskEncrypted()) ?? null, chatsEncrypted: store.chatsEncrypted });
 });
 
 router.get('/api/voice/status', (_req, res) => {

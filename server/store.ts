@@ -1,7 +1,9 @@
+import { createChatCipher } from './chatCipher.js';
+import { chatKeyHolder } from './secrets.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ChatDatabase } from './chats.js';
+import { ChatDatabase, type ChatRecord } from './chats.js';
 import { applyRestore } from './restore.js';
 import { writePrivate } from './secrets.js';
 import type {
@@ -316,6 +318,36 @@ function emptyState(): PersistedState {
 class LocalStore {
   private state: PersistedState;
   private chats: ChatDatabase;
+  private readonly chatCipher = this.createChatProtection();
+
+  private createChatProtection() {
+    const holder = chatKeyHolder(CHATS_FILE);
+    return holder && createChatCipher(holder);
+  }
+
+  get chatsEncrypted(): boolean {
+    return Boolean(this.chatCipher);
+  }
+
+  portableChats(): Conversation[] {
+    return this.chats.portableRows();
+  }
+
+  protectRestoredChats(file: string): void {
+    if (!this.chatCipher) return;
+    const database = new ChatDatabase(file, this.chatCipher);
+    database.close();
+  }
+
+  writePortableChats(file: string, chats: ChatRecord[]): void {
+    const database = new ChatDatabase(file, this.chatCipher);
+    try {
+      database.import(chats);
+      database.checkpoint();
+    } finally {
+      database.close();
+    }
+  }
   /** Tells the person when saved data was damaged, and where the original is. */
   readonly notice?: string;
 
@@ -324,7 +356,7 @@ class LocalStore {
     // No other user of this computer can open anything in here.
     fs.chmodSync(DATA_DIR, 0o700);
     applyRestore(DATA_DIR);
-    this.chats = new ChatDatabase(CHATS_FILE);
+    this.chats = new ChatDatabase(CHATS_FILE, this.chatCipher);
     const { state, damagedCopy } = this.load();
     this.state = state;
     const notices = [];

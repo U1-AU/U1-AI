@@ -110,3 +110,22 @@ test('Only what belongs in a backup is taken from it', async (t) => {
   assert.deepEqual(result.files.filter((name: string) => !['state.json', 'chats.sqlite', 'images'].includes(name)), []);
   assert.ok(!existsSync(join(data, 'escaped')) && !existsSync(join(data, 'restore-next', 'keys.json')));
 });
+
+test('portable chat archives restore without the source Keychain', async (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'u1-portable-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const source = join(root, 'source');
+  const destination = join(root, 'destination');
+  const file = join(root, 'portable.u1backup');
+  await u1(source, `
+    Object.defineProperty(store, 'chatsEncrypted', { value: true });
+    chat('Portable demo');
+    const passwordRequired = await makeBackup().then(() => false, () => true);
+    if (!passwordRequired) throw new Error('Portable chat export needs encryption');
+    writeFileSync('${file}', await makeBackup('portable test password'));
+  `);
+  assert.ok(!readFileSync(file).includes('Portable demo'));
+  await u1(destination, `await stageBackup(readFileSync('${file}'), 'portable test password');`);
+  assert.equal(existsSync(join(destination, 'restore-next', 'chats.json')), false);
+  assert.deepEqual(await u1(destination, 'return titles();'), ['Portable demo']);
+});

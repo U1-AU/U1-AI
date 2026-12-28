@@ -119,8 +119,23 @@ if [[ -d "$DEST" ]]; then
     echo "U1 Ai is still running. Installation cancelled."
     exit 1
   fi
-  pkill -TERM -f '^/Applications/U1 Ai[.]app/Contents/MacOS/Electron /Applications/U1 Ai[.]app/Contents/Resources/app/dist-server/server/index.js$' || true
-  ditto "$DATA_DIR" "$BACKUP/data"
+  BACKEND_PATTERN='^/Applications/U1 Ai[.]app/Contents/MacOS/Electron /Applications/U1 Ai[.]app/Contents/Resources/app/dist-server/server/index.js$'
+  pkill -TERM -f "$BACKEND_PATTERN" || true
+  for n in {1..30}; do
+    if ! pgrep -f "$BACKEND_PATTERN" >/dev/null; then break; fi
+    sleep 0.25
+  done
+  if pgrep -f "$BACKEND_PATTERN" >/dev/null; then
+    echo "U1 AI is still writing data. Installation cancelled."
+    exit 1
+  fi
+fi
+
+# Verify the profile copy before replacing the app. It is also needed when installing
+# over a data folder left behind by a previously removed app.
+ditto "$DATA_DIR" "$BACKUP/data"
+diff -qr "$DATA_DIR" "$BACKUP/data"
+if [[ -d "$DEST" ]]; then
   mv "$DEST" "$BACKUP/U1 Ai.previous"
 fi
 if ! mv "$APP_PATH" "$DEST"; then
