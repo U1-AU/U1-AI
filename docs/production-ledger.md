@@ -2,6 +2,14 @@
 
 The original assignment is preserved below as acceptance requirements. Checkboxes track outstanding verification even for existing capabilities. See the milestone notes for partial delivery.
 
+## Race lifecycle reliability
+
+- [x] A race cancelled before execution saves a stopped result.
+- [x] A workspace that disappears while a race is queued saves a failed result.
+- [x] Keep active races when trimming completed history.
+- [x] Bound application tests and the macOS control smoke test separately in CI.
+- [ ] Confirm the next Linux and macOS GitHub checks on draft PR #2.
+
 ## Milestone Log — 28 December 2026 (`codex/production-foundations`, based on PR #1 `151ee35`)
 
 ### Implemented & verified in this milestone (no fabricated metrics or mocks)

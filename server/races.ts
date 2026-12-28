@@ -58,7 +58,11 @@ function races(): SavedRace[] {
 
 function persist(): void {
   const list = races();
-  list.splice(KEEP);
+  let finished = 0;
+  for (let i = 0; i < list.length; i++) {
+    if (list[i].entries.some((entry) => ACTIVE.has(entry.state))) continue;
+    if (++finished > KEEP) list.splice(i--, 1);
+  }
   fs.writeFileSync(FILE + '.tmp', JSON.stringify(list), { mode: 0o600 });
   fs.renameSync(FILE + '.tmp', FILE);
 }
@@ -80,6 +84,21 @@ function stayAwake(): () => void {
 async function runEntry(race: SavedRace, index: number, stop: AbortSignal): Promise<void> {
   const entry = race.entries[index];
   const signal = race.scheduled ? AbortSignal.any([stop, AbortSignal.timeout(SCHEDULED_MS)]) : stop;
+  try {
+    signal.throwIfAborted();
+    await runInCopy(race, index, signal);
+    signal.throwIfAborted();
+    entry.state = 'done';
+  } catch (error) {
+    entry.state = stop.aborted ? 'stopped' : 'failed';
+    if (!stop.aborted) entry.error = signal.aborted ? 'It took longer than three hours.' : plainFailure(error, entry.model);
+  } finally {
+    persist();
+  }
+}
+
+async function runInCopy(race: SavedRace, index: number, signal: AbortSignal): Promise<void> {
+  const entry = race.entries[index];
   const top = runGit(race.root, ['rev-parse', '--show-toplevel']).trim();
   const inside = path.relative(top, race.root);
   const parent = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'u1-race-')));
@@ -175,6 +194,7 @@ async function runEntry(race: SavedRace, index: number, stop: AbortSignal): Prom
           unattended: true,
           maxSteps: race.scheduled ? 40 : undefined,
         });
+        signal.throwIfAborted();
       } finally {
         const durationMs = Date.now() - attemptStart;
         (entry.attempts ??= []).push({ durationMs, tokens: message.metrics?.totalTokens, estimatedUSD: message.metrics?.cost });
@@ -206,10 +226,6 @@ async function runEntry(race: SavedRace, index: number, stop: AbortSignal): Prom
       }
       if (entry.test && !verificationPaths(entry.files).length) store.recordModelResult(entry.model, passed ? 'testsPassed' : 'testsFailed');
     }
-    entry.state = 'done';
-  } catch (error) {
-    entry.state = stop.aborted ? 'stopped' : 'failed';
-    if (!stop.aborted) entry.error = signal.aborted ? 'It took longer than three hours.' : plainFailure(error, entry.model);
   } finally {
     sleep();
     fs.rmSync(parent, { recursive: true, force: true });
@@ -218,7 +234,6 @@ async function runEntry(race: SavedRace, index: number, stop: AbortSignal): Prom
     } catch {
       // Git removes the leftover entry by itself later.
     }
-    if (races().includes(race)) persist();
   }
 }
 
