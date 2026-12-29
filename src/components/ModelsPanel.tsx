@@ -13,7 +13,9 @@ import { CloudModels } from './CloudModels';
 import { modelName, timeLeft } from '../../shared/progress';
 import { ProgressBar } from './ProgressBar';
 import { RecommendedModels } from './RecommendedModels';
-import { Files, HuggingFaceHub } from './HuggingFaceHub';
+import { Files } from './HuggingFaceHub';
+import { UnifiedPullModels } from './UnifiedPullModels';
+import { ModelComparisonView } from './ModelComparisonView';
 import { ModelSourcesView } from './ModelSourcesView';
 import type { ModelOption } from '../../shared/pulls';
 import { pullsApi } from '../lib/pulls';
@@ -24,8 +26,8 @@ import { sure } from './Sure';
 
 const TABS = [
   ['yours', 'Yours'],
-  ['suggested', 'Pull'],
-  ['hub', 'Hugging Face'],
+  ['suggested', 'Pull Models'],
+  ['compare', 'Compare'],
   ['more', 'More sources'],
   ['cloud', 'Cloud'],
 ] as const;
@@ -34,7 +36,7 @@ type Toast = (message: string, kind?: 'info' | 'success' | 'error') => void;
 
 interface Props {
   library: Library;
-  firstTab?: (typeof TABS)[number][0];
+  firstTab?: (typeof TABS)[number][0] | 'hub';
   settings: AppSettings;
   activeModel: string;
   diskFreeBytes?: number;
@@ -361,10 +363,21 @@ function Suggested({ library, pull }: { library: Library; pull: (model: string) 
 /** Pick, download and compare the models on this computer. */
 export function ModelsPanel({ library, firstTab, settings, activeModel, diskFreeBytes, onSelectModel, onCompare, onUpdate, onToast }: Props) {
   const { downloads, modelUpdates, refreshModels, setDownloads, setModelUpdates } = library;
-  const [tab, setTab] = useState<(typeof TABS)[number][0]>(firstTab ?? (library.models.some((model) => !model.cloud) ? 'yours' : 'suggested'));
+  const resolvedInitialTab: (typeof TABS)[number][0] =
+    firstTab === 'hub'
+      ? 'suggested'
+      : firstTab ?? (library.models.some((model) => !model.cloud) ? 'yours' : 'suggested');
+  const [tab, setTab] = useState<(typeof TABS)[number][0]>(resolvedInitialTab);
+  const [compareIds, setCompareIds] = useState<string[] | undefined>(undefined);
   const models = library.models.filter((model) => !model.cloud);
   const [checking, setChecking] = useState(false);
   const updates = new Set(modelUpdates.filter((item) => item.updateAvailable).map((item) => item.name));
+  const memoryBytes = library.hardware?.totalRamBytes ?? 16 * 1024 ** 3;
+  const installedNames = library.models.map((model) => model.name);
+  const handleCompareIds = useCallback((ids: string[]) => {
+    setCompareIds(ids);
+    setTab('compare');
+  }, []);
 
   const pull = useCallback(
     async (model: string) => {
@@ -433,7 +446,7 @@ export function ModelsPanel({ library, firstTab, settings, activeModel, diskFree
                 {formatBytes(total)} used{diskFreeBytes ? `, ${formatBytes(diskFreeBytes, 0)} free on this disk` : ''}
               </p>
             ) : (
-              <p className="muted">No models are installed yet. Open Pull or Hugging Face to get one.</p>
+              <p className="muted">No models are installed yet. Open Pull Models to search and download one.</p>
             )}
             <div className="models-actions">
               {models.filter((model) => !searchesOnly(tagsOfInstalled(model))).length > 1 && (
@@ -449,6 +462,13 @@ export function ModelsPanel({ library, firstTab, settings, activeModel, diskFree
             </div>
             <ModelScores models={models} onToast={onToast} />
           </>
+        ) : tab === 'compare' ? (
+          <ModelComparisonView
+            initialIds={compareIds}
+            memoryBytes={memoryBytes}
+            installed={installedNames}
+            onPull={pull}
+          />
         ) : tab === 'cloud' ? (
           <CloudModels models={library.models} blocked={settings.blockOutside} onRefresh={refreshModels} limits={{ day: settings.dailyLimit, month: settings.monthlyLimit }} onLimits={onUpdate} />
         ) : tab === 'more' ? (
@@ -459,14 +479,17 @@ export function ModelsPanel({ library, firstTab, settings, activeModel, diskFree
             onRefreshModels={refreshModels}
             onToast={onToast}
           />
-        ) : settings.provider === 'ollama' ? (
-          tab === 'hub' ? (
-            <HuggingFaceHub memoryBytes={library.hardware?.totalRamBytes ?? 16 * 1024 ** 3} downloads={downloads} onPull={pull} />
-          ) : (
-            <Suggested library={library} pull={pull} />
-          )
         ) : (
-          <p className="muted">Downloads need Ollama. Choose it under Engine in Settings.</p>
+          <>
+            <UnifiedPullModels
+              memoryBytes={memoryBytes}
+              downloads={downloads}
+              installed={installedNames}
+              onPull={pull}
+              onCompareIds={handleCompareIds}
+            />
+            {settings.provider === 'ollama' && <Suggested library={library} pull={pull} />}
+          </>
         )}
       </div>
     </div>
