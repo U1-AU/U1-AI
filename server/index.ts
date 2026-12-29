@@ -36,6 +36,10 @@ import { ecosystemResilienceRoutes } from './routes/ecosystemResilience.js';
 import { datasetPrivacyRoutes } from './routes/datasetPrivacy.js';
 import { securityGovernanceRoutes } from './routes/securityGovernance.js';
 import { mediaStudioRoutes } from './routes/mediaStudio.js';
+import { modelDiscoveryRoutes } from './routes/modelDiscovery.js';
+import { hardwareBridgesRoutes } from './routes/hardwareBridges.js';
+import { mediaMeshRoutes } from './routes/mediaMeshEngine.js';
+import { ecosystemAdaptersRoutes } from './routes/ecosystemAdapters.js';
 import { createAutoUpdateRoutes, createDefaultGithubAutoUpdater } from './githubAutoUpdate.js';
 import { cardRoutes } from './cards.js';
 import { backupRoutes } from './backup.js';
@@ -164,6 +168,10 @@ for (const routes of [
   datasetPrivacyRoutes(),
   securityGovernanceRoutes(),
   mediaStudioRoutes(),
+  modelDiscoveryRoutes(),
+  hardwareBridgesRoutes(),
+  mediaMeshRoutes(),
+  ecosystemAdaptersRoutes(),
   createAutoUpdateRoutes(githubAutoUpdater),
 ]) {
   app.use(routes);
