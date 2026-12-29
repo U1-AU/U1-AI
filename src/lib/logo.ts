@@ -19,7 +19,8 @@ const FOLD_END = CENTRE + RADIUS - 14.5;
 /** The parts of the ribbon, as shares of its length */
 const PARTS = [0.25, 0.65, 0.9];
 
-const lean = ([x, y]: Point): Point => [x + (32 - y) * 0.17, y];
+/** The 2027 mark stands nearly upright; it leans just enough to look in motion. */
+const lean = ([x, y]: Point): Point => [x + (32 - y) * 0.09, y];
 
 /** The height of the fold at `x`, on a line `d` away from the middle of the ribbon */
 function foldAt(x: number, d: number): number {
@@ -80,7 +81,7 @@ export function drawLogo(ctx: CanvasRenderingContext2D, size: number, time: numb
   ctx.globalCompositeOperation = light ? 'source-over' : 'lighter';
 
   const colour = ctx.createLinearGradient(14, 4, 38, 60);
-  const stops = light ? ['#6a45d6', '#7a4dff', '#5a36f0', '#2f3df5'] : ['#fff', '#d6c8ff', '#9d7bff', '#5a72ff'];
+  const stops = light ? ['#6a47ff', '#4f5cff', '#2f74ff', '#12b8e0'] : ['#f3eeff', '#9d7bff', '#3d8bff', '#4fe0ff'];
   stops.forEach((stop, i) => colour.addColorStop(i / 3, stop));
   const glint = ctx.createLinearGradient(10, 58, 56, 6);
   (light ? ['#0b8fd6', '#a42fe0'] : ['#6fe3ff', '#ff9df2']).forEach((stop, i) => glint.addColorStop(i, stop));

@@ -8,7 +8,15 @@
     <link rel="icon" type="image/svg+xml" href="/u1-mark.svg"/>
   </head>
   <body class="bg-[#0c0c10] text-slate-100 antialiased selection:bg-sky-400/25 selection:text-sky-50 overflow-hidden">
-    <div id="root"></div>
+    <div id="root"><div class="boot" role="status" aria-label="Starting U1 AI"><img src="/u1-mark.svg" width="72" height="72" alt="" /><span></span></div></div>
+    <style>
+      .boot{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:22px;background:radial-gradient(120% 90% at 50% 0%,#1a1c26,#0d0e12 60%)}
+      .boot img{filter:drop-shadow(0 8px 26px #3d8bff99);animation:bootFloat 3s ease-in-out infinite}
+      .boot span{width:150px;height:3px;border-radius:3px;background:#c8d2ff1a;overflow:hidden;position:relative}
+      .boot span::after{content:'';position:absolute;inset:0 60% 0 0;border-radius:3px;background:linear-gradient(90deg,#7b5cff,#3d8bff,#4fe0ff);animation:bootSlide 1.4s cubic-bezier(.4,0,.2,1) infinite}
+      @keyframes bootFloat{50%{transform:translateY(-5px)}}@keyframes bootSlide{from{transform:translateX(-110%)}to{transform:translateX(260%)}}
+      @media (prefers-reduced-motion:reduce){.boot *,.boot *::after{animation:none}}
+    </style>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

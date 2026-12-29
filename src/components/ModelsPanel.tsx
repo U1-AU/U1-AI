@@ -13,6 +13,7 @@ import { CloudModels } from './CloudModels';
 import { modelName, timeLeft } from '../../shared/progress';
 import { ProgressBar } from './ProgressBar';
 import { RecommendedModels } from './RecommendedModels';
+import { ComputerCheck } from './ComputerCheck';
 import { Files } from './HuggingFaceHub';
 import { UnifiedPullModels } from './UnifiedPullModels';
 import { ModelComparisonView } from './ModelComparisonView';
@@ -482,6 +483,7 @@ export function ModelsPanel({ library, firstTab, settings, activeModel, diskFree
           />
         ) : (
           <>
+            <ComputerCheck hardware={library.hardware} installed={installedNames} downloads={downloads} onPull={(model) => void pull(model)} onUse={onSelectModel} />
             <UnifiedPullModels
               memoryBytes={memoryBytes}
               downloads={downloads}

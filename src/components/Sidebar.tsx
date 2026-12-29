@@ -6,6 +6,7 @@ import {
   CalendarClock,
   ChartNoAxesColumn,
   ChevronRight,
+  ChevronUp,
   CodeXml,
   Ellipsis,
   Folder,
@@ -71,13 +72,17 @@ const IN_FOLDER = 5;
 const IN_RECENT = 30;
 const CLOSED = 'u1:closed-folders';
 const SLIM = 'u1:sidebar-slim';
+const MORE_KEY = 'u1:sidebar-more';
 const narrowScreen = () => window.innerWidth < 800;
 
 const NAV = [
-  ['mission', 'Mission control', ShieldCheck],
   ['models', 'Models', Box],
   ['plugins', 'Plugins', Puzzle],
+] as const;
+/** Used less often, so they wait under More */
+const MORE = [
   ['apps', 'Library', LayoutGrid],
+  ['mission', 'Mission control', ShieldCheck],
   ['analytics', 'Analytics', ChartNoAxesColumn],
 ] as const;
 
@@ -100,6 +105,11 @@ export function Sidebar(p: Props) {
   const [more, setMore] = useState<Record<string, number>>({});
   const [slim, setSlim] = useState(() => localStorage.getItem(SLIM) === 'on');
   const [menuOpen, setMenuOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(() => localStorage.getItem(MORE_KEY) === 'on');
+  const setMoreSaved = (next: boolean) => {
+    setMoreOpen(next);
+    localStorage.setItem(MORE_KEY, next ? 'on' : 'off');
+  };
   const setSlimSaved = (next: boolean) => {
     setSlim(next);
     localStorage.setItem(SLIM, next ? 'on' : 'off');
@@ -262,6 +272,14 @@ export function Sidebar(p: Props) {
               {navItem('inbox', 'Inbox', Inbox, () => p.onDock('inbox'), p.inboxCount > 0 ? <b className="sb-count">{p.inboxCount}</b> : undefined, p.dock === 'inbox')}
               {navItem('scheduled', 'Scheduled', CalendarClock, p.onTasks)}
               {NAV.map(([id, name, Icon]) => navItem(id, name, Icon, () => p.onDock(id), undefined, p.dock === id))}
+              {navItem('more', moreOpen ? 'Less' : 'More', moreOpen ? ChevronUp : Ellipsis, () => setMoreSaved(!moreOpen), undefined, false)}
+              <AnimatePresence initial={false}>
+                {(moreOpen || MORE.some(([id]) => p.dock === id)) && (
+                  <motion.div className="sb-more" initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ type: 'spring', stiffness: 420, damping: 38 }}>
+                    {MORE.map(([id, name, Icon]) => navItem(id, name, Icon, () => p.onDock(id), undefined, p.dock === id))}
+                  </motion.div>
+                )}
+              </AnimatePresence>
             </nav>
 
             <div className="rail-scroll sb-scroll custom-scroll">

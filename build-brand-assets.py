@@ -42,8 +42,8 @@ def app_icon(path, size=1024):
     pixels = bytearray(size*size*4)
     for y in range(size):
         t = min(1,max(0,(y/scale-35)/442))
-        bg = [round(a+(b-a)*t) for a,b in zip((39,33,57),(9,8,16))]
-        fg = [round(a+(b-a)*t) for a,b in zip((255,255,255),(79,59,255))]
+        bg = [round(a+(b-a)*t) for a,b in zip((30,32,44),(8,9,13))]
+        fg = [round(a+(b-a)*t) for a,b in zip((214,198,255),(61,170,255))]
         for x in range(size):
             xx,yy = (x+.5)/scale,(y+.5)/scale
             dx,dy = max(abs(xx-256)-120,0),max(abs(yy-256)-120,0)
