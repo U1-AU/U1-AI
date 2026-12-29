@@ -3019,51 +3019,15 @@ i[data-cloud='openrouter'] {
 :root[data-theme='light'] .u1-logo stop:nth-child(3) {
   stop-color: #6a45e6;
 }
-.u1-logo .spark path {
-  stroke: #8fe9ff;
-  stroke-dasharray: 9 141;
-  stroke-dashoffset: 9;
-  animation: spark 5s linear infinite;
+.u1-logo.is-loading { opacity: .64; }
+.u1-logo.is-ready { opacity: 1; transition: opacity 180ms ease; }
+.studio[data-live='answering'] .u1-logo.is-ready { filter: drop-shadow(0 0 4px #8877ef); }
+@media (forced-colors: active) {
+  .u1-logo .compact-mark { fill: CanvasText; }
+  .u1-logo g { stroke: CanvasText; }
 }
-.u1-logo .spark path:nth-child(2) {
-  animation-delay: 1.7s;
-}
-.u1-logo .spark path:nth-child(3) {
-  stroke: #ffb3f5;
-  animation-delay: 0.8s;
-}
-.u1-logo .spark path:nth-child(4) {
-  animation-delay: 2.6s;
-}
-.studio[data-live='answering'] .u1-logo .spark path {
-  animation-duration: 1.5s;
-}
-.studio[data-live='waiting'] .u1-logo .spark path {
-  stroke: #ffb347;
-}
-@keyframes spark {
-  to { stroke-dashoffset: -141; }
-}
-.opening {
-  position: fixed;
-  inset: 0;
-  z-index: 200;
-  display: grid;
-  place-items: center;
-  pointer-events: none;
-  background: radial-gradient(circle, color-mix(in srgb, var(--accent-b) 20%, var(--bg-void)), var(--bg-void) 58%);
-  animation: leave 0.5s ease-in 1.55s forwards;
-}
-.opening canvas {
-  width: min(300px, 56vw);
-  aspect-ratio: 1;
-  animation: settle 2.1s cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-@keyframes leave {
-  to { opacity: 0; }
-}
-@keyframes settle {
-  from { transform: scale(0.9); }
+@media (prefers-reduced-motion: reduce) {
+  .u1-logo { transition: none !important; }
 }
 
 .ext p.muted + .ext-grid {

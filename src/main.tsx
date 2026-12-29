@@ -3,7 +3,6 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { MotionConfig } from 'framer-motion';
 import App from './App';
-import { OpeningLogo } from './components/U1Logo';
 import { Dictation } from './components/Dictation';
 import { Widget } from './components/Widget';
 import { restoreTheme } from './lib/theme';
@@ -22,10 +21,7 @@ createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <MotionConfig reducedMotion="user">
       {page.has('dictate') ? <Dictation /> : page.has('widget') ? <Widget /> : (
-        <>
-          <App />
-          <OpeningLogo />
-        </>
+        <App />
       )}
     </MotionConfig>
   </StrictMode>,
