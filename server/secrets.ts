@@ -81,11 +81,13 @@ export function writePrivate(file: string, text: string): void {
 export class SecretFile<T extends object> {
   private known?: T;
   private key?: Buffer;
+  private readonly file: string;
+  private readonly holder: KeyHolder | undefined;
 
-  constructor(
-    private file: string,
-    private holder: KeyHolder | undefined = defaultHolder(file),
-  ) {}
+  constructor(file: string, holder: KeyHolder | undefined = defaultHolder(file)) {
+    this.file = file;
+    this.holder = holder;
+  }
 
   get isLocked(): boolean {
     try {
@@ -100,6 +102,7 @@ export class SecretFile<T extends object> {
     let saved: T | Locked;
     try {
       saved = JSON.parse(fs.readFileSync(this.file, 'utf8')) as T | Locked;
+      if (!saved || typeof saved !== 'object' || Array.isArray(saved)) throw new Error('Invalid credential file.');
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code !== 'ENOENT') console.error(`${path.basename(this.file)} could not be read.`);
       return {} as T;
@@ -119,15 +122,39 @@ export class SecretFile<T extends object> {
     try {
       return (this.known = JSON.parse(unlock(saved as Locked, this.key)) as T);
     } catch {
-      console.error(`${path.basename(this.file)} was locked with another key. Add your keys again.`);
+      this.key = undefined;
+      console.error(`${path.basename(this.file)} could not be unlocked; its contents were preserved.`);
       return {} as T;
     }
   }
 
   write(next: T): void {
     const text = JSON.stringify(next);
+    // Never replace an unreadable credential file with an empty or newly keyed one. The
+    // user may have restored an encrypted file into a preview, another Mac or a locked session.
+    let existing: T | Locked | undefined;
+    try {
+      existing = JSON.parse(fs.readFileSync(this.file, 'utf8')) as T | Locked;
+      if (!existing || typeof existing !== 'object' || Array.isArray(existing)) throw new Error('Invalid credential file.');
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
+        throw new Error('The existing credential file could not be read. It has been preserved; recover it before saving keys.');
+      }
+    }
     this.key ??= this.holder?.read();
-    if (!this.key && this.isLocked && this.holder) throw new Error('The Mac’s Keychain is locked, so U1 can’t save keys. Unlock it and try again.');
+    if (existing && 'locked' in existing) {
+      if (!this.key) {
+        throw new Error(this.holder
+          ? 'The Mac’s Keychain is locked, so U1 can’t save keys. Unlock it and try again.'
+          : 'The original encryption key is unavailable. The encrypted credential file has been preserved.');
+      }
+      try {
+        JSON.parse(unlock(existing as Locked, this.key));
+      } catch {
+        this.key = undefined;
+        throw new Error('The existing encrypted credential file could not be unlocked. It has been preserved; restore the original key before saving.');
+      }
+    }
     this.key ??= this.holder?.create();
     let content = text;
     if (this.key) {
