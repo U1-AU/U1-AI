@@ -1,5 +1,6 @@
-"""Build macOS icon sizes from the same SVG as the local web app."""
+"""Build the modern PNG-backed macOS ICNS icon from the generated ribbon raster."""
 from pathlib import Path
+from struct import pack
 from subprocess import run
 from sys import argv
 from tempfile import TemporaryDirectory
@@ -7,19 +8,16 @@ from tempfile import TemporaryDirectory
 root = Path(__file__).resolve().parent
 output = Path(argv[1]) if len(argv) > 1 else root / 'AppIcon.icns'
 with TemporaryDirectory() as tmp:
-    mark = (root / 'public/u1-mark.svg').read_text().split('>', 1)[1].split('</svg>')[0]
-    tile = Path(tmp) / 'icon.svg'
-    tile.write_text(f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="1024" height="1024">
-    <defs><linearGradient id="bg" x2="0" y2="1"><stop stop-color="#272139"/><stop offset="1" stop-color="#090810"/></linearGradient></defs>
-    <rect x="35" y="35" width="442" height="442" rx="101" fill="url(#bg)" stroke="#635682" stroke-width="3"/>
-    <g transform="translate(94 94) scale(5)">{mark}</g></svg>""")
-    icons = Path(tmp) / 'U1.iconset'
-    icons.mkdir()
-    for size in (16, 32, 128, 256, 512):
-        for scale in (1, 2):
-            suffix = '@2x' if scale == 2 else ''
-            target = icons / f'icon_{size}x{size}{suffix}.png'
-            pixels = str(size * scale)
-            run(['sips', '-s', 'format', 'png', '-z', pixels, pixels,
-                 tile, '--out', target], check=True, capture_output=True)
-    run(['iconutil', '-c', 'icns', icons, '-o', output], check=True)
+    tile = Path(tmp) / 'icon.png'
+    run(['python3', str(root / 'build-brand-assets.py'), '--app', str(tile)], check=True)
+    chunks = []
+    # Modern ICNS sizes, including Retina representations. All entries contain PNG.
+    for kind, pixels in [('icp4',16),('icp5',32),('icp6',64),('ic07',128),('ic08',256),('ic09',512),('ic10',1024),('ic11',32),('ic12',64),('ic13',256),('ic14',512)]:
+        target = Path(tmp) / (kind + '.png')
+        run(['sips', '-s', 'format', 'png', '-z', str(pixels), str(pixels), tile, '--out', target], check=True, capture_output=True)
+        data = target.read_bytes()
+        if not data.startswith(b'\x89PNG\r\n\x1a\n'):
+            raise ValueError('Icon representation is not a PNG: '+kind)
+        chunks.append(kind.encode('ascii') + pack('>I', len(data)+8) + data)
+    body = b''.join(chunks)
+    output.write_bytes(b'icns'+pack('>I',len(body)+8)+body)

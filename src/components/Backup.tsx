@@ -36,9 +36,9 @@ export function Backup() {
   const update = async (path: string, options?: RequestInit) => setState((await (await call(path, options)).json()) as BackupState);
   useEffect(() => void update('').catch(() => {}), []);
 
-  const save = () =>
+  const save = (allowUnencrypted = false) =>
     run('save', async () => {
-      const answer = await call('', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password }) });
+      const answer = await call('', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(allowUnencrypted ? { allowUnencrypted: true } : { password }) });
       const link = document.createElement('a');
       link.href = URL.createObjectURL(await answer.blob());
       link.download = `U1 AI ${new Date().toLocaleDateString('sv')}.u1backup`;
@@ -66,7 +66,7 @@ export function Backup() {
 
   return (
     <div className="backup">
-      <p className="muted">One file with your chats, settings, memories, study cards and pictures. API keys, sign-ins and paired phones are left out.</p>
+      <p className="muted">Backups include chats, settings, memories, study and practice data, studio files, analytics, spending history and pictures. API keys, sign-ins and paired phones are left out.</p>
       {state.waiting ? (
         <div className="backup-ready">
           <p>
@@ -86,18 +86,26 @@ export function Backup() {
             }}
           >
             <label>
-              Password, if you want to lock the file
-              <input type="password" autoComplete="new-password" maxLength={200} value={password} onChange={(event) => setPassword(event.target.value)} />
+              Backup password (encrypted by default)
+              <input type="password" autoComplete="new-password" required maxLength={200} value={password} onChange={(event) => setPassword(event.target.value)} />
             </label>
-            {password && <small>U1 can’t open the file without it, and nobody can reset it.</small>}
+            <small>Keep this password safe. U1 cannot reset it or open the file without it.</small>
             <div className="form-actions">
-              <button className="btn" disabled={Boolean(busy)}>
-                <Download /> {busy === 'save' ? 'Saving…' : 'Save a backup'}
+              <button className="btn" disabled={Boolean(busy) || !password.trim()}>
+                <Download /> {busy === 'save' ? 'Saving…' : 'Save encrypted backup'}
               </button>
               <button type="button" className="btn quiet" disabled={Boolean(busy)} onClick={() => picker.current?.click()}>
                 <Upload /> {busy === 'restore' ? 'Reading…' : 'Use a backup'}
               </button>
             </div>
+            <button
+              type="button"
+              className="link"
+              disabled={Boolean(busy)}
+              onClick={() => void sure('Export without encryption?', 'Export unencrypted', 'Anyone who obtains this file can read your backed-up data without a password. Only continue if you accept this risk.').then((yes) => yes ? save(true) : undefined)}
+            >
+              Export unencrypted…
+            </button>
             <input
               ref={picker}
               type="file"
