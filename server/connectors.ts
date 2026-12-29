@@ -8,7 +8,7 @@ import type { ConnectorTool, FoundConnector, McpServerConfig } from '../shared/t
 import { isSignedIn, loginFetch, loginProvider, signOut } from './connector-login.js';
 import { recordConnection } from './connections.js';
 import type { ProviderToolSpec } from './providers.js';
-import { isSafeMcpUrl } from './security.js';
+import { assertSafeMcpUrl, isSafeMcpUrl } from './security.js';
 import { SecretFile } from './secrets.js';
 import { DATA_DIR, store } from './store.js';
 
@@ -110,7 +110,7 @@ const atHome = (part: string) => part.replace(/^~(?=$|\/)/, HOME);
 async function open(server: McpServerConfig, keys: Keys, connection: Connection): Promise<Client> {
   const info = { name: 'U1 AI', version: '3.0.0' };
   if (server.url) {
-    if (!isSafeMcpUrl(server.url)) throw new Error('U1 does not connect to addresses on your local network.');
+    await assertSafeMcpUrl(server.url);
     const client = new Client(info, { versionNegotiation: { mode: 'auto' } });
     await client.connect(
       new StreamableHTTPClientTransport(new URL(server.url), {
@@ -120,8 +120,10 @@ async function open(server: McpServerConfig, keys: Keys, connection: Connection)
         // Looked up for each request, so that the switch for outside connections applies.
         // A redirect could lead back to this computer, and would take the key along.
         fetch: async (input, init) => {
+          const targetUrl = input instanceof Request ? input.url : String(input);
           // Everything but the connector itself is a request to renew the pass.
-          if (new URL(input instanceof Request ? input.url : input).href !== new URL(server.url!).href) return loginFetch(server.url!)(input, init);
+          if (new URL(targetUrl).href !== new URL(server.url!).href) return loginFetch(server.url!)(input, init);
+          await assertSafeMcpUrl(targetUrl);
           const response = await globalThis.fetch(input, { ...init, redirect: 'manual' });
           const next = response.status >= 300 && response.status < 400 && response.headers.get('location');
           if (next) throw new Error(`This connector moved to ${new URL(next, server.url).origin}. Add it again with its new address.`);

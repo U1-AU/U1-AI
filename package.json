@@ -53,6 +53,9 @@
     "typescript": "^5.8.3",
     "vite": "^6.3.5"
   },
+  "overrides": {
+    "image-size": "^2.4.0"
+  },
   "bin": {
     "u1": "./u1.mjs"
   }

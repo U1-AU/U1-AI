@@ -198,7 +198,17 @@ test('The app installs a plugin, uses it, and works toward a goal', { timeout: 6
   assert.doesNotMatch(JSON.stringify(connected), /hush/);
   await api(`plugins/${id}`, 'PATCH', { enabled: false });
   assert.equal((await api('plugins')).data.mcpServers.find((server: any) => server.pluginId === id).enabled, false);
-  await api(`plugins/${id}`, 'PATCH', { enabled: true, hooksOn: true });
+  const { sandboxAvailable } = await import('../server/sandbox.js');
+  const canSandbox = sandboxAvailable();
+  if (canSandbox) {
+    assert.equal((await api(`plugins/${id}`, 'PATCH', { enabled: true, hooksOn: true })).status, 200);
+  } else {
+    const refused = await api(`plugins/${id}`, 'PATCH', { enabled: true, hooksOn: true });
+    assert.equal(refused.status, 400);
+    assert.match(String(refused.data.error), /sandbox/i);
+    assert.equal((await api('plugins')).data.installed.find((item: any) => item.id === id).hooksOn, false);
+    assert.equal((await api(`plugins/${id}`, 'PATCH', { enabled: true })).status, 200);
+  }
 
   // The skills of the project are found, and the model can read one.
   const own = (await api(`skills?root=${encodeURIComponent(project)}`)).data.skills;
@@ -219,7 +229,11 @@ test('The app installs a plugin, uses it, and works toward a goal', { timeout: 6
   assert.match(told, /demo:tidy/);
   assert.match(told, /Read [^"]*-plugins\/demo\/notes\.md, then tidy up/);
 
-  assert.match(told, /From the plugin Demo[^"]*The secret word is plum/);
+  if (canSandbox) {
+    assert.match(told, /From the plugin Demo[^"]*The secret word is plum/);
+  } else {
+    assert.doesNotMatch(told, /The secret word is plum/);
+  }
 
   // A goal is checked when the model says that it is done, and it goes on until the check succeeds.
   assert.equal((await api(`conversations/${chat.id}`, 'PATCH', { goal: { command: 'rm -rf ~' } })).status, 400);

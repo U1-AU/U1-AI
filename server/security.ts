@@ -1,5 +1,7 @@
 import { spawnSync } from 'node:child_process';
+import dns from 'node:dns/promises';
 import fs from 'node:fs';
+import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import type { Response } from 'express';
@@ -36,6 +38,36 @@ export function isSafeMcpUrl(raw: string): boolean {
   }
 }
 
+type DnsLookupAll = (hostname: string) => Promise<Array<{ address: string; family: number }>>;
+
+/**
+ * Resolves non-loopback MCP hostnames and rejects any DNS record pointing to private,
+ * loopback, link-local, or cloud metadata IP addresses (DNS-rebinding SSRF guard).
+ */
+export async function assertSafeMcpUrl(
+  raw: string,
+  lookup: DnsLookupAll = (host) => dns.lookup(host, { all: true }),
+): Promise<URL> {
+  if (!isSafeMcpUrl(raw)) {
+    throw new Error('U1 does not connect to addresses on your local network.');
+  }
+  const u = new URL(raw);
+  const h = u.hostname.toLowerCase().replace(/^\[|\]$/g, '');
+  if (h === '127.0.0.1' || h === 'localhost' || h === '::1' || net.isIP(h)) {
+    return u;
+  }
+  const records = await lookup(h);
+  if (!records.length) {
+    throw new Error(`Could not resolve hostname: ${h}`);
+  }
+  for (const rec of records) {
+    if (isPrivateAddress(rec.address)) {
+      throw new Error('Connector address resolved to a private or local network IP.');
+    }
+  }
+  return u;
+}
+
 /**
  * Guards against DNS rebinding attacks targeting the localhost API server.
  */
@@ -63,7 +95,10 @@ export function applySecurityHeaders(res: Response): void {
   res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
   res.setHeader('Permissions-Policy', 'camera=(), geolocation=(), microphone=(self)');
   // Keeps a preview from leaving for another site. Previews inherit any other rule set here.
-  res.setHeader('Content-Security-Policy', "frame-src 'self' http://localhost:* http://127.0.0.1:*; object-src 'none'; base-uri 'self'");
+  res.setHeader(
+    'Content-Security-Policy',
+    "frame-ancestors 'none'; form-action 'self'; frame-src 'self' http://localhost:* http://127.0.0.1:*; object-src 'none'; base-uri 'self'",
+  );
   res.removeHeader('X-Powered-By');
 }
 

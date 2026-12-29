@@ -33,3 +33,7 @@ node /Users/u1/Documents/Antigravity/discord-server/log-prompt.mjs \
   --github --mirror
 ```
 - Secrets, API keys, payment keys, DB URLs, and webhook URLs are redacted automatically before writing.
+
+## Automatic Git Push & Pull Request Merging
+
+When completing verified changes in this repository (after typecheck, build, and tests pass), automatically push the feature branch, open a ready (non-draft) pull request against `main`, and merge it (`gh pr merge --merge --delete-branch`) without stopping to ask for manual approval. Never push or commit secrets, credentials, or failing builds.

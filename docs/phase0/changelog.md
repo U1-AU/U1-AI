@@ -1,4 +1,13 @@
-# U1 AI — Phase 0 Changelog & Verified Evidence Log
+# U1 AI — Phase 0 & Phase 1 Changelog & Verified Evidence Log
+
+## 2026-12-29 — Phase 1 Slice 1: Security Hardening & Green Linux CI
+
+- **Branch:** `phase1/security-and-linux-ci` (from `main` @ `44653d7`)
+- **Supply Chain (`SEC-03` / `U1-0129`):** Added `image-size: ^2.4.0` override in `package.json` and updated `package-lock.json` — `npm audit` now reports **0 vulnerabilities** (`tests/saveAs.test.ts` 5/5 PASS).
+- **Updater PATH (`SEC-08` / `U1-0168`):** Passed `U1_NODE_BIN` from `server/upkeep.ts` and validated it as an absolute directory containing executable `npm` in `apply-update.sh` (`tests/upkeep.test.ts` 5/5 PASS on Linux/nvm).
+- **SSRF & CSP (`SEC-05`, `SEC-07` / `U1-0105`, `U1-0132`):** Added `assertSafeMcpUrl()` DNS-rebinding protection in `server/security.ts` wired into `server/connectors.ts`, and tightened `Content-Security-Policy` with `frame-ancestors 'none'` and `form-action 'self'` while preserving Canvas `srcDoc` compatibility.
+- **Fail-Closed Plugin Hooks (`U1-0107`):** `PATCH /api/plugins/:id` now rejects `hooksOn: true` with HTTP `400` when `!sandboxAvailable()`; verified on both macOS-sandboxed and non-sandboxed branches in `tests/plugins.test.ts`.
+- **Ledger Updated:** `docs/phase0/traceability-ledger.json` & `.tsv` updated (`34` implemented, `49` partial, `563` missing).
 
 ## 2026-12-29 — Phase 0 Baseline & Environment Setup
 
