@@ -1,0 +1,7 @@
+# Reliable, local next-step suggestions
+
+- An automatic suggestion is bound to an exact successful assistant answer, conversation ID and update revision. It is offered only immediately following a visible completion; stale, failed, interrupted, pending-approval or image results are ineligible.
+- Requests are attempted once per answer revision within a bounded in-memory history. Client cancellation and revision guards prevent late results from switching chats or returning after the setting is disabled. The server validates the same revision and rejects parallel suggestion work; a running managed chat, changed answer, changed setting or closed response aborts background work.
+- By design only named local models and loopback inference endpoints are eligible; U1 does not send background suggestions to configured remote engines or named cloud models. Independently configured localhost proxies are outside U1's control.
+- Offers require an enabled, empty, normal composer without attachments, streams or image mode. Plain Tab copies the suggestion into the draft for review, Escape dismisses it and Shift-Tab/modified Tab retain normal navigation. Neither accepts nor sends on its own. Blocked draft storage falls back to memory.
+- Seven isolated policy tests passed on Intel macOS Node 26.15.1; traceability ledger check passed. Real browser keyboard/IME and simultaneous renderer acceptance, live local engine cancellation and timing remain pending. This is a partial audited slice, not a claim of complete keyboard or concurrency validation.
