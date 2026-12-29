@@ -70,7 +70,7 @@ IDs follow the reconstructed register supplied with the consolidated specificati
 - `U1-0060` Automatic improvement
 - `U1-0061` Deployment
 - `U1-0062` Repository monitoring
-- `U1-0063` PLANET U1 Discord
+- `U1-0063` Discord Release Logging
 
 ## Workforce and creation
 
