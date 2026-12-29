@@ -9,6 +9,7 @@ import { z } from 'zod';
 import type { BackupState } from '../shared/types.js';
 import { beforeFolder, manifestOf, nextFolder, PICTURES, readStaged, SAVED_FILES, type Staged } from './restore.js';
 import { DATA_DIR, store } from './store.js';
+import { backupPassword, BackupPolicyError } from './backupPolicy.js';
 
 /** A locked backup starts with this, then salt (16), nonce (12) and tag (16). An open one is a zip file. */
 const LOCKED = Buffer.from('U1-BACKUP-LOCKED-1');
@@ -32,7 +33,8 @@ function databaseCopy(file: string): Buffer {
   }
 }
 
-export async function makeBackup(password?: string): Promise<Buffer> {
+export async function makeBackup(options: unknown): Promise<Buffer> {
+  const password = backupPassword(options);
   store.flush(true);
   const files: AsyncZippable = {};
   let size = 0;
@@ -156,17 +158,15 @@ export function backupState(): BackupState {
   return { waiting: readStaged(nextFolder(DATA_DIR))?.madeAt, before: readStaged(beforeFolder(DATA_DIR))?.madeAt };
 }
 
-const Password = z.string().max(200).optional();
-
 export function backupRoutes() {
   const router = express.Router();
   router.get('/', (_req, res) => void res.json(backupState()));
   router.post('/', async (req, res) => {
     try {
-      const backup = await makeBackup(Password.parse(req.body?.password || undefined));
-      res.type('application/octet-stream').send(backup);
+      const backup = await makeBackup(req.body);
+      res.set('Cache-Control', 'no-store').type('application/octet-stream').send(backup);
     } catch (error) {
-      res.status(500).json({ error: error instanceof Error ? error.message : String(error) });
+      res.status(error instanceof BackupPolicyError ? 400 : 500).json({ error: error instanceof Error ? error.message : String(error) });
     }
   });
   router.post('/restore', express.raw({ type: 'application/octet-stream', limit: MAX + 1000 }), async (req, res) => {
