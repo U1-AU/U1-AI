@@ -695,3 +695,20 @@ input[role='switch']:active::after { width: 20px; }
 .connector-list .brand-tile > svg { width: 18px; height: 18px; color: #11131a; }
 .cloud-card header .brand-tile { width: 38px; height: 38px; border-radius: 12px; }
 .ran .brand-icon { margin-right: 2px; }
+
+/* Answers carry U1's mark; it turns while the answer is being written. */
+.answer { position: relative; }
+.answer-mark { position: absolute; left: -38px; top: 2px; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 9px; background: var(--raised); box-shadow: var(--glass-edge); }
+.answer-mark[data-streaming] .u1-logo { animation: markTurn 1.6s var(--ease) infinite; }
+@keyframes markTurn { 50% { transform: rotate(180deg) scale(0.86); } 100% { transform: rotate(360deg); } }
+@media (max-width: 1099px) { .answer-mark { display: none; } }
+.aether-prose :is(h1, h2, h3) { font-family: var(--font-display); letter-spacing: -0.02em; }
+.aether-prose ul > li::marker { color: var(--live-2); }
+.thread { position: relative; }
+.thread > .compose, .thread > .composer-dock { position: relative; z-index: 2; }
+.thread > .custom-scroll { mask-image: linear-gradient(180deg, #000 calc(100% - 28px), transparent); }
+:root[data-reduced-motion='true'] .answer-mark .u1-logo { animation: none !important; }
+
+/* Chat header: glass that the conversation slides under */
+.code-head { backdrop-filter: blur(14px) saturate(1.3); background: color-mix(in srgb, var(--bg-void) 70%, transparent); border-bottom: 1px solid transparent; }
+.code-head h1, .code-head > strong, .code-head .title { font-weight: 580; letter-spacing: -0.01em; }

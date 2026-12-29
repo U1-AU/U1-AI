@@ -52,6 +52,7 @@ import { money } from '../../shared/prices';
 import { DiffView } from './code/DiffView';
 import { formatDuration } from '../lib/utils';
 import { BrandIcon } from './BrandIcon';
+import { U1Logo } from './U1Logo';
 
 interface MessageBubbleProps {
   message: ChatMessage;
@@ -402,6 +403,7 @@ export function MessageBubble({
       transition={{ duration: 0.28, ease: 'easeOut' }}
       className="answer"
     >
+        <span className="answer-mark" data-streaming={message.streaming || undefined} aria-hidden="true"><U1Logo size={20} /></span>
         <Activity message={message} diffsElsewhere={diffsElsewhere} step={step} />
 
         {message.plan && !hidePlan && <PlanList steps={message.plan} running={Boolean(message.streaming)} />}

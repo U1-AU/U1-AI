@@ -2,6 +2,7 @@ import { motion } from 'framer-motion';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { AlertCircle, ArrowRight, BookOpen, CalendarClock, CodeXml, Download, Gauge, GraduationCap, Image, Lightbulb, MessageSquare, PanelLeft, PenLine, Puzzle } from 'lucide-react';
 import { U1Logo } from './U1Logo';
+import { ComputerCheck } from './ComputerCheck';
 import { searchesOnly, tagsOfInstalled } from '../../shared/modelTags';
 import { CLOUD, runsOnline } from '../../shared/models';
 import { RECOMMENDED, suits } from '../../shared/recommended';
@@ -239,6 +240,15 @@ export function Home(p: HomeProps) {
         </motion.div>
       </div>
 
+      <ComputerCheck
+        hardware={library.hardware}
+        installed={library.models.map((model) => model.name)}
+        downloads={library.downloads}
+        onPull={p.onPull}
+        onUse={p.onUseModel}
+        onMore={() => p.onModels('suggested')}
+      />
+
       <h2 className="home-state">{headline(waiting.length, working.length + activeTasks.length, downloads.length, failed)}</h2>
       <div className="home-columns">
         <section aria-labelledby="home-now">
@@ -350,34 +360,6 @@ export function Home(p: HomeProps) {
             </button>
             <button type="button" className="link" onClick={p.onTasks}>
               <CalendarClock /> Schedule one
-            </button>
-          </p>
-        </section>
-
-        <section aria-labelledby="home-pull">
-          <h2 id="home-pull">Pull something new</h2>
-          <ul>
-            {toPull.map((model) => (
-              <li key={model.id} className="home-pull">
-                <span>
-                  <b>{model.title}</b>
-                  <small>
-                    {model.sizeGb} GB. {model.usedFor.slice(0, 2).join(', ')}.
-                  </small>
-                </span>
-                <button type="button" className="btn" onClick={() => p.onPull(model.id)}>
-                  Pull
-                </button>
-              </li>
-            ))}
-            {!toPull.length && <li className="muted">You have every suggested model that fits.</li>}
-          </ul>
-          <p className="home-links">
-            <button type="button" className="link" onClick={() => p.onModels('suggested')}>
-              <Download /> More models
-            </button>
-            <button type="button" className="link" onClick={p.onPlugins}>
-              <Puzzle /> Plugins, skills and bots
             </button>
           </p>
         </section>
