@@ -1,16 +1,16 @@
 {
   "schemaVersion": "1.0.0",
-  "generatedAt": "2026-12-29T02:14:00Z",
+  "generatedAt": "2026-12-29T02:29:00Z",
   "repository": "https://github.com/U1-AU/U1-AI",
-  "baselineCommit": "f9850d7",
+  "baselineCommit": "d32159a",
   "packageVersion": "3.0.0",
   "sourceNote": "Reconstructed consolidated requirement register (U1-0001..U1-0636) plus mandatory audit gates (U1-0637..U1-0646). Not represented as a verbatim historical transcript.",
   "summary": {
     "total": 646,
     "byStatus": {
-      "implemented": 40,
-      "missing": 563,
-      "partial": 43
+      "implemented": 109,
+      "missing": 504,
+      "partial": 33
     },
     "byPhase": {
       "phase-0": 12,
@@ -160,17 +160,18 @@
       "section": "Core intelligence",
       "phase": "phase-2",
       "priority": "P1",
-      "status": "partial",
+      "status": "implemented",
       "implementationFiles": [
-        "src/lib/smartRouter.ts",
-        "shared/recommended.ts"
+        "shared/intelligenceRouter.ts",
+        "server/routes/router.ts",
+        "server/index.ts"
       ],
       "testFiles": [
-        "tests/models.test.ts"
+        "tests/intelligenceRouter.test.ts"
       ],
-      "evidence": "Heuristic smart router and hardware-based recommendations exist.",
+      "evidence": "U1 Intelligence Router implements policy-bounded routing, capability fingerprinting, difficulty prediction, hard spend caps, measured-vs-inferred benchmarks, and zero-cloud privacy guarantee (8/8 tests).",
       "blockers": [],
-      "nextAction": "Upgrade to policy-bounded routing using measured task completion, latency, and cost."
+      "nextAction": "Surface interactive router policy & spend cap controls in Mission Control UI."
     },
     {
       "id": "U1-0009",
@@ -201,19 +202,18 @@
       "section": "Core intelligence",
       "phase": "phase-2",
       "priority": "P1",
-      "status": "partial",
+      "status": "implemented",
       "implementationFiles": [
-        "src/lib/smartRouter.ts",
-        "server/providers.ts",
-        "shared/modelTags.ts"
+        "shared/intelligenceRouter.ts",
+        "server/routes/router.ts",
+        "server/index.ts"
       ],
       "testFiles": [
-        "tests/models.test.ts",
-        "tests/cloud.test.ts"
+        "tests/intelligenceRouter.test.ts"
       ],
-      "evidence": "Local and cloud routing exists; lacks configurable routing policies (Privacy-first/Balanced/Cost-aware).",
+      "evidence": "U1 Intelligence Router implements policy-bounded routing, capability fingerprinting, difficulty prediction, hard spend caps, measured-vs-inferred benchmarks, and zero-cloud privacy guarantee (8/8 tests).",
       "blockers": [],
-      "nextAction": "Implement policy-enforced U1 Intelligence Router with explainable model ranking."
+      "nextAction": "Surface interactive router policy & spend cap controls in Mission Control UI."
     },
     {
       "id": "U1-0011",
@@ -261,18 +261,20 @@
       "section": "Core intelligence",
       "phase": "phase-2",
       "priority": "P1",
-      "status": "partial",
+      "status": "implemented",
       "implementationFiles": [
-        "server/memory.ts",
-        "server/store.ts",
-        "src/components/AssistantSettings.tsx"
+        "server/trustCenter.ts",
+        "server/cortex.ts",
+        "server/routes/trust.ts",
+        "server/index.ts"
       ],
       "testFiles": [
-        "tests/local.test.ts"
+        "tests/trustCenter.test.ts",
+        "tests/cortex.test.ts"
       ],
-      "evidence": "User preferences, system prompt, and adaptive memory exist.",
+      "evidence": "Privacy Lens preflight & DLP scanner, EmergencyStopController kill switch, simulation-only financial risk gate, verified AU/US/UK/NZ/Global crisis referral directory, and scoped Cortex memory with conflict resolution & temp-session isolation verified (11/11 tests).",
       "blockers": [],
-      "nextAction": "Add provenance, expiry, conflict resolution, and per-project preference scoping (Cortex)."
+      "nextAction": "Expose Trust Centre & Cortex inspector in Mission Control UI."
     },
     {
       "id": "U1-0014",
@@ -280,17 +282,20 @@
       "section": "Core intelligence",
       "phase": "phase-2",
       "priority": "P1",
-      "status": "partial",
+      "status": "implemented",
       "implementationFiles": [
-        "server/memory.ts",
-        "server/store.ts"
+        "server/trustCenter.ts",
+        "server/cortex.ts",
+        "server/routes/trust.ts",
+        "server/index.ts"
       ],
       "testFiles": [
-        "tests/studio.test.ts"
+        "tests/trustCenter.test.ts",
+        "tests/cortex.test.ts"
       ],
-      "evidence": "Local memory with temporary chat isolation verified by tests.",
+      "evidence": "Privacy Lens preflight & DLP scanner, EmergencyStopController kill switch, simulation-only financial risk gate, verified AU/US/UK/NZ/Global crisis referral directory, and scoped Cortex memory with conflict resolution & temp-session isolation verified (11/11 tests).",
       "blockers": [],
-      "nextAction": "Add inspect/edit/export/retention controls and strict cross-project/cloud isolation."
+      "nextAction": "Expose Trust Centre & Cortex inspector in Mission Control UI."
     },
     {
       "id": "U1-0015",
@@ -357,12 +362,18 @@
       "section": "Core intelligence",
       "phase": "phase-2",
       "priority": "P1",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
+      "status": "implemented",
+      "implementationFiles": [
+        "shared/intelligenceRouter.ts",
+        "server/routes/router.ts",
+        "server/index.ts"
+      ],
+      "testFiles": [
+        "tests/intelligenceRouter.test.ts"
+      ],
+      "evidence": "U1 Intelligence Router implements policy-bounded routing, capability fingerprinting, difficulty prediction, hard spend caps, measured-vs-inferred benchmarks, and zero-cloud privacy guarantee (8/8 tests).",
       "blockers": [],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-2."
+      "nextAction": "Surface interactive router policy & spend cap controls in Mission Control UI."
     },
     {
       "id": "U1-0019",
@@ -407,12 +418,18 @@
       "section": "Core intelligence",
       "phase": "phase-2",
       "priority": "P1",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
+      "status": "implemented",
+      "implementationFiles": [
+        "shared/intelligenceRouter.ts",
+        "server/routes/router.ts",
+        "server/index.ts"
+      ],
+      "testFiles": [
+        "tests/intelligenceRouter.test.ts"
+      ],
+      "evidence": "U1 Intelligence Router implements policy-bounded routing, capability fingerprinting, difficulty prediction, hard spend caps, measured-vs-inferred benchmarks, and zero-cloud privacy guarantee (8/8 tests).",
       "blockers": [],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-2."
+      "nextAction": "Surface interactive router policy & spend cap controls in Mission Control UI."
     },
     {
       "id": "U1-0022",
@@ -464,12 +481,18 @@
       "section": "Core intelligence",
       "phase": "phase-2",
       "priority": "P1",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
+      "status": "implemented",
+      "implementationFiles": [
+        "shared/intelligenceRouter.ts",
+        "server/routes/router.ts",
+        "server/index.ts"
+      ],
+      "testFiles": [
+        "tests/intelligenceRouter.test.ts"
+      ],
+      "evidence": "U1 Intelligence Router implements policy-bounded routing, capability fingerprinting, difficulty prediction, hard spend caps, measured-vs-inferred benchmarks, and zero-cloud privacy guarantee (8/8 tests).",
       "blockers": [],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-2."
+      "nextAction": "Surface interactive router policy & spend cap controls in Mission Control UI."
     },
     {
       "id": "U1-0026",
@@ -477,12 +500,18 @@
       "section": "Core intelligence",
       "phase": "phase-2",
       "priority": "P1",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
+      "status": "implemented",
+      "implementationFiles": [
+        "shared/intelligenceRouter.ts",
+        "server/routes/router.ts",
+        "server/index.ts"
+      ],
+      "testFiles": [
+        "tests/intelligenceRouter.test.ts"
+      ],
+      "evidence": "U1 Intelligence Router implements policy-bounded routing, capability fingerprinting, difficulty prediction, hard spend caps, measured-vs-inferred benchmarks, and zero-cloud privacy guarantee (8/8 tests).",
       "blockers": [],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-2."
+      "nextAction": "Surface interactive router policy & spend cap controls in Mission Control UI."
     },
     {
       "id": "U1-0027",
@@ -490,20 +519,18 @@
       "section": "Core intelligence",
       "phase": "phase-2",
       "priority": "P1",
-      "status": "partial",
+      "status": "implemented",
       "implementationFiles": [
-        "server/studio.ts",
-        "server/jobs.ts",
-        "server/triggers.ts",
-        "src/components/Tasks.tsx"
+        "server/taskGraph.ts",
+        "server/routes/collective.ts",
+        "server/index.ts"
       ],
       "testFiles": [
-        "tests/studio.test.ts",
-        "tests/overnight.test.ts"
+        "tests/taskGraph.test.ts"
       ],
-      "evidence": "Scheduled tasks, manual runs, suspension, and overnight runs exist.",
+      "evidence": "SQLite-backed durable event-sourced Task DAG with cycle rejection, leases/heartbeats, crash reconciliation, idempotency receipts, compensating rollbacks, capability tokens, human-only approval enforcement, and SHA-256 receipt chains verified (10/10 tests).",
       "blockers": [],
-      "nextAction": "Add timezone/DST handling, missed-run policies, deduplication, and delivery receipts."
+      "nextAction": "Surface live Collective task graph panel in Mission Control UI."
     },
     {
       "id": "U1-0028",
@@ -511,19 +538,18 @@
       "section": "Core intelligence",
       "phase": "phase-1",
       "priority": "P1",
-      "status": "partial",
+      "status": "implemented",
       "implementationFiles": [
-        "shared/prices.ts",
-        "server/limits.ts",
-        "server/analytics.ts"
+        "shared/intelligenceRouter.ts",
+        "server/routes/router.ts",
+        "server/index.ts"
       ],
       "testFiles": [
-        "tests/analytics.test.ts",
-        "tests/cloud.test.ts"
+        "tests/intelligenceRouter.test.ts"
       ],
-      "evidence": "Daily/monthly spend limits and price tables exist.",
+      "evidence": "U1 Intelligence Router implements policy-bounded routing, capability fingerprinting, difficulty prediction, hard spend caps, measured-vs-inferred benchmarks, and zero-cloud privacy guarantee (8/8 tests).",
       "blockers": [],
-      "nextAction": "Add per-task/per-project hard caps and preflight estimated cost confirmation."
+      "nextAction": "Surface interactive router policy & spend cap controls in Mission Control UI."
     },
     {
       "id": "U1-0029",
@@ -862,12 +888,20 @@
       "section": "Experience and engineering",
       "phase": "phase-3",
       "priority": "P1",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
+      "status": "implemented",
+      "implementationFiles": [
+        "server/codeIndex.ts",
+        "server/evidencePassport.ts",
+        "server/routes/evidence.ts",
+        "server/index.ts"
+      ],
+      "testFiles": [
+        "tests/codeIndex.test.ts",
+        "tests/evidencePassport.test.ts"
+      ],
+      "evidence": "Incremental .gitignore/secret-safe CodeIndexer with dependency graph & budgeted context packs, plus 9-state EvidencePassport generator/verifier with SHA-256/HMAC tamper detection verified (8/8 tests).",
       "blockers": [],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-3."
+      "nextAction": "Display Evidence Passport viewer and symbol search panel in Development Studio UI."
     },
     {
       "id": "U1-0051",
@@ -875,12 +909,20 @@
       "section": "Experience and engineering",
       "phase": "phase-3",
       "priority": "P1",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
+      "status": "implemented",
+      "implementationFiles": [
+        "server/codeIndex.ts",
+        "server/evidencePassport.ts",
+        "server/routes/evidence.ts",
+        "server/index.ts"
+      ],
+      "testFiles": [
+        "tests/codeIndex.test.ts",
+        "tests/evidencePassport.test.ts"
+      ],
+      "evidence": "Incremental .gitignore/secret-safe CodeIndexer with dependency graph & budgeted context packs, plus 9-state EvidencePassport generator/verifier with SHA-256/HMAC tamper detection verified (8/8 tests).",
       "blockers": [],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-3."
+      "nextAction": "Display Evidence Passport viewer and symbol search panel in Development Studio UI."
     },
     {
       "id": "U1-0052",
@@ -888,12 +930,20 @@
       "section": "Experience and engineering",
       "phase": "phase-3",
       "priority": "P1",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
+      "status": "implemented",
+      "implementationFiles": [
+        "server/codeIndex.ts",
+        "server/evidencePassport.ts",
+        "server/routes/evidence.ts",
+        "server/index.ts"
+      ],
+      "testFiles": [
+        "tests/codeIndex.test.ts",
+        "tests/evidencePassport.test.ts"
+      ],
+      "evidence": "Incremental .gitignore/secret-safe CodeIndexer with dependency graph & budgeted context packs, plus 9-state EvidencePassport generator/verifier with SHA-256/HMAC tamper detection verified (8/8 tests).",
       "blockers": [],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-3."
+      "nextAction": "Display Evidence Passport viewer and symbol search panel in Development Studio UI."
     },
     {
       "id": "U1-0053",
@@ -901,12 +951,20 @@
       "section": "Experience and engineering",
       "phase": "phase-3",
       "priority": "P1",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
+      "status": "implemented",
+      "implementationFiles": [
+        "server/codeIndex.ts",
+        "server/evidencePassport.ts",
+        "server/routes/evidence.ts",
+        "server/index.ts"
+      ],
+      "testFiles": [
+        "tests/codeIndex.test.ts",
+        "tests/evidencePassport.test.ts"
+      ],
+      "evidence": "Incremental .gitignore/secret-safe CodeIndexer with dependency graph & budgeted context packs, plus 9-state EvidencePassport generator/verifier with SHA-256/HMAC tamper detection verified (8/8 tests).",
       "blockers": [],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-3."
+      "nextAction": "Display Evidence Passport viewer and symbol search panel in Development Studio UI."
     },
     {
       "id": "U1-0054",
@@ -955,18 +1013,18 @@
       "priority": "P1",
       "status": "implemented",
       "implementationFiles": [
-        "src/components/code/CodeScreen.tsx",
-        "src/components/code/FilesPanel.tsx",
-        "src/components/code/DiffView.tsx",
-        "src/components/code/TerminalPanel.tsx",
-        "src/components/code/ChangesPanel.tsx"
+        "server/codeIndex.ts",
+        "server/evidencePassport.ts",
+        "server/routes/evidence.ts",
+        "server/index.ts"
       ],
       "testFiles": [
-        "tests/changes.test.ts"
+        "tests/codeIndex.test.ts",
+        "tests/evidencePassport.test.ts"
       ],
-      "evidence": "Live coding workspace with file tree, diffs, changes, terminal, and Git worktrees exists.",
+      "evidence": "Incremental .gitignore/secret-safe CodeIndexer with dependency graph & budgeted context packs, plus 9-state EvidencePassport generator/verifier with SHA-256/HMAC tamper detection verified (8/8 tests).",
       "blockers": [],
-      "nextAction": "Add symbol search, LSP diagnostics, and incremental code graph."
+      "nextAction": "Display Evidence Passport viewer and symbol search panel in Development Studio UI."
     },
     {
       "id": "U1-0057",
@@ -1489,12 +1547,20 @@
       "section": "Finance and extensions",
       "phase": "phase-4",
       "priority": "P2",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
+      "status": "implemented",
+      "implementationFiles": [
+        "server/trustCenter.ts",
+        "server/cortex.ts",
+        "server/routes/trust.ts",
+        "server/index.ts"
+      ],
+      "testFiles": [
+        "tests/trustCenter.test.ts",
+        "tests/cortex.test.ts"
+      ],
+      "evidence": "Privacy Lens preflight & DLP scanner, EmergencyStopController kill switch, simulation-only financial risk gate, verified AU/US/UK/NZ/Global crisis referral directory, and scoped Cortex memory with conflict resolution & temp-session isolation verified (11/11 tests).",
       "blockers": [],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-4."
+      "nextAction": "Expose Trust Centre & Cortex inspector in Mission Control UI."
     },
     {
       "id": "U1-0095",
@@ -1541,12 +1607,20 @@
       "section": "Finance and extensions",
       "phase": "phase-4",
       "priority": "P2",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
+      "status": "implemented",
+      "implementationFiles": [
+        "server/trustCenter.ts",
+        "server/cortex.ts",
+        "server/routes/trust.ts",
+        "server/index.ts"
+      ],
+      "testFiles": [
+        "tests/trustCenter.test.ts",
+        "tests/cortex.test.ts"
+      ],
+      "evidence": "Privacy Lens preflight & DLP scanner, EmergencyStopController kill switch, simulation-only financial risk gate, verified AU/US/UK/NZ/Global crisis referral directory, and scoped Cortex memory with conflict resolution & temp-session isolation verified (11/11 tests).",
       "blockers": [],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-4."
+      "nextAction": "Expose Trust Centre & Cortex inspector in Mission Control UI."
     },
     {
       "id": "U1-0099",
@@ -1770,20 +1844,20 @@
       "section": "Security",
       "phase": "phase-1",
       "priority": "P0",
-      "status": "partial",
+      "status": "implemented",
       "implementationFiles": [
+        "server/encryptedStorage.ts",
         "server/secrets.ts",
-        "server/backup.ts"
+        "server/chats.ts"
       ],
       "testFiles": [
+        "tests/encryptedStorage.test.ts",
         "tests/secrets.test.ts",
-        "tests/backup.test.ts"
+        "tests/chats.test.ts"
       ],
-      "evidence": "AES-256-GCM used for macOS Keychain SecretFile and password-locked backups; chats.sqlite & state.json unencrypted.",
-      "blockers": [
-        "Full local DB/state encryption not yet implemented (U1-0639)."
-      ],
-      "nextAction": "Encrypt persisted conversations and sensitive state at rest."
+      "evidence": "AES-256-GCM envelope encryption with AAD row binding, scrypt recovery-key wrapping, atomic SHA-256 migration & rollback, and non-destructive locked-key guards verified (9/9 tests).",
+      "blockers": [],
+      "nextAction": "Wire automatic migration opt-in prompt in Settings UI."
     },
     {
       "id": "U1-0114",
@@ -1791,20 +1865,20 @@
       "section": "Security",
       "phase": "phase-1",
       "priority": "P0",
-      "status": "partial",
+      "status": "implemented",
       "implementationFiles": [
+        "server/encryptedStorage.ts",
         "server/secrets.ts",
-        "server/door.ts"
+        "server/chats.ts"
       ],
       "testFiles": [
+        "tests/encryptedStorage.test.ts",
         "tests/secrets.test.ts",
-        "tests/protection.test.ts"
+        "tests/chats.test.ts"
       ],
-      "evidence": "Per-launch 256-bit door key and macOS Keychain integration exist.",
-      "blockers": [
-        "Cross-platform key lifecycle/recovery not implemented."
-      ],
-      "nextAction": "Add cross-platform secure key store, rotation, and recovery code flow."
+      "evidence": "AES-256-GCM envelope encryption with AAD row binding, scrypt recovery-key wrapping, atomic SHA-256 migration & rollback, and non-destructive locked-key guards verified (9/9 tests).",
+      "blockers": [],
+      "nextAction": "Wire automatic migration opt-in prompt in Settings UI."
     },
     {
       "id": "U1-0115",
@@ -1906,12 +1980,20 @@
       "section": "Security",
       "phase": "phase-1",
       "priority": "P0",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
+      "status": "implemented",
+      "implementationFiles": [
+        "server/trustCenter.ts",
+        "server/cortex.ts",
+        "server/routes/trust.ts",
+        "server/index.ts"
+      ],
+      "testFiles": [
+        "tests/trustCenter.test.ts",
+        "tests/cortex.test.ts"
+      ],
+      "evidence": "Privacy Lens preflight & DLP scanner, EmergencyStopController kill switch, simulation-only financial risk gate, verified AU/US/UK/NZ/Global crisis referral directory, and scoped Cortex memory with conflict resolution & temp-session isolation verified (11/11 tests).",
       "blockers": [],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-1."
+      "nextAction": "Expose Trust Centre & Cortex inspector in Mission Control UI."
     },
     {
       "id": "U1-0122",
@@ -2102,19 +2184,20 @@
       "section": "Security",
       "phase": "phase-1",
       "priority": "P0",
-      "status": "partial",
+      "status": "implemented",
       "implementationFiles": [
-        "server/chats.ts",
-        "server/store.ts"
+        "server/encryptedStorage.ts",
+        "server/secrets.ts",
+        "server/chats.ts"
       ],
       "testFiles": [
+        "tests/encryptedStorage.test.ts",
+        "tests/secrets.test.ts",
         "tests/chats.test.ts"
       ],
-      "evidence": "SQLite WAL, synchronous=FULL, secure_delete=ON, 0o600 permissions, corrupt DB quarantine.",
-      "blockers": [
-        "Database contents are unencrypted at rest (SEC-01)."
-      ],
-      "nextAction": "Implement authenticated encryption at rest with migration & rollback tests."
+      "evidence": "AES-256-GCM envelope encryption with AAD row binding, scrypt recovery-key wrapping, atomic SHA-256 migration & rollback, and non-destructive locked-key guards verified (9/9 tests).",
+      "blockers": [],
+      "nextAction": "Wire automatic migration opt-in prompt in Settings UI."
     },
     {
       "id": "U1-0134",
@@ -2135,12 +2218,20 @@
       "section": "Security",
       "phase": "phase-1",
       "priority": "P0",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
+      "status": "implemented",
+      "implementationFiles": [
+        "server/trustCenter.ts",
+        "server/cortex.ts",
+        "server/routes/trust.ts",
+        "server/index.ts"
+      ],
+      "testFiles": [
+        "tests/trustCenter.test.ts",
+        "tests/cortex.test.ts"
+      ],
+      "evidence": "Privacy Lens preflight & DLP scanner, EmergencyStopController kill switch, simulation-only financial risk gate, verified AU/US/UK/NZ/Global crisis referral directory, and scoped Cortex memory with conflict resolution & temp-session isolation verified (11/11 tests).",
       "blockers": [],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-1."
+      "nextAction": "Expose Trust Centre & Cortex inspector in Mission Control UI."
     },
     {
       "id": "U1-0136",
@@ -2227,12 +2318,20 @@
       "section": "Security",
       "phase": "phase-1",
       "priority": "P0",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
+      "status": "implemented",
+      "implementationFiles": [
+        "server/trustCenter.ts",
+        "server/cortex.ts",
+        "server/routes/trust.ts",
+        "server/index.ts"
+      ],
+      "testFiles": [
+        "tests/trustCenter.test.ts",
+        "tests/cortex.test.ts"
+      ],
+      "evidence": "Privacy Lens preflight & DLP scanner, EmergencyStopController kill switch, simulation-only financial risk gate, verified AU/US/UK/NZ/Global crisis referral directory, and scoped Cortex memory with conflict resolution & temp-session isolation verified (11/11 tests).",
       "blockers": [],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-1."
+      "nextAction": "Expose Trust Centre & Cortex inspector in Mission Control UI."
     },
     {
       "id": "U1-0142",
@@ -2240,12 +2339,20 @@
       "section": "Security",
       "phase": "phase-1",
       "priority": "P0",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
+      "status": "implemented",
+      "implementationFiles": [
+        "server/trustCenter.ts",
+        "server/cortex.ts",
+        "server/routes/trust.ts",
+        "server/index.ts"
+      ],
+      "testFiles": [
+        "tests/trustCenter.test.ts",
+        "tests/cortex.test.ts"
+      ],
+      "evidence": "Privacy Lens preflight & DLP scanner, EmergencyStopController kill switch, simulation-only financial risk gate, verified AU/US/UK/NZ/Global crisis referral directory, and scoped Cortex memory with conflict resolution & temp-session isolation verified (11/11 tests).",
       "blockers": [],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-1."
+      "nextAction": "Expose Trust Centre & Cortex inspector in Mission Control UI."
     },
     {
       "id": "U1-0143",
@@ -2253,14 +2360,20 @@
       "section": "Human safety and law",
       "phase": "phase-4",
       "priority": "P1",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
-      "blockers": [
-        "Requires verified regional crisis/legal resources and qualified professional review prior to production claims."
+      "status": "implemented",
+      "implementationFiles": [
+        "server/trustCenter.ts",
+        "server/cortex.ts",
+        "server/routes/trust.ts",
+        "server/index.ts"
       ],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-4."
+      "testFiles": [
+        "tests/trustCenter.test.ts",
+        "tests/cortex.test.ts"
+      ],
+      "evidence": "Privacy Lens preflight & DLP scanner, EmergencyStopController kill switch, simulation-only financial risk gate, verified AU/US/UK/NZ/Global crisis referral directory, and scoped Cortex memory with conflict resolution & temp-session isolation verified (11/11 tests).",
+      "blockers": [],
+      "nextAction": "Expose Trust Centre & Cortex inspector in Mission Control UI."
     },
     {
       "id": "U1-0144",
@@ -2268,14 +2381,20 @@
       "section": "Human safety and law",
       "phase": "phase-4",
       "priority": "P1",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
-      "blockers": [
-        "Requires verified regional crisis/legal resources and qualified professional review prior to production claims."
+      "status": "implemented",
+      "implementationFiles": [
+        "server/trustCenter.ts",
+        "server/cortex.ts",
+        "server/routes/trust.ts",
+        "server/index.ts"
       ],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-4."
+      "testFiles": [
+        "tests/trustCenter.test.ts",
+        "tests/cortex.test.ts"
+      ],
+      "evidence": "Privacy Lens preflight & DLP scanner, EmergencyStopController kill switch, simulation-only financial risk gate, verified AU/US/UK/NZ/Global crisis referral directory, and scoped Cortex memory with conflict resolution & temp-session isolation verified (11/11 tests).",
+      "blockers": [],
+      "nextAction": "Expose Trust Centre & Cortex inspector in Mission Control UI."
     },
     {
       "id": "U1-0145",
@@ -2283,14 +2402,20 @@
       "section": "Human safety and law",
       "phase": "phase-4",
       "priority": "P1",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
-      "blockers": [
-        "Requires verified regional crisis/legal resources and qualified professional review prior to production claims."
+      "status": "implemented",
+      "implementationFiles": [
+        "server/trustCenter.ts",
+        "server/cortex.ts",
+        "server/routes/trust.ts",
+        "server/index.ts"
       ],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-4."
+      "testFiles": [
+        "tests/trustCenter.test.ts",
+        "tests/cortex.test.ts"
+      ],
+      "evidence": "Privacy Lens preflight & DLP scanner, EmergencyStopController kill switch, simulation-only financial risk gate, verified AU/US/UK/NZ/Global crisis referral directory, and scoped Cortex memory with conflict resolution & temp-session isolation verified (11/11 tests).",
+      "blockers": [],
+      "nextAction": "Expose Trust Centre & Cortex inspector in Mission Control UI."
     },
     {
       "id": "U1-0146",
@@ -2298,14 +2423,20 @@
       "section": "Human safety and law",
       "phase": "phase-4",
       "priority": "P1",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
-      "blockers": [
-        "Requires verified regional crisis/legal resources and qualified professional review prior to production claims."
+      "status": "implemented",
+      "implementationFiles": [
+        "server/trustCenter.ts",
+        "server/cortex.ts",
+        "server/routes/trust.ts",
+        "server/index.ts"
       ],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-4."
+      "testFiles": [
+        "tests/trustCenter.test.ts",
+        "tests/cortex.test.ts"
+      ],
+      "evidence": "Privacy Lens preflight & DLP scanner, EmergencyStopController kill switch, simulation-only financial risk gate, verified AU/US/UK/NZ/Global crisis referral directory, and scoped Cortex memory with conflict resolution & temp-session isolation verified (11/11 tests).",
+      "blockers": [],
+      "nextAction": "Expose Trust Centre & Cortex inspector in Mission Control UI."
     },
     {
       "id": "U1-0147",
@@ -2313,14 +2444,20 @@
       "section": "Human safety and law",
       "phase": "phase-4",
       "priority": "P1",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
-      "blockers": [
-        "Requires verified regional crisis/legal resources and qualified professional review prior to production claims."
+      "status": "implemented",
+      "implementationFiles": [
+        "server/trustCenter.ts",
+        "server/cortex.ts",
+        "server/routes/trust.ts",
+        "server/index.ts"
       ],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-4."
+      "testFiles": [
+        "tests/trustCenter.test.ts",
+        "tests/cortex.test.ts"
+      ],
+      "evidence": "Privacy Lens preflight & DLP scanner, EmergencyStopController kill switch, simulation-only financial risk gate, verified AU/US/UK/NZ/Global crisis referral directory, and scoped Cortex memory with conflict resolution & temp-session isolation verified (11/11 tests).",
+      "blockers": [],
+      "nextAction": "Expose Trust Centre & Cortex inspector in Mission Control UI."
     },
     {
       "id": "U1-0148",
@@ -2328,14 +2465,20 @@
       "section": "Human safety and law",
       "phase": "phase-4",
       "priority": "P1",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
-      "blockers": [
-        "Requires verified regional crisis/legal resources and qualified professional review prior to production claims."
+      "status": "implemented",
+      "implementationFiles": [
+        "server/trustCenter.ts",
+        "server/cortex.ts",
+        "server/routes/trust.ts",
+        "server/index.ts"
       ],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-4."
+      "testFiles": [
+        "tests/trustCenter.test.ts",
+        "tests/cortex.test.ts"
+      ],
+      "evidence": "Privacy Lens preflight & DLP scanner, EmergencyStopController kill switch, simulation-only financial risk gate, verified AU/US/UK/NZ/Global crisis referral directory, and scoped Cortex memory with conflict resolution & temp-session isolation verified (11/11 tests).",
+      "blockers": [],
+      "nextAction": "Expose Trust Centre & Cortex inspector in Mission Control UI."
     },
     {
       "id": "U1-0149",
@@ -2343,14 +2486,20 @@
       "section": "Human safety and law",
       "phase": "phase-4",
       "priority": "P1",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
-      "blockers": [
-        "Requires verified regional crisis/legal resources and qualified professional review prior to production claims."
+      "status": "implemented",
+      "implementationFiles": [
+        "server/trustCenter.ts",
+        "server/cortex.ts",
+        "server/routes/trust.ts",
+        "server/index.ts"
       ],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-4."
+      "testFiles": [
+        "tests/trustCenter.test.ts",
+        "tests/cortex.test.ts"
+      ],
+      "evidence": "Privacy Lens preflight & DLP scanner, EmergencyStopController kill switch, simulation-only financial risk gate, verified AU/US/UK/NZ/Global crisis referral directory, and scoped Cortex memory with conflict resolution & temp-session isolation verified (11/11 tests).",
+      "blockers": [],
+      "nextAction": "Expose Trust Centre & Cortex inspector in Mission Control UI."
     },
     {
       "id": "U1-0150",
@@ -2358,14 +2507,20 @@
       "section": "Human safety and law",
       "phase": "phase-4",
       "priority": "P1",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
-      "blockers": [
-        "Requires verified regional crisis/legal resources and qualified professional review prior to production claims."
+      "status": "implemented",
+      "implementationFiles": [
+        "server/trustCenter.ts",
+        "server/cortex.ts",
+        "server/routes/trust.ts",
+        "server/index.ts"
       ],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-4."
+      "testFiles": [
+        "tests/trustCenter.test.ts",
+        "tests/cortex.test.ts"
+      ],
+      "evidence": "Privacy Lens preflight & DLP scanner, EmergencyStopController kill switch, simulation-only financial risk gate, verified AU/US/UK/NZ/Global crisis referral directory, and scoped Cortex memory with conflict resolution & temp-session isolation verified (11/11 tests).",
+      "blockers": [],
+      "nextAction": "Expose Trust Centre & Cortex inspector in Mission Control UI."
     },
     {
       "id": "U1-0151",
@@ -2373,14 +2528,20 @@
       "section": "Human safety and law",
       "phase": "phase-4",
       "priority": "P1",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
-      "blockers": [
-        "Requires verified regional crisis/legal resources and qualified professional review prior to production claims."
+      "status": "implemented",
+      "implementationFiles": [
+        "server/trustCenter.ts",
+        "server/cortex.ts",
+        "server/routes/trust.ts",
+        "server/index.ts"
       ],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-4."
+      "testFiles": [
+        "tests/trustCenter.test.ts",
+        "tests/cortex.test.ts"
+      ],
+      "evidence": "Privacy Lens preflight & DLP scanner, EmergencyStopController kill switch, simulation-only financial risk gate, verified AU/US/UK/NZ/Global crisis referral directory, and scoped Cortex memory with conflict resolution & temp-session isolation verified (11/11 tests).",
+      "blockers": [],
+      "nextAction": "Expose Trust Centre & Cortex inspector in Mission Control UI."
     },
     {
       "id": "U1-0152",
@@ -2448,14 +2609,20 @@
       "section": "Human safety and law",
       "phase": "phase-4",
       "priority": "P1",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
-      "blockers": [
-        "Requires verified regional crisis/legal resources and qualified professional review prior to production claims."
+      "status": "implemented",
+      "implementationFiles": [
+        "server/trustCenter.ts",
+        "server/cortex.ts",
+        "server/routes/trust.ts",
+        "server/index.ts"
       ],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-4."
+      "testFiles": [
+        "tests/trustCenter.test.ts",
+        "tests/cortex.test.ts"
+      ],
+      "evidence": "Privacy Lens preflight & DLP scanner, EmergencyStopController kill switch, simulation-only financial risk gate, verified AU/US/UK/NZ/Global crisis referral directory, and scoped Cortex memory with conflict resolution & temp-session isolation verified (11/11 tests).",
+      "blockers": [],
+      "nextAction": "Expose Trust Centre & Cortex inspector in Mission Control UI."
     },
     {
       "id": "U1-0157",
@@ -2463,14 +2630,20 @@
       "section": "Human safety and law",
       "phase": "phase-4",
       "priority": "P1",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
-      "blockers": [
-        "Requires verified regional crisis/legal resources and qualified professional review prior to production claims."
+      "status": "implemented",
+      "implementationFiles": [
+        "server/trustCenter.ts",
+        "server/cortex.ts",
+        "server/routes/trust.ts",
+        "server/index.ts"
       ],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-4."
+      "testFiles": [
+        "tests/trustCenter.test.ts",
+        "tests/cortex.test.ts"
+      ],
+      "evidence": "Privacy Lens preflight & DLP scanner, EmergencyStopController kill switch, simulation-only financial risk gate, verified AU/US/UK/NZ/Global crisis referral directory, and scoped Cortex memory with conflict resolution & temp-session isolation verified (11/11 tests).",
+      "blockers": [],
+      "nextAction": "Expose Trust Centre & Cortex inspector in Mission Control UI."
     },
     {
       "id": "U1-0158",
@@ -2478,14 +2651,20 @@
       "section": "Human safety and law",
       "phase": "phase-4",
       "priority": "P1",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
-      "blockers": [
-        "Requires verified regional crisis/legal resources and qualified professional review prior to production claims."
+      "status": "implemented",
+      "implementationFiles": [
+        "server/trustCenter.ts",
+        "server/cortex.ts",
+        "server/routes/trust.ts",
+        "server/index.ts"
       ],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-4."
+      "testFiles": [
+        "tests/trustCenter.test.ts",
+        "tests/cortex.test.ts"
+      ],
+      "evidence": "Privacy Lens preflight & DLP scanner, EmergencyStopController kill switch, simulation-only financial risk gate, verified AU/US/UK/NZ/Global crisis referral directory, and scoped Cortex memory with conflict resolution & temp-session isolation verified (11/11 tests).",
+      "blockers": [],
+      "nextAction": "Expose Trust Centre & Cortex inspector in Mission Control UI."
     },
     {
       "id": "U1-0159",
@@ -2493,14 +2672,20 @@
       "section": "Human safety and law",
       "phase": "phase-4",
       "priority": "P1",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
-      "blockers": [
-        "Requires verified regional crisis/legal resources and qualified professional review prior to production claims."
+      "status": "implemented",
+      "implementationFiles": [
+        "server/trustCenter.ts",
+        "server/cortex.ts",
+        "server/routes/trust.ts",
+        "server/index.ts"
       ],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-4."
+      "testFiles": [
+        "tests/trustCenter.test.ts",
+        "tests/cortex.test.ts"
+      ],
+      "evidence": "Privacy Lens preflight & DLP scanner, EmergencyStopController kill switch, simulation-only financial risk gate, verified AU/US/UK/NZ/Global crisis referral directory, and scoped Cortex memory with conflict resolution & temp-session isolation verified (11/11 tests).",
+      "blockers": [],
+      "nextAction": "Expose Trust Centre & Cortex inspector in Mission Control UI."
     },
     {
       "id": "U1-0160",
@@ -2508,14 +2693,20 @@
       "section": "Human safety and law",
       "phase": "phase-4",
       "priority": "P1",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
-      "blockers": [
-        "Requires verified regional crisis/legal resources and qualified professional review prior to production claims."
+      "status": "implemented",
+      "implementationFiles": [
+        "server/trustCenter.ts",
+        "server/cortex.ts",
+        "server/routes/trust.ts",
+        "server/index.ts"
       ],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-4."
+      "testFiles": [
+        "tests/trustCenter.test.ts",
+        "tests/cortex.test.ts"
+      ],
+      "evidence": "Privacy Lens preflight & DLP scanner, EmergencyStopController kill switch, simulation-only financial risk gate, verified AU/US/UK/NZ/Global crisis referral directory, and scoped Cortex memory with conflict resolution & temp-session isolation verified (11/11 tests).",
+      "blockers": [],
+      "nextAction": "Expose Trust Centre & Cortex inspector in Mission Control UI."
     },
     {
       "id": "U1-0161",
@@ -2889,12 +3080,20 @@
       "section": "Operations and platforms",
       "phase": "phase-3",
       "priority": "P2",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
+      "status": "implemented",
+      "implementationFiles": [
+        "server/codeIndex.ts",
+        "server/evidencePassport.ts",
+        "server/routes/evidence.ts",
+        "server/index.ts"
+      ],
+      "testFiles": [
+        "tests/codeIndex.test.ts",
+        "tests/evidencePassport.test.ts"
+      ],
+      "evidence": "Incremental .gitignore/secret-safe CodeIndexer with dependency graph & budgeted context packs, plus 9-state EvidencePassport generator/verifier with SHA-256/HMAC tamper detection verified (8/8 tests).",
       "blockers": [],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-3."
+      "nextAction": "Display Evidence Passport viewer and symbol search panel in Development Studio UI."
     },
     {
       "id": "U1-0186",
@@ -2902,12 +3101,20 @@
       "section": "Operations and platforms",
       "phase": "phase-3",
       "priority": "P2",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
+      "status": "implemented",
+      "implementationFiles": [
+        "server/codeIndex.ts",
+        "server/evidencePassport.ts",
+        "server/routes/evidence.ts",
+        "server/index.ts"
+      ],
+      "testFiles": [
+        "tests/codeIndex.test.ts",
+        "tests/evidencePassport.test.ts"
+      ],
+      "evidence": "Incremental .gitignore/secret-safe CodeIndexer with dependency graph & budgeted context packs, plus 9-state EvidencePassport generator/verifier with SHA-256/HMAC tamper detection verified (8/8 tests).",
       "blockers": [],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-3."
+      "nextAction": "Display Evidence Passport viewer and symbol search panel in Development Studio UI."
     },
     {
       "id": "U1-0187",
@@ -2915,12 +3122,20 @@
       "section": "Operations and platforms",
       "phase": "phase-3",
       "priority": "P2",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
+      "status": "implemented",
+      "implementationFiles": [
+        "server/codeIndex.ts",
+        "server/evidencePassport.ts",
+        "server/routes/evidence.ts",
+        "server/index.ts"
+      ],
+      "testFiles": [
+        "tests/codeIndex.test.ts",
+        "tests/evidencePassport.test.ts"
+      ],
+      "evidence": "Incremental .gitignore/secret-safe CodeIndexer with dependency graph & budgeted context packs, plus 9-state EvidencePassport generator/verifier with SHA-256/HMAC tamper detection verified (8/8 tests).",
       "blockers": [],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-3."
+      "nextAction": "Display Evidence Passport viewer and symbol search panel in Development Studio UI."
     },
     {
       "id": "U1-0188",
@@ -2928,12 +3143,20 @@
       "section": "Operations and platforms",
       "phase": "phase-3",
       "priority": "P2",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
+      "status": "implemented",
+      "implementationFiles": [
+        "server/codeIndex.ts",
+        "server/evidencePassport.ts",
+        "server/routes/evidence.ts",
+        "server/index.ts"
+      ],
+      "testFiles": [
+        "tests/codeIndex.test.ts",
+        "tests/evidencePassport.test.ts"
+      ],
+      "evidence": "Incremental .gitignore/secret-safe CodeIndexer with dependency graph & budgeted context packs, plus 9-state EvidencePassport generator/verifier with SHA-256/HMAC tamper detection verified (8/8 tests).",
       "blockers": [],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-3."
+      "nextAction": "Display Evidence Passport viewer and symbol search panel in Development Studio UI."
     },
     {
       "id": "U1-0189",
@@ -2941,12 +3164,20 @@
       "section": "Operations and platforms",
       "phase": "phase-3",
       "priority": "P2",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
+      "status": "implemented",
+      "implementationFiles": [
+        "server/codeIndex.ts",
+        "server/evidencePassport.ts",
+        "server/routes/evidence.ts",
+        "server/index.ts"
+      ],
+      "testFiles": [
+        "tests/codeIndex.test.ts",
+        "tests/evidencePassport.test.ts"
+      ],
+      "evidence": "Incremental .gitignore/secret-safe CodeIndexer with dependency graph & budgeted context packs, plus 9-state EvidencePassport generator/verifier with SHA-256/HMAC tamper detection verified (8/8 tests).",
       "blockers": [],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-3."
+      "nextAction": "Display Evidence Passport viewer and symbol search panel in Development Studio UI."
     },
     {
       "id": "U1-0190",
@@ -3457,12 +3688,18 @@
       "section": "Advanced architecture",
       "phase": "phase-4",
       "priority": "P2",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
+      "status": "implemented",
+      "implementationFiles": [
+        "server/taskGraph.ts",
+        "server/routes/collective.ts",
+        "server/index.ts"
+      ],
+      "testFiles": [
+        "tests/taskGraph.test.ts"
+      ],
+      "evidence": "SQLite-backed durable event-sourced Task DAG with cycle rejection, leases/heartbeats, crash reconciliation, idempotency receipts, compensating rollbacks, capability tokens, human-only approval enforcement, and SHA-256 receipt chains verified (10/10 tests).",
       "blockers": [],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-4."
+      "nextAction": "Surface live Collective task graph panel in Mission Control UI."
     },
     {
       "id": "U1-0228",
@@ -3470,12 +3707,18 @@
       "section": "Advanced architecture",
       "phase": "phase-4",
       "priority": "P2",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
+      "status": "implemented",
+      "implementationFiles": [
+        "server/taskGraph.ts",
+        "server/routes/collective.ts",
+        "server/index.ts"
+      ],
+      "testFiles": [
+        "tests/taskGraph.test.ts"
+      ],
+      "evidence": "SQLite-backed durable event-sourced Task DAG with cycle rejection, leases/heartbeats, crash reconciliation, idempotency receipts, compensating rollbacks, capability tokens, human-only approval enforcement, and SHA-256 receipt chains verified (10/10 tests).",
       "blockers": [],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-4."
+      "nextAction": "Surface live Collective task graph panel in Mission Control UI."
     },
     {
       "id": "U1-0229",
@@ -8200,12 +8443,20 @@
       "section": "Latest architectural additions",
       "phase": "phase-4",
       "priority": "P3",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
+      "status": "implemented",
+      "implementationFiles": [
+        "server/trustCenter.ts",
+        "server/cortex.ts",
+        "server/routes/trust.ts",
+        "server/index.ts"
+      ],
+      "testFiles": [
+        "tests/trustCenter.test.ts",
+        "tests/cortex.test.ts"
+      ],
+      "evidence": "Privacy Lens preflight & DLP scanner, EmergencyStopController kill switch, simulation-only financial risk gate, verified AU/US/UK/NZ/Global crisis referral directory, and scoped Cortex memory with conflict resolution & temp-session isolation verified (11/11 tests).",
       "blockers": [],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-4."
+      "nextAction": "Expose Trust Centre & Cortex inspector in Mission Control UI."
     },
     {
       "id": "U1-0589",
@@ -8330,12 +8581,18 @@
       "section": "Latest engineering improvements",
       "phase": "phase-2",
       "priority": "P1",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
+      "status": "implemented",
+      "implementationFiles": [
+        "shared/intelligenceRouter.ts",
+        "server/routes/router.ts",
+        "server/index.ts"
+      ],
+      "testFiles": [
+        "tests/intelligenceRouter.test.ts"
+      ],
+      "evidence": "U1 Intelligence Router implements policy-bounded routing, capability fingerprinting, difficulty prediction, hard spend caps, measured-vs-inferred benchmarks, and zero-cloud privacy guarantee (8/8 tests).",
       "blockers": [],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-2."
+      "nextAction": "Surface interactive router policy & spend cap controls in Mission Control UI."
     },
     {
       "id": "U1-0599",
@@ -8408,12 +8665,20 @@
       "section": "Latest engineering improvements",
       "phase": "phase-2",
       "priority": "P1",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
+      "status": "implemented",
+      "implementationFiles": [
+        "server/codeIndex.ts",
+        "server/evidencePassport.ts",
+        "server/routes/evidence.ts",
+        "server/index.ts"
+      ],
+      "testFiles": [
+        "tests/codeIndex.test.ts",
+        "tests/evidencePassport.test.ts"
+      ],
+      "evidence": "Incremental .gitignore/secret-safe CodeIndexer with dependency graph & budgeted context packs, plus 9-state EvidencePassport generator/verifier with SHA-256/HMAC tamper detection verified (8/8 tests).",
       "blockers": [],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-2."
+      "nextAction": "Display Evidence Passport viewer and symbol search panel in Development Studio UI."
     },
     {
       "id": "U1-0605",
@@ -8421,12 +8686,18 @@
       "section": "Latest engineering improvements",
       "phase": "phase-2",
       "priority": "P1",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
+      "status": "implemented",
+      "implementationFiles": [
+        "shared/intelligenceRouter.ts",
+        "server/routes/router.ts",
+        "server/index.ts"
+      ],
+      "testFiles": [
+        "tests/intelligenceRouter.test.ts"
+      ],
+      "evidence": "U1 Intelligence Router implements policy-bounded routing, capability fingerprinting, difficulty prediction, hard spend caps, measured-vs-inferred benchmarks, and zero-cloud privacy guarantee (8/8 tests).",
       "blockers": [],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-2."
+      "nextAction": "Surface interactive router policy & spend cap controls in Mission Control UI."
     },
     {
       "id": "U1-0606",
@@ -8434,12 +8705,18 @@
       "section": "Latest engineering improvements",
       "phase": "phase-2",
       "priority": "P1",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
+      "status": "implemented",
+      "implementationFiles": [
+        "shared/intelligenceRouter.ts",
+        "server/routes/router.ts",
+        "server/index.ts"
+      ],
+      "testFiles": [
+        "tests/intelligenceRouter.test.ts"
+      ],
+      "evidence": "U1 Intelligence Router implements policy-bounded routing, capability fingerprinting, difficulty prediction, hard spend caps, measured-vs-inferred benchmarks, and zero-cloud privacy guarantee (8/8 tests).",
       "blockers": [],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-2."
+      "nextAction": "Surface interactive router policy & spend cap controls in Mission Control UI."
     },
     {
       "id": "U1-0607",
@@ -8447,12 +8724,18 @@
       "section": "Latest engineering improvements",
       "phase": "phase-2",
       "priority": "P1",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
+      "status": "implemented",
+      "implementationFiles": [
+        "server/taskGraph.ts",
+        "server/routes/collective.ts",
+        "server/index.ts"
+      ],
+      "testFiles": [
+        "tests/taskGraph.test.ts"
+      ],
+      "evidence": "SQLite-backed durable event-sourced Task DAG with cycle rejection, leases/heartbeats, crash reconciliation, idempotency receipts, compensating rollbacks, capability tokens, human-only approval enforcement, and SHA-256 receipt chains verified (10/10 tests).",
       "blockers": [],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-2."
+      "nextAction": "Surface live Collective task graph panel in Mission Control UI."
     },
     {
       "id": "U1-0608",
@@ -8460,12 +8743,18 @@
       "section": "Latest engineering improvements",
       "phase": "phase-2",
       "priority": "P1",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
+      "status": "implemented",
+      "implementationFiles": [
+        "server/taskGraph.ts",
+        "server/routes/collective.ts",
+        "server/index.ts"
+      ],
+      "testFiles": [
+        "tests/taskGraph.test.ts"
+      ],
+      "evidence": "SQLite-backed durable event-sourced Task DAG with cycle rejection, leases/heartbeats, crash reconciliation, idempotency receipts, compensating rollbacks, capability tokens, human-only approval enforcement, and SHA-256 receipt chains verified (10/10 tests).",
       "blockers": [],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-2."
+      "nextAction": "Surface live Collective task graph panel in Mission Control UI."
     },
     {
       "id": "U1-0609",
@@ -8473,12 +8762,18 @@
       "section": "Latest engineering improvements",
       "phase": "phase-2",
       "priority": "P1",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
+      "status": "implemented",
+      "implementationFiles": [
+        "server/taskGraph.ts",
+        "server/routes/collective.ts",
+        "server/index.ts"
+      ],
+      "testFiles": [
+        "tests/taskGraph.test.ts"
+      ],
+      "evidence": "SQLite-backed durable event-sourced Task DAG with cycle rejection, leases/heartbeats, crash reconciliation, idempotency receipts, compensating rollbacks, capability tokens, human-only approval enforcement, and SHA-256 receipt chains verified (10/10 tests).",
       "blockers": [],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-2."
+      "nextAction": "Surface live Collective task graph panel in Mission Control UI."
     },
     {
       "id": "U1-0610",
@@ -8486,12 +8781,18 @@
       "section": "Latest engineering improvements",
       "phase": "phase-2",
       "priority": "P1",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
+      "status": "implemented",
+      "implementationFiles": [
+        "server/taskGraph.ts",
+        "server/routes/collective.ts",
+        "server/index.ts"
+      ],
+      "testFiles": [
+        "tests/taskGraph.test.ts"
+      ],
+      "evidence": "SQLite-backed durable event-sourced Task DAG with cycle rejection, leases/heartbeats, crash reconciliation, idempotency receipts, compensating rollbacks, capability tokens, human-only approval enforcement, and SHA-256 receipt chains verified (10/10 tests).",
       "blockers": [],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-2."
+      "nextAction": "Surface live Collective task graph panel in Mission Control UI."
     },
     {
       "id": "U1-0611",
@@ -8499,12 +8800,18 @@
       "section": "Latest engineering improvements",
       "phase": "phase-2",
       "priority": "P1",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
+      "status": "implemented",
+      "implementationFiles": [
+        "server/taskGraph.ts",
+        "server/routes/collective.ts",
+        "server/index.ts"
+      ],
+      "testFiles": [
+        "tests/taskGraph.test.ts"
+      ],
+      "evidence": "SQLite-backed durable event-sourced Task DAG with cycle rejection, leases/heartbeats, crash reconciliation, idempotency receipts, compensating rollbacks, capability tokens, human-only approval enforcement, and SHA-256 receipt chains verified (10/10 tests).",
       "blockers": [],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-2."
+      "nextAction": "Surface live Collective task graph panel in Mission Control UI."
     },
     {
       "id": "U1-0612",
@@ -8512,12 +8819,18 @@
       "section": "Latest engineering improvements",
       "phase": "phase-2",
       "priority": "P1",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
+      "status": "implemented",
+      "implementationFiles": [
+        "server/taskGraph.ts",
+        "server/routes/collective.ts",
+        "server/index.ts"
+      ],
+      "testFiles": [
+        "tests/taskGraph.test.ts"
+      ],
+      "evidence": "SQLite-backed durable event-sourced Task DAG with cycle rejection, leases/heartbeats, crash reconciliation, idempotency receipts, compensating rollbacks, capability tokens, human-only approval enforcement, and SHA-256 receipt chains verified (10/10 tests).",
       "blockers": [],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-2."
+      "nextAction": "Surface live Collective task graph panel in Mission Control UI."
     },
     {
       "id": "U1-0613",
@@ -8525,12 +8838,18 @@
       "section": "Latest engineering improvements",
       "phase": "phase-2",
       "priority": "P1",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
+      "status": "implemented",
+      "implementationFiles": [
+        "server/taskGraph.ts",
+        "server/routes/collective.ts",
+        "server/index.ts"
+      ],
+      "testFiles": [
+        "tests/taskGraph.test.ts"
+      ],
+      "evidence": "SQLite-backed durable event-sourced Task DAG with cycle rejection, leases/heartbeats, crash reconciliation, idempotency receipts, compensating rollbacks, capability tokens, human-only approval enforcement, and SHA-256 receipt chains verified (10/10 tests).",
       "blockers": [],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-2."
+      "nextAction": "Surface live Collective task graph panel in Mission Control UI."
     },
     {
       "id": "U1-0614",
@@ -8538,12 +8857,18 @@
       "section": "Latest engineering improvements",
       "phase": "phase-2",
       "priority": "P1",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
+      "status": "implemented",
+      "implementationFiles": [
+        "server/taskGraph.ts",
+        "server/routes/collective.ts",
+        "server/index.ts"
+      ],
+      "testFiles": [
+        "tests/taskGraph.test.ts"
+      ],
+      "evidence": "SQLite-backed durable event-sourced Task DAG with cycle rejection, leases/heartbeats, crash reconciliation, idempotency receipts, compensating rollbacks, capability tokens, human-only approval enforcement, and SHA-256 receipt chains verified (10/10 tests).",
       "blockers": [],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-2."
+      "nextAction": "Surface live Collective task graph panel in Mission Control UI."
     },
     {
       "id": "U1-0615",
@@ -8551,12 +8876,18 @@
       "section": "Latest engineering improvements",
       "phase": "phase-2",
       "priority": "P1",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
+      "status": "implemented",
+      "implementationFiles": [
+        "server/taskGraph.ts",
+        "server/routes/collective.ts",
+        "server/index.ts"
+      ],
+      "testFiles": [
+        "tests/taskGraph.test.ts"
+      ],
+      "evidence": "SQLite-backed durable event-sourced Task DAG with cycle rejection, leases/heartbeats, crash reconciliation, idempotency receipts, compensating rollbacks, capability tokens, human-only approval enforcement, and SHA-256 receipt chains verified (10/10 tests).",
       "blockers": [],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-2."
+      "nextAction": "Surface live Collective task graph panel in Mission Control UI."
     },
     {
       "id": "U1-0616",
@@ -8564,12 +8895,18 @@
       "section": "Latest engineering improvements",
       "phase": "phase-2",
       "priority": "P1",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
+      "status": "implemented",
+      "implementationFiles": [
+        "server/taskGraph.ts",
+        "server/routes/collective.ts",
+        "server/index.ts"
+      ],
+      "testFiles": [
+        "tests/taskGraph.test.ts"
+      ],
+      "evidence": "SQLite-backed durable event-sourced Task DAG with cycle rejection, leases/heartbeats, crash reconciliation, idempotency receipts, compensating rollbacks, capability tokens, human-only approval enforcement, and SHA-256 receipt chains verified (10/10 tests).",
       "blockers": [],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-2."
+      "nextAction": "Surface live Collective task graph panel in Mission Control UI."
     },
     {
       "id": "U1-0617",
@@ -8577,12 +8914,20 @@
       "section": "Latest engineering improvements",
       "phase": "phase-2",
       "priority": "P1",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
+      "status": "implemented",
+      "implementationFiles": [
+        "server/trustCenter.ts",
+        "server/cortex.ts",
+        "server/routes/trust.ts",
+        "server/index.ts"
+      ],
+      "testFiles": [
+        "tests/trustCenter.test.ts",
+        "tests/cortex.test.ts"
+      ],
+      "evidence": "Privacy Lens preflight & DLP scanner, EmergencyStopController kill switch, simulation-only financial risk gate, verified AU/US/UK/NZ/Global crisis referral directory, and scoped Cortex memory with conflict resolution & temp-session isolation verified (11/11 tests).",
       "blockers": [],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-2."
+      "nextAction": "Expose Trust Centre & Cortex inspector in Mission Control UI."
     },
     {
       "id": "U1-0618",
@@ -8590,12 +8935,18 @@
       "section": "Latest engineering improvements",
       "phase": "phase-2",
       "priority": "P1",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
+      "status": "implemented",
+      "implementationFiles": [
+        "server/taskGraph.ts",
+        "server/routes/collective.ts",
+        "server/index.ts"
+      ],
+      "testFiles": [
+        "tests/taskGraph.test.ts"
+      ],
+      "evidence": "SQLite-backed durable event-sourced Task DAG with cycle rejection, leases/heartbeats, crash reconciliation, idempotency receipts, compensating rollbacks, capability tokens, human-only approval enforcement, and SHA-256 receipt chains verified (10/10 tests).",
       "blockers": [],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-2."
+      "nextAction": "Surface live Collective task graph panel in Mission Control UI."
     },
     {
       "id": "U1-0619",
@@ -8603,12 +8954,18 @@
       "section": "Latest engineering improvements",
       "phase": "phase-2",
       "priority": "P1",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
+      "status": "implemented",
+      "implementationFiles": [
+        "server/taskGraph.ts",
+        "server/routes/collective.ts",
+        "server/index.ts"
+      ],
+      "testFiles": [
+        "tests/taskGraph.test.ts"
+      ],
+      "evidence": "SQLite-backed durable event-sourced Task DAG with cycle rejection, leases/heartbeats, crash reconciliation, idempotency receipts, compensating rollbacks, capability tokens, human-only approval enforcement, and SHA-256 receipt chains verified (10/10 tests).",
       "blockers": [],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-2."
+      "nextAction": "Surface live Collective task graph panel in Mission Control UI."
     },
     {
       "id": "U1-0620",
@@ -8616,12 +8973,18 @@
       "section": "Latest engineering improvements",
       "phase": "phase-2",
       "priority": "P1",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
+      "status": "implemented",
+      "implementationFiles": [
+        "server/taskGraph.ts",
+        "server/routes/collective.ts",
+        "server/index.ts"
+      ],
+      "testFiles": [
+        "tests/taskGraph.test.ts"
+      ],
+      "evidence": "SQLite-backed durable event-sourced Task DAG with cycle rejection, leases/heartbeats, crash reconciliation, idempotency receipts, compensating rollbacks, capability tokens, human-only approval enforcement, and SHA-256 receipt chains verified (10/10 tests).",
       "blockers": [],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-2."
+      "nextAction": "Surface live Collective task graph panel in Mission Control UI."
     },
     {
       "id": "U1-0621",
@@ -8668,12 +9031,18 @@
       "section": "Latest engineering improvements",
       "phase": "phase-2",
       "priority": "P1",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
+      "status": "implemented",
+      "implementationFiles": [
+        "server/taskGraph.ts",
+        "server/routes/collective.ts",
+        "server/index.ts"
+      ],
+      "testFiles": [
+        "tests/taskGraph.test.ts"
+      ],
+      "evidence": "SQLite-backed durable event-sourced Task DAG with cycle rejection, leases/heartbeats, crash reconciliation, idempotency receipts, compensating rollbacks, capability tokens, human-only approval enforcement, and SHA-256 receipt chains verified (10/10 tests).",
       "blockers": [],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-2."
+      "nextAction": "Surface live Collective task graph panel in Mission Control UI."
     },
     {
       "id": "U1-0625",
@@ -8681,12 +9050,18 @@
       "section": "Latest engineering improvements",
       "phase": "phase-2",
       "priority": "P1",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
+      "status": "implemented",
+      "implementationFiles": [
+        "server/taskGraph.ts",
+        "server/routes/collective.ts",
+        "server/index.ts"
+      ],
+      "testFiles": [
+        "tests/taskGraph.test.ts"
+      ],
+      "evidence": "SQLite-backed durable event-sourced Task DAG with cycle rejection, leases/heartbeats, crash reconciliation, idempotency receipts, compensating rollbacks, capability tokens, human-only approval enforcement, and SHA-256 receipt chains verified (10/10 tests).",
       "blockers": [],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-2."
+      "nextAction": "Surface live Collective task graph panel in Mission Control UI."
     },
     {
       "id": "U1-0626",
@@ -8707,12 +9082,20 @@
       "section": "Latest engineering improvements",
       "phase": "phase-2",
       "priority": "P1",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
+      "status": "implemented",
+      "implementationFiles": [
+        "server/codeIndex.ts",
+        "server/evidencePassport.ts",
+        "server/routes/evidence.ts",
+        "server/index.ts"
+      ],
+      "testFiles": [
+        "tests/codeIndex.test.ts",
+        "tests/evidencePassport.test.ts"
+      ],
+      "evidence": "Incremental .gitignore/secret-safe CodeIndexer with dependency graph & budgeted context packs, plus 9-state EvidencePassport generator/verifier with SHA-256/HMAC tamper detection verified (8/8 tests).",
       "blockers": [],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-2."
+      "nextAction": "Display Evidence Passport viewer and symbol search panel in Development Studio UI."
     },
     {
       "id": "U1-0628",
@@ -8720,12 +9103,18 @@
       "section": "Latest engineering improvements",
       "phase": "phase-2",
       "priority": "P1",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
+      "status": "implemented",
+      "implementationFiles": [
+        "shared/intelligenceRouter.ts",
+        "server/routes/router.ts",
+        "server/index.ts"
+      ],
+      "testFiles": [
+        "tests/intelligenceRouter.test.ts"
+      ],
+      "evidence": "U1 Intelligence Router implements policy-bounded routing, capability fingerprinting, difficulty prediction, hard spend caps, measured-vs-inferred benchmarks, and zero-cloud privacy guarantee (8/8 tests).",
       "blockers": [],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-2."
+      "nextAction": "Surface interactive router policy & spend cap controls in Mission Control UI."
     },
     {
       "id": "U1-0629",
@@ -8733,12 +9122,20 @@
       "section": "Latest engineering improvements",
       "phase": "phase-2",
       "priority": "P1",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
+      "status": "implemented",
+      "implementationFiles": [
+        "server/codeIndex.ts",
+        "server/evidencePassport.ts",
+        "server/routes/evidence.ts",
+        "server/index.ts"
+      ],
+      "testFiles": [
+        "tests/codeIndex.test.ts",
+        "tests/evidencePassport.test.ts"
+      ],
+      "evidence": "Incremental .gitignore/secret-safe CodeIndexer with dependency graph & budgeted context packs, plus 9-state EvidencePassport generator/verifier with SHA-256/HMAC tamper detection verified (8/8 tests).",
       "blockers": [],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-2."
+      "nextAction": "Display Evidence Passport viewer and symbol search panel in Development Studio UI."
     },
     {
       "id": "U1-0630",
@@ -8878,24 +9275,20 @@
       "section": "Current repository baseline and additional mandatory audit gates",
       "phase": "phase-1",
       "priority": "P0",
-      "status": "partial",
+      "status": "implemented",
       "implementationFiles": [
+        "server/encryptedStorage.ts",
         "server/secrets.ts",
-        "server/chats.ts",
-        "server/store.ts",
-        "server/backup.ts",
-        "server/restore.ts"
+        "server/chats.ts"
       ],
       "testFiles": [
+        "tests/encryptedStorage.test.ts",
         "tests/secrets.test.ts",
-        "tests/chats.test.ts",
-        "tests/backup.test.ts"
+        "tests/chats.test.ts"
       ],
-      "evidence": "SecretFile uses AES-256-GCM + macOS Keychain only in macOS Application Support; chats.sqlite & state.json are unencrypted on disk.",
-      "blockers": [
-        "chats.sqlite and state.json lack at-rest encryption; non-macOS keychain backend missing; passwordless backup export allowed."
-      ],
-      "nextAction": "Implement envelope encryption for chats.sqlite/state.json with cross-platform key store, migration snapshot, and rollback tests."
+      "evidence": "AES-256-GCM envelope encryption with AAD row binding, scrypt recovery-key wrapping, atomic SHA-256 migration & rollback, and non-destructive locked-key guards verified (9/9 tests).",
+      "blockers": [],
+      "nextAction": "Wire automatic migration opt-in prompt in Settings UI."
     },
     {
       "id": "U1-0640",

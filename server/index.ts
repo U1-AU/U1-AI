@@ -15,6 +15,10 @@ import { analyticsRoutes } from './routes/analytics.js';
 import { upkeepRoutes } from './routes/upkeep.js';
 import { dailyCheck } from './upkeep.js';
 import { workspaceRoutes } from './routes/workspace.js';
+import { routerRoutes } from './routes/router.js';
+import { collectiveRoutes } from './routes/collective.js';
+import { evidenceRoutes } from './routes/evidence.js';
+import { trustRoutes } from './routes/trust.js';
 import { cardRoutes } from './cards.js';
 import { backupRoutes } from './backup.js';
 import { practiceRoutes } from './practice.js';
@@ -115,6 +119,10 @@ for (const routes of [
   upkeepRoutes,
   analyticsRoutes,
   workspaceRoutes,
+  routerRoutes,
+  collectiveRoutes,
+  evidenceRoutes,
+  trustRoutes,
 ]) {
   app.use(routes);
 }
