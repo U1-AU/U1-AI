@@ -115,6 +115,8 @@ export interface ToolCallRecord {
   /** The person may let this exact command run without asking in this project */
   canAlways?: boolean;
   cwd?: string;
+  connectorScopeDigest?: string;
+  connectorTarget?: string;
   result?: string;
   error?: string;
   exitCode?: number;

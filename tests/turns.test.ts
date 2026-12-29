@@ -292,7 +292,9 @@ test('Answers, approvals and history survive real use', { timeout: 60000 }, asyn
     );
     await run(conv.id);
     const decisions = (await calls(conv.id)).map((c: any) => ({ id: c.id, approved: true }));
-    const stream = await (await post('approvals/batch', { decisions })).text();
+    assert.equal((await post('approvals/batch', { decisions: [decisions[0], decisions[0]] })).status, 400);
+    assert.equal((await post('approvals/batch', { decisions: [decisions[2]] })).status, 409);
+    const stream = await (await post('approvals/batch', { decisions: [...decisions].reverse() })).text();
     assert.match(stream, /All done\./);
     const made = await calls(conv.id);
     assert.deepEqual(made.map((c: any) => c.status), ['completed', 'completed', 'completed']);

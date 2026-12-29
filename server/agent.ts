@@ -1,3 +1,4 @@
+import { connectorScopeDigest, connectorTarget, connectorScopeMatches } from './approvalScope.js';
 import { effectiveWorkload } from '../shared/workload.js';
 import { assessCommandRisk } from './risk.js';
 import { cloudProviderOf } from '../shared/models.js';
@@ -484,7 +485,9 @@ export function createToolRecord(
     const allowed = (server?.allowed?.includes(toolName) ?? false) && !wary;
     return {
       ...base,
-      riskReasons: wary && server?.allowed?.includes(toolName) ? [wary] : undefined,
+      riskReasons: wary ? [wary] : undefined,
+      connectorScopeDigest: server ? connectorScopeDigest(server) : undefined,
+      connectorTarget: server ? connectorTarget(server) : undefined,
       summary: `${server?.name ?? 'Connector'}: ${toolName}`,
       requiresApproval: !allowed,
       status: allowed ? 'running' : 'pending_approval',
@@ -733,6 +736,8 @@ async function executeStep(
       };
     }
     if (record.name === 'mcp_call') {
+      const server = store.getMcpServers().find(item => item.id === record.args.serverId);
+      if (!connectorScopeMatches(record, server)) throw new Error('Connector configuration changed or is disabled. Request a new action.');
       const input = record.args.arguments as Record<string, unknown>;
       const result = await callConnector(String(record.args.serverId), String(record.args.toolName), input, signal);
       return { ...record, status: 'completed', result, durationMs: Date.now() - start, resolvedAt: Date.now() };

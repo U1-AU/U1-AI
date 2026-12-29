@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ExternalLink, FolderInput, LoaderCircle, Plug, Puzzle, ShieldAlert } from 'lucide-react';
 import type { InstalledPlugin, PluginConnector, PluginOnDisk } from '../../shared/plugins';
 import { pluginsApi, type PluginState } from '../lib/plugins';
+import { pluginScopeSummary, pluginSearchFields } from '../../shared/pluginScopes';
 import { sure } from './Sure';
 
 export type RunPlugin = (work: () => Promise<PluginState>, done?: string) => Promise<boolean>;
@@ -200,7 +201,7 @@ export function PluginDetails({ plugin, run }: { plugin: InstalledPlugin; run: R
 export function InstalledPlugins({ installed, onDisk, matches, run }: { installed: InstalledPlugin[]; onDisk: PluginOnDisk[]; matches: (...texts: string[]) => boolean; run: RunPlugin }) {
   const [open, setOpen] = useState<string>();
   const [copying, setCopying] = useState('');
-  const shown = installed.filter((plugin) => matches(plugin.title, plugin.about, plugin.name));
+  const shown = installed.filter((plugin) => matches(...pluginSearchFields(plugin)));
   const others = onDisk.filter((item) => matches(item.name, item.app) && !installed.some((plugin) => plugin.from === item.path || plugin.title === item.name));
   return (
     <>
@@ -223,6 +224,7 @@ export function InstalledPlugins({ installed, onDisk, matches, run }: { installe
                 {MADE_FOR[plugin.madeFor]}
                 {plugin.version && `, version ${plugin.version}`}. {holds(plugin)}.
               </small>
+              <small className="muted">{pluginScopeSummary(plugin)}</small>
               {plugin.hooks.some((hook) => !hook.unused) && !plugin.hooksOn && open !== plugin.id && (
                 <button type="button" className="link" onClick={() => setOpen(plugin.id)}>
                   It wants to run programs by itself. Look first

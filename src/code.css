@@ -1062,3 +1062,19 @@
   .panel-tabs > button { flex: none; white-space: nowrap; }
   .panel-close { position: sticky; right: 0; background: var(--panel); }
 }
+
+.approval .approval-filter {
+  width: 100%;
+  background: var(--well);
+  color: var(--text);
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  padding: 8px 10px;
+  margin: 8px 0;
+}
+.approval > small { display: block; margin: 5px 0; color: var(--text-2); }
+.approval li { align-items: flex-start; border-bottom: 1px solid var(--line); padding: 9px 0; }
+.approval li small { overflow-wrap: anywhere; flex-wrap: wrap; }
+.approval details { margin-top: 7px; }
+.approval .approval-diff { max-height: 240px; max-width: 100%; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px; }
+@media (max-width: 620px) { .approval li { flex-wrap: wrap; } }
