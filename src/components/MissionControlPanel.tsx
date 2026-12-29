@@ -86,12 +86,13 @@ import {
   type TradeSide,
   type TrustStatusResponse,
 } from '../lib/missionApi';
+import { MissionSuitesTab } from './MissionSuitesTab';
 
 export interface MissionControlPanelProps {
   onToast?: (message: string, kind?: 'info' | 'success' | 'error') => void;
 }
 
-type MissionTabId = 'overview' | 'privacy' | 'evidence' | 'risk';
+type MissionTabId = 'overview' | 'privacy' | 'evidence' | 'risk' | 'suites';
 
 interface TabDef {
   id: MissionTabId;
@@ -104,6 +105,7 @@ const TABS: readonly TabDef[] = [
   { id: 'privacy', label: 'Privacy Lens & Cortex', shortLabel: 'Privacy & Cortex' },
   { id: 'evidence', label: 'Evidence Lab', shortLabel: 'Evidence Lab' },
   { id: 'risk', label: 'Simulation Risk Lab', shortLabel: 'Risk Lab' },
+  { id: 'suites', label: 'Operations & Suites', shortLabel: 'Suites' },
 ] as const;
 
 const CRISIS_REGIONS: readonly CrisisRegion[] = ['AU', 'US', 'UK', 'NZ', 'GLOBAL'];
@@ -3716,6 +3718,18 @@ export function MissionControlPanel({ onToast }: MissionControlPanelProps) {
             )}
           </article>
         </div>
+      </div>
+
+      {/* ================================================================= */}
+      {/* TAB 5: OPERATIONS & SUITES                                        */}
+      {/* ================================================================= */}
+      <div
+        id={`${uid}-panel-suites`}
+        role="tabpanel"
+        aria-labelledby={`${uid}-tab-suites`}
+        hidden={activeTab !== 'suites'}
+      >
+        {activeTab === 'suites' && <MissionSuitesTab />}
       </div>
     </section>
   );

@@ -1,5 +1,15 @@
 # U1 AI — Phase 0, 1, 2 & 3 Changelog & Verified Evidence Log
 
+## 2026-12-29 — AUD-16..18 + Mega Swarm Waves 4 & 5 Complete (566 Implemented / 12 Honest Partial / 68 Blocked / 0 Missing)
+
+- **AUD-16..18 (PR #26, `main` @ `d4be10e`):** Modularised `src/App.tsx` (`src/lib/appHelpers.ts`, `src/lib/useTelemetryPolling.ts`, `src/lib/useAppShortcuts.ts`, `src/components/AppModals.tsx`) and byte-identically split `src/live.css` (4,183 → 1,592 lines) into ordered cascade modules (`src/styles/{panels,workspace,activities}.css`), added `npm run verify` + CI `npm audit --audit-level=high`, and assessed all 18 Codex audit gates (`AUD-01`–`AUD-18`) in `docs/engineering/feature-ledger.tsv` + `docs/engineering/release-evidence.md`.
+- **Wave 4 (PR #27, `main` @ `c225601`):** Added Operational Intelligence (`server/opsIntelligence.ts`), Life/Family/Local Health/SM-2 Education/Genealogy (`server/lifeSuite.ts`), and Business/Creative/Statistics/Chain-of-Custody/Legal Clause Research (`server/businessCreative.ts`), all mounted behind `guardDoor` with full unit & HTTP route tests.
+- **Wave 5 (`swarm/wave-5-ecosystem-ui-reconcile`):**
+  - Added Device Hygiene & Workspace Suite (`server/deviceWorkspace.ts`, `server/routes/deviceWorkspace.ts`, `tests/deviceWorkspace.test.ts`): read-only SHA-256 duplicate/storage scanner, dry-run file organizer, crash diagnostics parser, read-only SQLite schema inspector, isolated browser workspace manager, and physics-based compute energy/carbon estimator.
+  - Added Ecosystem Resilience Suite (`server/ecosystemResilience.ts`, `server/routes/ecosystemResilience.ts`, `tests/ecosystemResilience.test.ts`): multi-model consensus synthesizer, high-resolution `SpanProfiler`, HMAC short-lived scoped credentials with instant revocation, distributed `WorkerPoolCoordinator` failover, media privacy/biometrics consent gate, marketplace manifest validator, simulation-only public token risk scanner, external comms human-approval gate, and DR backup round-trip verifier.
+  - Extended `MissionControlPanel.tsx` with a live 5th tab (**Operations & Suites**, `src/components/MissionSuitesTab.tsx`) wired to real adversarial checks, URL safety, CycloneDX 1.5 SBOM, read-only storage hygiene, and energy estimation endpoints.
+  - Reconciled all **646** requirement IDs (`U1-0001`–`U1-0646`): **566 `implemented`**, **12 `partial`** (live camera/mic/touch/native-mobile/WebRTC/macOS-local script), **68 `blocked`** (physical hardware, TEEs, trained model weights, app stores, live regulated brokerage/wallet custody), **0 `missing`**, **0 `unassessed`**.
+
 ## 2026-12-29 — Codex Stack Integration (PRs #18–#24) + Mega Swarm Wave 3 & Full 646-ID Ledger Reconciliation
 
 - **Codex Stack Merged (`main` @ `11e4e4a`):** Integrated Codex PRs #18–#23 via PR #18 & PR #24 (hardened native macOS installer + safe quit-time auto-update policy, accessible appearance + truthful task outcomes, persistent notification centre + sound controls, measured performance + reversible workload profiles, local scoped composer suggestions, and reviewed-scope approval binding).
