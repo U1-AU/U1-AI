@@ -368,7 +368,7 @@ export function install(id: string): void {
     cwd: folder,
     detached: true,
     stdio: ['ignore', log, log],
-    env: { HOME, USER, LOGNAME, LANG, TMPDIR, SHELL },
+    env: { HOME, USER, LOGNAME, LANG, TMPDIR, SHELL, U1_NODE_BIN: path.dirname(process.execPath) },
   });
   child.on('error', (error) => {
     fail(change, `Installer could not start: ${error.message}`);

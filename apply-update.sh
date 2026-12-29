@@ -10,7 +10,11 @@ RESULT="$3"
 KIND="$4"
 APP="/Applications/U1 Ai.app"
 WATCH="$HOME/Library/LaunchAgents/local.aether.autoupdate.plist"
-export PATH="$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+NODE_BIN=""
+if [[ -n "${U1_NODE_BIN:-}" && "$U1_NODE_BIN" == /* && -x "$U1_NODE_BIN/npm" ]]; then
+  NODE_BIN="$U1_NODE_BIN:"
+fi
+export PATH="${NODE_BIN}$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
 
 cd "$SOURCE" || exit 1
 BEFORE="$(git rev-parse HEAD)" || exit 1

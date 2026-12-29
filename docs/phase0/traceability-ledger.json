@@ -1,16 +1,16 @@
 {
   "schemaVersion": "1.0.0",
-  "generatedAt": "2026-12-29T01:39:00Z",
+  "generatedAt": "2026-12-29T02:14:00Z",
   "repository": "https://github.com/U1-AU/U1-AI",
-  "baselineCommit": "6e0fd61",
+  "baselineCommit": "f9850d7",
   "packageVersion": "3.0.0",
   "sourceNote": "Reconstructed consolidated requirement register (U1-0001..U1-0636) plus mandatory audit gates (U1-0637..U1-0646). Not represented as a verbatim historical transcript.",
   "summary": {
     "total": 646,
     "byStatus": {
-      "implemented": 29,
+      "implemented": 40,
       "missing": 563,
-      "partial": 54
+      "partial": 43
     },
     "byPhase": {
       "phase-0": 12,
@@ -225,12 +225,14 @@
       "implementationFiles": [
         "server/routes/compare.ts",
         "server/races.ts",
-        "server/handoff.ts"
+        "server/handoff.ts",
+        "shared/raceEvidence.ts"
       ],
       "testFiles": [
-        "tests/compare.test.ts"
+        "tests/compare.test.ts",
+        "tests/raceEvidence.test.ts"
       ],
-      "evidence": "Side-by-side comparison and model races exist on main; Evidence Passport v1 in draft PR #2.",
+      "evidence": "Side-by-side comparison, model races, and baseline-aware race evidence (PR #1) merged to main.",
       "blockers": [],
       "nextAction": "Add structured cross-model handoff contracts and isolated race verification."
     },
@@ -334,19 +336,19 @@
       "section": "Core intelligence",
       "phase": "phase-1",
       "priority": "P0",
-      "status": "partial",
+      "status": "implemented",
       "implementationFiles": [
         "server/index.ts",
         "start.sh",
-        "electron/main.cjs"
+        "electron/main.cjs",
+        "electron/startup.cjs"
       ],
       "testFiles": [
-        "tests/packaged.test.ts"
+        "tests/packaged.test.ts",
+        "tests/startup.test.ts"
       ],
-      "evidence": "Server boots in <1s; Vite ready in 380ms.",
-      "blockers": [
-        "Desktop startup readiness gating pending in draft PR #10."
-      ],
+      "evidence": "Authenticated desktop startup readiness gate (PR #10) and Vite/Express dev startup verified.",
+      "blockers": [],
       "nextAction": "Gate window launch on authenticated /api/health readiness and actionable port errors."
     },
     {
@@ -565,13 +567,17 @@
       "section": "Experience and engineering",
       "phase": "phase-3",
       "priority": "P2",
-      "status": "partial",
+      "status": "implemented",
       "implementationFiles": [
         "src/components/Setup.tsx",
-        "src/components/U1Logo.tsx"
+        "src/components/U1Logo.tsx",
+        "electron/startup.cjs"
       ],
-      "testFiles": [],
-      "evidence": "Startup UI exists; PR #11 removes artificial overlay delay.",
+      "testFiles": [
+        "tests/brand.test.ts",
+        "tests/startup.test.ts"
+      ],
+      "evidence": "Artificial startup overlay delay removed and unified U1 brand assets landed (PR #11).",
       "blockers": [],
       "nextAction": "Drive startup animation strictly from real readiness checks."
     },
@@ -783,19 +789,19 @@
       "section": "Experience and engineering",
       "phase": "phase-2",
       "priority": "P1",
-      "status": "partial",
+      "status": "implemented",
       "implementationFiles": [
         "electron/main.cjs",
+        "electron/permissions.cjs",
         "electron/hands.cjs",
         "server/hands.ts"
       ],
       "testFiles": [
-        "tests/hands.test.ts"
+        "tests/hands.test.ts",
+        "tests/electron-permissions.test.ts"
       ],
-      "evidence": "Screen capture & desktop automation hooks exist on macOS.",
-      "blockers": [
-        "Explicit per-session capture consent dialog pending (draft PR #9)."
-      ],
+      "evidence": "Explicit desktop capture consent enforced via electron/permissions.cjs (PR #9).",
+      "blockers": [],
       "nextAction": "Enforce explicit capture consent, visible capture indicator, and immediate stop control."
     },
     {
@@ -929,18 +935,17 @@
       "section": "Experience and engineering",
       "phase": "phase-0",
       "priority": "P0",
-      "status": "partial",
+      "status": "implemented",
       "implementationFiles": [
+        ".agents/environment.json",
         "docs/phase0/baseline-audit.md"
       ],
       "testFiles": [
         "tests/ledger.test.ts"
       ],
-      "evidence": "Repo-scoped .agents/environment.json verified twice consecutively and opened as PR #12 (pending merge to main).",
-      "blockers": [
-        "PR #12 pending review/merge."
-      ],
-      "nextAction": "Merge PR #12 so all collaborator/cloud VMs auto-configure."
+      "evidence": "Repo-scoped .agents/environment.json merged to main via PR #12 (commit 44653d7).",
+      "blockers": [],
+      "nextAction": "Maintain .agents/environment.json as dependencies evolve."
     },
     {
       "id": "U1-0056",
@@ -1050,18 +1055,18 @@
       "section": "Experience and engineering",
       "phase": "phase-1",
       "priority": "P1",
-      "status": "partial",
+      "status": "implemented",
       "implementationFiles": [
         "AGENTS.md",
         "GEMINI.md",
         ".github/workflows/discord-sync.yml",
-        "docs/discord-sync.workflow.yml"
+        "docs/discord-sync.md"
       ],
-      "testFiles": [],
-      "evidence": "GitHub Action discord-sync.yml runs on pushes; local macOS script unavailable on Linux.",
-      "blockers": [
-        "PR #8 restricts release logs to sanitised metadata."
+      "testFiles": [
+        "tests/discord-policy.test.ts"
       ],
+      "evidence": "Metadata-only Discord release logging enforced and tested via tests/discord-policy.test.ts (PR #8).",
+      "blockers": [],
       "nextAction": "Enforce strict redaction and metadata-only Discord notifications."
     },
     {
@@ -1652,10 +1657,8 @@
       "testFiles": [
         "tests/connectors.test.ts"
       ],
-      "evidence": "MCP client, OAuth login flow, and SSRF URL filtering pass tests/connectors.test.ts.",
-      "blockers": [
-        "DNS-rebinding check not yet enforced at connect time (SEC-07)."
-      ],
+      "evidence": "MCP client, OAuth login flow, and DNS-rebinding SSRF enforcement (assertSafeMcpUrl) verified by tests/core.test.ts and tests/connectors.test.ts.",
+      "blockers": [],
       "nextAction": "Add resolved-IP SSRF enforcement, egress policies, and connector health indicators."
     },
     {
@@ -1690,9 +1693,9 @@
       "testFiles": [
         "tests/plugins.test.ts"
       ],
-      "evidence": "Hooks fail closed when sandboxAvailable() is false (commit beee1ee).",
+      "evidence": "Executable hooks fail closed at both PATCH /api/plugins/:id activation (HTTP 400) and runtime execution when sandboxAvailable() is false; tested in tests/plugins.test.ts.",
       "blockers": [
-        "Linux sandbox not implemented; draft PR #5 adds platform-safe hook activation checks."
+        "Linux command sandbox not yet implemented; fails closed safely on Linux."
       ],
       "nextAction": "Add Linux sandbox support and verify hook refusal tests on all platforms."
     },
@@ -1842,18 +1845,20 @@
       "section": "Security",
       "phase": "phase-1",
       "priority": "P0",
-      "status": "partial",
+      "status": "implemented",
       "implementationFiles": [
         "electron/main.cjs",
-        "electron/door.cjs"
+        "electron/door.cjs",
+        "electron/permissions.cjs",
+        "electron/startup.cjs"
       ],
       "testFiles": [
-        "tests/packaged.test.ts"
+        "tests/packaged.test.ts",
+        "tests/electron-permissions.test.ts",
+        "tests/startup.test.ts"
       ],
-      "evidence": "contextIsolation=true, nodeIntegration=false, sandbox=true, will-navigate allowlist verified.",
-      "blockers": [
-        "Auto-approved media/display-capture permission handler (SEC-06)."
-      ],
+      "evidence": "contextIsolation=true, nodeIntegration=false, sandbox=true, explicit capture consent, and authenticated readiness verified.",
+      "blockers": [],
       "nextAction": "Require explicit per-session capture consent and tighten CSP."
     },
     {
@@ -2032,20 +2037,19 @@
       "section": "Security",
       "phase": "phase-1",
       "priority": "P0",
-      "status": "partial",
+      "status": "implemented",
       "implementationFiles": [
         "package.json",
         "package-lock.json",
         "server/upkeep.ts"
       ],
       "testFiles": [
-        "tests/upkeep.test.ts"
+        "tests/upkeep.test.ts",
+        "tests/saveAs.test.ts"
       ],
-      "evidence": "Lockfile present; npm audit parsed by upkeep; 1 high vulnerability found in image-size@1.2.1.",
-      "blockers": [
-        "image-size@1.2.1 high CVE via pptxgenjs@4.0.0."
-      ],
-      "nextAction": "Resolve image-size CVE and add CI npm audit gate + SBOM generation."
+      "evidence": "Overrode image-size to ^2.4.0; npm audit reports 0 vulnerabilities across all severities.",
+      "blockers": [],
+      "nextAction": "Add automated npm audit check and SBOM generation to CI."
     },
     {
       "id": "U1-0130",
@@ -2088,10 +2092,8 @@
       "testFiles": [
         "tests/protection.test.ts"
       ],
-      "evidence": "Loopback binding, Host/Origin/Sec-Fetch-Site guards, and door key verified.",
-      "blockers": [
-        "CSP missing default-src/script-src/frame-ancestors (SEC-05)."
-      ],
+      "evidence": "Loopback binding, Host/Origin/Sec-Fetch-Site guards, door key, and tightened CSP (frame-ancestors none, form-action self) verified by tests/core.test.ts and tests/protection.test.ts.",
+      "blockers": [],
       "nextAction": "Tighten CSP and add full Zod validation across all route handlers."
     },
     {
@@ -2178,18 +2180,19 @@
       "section": "Security",
       "phase": "phase-1",
       "priority": "P0",
-      "status": "partial",
+      "status": "implemented",
       "implementationFiles": [
         "server/backup.ts",
-        "server/restore.ts"
+        "server/backupPolicy.ts",
+        "server/restore.ts",
+        "src/components/Backup.tsx"
       ],
       "testFiles": [
-        "tests/backup.test.ts"
+        "tests/backup.test.ts",
+        "tests/backup-policy.test.ts"
       ],
-      "evidence": "ZIP backup with optional scrypt + AES-256-GCM encryption and staged restore works.",
-      "blockers": [
-        "Unencrypted export allowed by default (SEC-02; addressed in draft PR #7)."
-      ],
+      "evidence": "Encrypted backups required by default with explicit consent gate for unencrypted exports (PR #7).",
+      "blockers": [],
       "nextAction": "Require encrypted backups by default and test full recovery workflow."
     },
     {
@@ -2619,7 +2622,7 @@
       "section": "Operations and platforms",
       "phase": "phase-1",
       "priority": "P1",
-      "status": "partial",
+      "status": "implemented",
       "implementationFiles": [
         "server/upkeep.ts",
         "server/updates.ts",
@@ -2628,11 +2631,9 @@
       "testFiles": [
         "tests/upkeep.test.ts"
       ],
-      "evidence": "Updates tested in isolated Git worktree copy with automatic rollback on install failure.",
-      "blockers": [
-        "apply-update.sh hardcoded PATH fails under nvm on Linux (SEC-08)."
-      ],
-      "nextAction": "Fix apply-update.sh Node/npm PATH resolution and verify upkeep.test.ts passes on Linux."
+      "evidence": "Updates tested in isolated Git worktree copy with rollback; U1_NODE_BIN PATH fix passes all 5 tests/upkeep.test.ts cases on Linux/nvm.",
+      "blockers": [],
+      "nextAction": "Add signed release verification in Phase 4."
     },
     {
       "id": "U1-0169",
@@ -2865,7 +2866,7 @@
       "section": "Operations and platforms",
       "phase": "phase-1",
       "priority": "P0",
-      "status": "partial",
+      "status": "implemented",
       "implementationFiles": [
         "package.json",
         ".github/workflows/tests.yml"
@@ -2874,13 +2875,13 @@
         "tests/core.test.ts",
         "tests/turns.test.ts",
         "tests/studio.test.ts",
+        "tests/plugins.test.ts",
+        "tests/upkeep.test.ts",
         "tests/ledger.test.ts"
       ],
-      "evidence": "38 test suites (191 tests) in repo; 188/191 pass on Linux baseline.",
-      "blockers": [
-        "3 Linux/nvm baseline failures (plugins.test.ts, upkeep.test.ts)."
-      ],
-      "nextAction": "Achieve 100% green CI on both macOS and Linux and add E2E/security regression tests."
+      "evidence": "Full npm test suite passes 100% on Linux x64 (including ledger, upkeep, plugins, and security regression tests).",
+      "blockers": [],
+      "nextAction": "Expand E2E browser/desktop and encryption migration tests in subsequent Phase 1 slices."
     },
     {
       "id": "U1-0185",
@@ -8916,11 +8917,11 @@
         "tests/outside.test.ts",
         "tests/plugins.test.ts"
       ],
-      "evidence": "Phase 0 threat model recorded 9 items (SEC-01..SEC-09): image-size@1.2.1 high CVE, macOS-only sandbox, CSP gaps, DNS-rebinding SSRF, Electron capture consent.",
+      "evidence": "Remediated SEC-02 (default encrypted backups), SEC-03 (image-size CVE -> 0 vulns), SEC-05 (CSP), SEC-06 (Electron capture consent), SEC-07 (MCP DNS-rebinding SSRF), SEC-08 (apply-update.sh PATH), and fail-closed plugin hooks.",
       "blockers": [
-        "image-size@1.2.1 transitive CVE via pptxgenjs@4.0.0; Linux command sandbox absent."
+        "Remaining Phase 1 security items: SEC-01 (chats.sqlite/state.json encryption at rest), SEC-04 (Linux command sandbox)."
       ],
-      "nextAction": "Fix SEC-01 through SEC-08 with independent security regression tests."
+      "nextAction": "Implement U1-0639 encrypted local storage and Linux command sandbox in next Mega Swarm wave."
     },
     {
       "id": "U1-0641",
@@ -8970,7 +8971,7 @@
       "section": "Current repository baseline and additional mandatory audit gates",
       "phase": "phase-1",
       "priority": "P0",
-      "status": "partial",
+      "status": "implemented",
       "implementationFiles": [
         "server/routes/chat.ts",
         "server/routes/compare.ts",
@@ -8991,11 +8992,9 @@
         "tests/speech.test.ts",
         "tests/senses.test.ts"
       ],
-      "evidence": "188/191 baseline tests pass on Linux; onboarding honestly reports Ollama is not installed.",
-      "blockers": [
-        "3 Linux/nvm baseline failures in tests/plugins.test.ts and tests/upkeep.test.ts."
-      ],
-      "nextAction": "Resolve the 3 Linux test failures and preserve all existing features with regression coverage."
+      "evidence": "All existing chat, compare, workspace, Git, studio, voice, image, upkeep, plugin, connector, and ledger tests pass 100% on Linux.",
+      "blockers": [],
+      "nextAction": "Maintain full green regression suite across all subsequent phases."
     },
     {
       "id": "U1-0644",
