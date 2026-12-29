@@ -85,7 +85,10 @@ async function runEntry(race: SavedRace, index: number, stop: AbortSignal): Prom
 
   /** Reads what the model changed. Before the tests, because tests can write files too. */
   const collect = () => {
-    entry.files = getProjectChanges(root).files;
+    const changes = getProjectChanges(root);
+    entry.files = changes.files;
+    entry.omittedFiles = changes.omitted;
+    if (changes.omitted) throw new Error('Too many changed files to preserve this result safely. Reduce the task size.');
     race.contents[index] = {};
     for (const { path: file, status } of entry.files) {
       race.contents[index][file] = status === 'deleted' ? null : fs.readFileSync(resolveSafePath(root, file).absPath, 'utf8');
@@ -93,15 +96,15 @@ async function runEntry(race: SavedRace, index: number, stop: AbortSignal): Prom
   };
   /** Puts the copy back to what the model left, without the files that the tests made. */
   const undoTests = () => {
-    fs.rmSync(path.join(root, 'node_modules'), { force: true });
-    runGit(tree, ['reset', '--hard', '--quiet']);
-    runGit(tree, ['clean', '-fdq']);
+    fs.rmSync(path.join(root, 'node_modules'), { force: true, recursive: true });
+    runGit(tree, ['reset', '--hard', '--quiet', race.base]);
+    runGit(tree, ['clean', '-fdxq']);
     for (const [file, content] of Object.entries(race.contents[index])) {
       if (content === null) applyFileDelete(root, file);
       else applyFileWrite(root, file, content);
     }
   };
-  const test = async () => {
+  const test = async (baseline = false) => {
     entry.state = 'testing';
     const modules = path.join(race.root, 'node_modules');
     if (fs.existsSync(modules) && !fs.existsSync(path.join(root, 'node_modules'))) {
@@ -117,8 +120,10 @@ async function runEntry(race: SavedRace, index: number, stop: AbortSignal): Prom
       }),
     });
     if (signal.aborted) throw new Error('Stopped');
-    entry.test = { exitCode: result.exitCode, durationMs: result.durationMs, output: result.output.slice(-8000) };
-    return result.exitCode === 0;
+    const evidence = { exitCode: result.exitCode, durationMs: result.durationMs, output: result.output.slice(-8000), timedOut: result.timedOut };
+    if (baseline) entry.baselineTest = evidence;
+    else entry.test = evidence;
+    return result.exitCode === 0 && !result.timedOut;
   };
 
   try {
@@ -129,6 +134,12 @@ async function runEntry(race: SavedRace, index: number, stop: AbortSignal): Prom
       ['-c', 'core.fsmonitor=false', '-c', 'core.hooksPath=/dev/null', 'worktree', 'add', '--detach', tree, race.base],
       { cwd: top, timeout: 300_000, signal },
     );
+    // Establish evidence before the model touches files. Remove test-created files
+    // (including ignored build artifacts) from this disposable worktree before editing.
+    if (race.testCommand) {
+      await test(true);
+      undoTests();
+    }
     const now = Date.now();
     const conversation: Conversation = {
       id: `race:${race.id}:${index}`,
@@ -177,10 +188,13 @@ async function runEntry(race: SavedRace, index: number, stop: AbortSignal): Prom
         );
         collect();
         // Everything was taken back, so there is nothing to test.
-        if (!entry.files.length) break;
+        if (!entry.files.length) {
+          entry.test = undefined;
+          break;
+        }
         passed = await test();
       }
-      store.recordModelResult(entry.model, passed ? 'testsPassed' : 'testsFailed');
+      if (entry.test) store.recordModelResult(entry.model, passed ? 'testsPassed' : 'testsFailed');
     }
     entry.state = 'done';
   } catch (error) {

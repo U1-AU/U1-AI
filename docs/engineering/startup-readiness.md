@@ -1,0 +1,5 @@
+# Readiness-driven startup (AUD-05, U1-0017)
+
+The desktop opens a bundled, script-free local loading shell before waiting for either service. Ollama startup is optional and does not block the workspace. Backend startup shares one promise across entry points and requires a successful challenge-response for the correct profile before the workspace is loaded or the door credential is injected. A conflicting or unresponsive service does not get a credential; a failure displays a native retry/quit dialog. Missing compiled UI files, a stopped child, timeout and cancellation are handled without deleting data. The menubar and dictation only use an authenticated backend.
+
+Four dependency-free startup and door-policy tests passed on Node 26.15.1 (macOS x64). These are isolated policy/response tests, not packaged Electron launch timing. Native shell and composer readiness timing, cloud-only/offline experience, sleep/resume, native packaging and live restart remain unverified. The prompt's Work offline option is not implemented in this increment: an unavailable local workspace cannot be presented as working offline.

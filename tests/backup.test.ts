@@ -34,8 +34,9 @@ test('A backup goes to another computer and back, and can be undone', async (t) 
   writeFileSync(join(first, 'images', `${ID}.image`), 'picture');
   writeFileSync(join(first, 'keys.json'), '{"openai":"sk-secret"}');
   writeFileSync(join(first, 'door.key'), 'secret');
-  await u1(first, `chat('Old chat'); store.updateSettings({ wakeWord: true, monthlyLimit: 7 }); writeFileSync('${file}', await makeBackup('pässword'));`);
+  await u1(first, `chat('Old chat'); store.updateSettings({ wakeWord: true, monthlyLimit: 7 }); writeFileSync('${file}', await makeBackup({ password: 'pässword' }));`);
   const locked = readFileSync(file);
+  assert.ok(locked.subarray(0, 'U1-BACKUP-LOCKED-1'.length).equals(Buffer.from('U1-BACKUP-LOCKED-1')));
   assert.ok(!locked.includes('Old chat'));
 
   await u1(second, `chat('Newer chat');`);
@@ -93,7 +94,7 @@ test('Only what belongs in a backup is taken from it', async (t) => {
   const root = mkdtempSync(join(tmpdir(), 'u1-odd-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const data = join(root, 'data');
-  await u1(data, `chat('Mine'); writeFileSync('${root}/good', await makeBackup());`);
+  await u1(data, `chat('Mine'); writeFileSync('${root}/good', await makeBackup({ allowUnencrypted: true }));`);
   const good = unzipSync(readFileSync(join(root, 'good')));
   assert.ok(strFromU8(good['state.json']).includes('settings'));
   const write = (name: string, files: Record<string, Uint8Array>) => writeFileSync(join(root, name), zipSync(files));
@@ -109,4 +110,19 @@ test('Only what belongs in a backup is taken from it', async (t) => {
   for (const message of result.errors) assert.match(message, /not a backup of U1 AI/);
   assert.deepEqual(result.files.filter((name: string) => !['state.json', 'chats.sqlite', 'images'].includes(name)), []);
   assert.ok(!existsSync(join(data, 'escaped')) && !existsSync(join(data, 'restore-next', 'keys.json')));
+});
+
+test('Backup export rejects missing consent before producing a file', async (t) => {
+  const data = mkdtempSync(join(tmpdir(), 'u1-consent-'));
+  t.after(() => rmSync(data, { recursive: true, force: true }));
+  const results = await u1(data, `
+    chat('Preserve me');
+    const errors = [];
+    for (const options of [undefined, {}, {password: ''}, {allowUnencrypted: false}, {allowUnencrypted: 'true'}, {password: 'secret', allowUnencrypted: true}]) {
+      await makeBackup(options).catch(error => errors.push(error.name + ':' + error.message));
+    }
+    return {errors, titles: titles()};
+  `);
+  assert.equal(results.errors.length, 6);
+  assert.deepEqual(results.titles, ['Preserve me']);
 });

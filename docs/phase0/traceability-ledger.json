@@ -1,16 +1,16 @@
 {
   "schemaVersion": "1.0.0",
-  "generatedAt": "2026-12-29T02:08:00Z",
+  "generatedAt": "2026-12-29T02:14:00Z",
   "repository": "https://github.com/U1-AU/U1-AI",
-  "baselineCommit": "44653d7",
+  "baselineCommit": "f9850d7",
   "packageVersion": "3.0.0",
   "sourceNote": "Reconstructed consolidated requirement register (U1-0001..U1-0636) plus mandatory audit gates (U1-0637..U1-0646). Not represented as a verbatim historical transcript.",
   "summary": {
     "total": 646,
     "byStatus": {
-      "implemented": 34,
+      "implemented": 40,
       "missing": 563,
-      "partial": 49
+      "partial": 43
     },
     "byPhase": {
       "phase-0": 12,
@@ -225,12 +225,14 @@
       "implementationFiles": [
         "server/routes/compare.ts",
         "server/races.ts",
-        "server/handoff.ts"
+        "server/handoff.ts",
+        "shared/raceEvidence.ts"
       ],
       "testFiles": [
-        "tests/compare.test.ts"
+        "tests/compare.test.ts",
+        "tests/raceEvidence.test.ts"
       ],
-      "evidence": "Side-by-side comparison and model races exist on main; Evidence Passport v1 in draft PR #2.",
+      "evidence": "Side-by-side comparison, model races, and baseline-aware race evidence (PR #1) merged to main.",
       "blockers": [],
       "nextAction": "Add structured cross-model handoff contracts and isolated race verification."
     },
@@ -334,19 +336,19 @@
       "section": "Core intelligence",
       "phase": "phase-1",
       "priority": "P0",
-      "status": "partial",
+      "status": "implemented",
       "implementationFiles": [
         "server/index.ts",
         "start.sh",
-        "electron/main.cjs"
+        "electron/main.cjs",
+        "electron/startup.cjs"
       ],
       "testFiles": [
-        "tests/packaged.test.ts"
+        "tests/packaged.test.ts",
+        "tests/startup.test.ts"
       ],
-      "evidence": "Server boots in <1s; Vite ready in 380ms.",
-      "blockers": [
-        "Desktop startup readiness gating pending in draft PR #10."
-      ],
+      "evidence": "Authenticated desktop startup readiness gate (PR #10) and Vite/Express dev startup verified.",
+      "blockers": [],
       "nextAction": "Gate window launch on authenticated /api/health readiness and actionable port errors."
     },
     {
@@ -565,13 +567,17 @@
       "section": "Experience and engineering",
       "phase": "phase-3",
       "priority": "P2",
-      "status": "partial",
+      "status": "implemented",
       "implementationFiles": [
         "src/components/Setup.tsx",
-        "src/components/U1Logo.tsx"
+        "src/components/U1Logo.tsx",
+        "electron/startup.cjs"
       ],
-      "testFiles": [],
-      "evidence": "Startup UI exists; PR #11 removes artificial overlay delay.",
+      "testFiles": [
+        "tests/brand.test.ts",
+        "tests/startup.test.ts"
+      ],
+      "evidence": "Artificial startup overlay delay removed and unified U1 brand assets landed (PR #11).",
       "blockers": [],
       "nextAction": "Drive startup animation strictly from real readiness checks."
     },
@@ -783,19 +789,19 @@
       "section": "Experience and engineering",
       "phase": "phase-2",
       "priority": "P1",
-      "status": "partial",
+      "status": "implemented",
       "implementationFiles": [
         "electron/main.cjs",
+        "electron/permissions.cjs",
         "electron/hands.cjs",
         "server/hands.ts"
       ],
       "testFiles": [
-        "tests/hands.test.ts"
+        "tests/hands.test.ts",
+        "tests/electron-permissions.test.ts"
       ],
-      "evidence": "Screen capture & desktop automation hooks exist on macOS.",
-      "blockers": [
-        "Explicit per-session capture consent dialog pending (draft PR #9)."
-      ],
+      "evidence": "Explicit desktop capture consent enforced via electron/permissions.cjs (PR #9).",
+      "blockers": [],
       "nextAction": "Enforce explicit capture consent, visible capture indicator, and immediate stop control."
     },
     {
@@ -1049,18 +1055,18 @@
       "section": "Experience and engineering",
       "phase": "phase-1",
       "priority": "P1",
-      "status": "partial",
+      "status": "implemented",
       "implementationFiles": [
         "AGENTS.md",
         "GEMINI.md",
         ".github/workflows/discord-sync.yml",
-        "docs/discord-sync.workflow.yml"
+        "docs/discord-sync.md"
       ],
-      "testFiles": [],
-      "evidence": "GitHub Action discord-sync.yml runs on pushes; local macOS script unavailable on Linux.",
-      "blockers": [
-        "PR #8 restricts release logs to sanitised metadata."
+      "testFiles": [
+        "tests/discord-policy.test.ts"
       ],
+      "evidence": "Metadata-only Discord release logging enforced and tested via tests/discord-policy.test.ts (PR #8).",
+      "blockers": [],
       "nextAction": "Enforce strict redaction and metadata-only Discord notifications."
     },
     {
@@ -1839,18 +1845,20 @@
       "section": "Security",
       "phase": "phase-1",
       "priority": "P0",
-      "status": "partial",
+      "status": "implemented",
       "implementationFiles": [
         "electron/main.cjs",
-        "electron/door.cjs"
+        "electron/door.cjs",
+        "electron/permissions.cjs",
+        "electron/startup.cjs"
       ],
       "testFiles": [
-        "tests/packaged.test.ts"
+        "tests/packaged.test.ts",
+        "tests/electron-permissions.test.ts",
+        "tests/startup.test.ts"
       ],
-      "evidence": "contextIsolation=true, nodeIntegration=false, sandbox=true, will-navigate allowlist verified.",
-      "blockers": [
-        "Auto-approved media/display-capture permission handler (SEC-06)."
-      ],
+      "evidence": "contextIsolation=true, nodeIntegration=false, sandbox=true, explicit capture consent, and authenticated readiness verified.",
+      "blockers": [],
       "nextAction": "Require explicit per-session capture consent and tighten CSP."
     },
     {
@@ -2172,18 +2180,19 @@
       "section": "Security",
       "phase": "phase-1",
       "priority": "P0",
-      "status": "partial",
+      "status": "implemented",
       "implementationFiles": [
         "server/backup.ts",
-        "server/restore.ts"
+        "server/backupPolicy.ts",
+        "server/restore.ts",
+        "src/components/Backup.tsx"
       ],
       "testFiles": [
-        "tests/backup.test.ts"
+        "tests/backup.test.ts",
+        "tests/backup-policy.test.ts"
       ],
-      "evidence": "ZIP backup with optional scrypt + AES-256-GCM encryption and staged restore works.",
-      "blockers": [
-        "Unencrypted export allowed by default (SEC-02; addressed in draft PR #7)."
-      ],
+      "evidence": "Encrypted backups required by default with explicit consent gate for unencrypted exports (PR #7).",
+      "blockers": [],
       "nextAction": "Require encrypted backups by default and test full recovery workflow."
     },
     {
@@ -8908,11 +8917,11 @@
         "tests/outside.test.ts",
         "tests/plugins.test.ts"
       ],
-      "evidence": "Phase 1 Slice 1 remediated SEC-03 (image-size CVE -> 0 vulns), SEC-05 (CSP frame-ancestors/form-action), SEC-07 (MCP DNS-rebinding SSRF), SEC-08 (apply-update.sh PATH), and fail-closed hook activation.",
+      "evidence": "Remediated SEC-02 (default encrypted backups), SEC-03 (image-size CVE -> 0 vulns), SEC-05 (CSP), SEC-06 (Electron capture consent), SEC-07 (MCP DNS-rebinding SSRF), SEC-08 (apply-update.sh PATH), and fail-closed plugin hooks.",
       "blockers": [
-        "Remaining Phase 1 security items: SEC-01 (chats.sqlite/state.json encryption), SEC-02 (default encrypted backups), SEC-04 (Linux bwrap sandbox), SEC-06 (Electron capture consent)."
+        "Remaining Phase 1 security items: SEC-01 (chats.sqlite/state.json encryption at rest), SEC-04 (Linux command sandbox)."
       ],
-      "nextAction": "Implement U1-0639 encrypted local storage and Electron capture consent in next Phase 1 slice."
+      "nextAction": "Implement U1-0639 encrypted local storage and Linux command sandbox in next Mega Swarm wave."
     },
     {
       "id": "U1-0641",

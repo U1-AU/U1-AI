@@ -142,3 +142,7 @@ export const logoPixels = (width: number) => round(width * min(2, max(1.5, globa
 /** The lines of the small logo. Fewer and thicker than in the living one, so that it stays clear at 16 pixels. */
 export const MARK_LINES = [-5.75, -1.92, 1.92, 5.75].map(linePath);
 export const MARK_WIDTH = 2.5;
+
+/** The same outer and inner ribbon edges, joined as a solid mark for small surfaces. */
+export const MARK_SILHOUETTE = linePath(HALF - 0.75) + 'L' +
+  linePath(-HALF + 0.75).slice(1).split('L').reverse().join('L') + 'Z';

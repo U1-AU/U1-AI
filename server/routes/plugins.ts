@@ -3,13 +3,13 @@ import { z } from 'zod';
 import { closeConnector, forgetConnector } from '../connectors.js';
 import { changePlugin, connectorOf, copyPlugin, installedPlugins, installPlugin, pluginsOnDisk, removePlugin, sourceOf } from '../plugins.js';
 import { commandRules, forgetCommand } from '../rules.js';
-import { sandboxAvailable } from '../sandbox.js';
 import { forgetSearchKey, saveSearch, searchState, searchWithService } from '../searchService.js';
 import { skillsIn } from '../skills.js';
 import { store } from '../store.js';
 import { validateWorkspaceRoot } from '../workspace.js';
 import { forPerson } from '../plugins.js';
 import { addConnector } from './extensions.js';
+import { sandboxAvailable } from '../sandbox.js';
 
 /** Plugins with all their files, the skills of a project, commands that need no question, and the search service. */
 export const pluginRoutes = express.Router();
@@ -54,11 +54,7 @@ router.post('/api/plugins/:id/update', async (req, res) => {
 router.patch('/api/plugins/:id', (req, res) => {
   const body = z.object({ enabled: z.boolean().optional(), hooksOn: z.boolean().optional() }).safeParse(req.body);
   if (body.success && body.data.hooksOn === true && !sandboxAvailable()) {
-    const existing = installedPlugins().find((item) => item.id === req.params.id);
-    if (!existing) return void fail(res, 'This plugin is no longer here.', 404);
-    if (existing.hooks.length > 0) {
-      return void fail(res, 'Executable plugin hooks require a supported command sandbox.', 400);
-    }
+    return void fail(res, 'Executable plugin hooks require a supported command sandbox. Skills and connectors remain available.');
   }
   const plugin = body.success && changePlugin(req.params.id, body.data);
   if (!plugin) return void fail(res, 'This plugin is no longer here.', 404);

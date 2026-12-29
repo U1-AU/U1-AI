@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import type { InstalledModel, Race, RaceEntry } from '../../../shared/types';
+import { evidenceLabels, raceEvidence } from '../../../shared/raceEvidence';
 import { racesApi } from '../../lib/local';
 import { formatDuration, formatRelativeTime } from '../../lib/utils';
 import { MarkdownImage } from '../MarkdownImage';
@@ -21,7 +22,7 @@ function result(entry: RaceEntry, testCommand: string): string {
   if (!testCommand) return 'Not run';
   if (entry.test) {
     const fixes = entry.corrections ? `, after ${entry.corrections} ${entry.corrections === 1 ? 'correction' : 'corrections'}` : '';
-    return (entry.test.exitCode === 0 ? 'Passed' : 'Failed') + fixes;
+    return (entry.test.timedOut ? 'Timed out' : entry.test.exitCode === 0 ? 'Passed' : 'Failed') + fixes;
   }
   return entry.state === 'done' ? 'Not run, no changes' : '';
 }
@@ -32,7 +33,9 @@ function RaceResult({ race, busy, onKeep }: { race: Race; busy: boolean; onKeep:
   const shown = race.entries[open];
   const rows: Array<[string, (entry: RaceEntry) => React.ReactNode]> = [
     ['State', (entry) => STATE[entry.state]],
-    ['Tests', (entry) => <span data-result={entry.test && (entry.test.exitCode === 0 ? 'good' : 'bad')}>{result(entry, race.testCommand)}</span>],
+    ['Original check', (entry) => entry.baselineTest ? (entry.baselineTest.timedOut ? 'Timed out' : entry.baselineTest.exitCode === 0 ? 'Passed' : 'Failed') : 'Not recorded'],
+    ['Evidence', (entry) => evidenceLabels[raceEvidence(entry, race.testCommand).verdict]],
+    ['Tests', (entry) => <span data-result={entry.test && (entry.test.exitCode === 0 && !entry.test.timedOut ? 'good' : 'bad')}>{result(entry, race.testCommand)}</span>],
     ['Time', (entry) => (entry.durationMs ? formatDuration(entry.durationMs) : '')],
     ['Speed', (entry) => (entry.tokensPerSecond ? `${entry.tokensPerSecond} tokens/s` : '')],
     [
@@ -97,6 +100,16 @@ function RaceResult({ race, busy, onKeep }: { race: Race; busy: boolean; onKeep:
           )}
         </tbody>
       </table>
+      <p className="muted">Original commit: <code title={race.base}>{race.base.slice(0, 12)}</code>. A passing command is evidence, not a guarantee of correctness.</p>
+      {raceEvidence(shown, race.testCommand).verificationFiles.length > 0 && (
+        <p role="status">Review changes to verification files before keeping this result: {raceEvidence(shown, race.testCommand).verificationFiles.join(', ')}.</p>
+      )}
+      {shown.baselineTest && (
+        <details className="race-output">
+          <summary>Original commit test output</summary>
+          <pre tabIndex={0}>{shown.baselineTest.output}</pre>
+        </details>
+      )}
       {shown.error && <p role="alert">{shown.error}</p>}
       {shown.files.map((file) => (
         <article key={file.path} className="change">
@@ -266,7 +279,7 @@ export function RacePanel({
             <label>
               Test command
               <input spellCheck={false} value={testCommand} placeholder="Leave empty to skip tests" onChange={(event) => setTestCommand(event.target.value)} />
-              <small>It runs the code that the models wrote. On a Mac it can't go online or change files outside the copy.</small>
+              <small>Runs on the original commit and each candidate. On supported macOS configurations the command is sandboxed. Review the command first.</small>
             </label>
             {dirty && <small>The copies start from your last commit, so your uncommitted changes are not in them.</small>}
             <button className="btn primary" disabled={working || active || first === second || !task.trim()}>

@@ -3,12 +3,13 @@ const http = require('node:http');
 const path = require('node:path');
 
 /** The menu bar item, which shows progress while U1 works, and the small window that stays on top. */
-module.exports = function createMenubar({ appUrl, key, openMain, dictate, quit }) {
+module.exports = function createMenubar({ appUrl, key, openMain, backendReady, dictate, quit }) {
   let tray = null;
   let widget = null;
   let overview = null;
 
   function showWidget() {
+    if (!backendReady()) return openMain('');
     if (widget && !widget.isDestroyed()) {
       widget.show();
       return;
@@ -70,7 +71,9 @@ module.exports = function createMenubar({ appUrl, key, openMain, dictate, quit }
   }
 
   function refresh() {
-    const request = http.get(`${appUrl}/api/overview`, { timeout: 3000, headers: { 'X-U1-Key': key() } }, (res) => {
+    const secret = key();
+    if (!secret || !backendReady()) { overview = null; return; }
+    const request = http.get(`${appUrl}/api/overview`, { timeout: 3000, headers: { 'X-U1-Key': secret } }, (res) => {
       let body = '';
       res.setEncoding('utf8');
       res.on('data', (part) => (body += part));

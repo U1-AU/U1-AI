@@ -152,6 +152,7 @@ test('Connections, terminal and races', { timeout: 60000 }, async (t) => {
       ['done', 0, 1],
       ['done', 1, 1],
     ]);
+    assert.deepEqual(race.entries.map((entry: any) => entry.baselineTest?.exitCode), [1, 1]);
     assert.ok(received.every((body) => body.tools.every((tool: any) => !/command|mcp|web|url/.test(tool.function.name))));
     assert.equal(readFileSync(join(project, 'sum.txt'), 'utf8'), '1 - 1\n');
     assert.equal(git('status', '--porcelain'), '');

@@ -1423,6 +1423,7 @@ export default function App() {
         onNewChat={startNew}
         onSearch={() => setPaletteOpen(true)}
         models={models.length}
+        workspaceReady={Boolean(settings)}
         projects={settings?.projects??[]}
         onProjects={projects=>applyUpdateSettings({projects})}
         onMove={async(id,projectId)=>{

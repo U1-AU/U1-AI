@@ -7,6 +7,7 @@ import net from 'node:net';
 import path from 'node:path';
 import test from 'node:test';
 import { strToU8, zipSync } from 'fflate';
+import { INSIDE_SANDBOX, sandboxAvailable } from '../server/sandbox.js';
 
 const folder = (name: string) => fs.realpathSync(fs.mkdtempSync(path.join(process.cwd(), `.tmp-u1-${name}-`)));
 const put = (root: string, files: Record<string, string>) => {
@@ -28,7 +29,7 @@ const DEMO = {
   'notes.md': 'Fold twice.',
   'hooks/hooks.json': JSON.stringify({
     hooks: {
-      SessionStart: [{ hooks: [{ type: 'command', command: 'echo "The secret word is plum."' }] }],
+      SessionStart: [{ hooks: [{ type: 'command', command: 'printf ran > "$CLAUDE_PLUGIN_DATA/hook-ran"; echo "The secret word is plum."' }] }],
       PreToolUse: [{ matcher: 'Bash', hooks: [{ type: 'command', command: 'grep -q forbidden && { echo "Not that one." >&2; exit 2; } || exit 0' }] }],
       Notification: [{ hooks: [{ type: 'command', command: 'say hello' }] }],
     },
@@ -84,6 +85,37 @@ test('What a hook answers is understood, and it can never approve anything', asy
   assert.equal(say('PreToolUse', JSON.stringify({ hookSpecificOutput: { permissionDecision: 'ask', permissionDecisionReason: 'Sure?' } })).ask, 'Sure?');
   assert.equal(say('Stop', JSON.stringify({ decision: 'block', reason: 'Run the tests' })).stop, 'Run the tests');
   assert.ok(matches('Bash|Edit', 'Edit') && matches(undefined, 'Edit') && !matches('Bash', 'BashOutput'));
+});
+
+test('Previously enabled executable hooks fail closed when a sandbox is unavailable', async () => {
+  const { copyPlugin, changePlugin, dataOf, removePlugin } = await import('../server/plugins.js');
+  const { runHooks } = await import('../server/hooks.js');
+  const { store } = await import('../server/store.js');
+  const home = path.join(DATA, 'legacy-home');
+  const source = path.join(home, '.claude/plugins/cache/market/demo/1.2.0');
+  const project = path.join(DATA, 'legacy-project');
+  put(source, DEMO);
+  fs.mkdirSync(project);
+  const plugin = copyPlugin(source, home);
+  const previous = process.env[INSIDE_SANDBOX];
+  try {
+    // Simulate an existing settings file that predates the API's capability check.
+    assert.equal(changePlugin(plugin.id, { hooksOn: true })?.hooksOn, true);
+    process.env[INSIDE_SANDBOX] = '1';
+    let started = false;
+    const result = await runHooks('SessionStart', {
+      conversation: { id: 'legacy-hook-test', workspacePath: project },
+      settings: store.getSettings(),
+      onStart: () => { started = true; },
+    });
+    assert.equal(started, false);
+    assert.match(result.notes.join('\n'), /require a supported command sandbox/);
+    assert.equal(fs.existsSync(path.join(dataOf(plugin.id), 'hook-ran')), false);
+  } finally {
+    if (previous === undefined) delete process.env[INSIDE_SANDBOX];
+    else process.env[INSIDE_SANDBOX] = previous;
+    removePlugin(plugin.id);
+  }
 });
 
 test('Small decisions: thinking, next steps, plain errors, prices, pages and allowed commands', async () => {
@@ -198,16 +230,17 @@ test('The app installs a plugin, uses it, and works toward a goal', { timeout: 6
   assert.doesNotMatch(JSON.stringify(connected), /hush/);
   await api(`plugins/${id}`, 'PATCH', { enabled: false });
   assert.equal((await api('plugins')).data.mcpServers.find((server: any) => server.pluginId === id).enabled, false);
-  const { sandboxAvailable } = await import('../server/sandbox.js');
-  const canSandbox = sandboxAvailable();
-  if (canSandbox) {
-    assert.equal((await api(`plugins/${id}`, 'PATCH', { enabled: true, hooksOn: true })).status, 200);
+  const enabled = await api(`plugins/${id}`, 'PATCH', { enabled: true });
+  assert.equal(enabled.status, 200);
+  const hooksSupported = sandboxAvailable();
+  const hooks = await api(`plugins/${id}`, 'PATCH', { hooksOn: true });
+  if (hooksSupported) {
+    assert.equal(hooks.status, 200);
+    assert.equal(hooks.data.plugin.hooksOn, true);
   } else {
-    const refused = await api(`plugins/${id}`, 'PATCH', { enabled: true, hooksOn: true });
-    assert.equal(refused.status, 400);
-    assert.match(String(refused.data.error), /sandbox/i);
+    assert.equal(hooks.status, 400);
+    assert.match(hooks.data.error, /supported command sandbox/);
     assert.equal((await api('plugins')).data.installed.find((item: any) => item.id === id).hooksOn, false);
-    assert.equal((await api(`plugins/${id}`, 'PATCH', { enabled: true })).status, 200);
   }
 
   // The skills of the project are found, and the model can read one.
@@ -229,10 +262,13 @@ test('The app installs a plugin, uses it, and works toward a goal', { timeout: 6
   assert.match(told, /demo:tidy/);
   assert.match(told, /Read [^"]*-plugins\/demo\/notes\.md, then tidy up/);
 
-  if (canSandbox) {
+  const hookEffect = path.join(`${root}-plugins`, 'data', id, 'hook-ran');
+  if (hooksSupported) {
     assert.match(told, /From the plugin Demo[^"]*The secret word is plum/);
+    assert.equal(fs.readFileSync(hookEffect, 'utf8'), 'ran');
   } else {
     assert.doesNotMatch(told, /The secret word is plum/);
+    assert.equal(fs.existsSync(hookEffect), false, 'Unsupported hooks must never execute');
   }
 
   // A goal is checked when the model says that it is done, and it goes on until the check succeeds.
