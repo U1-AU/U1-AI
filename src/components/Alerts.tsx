@@ -1,10 +1,13 @@
 import { useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Bell, X } from 'lucide-react';
+import { Bell, Clock, X } from 'lucide-react';
 import { age } from '../lib/chatGroups';
 import type { ToastItem } from './Overlays';
 
-export interface AlertItem extends ToastItem {
+export interface AlertItem extends Omit<ToastItem, 'id'> {
+  id: string | number;
+  pending?: boolean;
+  snooze?: () => void;
   at: number;
   seen: boolean;
 }
@@ -38,14 +41,15 @@ export function Alerts({ items, onSeen, onClear }: { items: AlertItem[]; onSeen:
                 <strong>Alerts</strong>
                 {items.length > 0 && (
                   <button type="button" onClick={onClear}>
-                    <X /> Clear
+                    <X /> Clear completed
                   </button>
                 )}
               </header>
               {items.length ? (
                 <ul>
                   {items.map((item) => (
-                    <li key={item.id} data-kind={item.kind}>
+                    <li key={item.id} data-kind={item.kind} data-seen={item.seen}>
+                      <div className="alert-row">
                       <button
                         type="button"
                         disabled={!item.open}
@@ -57,6 +61,9 @@ export function Alerts({ items, onSeen, onClear }: { items: AlertItem[]; onSeen:
                         <span>{item.message}</span>
                         <time>{age(item.at)}</time>
                       </button>
+                      {item.snooze && <button className="alert-snooze" type="button" title="Snooze for one hour" aria-label="Snooze for one hour" onClick={item.snooze}><Clock /></button>}
+                      </div>
+                      {item.pending && <small className="alert-pending">Approval required</small>}
                     </li>
                   ))}
                 </ul>

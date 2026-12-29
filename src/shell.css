@@ -2429,3 +2429,10 @@
 :root[data-document-hidden='true'] #root *,
 :root[data-document-hidden='true'] #root *::before,
 :root[data-document-hidden='true'] #root *::after { animation-play-state: paused !important; }
+
+.alert-row { display: flex; align-items: center; gap: 2px; }
+.alerts-list .alert-row > button:first-child { flex: 1; min-width: 0; }
+.alerts-list .alert-row .alert-snooze { width: 34px; flex: 0 0 34px; padding: 6px; justify-content: center; }
+.alert-snooze svg { width: 15px; height: 15px; }
+.alert-pending { display: block; margin: 0 10px 8px; font-size: 12px; color: var(--warn); }
+.alerts-list li[data-seen='false'] { border-left: 2px solid var(--accent-a); }
