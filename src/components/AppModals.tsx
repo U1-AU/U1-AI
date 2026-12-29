@@ -186,7 +186,7 @@ export function AppModals(props: AppModalsProps) {
         onOpen={() => props.onOpenDock('models')}
         onCancel={props.onCancelDownload}
       />
-      {settings && (props.setupOpen || !settings.setupDone) && <Setup onFinish={props.onFinishSetup} />}
+      {settings && (props.setupOpen || !settings.setupDone) && <Setup verifyInstalled={settings.provider === 'ollama'} onFinish={props.onFinishSetup} />}
       <Toasts items={props.toasts} onDismiss={props.onDismissToast} />
     </>
   );

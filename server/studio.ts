@@ -1,3 +1,5 @@
+import { taskReceipts } from './taskReceipts.js';
+import type { TaskRunReceipt } from '../shared/types.js';
 import { DatabaseSync } from 'node:sqlite';
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
@@ -13,7 +15,7 @@ import { plainFailure, streamProviderChat } from './providers.js';
 import { checkTrigger, lookAt, lookEvery } from './triggers.js';
 import { fetchPageText, searchWeb } from './web.js';
 import { extractDocumentText } from './docs.js';
-import { baseOf, startRace, stopRace } from './races.js';
+import { baseOf, findRace, startRace, stopRace } from './races.js';
 import type { TurnManager } from './turns.js';
 
 export function nextOccurrence(scheduled: number, repeat: LocalTask['repeat'], now: number) {
@@ -189,11 +191,27 @@ export function studioRoutes(turns: TurnManager): { router: Router; tasks: { lis
     db
       .prepare('INSERT INTO tasks VALUES(?,?) ON CONFLICT(id) DO UPDATE SET definition=excluded.definition')
       .run(task.id, JSON.stringify(task));
+  const receipts = taskReceipts(db);
+  // A reply may have committed just before the scheduler stopped. Recover its reference
+  // using the ID reserved before inference. Never rerun a claimed occurrence at startup.
+  for (const run of receipts.unfinished()) {
+    const task = list().find((item) => item.id === run.taskId);
+    const result = run.resultId && store.getConversation(run.resultId);
+    const projectResult = run.raceId ? findRace(run.raceId)?.entries[0] : undefined;
+    const completed = Boolean(result || projectResult?.state === 'done');
+    const finishedAt = result ? result.updatedAt : Date.now();
+    receipts.finish(run.id, completed ? 'succeeded' : 'interrupted', finishedAt, () => {
+      if (task?.lastRun === run.startedAt) {
+        save({ ...task, finishedAt, resultId: result ? result.id : undefined, raceId: run.raceId ?? undefined,
+          error: completed ? undefined : 'Interrupted before completion.' });
+      }
+    });
+  }
   let looking = false;
   let running: string | undefined;
   let controller: AbortController | undefined;
   /** Works on a copy of the project. The result waits there until the person keeps it. */
-  async function runInFolder(task: LocalTask, updated: LocalTask, signal: AbortSignal) {
+  async function runInFolder(task: LocalTask, updated: SavedTask, signal: AbortSignal, runId: string) {
     const { race, finished } = startRace(turns, {
       root: task.folder!,
       task: task.prompt,
@@ -201,33 +219,48 @@ export function studioRoutes(turns: TurnManager): { router: Router; tasks: { lis
       testCommand: task.testCommand ?? '',
       scheduled: task.id,
     });
-    save({ ...updated, raceId: race.id, error: 'Interrupted before completion.' });
-    signal.addEventListener('abort', () => stopRace(turns, race));
-    const [entry] = (await finished).entries;
-    save({
-      ...updated,
-      raceId: race.id,
-      finishedAt: Date.now(),
-      error: entry.state === 'stopped' ? 'Stopped.' : entry.state === 'failed' ? (entry.error ?? 'It failed.') : undefined,
-    });
+    const abort = () => stopRace(turns, race);
+    signal.addEventListener('abort', abort, { once: true });
+    try {
+      receipts.linkRace(runId, race.id, () => save({ ...updated, raceId: race.id, error: 'Interrupted before completion.' }));
+      const [entry] = (await finished).entries;
+      const finishedAt = Date.now();
+      const status = entry.state === 'done' ? 'succeeded' : entry.state === 'stopped' ? 'stopped' : 'failed';
+      receipts.finish(runId, status, finishedAt, () => save({
+        ...updated, raceId: race.id, finishedAt,
+        error: status === 'stopped' ? 'Stopped.' : status === 'failed' ? (entry.error ?? 'It failed.') : undefined,
+      }));
+    } catch (error) {
+      abort();
+      await finished;
+      throw error;
+    } finally {
+      signal.removeEventListener('abort', abort);
+    }
   }
   async function run(given: SavedTask, scheduled: boolean, news?: string) {
     const task = news ? { ...given, prompt: `${given.prompt}\n\n${news}` } : given;
     running = task.id;
     controller = new AbortController();
     const now = Date.now();
-    const updated: SavedTask = { ...given, lastRun: now, error: undefined };
+    const updated: SavedTask = { ...given, lastRun: now, finishedAt: undefined, error: undefined, resultId: undefined, raceId: undefined };
+    const receipt: TaskRunReceipt = {
+      id: randomUUID(), taskId: task.id, model: task.model, startedAt: now, status: 'running',
+      trigger: !scheduled ? 'manual' : task.trigger ? 'watch' : 'schedule',
+      resultId: task.folder ? undefined : randomUUID(),
+    };
     if (scheduled && !task.trigger) {
       updated.enabled = task.repeat !== 'once';
       updated.nextRun = nextOccurrence(task.nextRun, task.repeat, now);
     }
-    // Claim the occurrence before inference so restarts cannot replay it.
-    save({ ...updated, error: 'Interrupted before completion.' });
     // Work on a project has its own, longer limit.
     const timer = task.folder ? undefined : setTimeout(() => controller?.abort(), 600000);
+    let claimed = false;
     try {
+      receipts.claim(receipt, () => save({ ...updated, error: 'Interrupted before completion.' }));
+      claimed = true;
       if (task.folder) {
-        await runInFolder(task, updated, controller.signal);
+        await runInFolder(task, updated, controller.signal, receipt.id);
         return;
       }
       const settings = store.getSettings();
@@ -261,7 +294,7 @@ export function studioRoutes(turns: TurnManager): { router: Router; tasks: { lis
       if (!text.trim()) throw new Error('The model returned no answer.');
       recordAnswer(task.model, true);
       const result: Conversation = {
-        id: randomUUID(),
+        id: receipt.resultId!,
         title: 'Task · ' + task.name,
         mode: 'chat',
         model: task.model,
@@ -275,26 +308,34 @@ export function studioRoutes(turns: TurnManager): { router: Router; tasks: { lis
         ],
       };
       store.saveConversation(result);
-      save({ ...updated, resultId: result.id, finishedAt: Date.now() });
+      const finishedAt = Date.now();
+      receipts.finish(receipt.id, 'succeeded', finishedAt, () => save({ ...updated, resultId: result.id, finishedAt }));
     } catch (error) {
-      save({
-        ...updated,
-        finishedAt: Date.now(),
-        error: controller.signal.aborted ? 'Stopped or timed out.' : plainFailure(error, task.model).slice(0, 350),
-      });
+      const finishedAt = Date.now();
+      const result = receipt.resultId && store.getConversation(receipt.resultId);
+      const status = result ? 'succeeded' : controller.signal.aborted ? 'stopped' : 'failed';
+      if (claimed) {
+        receipts.finish(receipt.id, status, finishedAt, () => save({
+          ...updated, finishedAt, resultId: result ? result.id : undefined,
+          error: result ? undefined : controller?.signal.aborted ? 'Stopped or timed out.' : plainFailure(error, task.model).slice(0, 350),
+        }));
+      } else {
+        throw error;
+      }
     } finally {
       clearTimeout(timer);
       running = undefined;
       controller = undefined;
     }
   }
+  const reportTaskError = () => console.error('U1 could not persist a scheduled task run.');
   const tick = () => {
     if (running || hasInteractiveTurn()) return;
     const due = list()
       .filter((item) => item.enabled && item.nextRun <= Date.now())
       .sort((a, b) => a.nextRun - b.nextRun)[0];
     if (due?.trigger) void look(due);
-    else if (due) void run(due, true);
+    else if (due) void run(due, true).catch(reportTaskError);
   };
   /** Sees whether the thing changed that this task waits for. */
   async function look(task: SavedTask) {
@@ -311,8 +352,8 @@ export function studioRoutes(turns: TurnManager): { router: Router; tasks: { lis
       if (!now?.enabled || JSON.stringify(now.trigger) !== JSON.stringify(trigger)) return;
       if (news && (running || hasInteractiveTurn())) return;
       const next = { ...now, seen, error: now.error?.startsWith('It could not look') ? undefined : now.error };
-      save(next);
-      if (news) void run(next, true, news);
+      if (news) await run(next, true, news);
+      else save(next);
     } catch (error) {
       const now = list().find((item) => item.id === task.id);
       if (now) save({ ...now, error: `It could not look: ${error instanceof Error ? error.message : String(error)}`.slice(0, 350) });
@@ -350,6 +391,9 @@ export function studioRoutes(turns: TurnManager): { router: Router; tasks: { lis
   };
   const listed = () => list().map(({ seen: _seen, ...item }) => ({ ...item, running: item.id === running, error: item.id === running ? undefined : item.error }));
   router.get('/tasks', (_req, res) => res.json(listed()));
+  router.get('/tasks/:id/history', (req, res) => {
+    res.set('Cache-Control', 'no-store').json(receipts.history(req.params.id));
+  });
   router.post('/tasks', (req, res) => {
     const parsed = schema.safeParse(req.body);
     if (!parsed.success || (!parsed.data.trigger && parsed.data.nextRun < Date.now() - 60000)) {
@@ -380,8 +424,8 @@ export function studioRoutes(turns: TurnManager): { router: Router; tasks: { lis
       res.status(409).json({ error: 'Wait for the current response to finish.' });
       return;
     }
-    if (action === 'run') void run(task, false);
-    else if (action === 'delete') db.prepare('DELETE FROM tasks WHERE id=?').run(task.id);
+    if (action === 'run') void run(task, false).catch(reportTaskError);
+    else if (action === 'delete') receipts.remove(task.id, () => db.prepare('DELETE FROM tasks WHERE id=?').run(task.id));
     else if (action === 'pause' || action === 'resume') save({ ...task, enabled: action === 'resume' });
     else if (action === 'edit') {
       const parsed = schema.safeParse(req.body);

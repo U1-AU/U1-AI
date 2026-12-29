@@ -200,7 +200,6 @@ export async function searchHub({
   const entries = await askSearch(String(params));
   const models = entries
     .filter((entry): entry is HubEntry & { id: string } => Boolean(entry.id?.includes('/')))
-    .filter(isChatModel)
     .map(readEntry);
   const found: HuggingFaceModel[] = [];
   for (let start = 0; start < models.length && found.length < limit; start += limit) {

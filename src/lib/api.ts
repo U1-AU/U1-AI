@@ -186,6 +186,15 @@ export const api = {
     return data;
   },
 
+  async probeSetupModel(model: string): Promise<{ ok: true; elapsedMs: number }> {
+    const res = await fetch('/api/setup/probe-model', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ model }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'The local model check failed.');
+    return data;
+  },
+
   async getUpkeep(): Promise<UpkeepReport> {
     const res = await fetch('/api/upkeep');
     if (!res.ok) throw new Error('U1 could not look at itself.');
@@ -716,18 +725,6 @@ export const api = {
     }
   },
 
-  async deleteModel(model: string): Promise<void> {
-    const res = await fetch('/api/models/delete', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ model }),
-    });
-    if (!res.ok) {
-      const data = await res.json().catch(() => ({}));
-      throw new Error(data.error || 'Failed to delete model');
-    }
-  },
-
   async inspectModel(model: string): Promise<ModelDetailsInfo> {
     const res = await fetch('/api/models/inspect', {
       method: 'POST',
@@ -747,17 +744,6 @@ export const api = {
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || 'Failed to duplicate model');
-    return data;
-  },
-
-  async renameModel(source: string, destination: string): Promise<{ ok: boolean; destination: string }> {
-    const res = await fetch('/api/models/rename', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ source, destination }),
-    });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.error || 'Failed to rename model');
     return data;
   },
 

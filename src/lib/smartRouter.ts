@@ -1,3 +1,4 @@
+import { supportsChat } from '../../shared/modelTags';
 import type { AssistantMode, AttachmentItem, ChatMessage, InstalledModel, ModelPerformanceStat } from '../../shared/types';
 import { isOpen, modelTags } from '../../shared/modelTags';
 
@@ -76,7 +77,7 @@ export function pickSmartModel(params: {
   const has = (model: InstalledModel, id: string) => tagsOf.get(model.name)!.some((tag) => tag.id === id);
 
   // A model on another company's computers is only used when the person picks it.
-  let able = installed.filter((model) => !model.cloud && !model.remote && !has(model, 'embedding') && !has(model, 'images'));
+  let able = installed.filter((model) => !model.cloud && !model.remote && supportsChat(model) && !has(model, 'images'));
   const narrow = (test: (model: InstalledModel) => boolean) => {
     const rest = able.filter(test);
     if (rest.length) able = rest;

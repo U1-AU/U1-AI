@@ -679,6 +679,7 @@ export interface RaceEntry {
   answer?: string;
   error?: string;
   files: ChangedFile[];
+  attempts?: Array<{ durationMs: number; tokens?: number; estimatedUSD?: number }>;
   baselineTest?: RaceTestResult;
   test?: RaceTestResult;
   omittedFiles?: number;
@@ -695,6 +696,13 @@ export interface Race {
   /** The commit that both copies start from */
   base: string;
   createdAt: number;
+  environment?: {
+    platform: string;
+    arch: string;
+    node: string;
+    provider: string;
+    isolation?: 'macos-seatbelt' | 'none';
+  };
   entries: RaceEntry[];
   /** Index of the result that the user copied into the project */
   kept?: number;
@@ -1050,6 +1058,18 @@ export type TaskTrigger =
   | { kind: 'file'; path: string }
   | { kind: 'page'; url: string }
   | { kind: 'price'; symbol: string; when: 'above' | 'below'; price: number };
+
+export interface TaskRunReceipt {
+  id: string;
+  taskId: string;
+  model: string;
+  trigger: 'manual' | 'schedule' | 'watch';
+  status: 'running' | 'succeeded' | 'failed' | 'stopped' | 'interrupted';
+  startedAt: number;
+  finishedAt?: number;
+  resultId?: string;
+  raceId?: string;
+}
 
 export interface LocalTask {
   id:string;

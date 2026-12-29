@@ -8,7 +8,6 @@ import { store } from '../store.js';
 import {
     copyOllamaModel,
     createOllamaCustomModel,
-    deleteOllamaModel,
     listInstalledModels,
     normalizeModelPullRef,
     setOllamaModelKeepAlive,
@@ -220,19 +219,8 @@ router.post('/api/models/unload', async (req, res) => {
   }
 });
 
-router.post('/api/models/delete', async (req, res) => {
-  const schema = z.object({ model: z.string().min(1).max(240) });
-  const parsed = schema.safeParse(req.body);
-  if (!parsed.success) {
-    res.status(400).json({ error: 'Invalid model name' });
-    return;
-  }
-  try {
-    await deleteOllamaModel(store.getSettings(), parsed.data.model);
-    res.json({ ok: true });
-  } catch (err) {
-    res.status(500).json({ error: err instanceof Error ? err.message : String(err) });
-  }
+router.post('/api/models/delete', (_req, res) => {
+  res.status(405).json({ error: 'U1 AI does not delete installed models.' });
 });
 
 router.post('/api/models/inspect', async (req, res) => {
@@ -299,33 +287,8 @@ router.post('/api/models/copy', async (req, res) => {
   }
 });
 
-router.post('/api/models/rename', async (req, res) => {
-  const schema = z.object({
-    source: z.string().min(1).max(240),
-    destination: z.string().min(1).max(160),
-  });
-  const parsed = schema.safeParse(req.body);
-  if (!parsed.success) {
-    res.status(400).json({ error: 'Source and new name are required' });
-    return;
-  }
-  const settings = store.getSettings();
-  const src = parsed.data.source.trim();
-  const dst = parsed.data.destination.trim();
-  if (src === dst) {
-    res.json({ ok: true, destination: dst });
-    return;
-  }
-  try {
-    await copyOllamaModel(settings, src, dst);
-    await deleteOllamaModel(settings, src);
-    if (settings.defaultModel === src) {
-      store.updateSettings({ defaultModel: dst });
-    }
-    res.json({ ok: true, destination: dst });
-  } catch (err) {
-    res.status(500).json({ error: err instanceof Error ? err.message : String(err) });
-  }
+router.post('/api/models/rename', (_req, res) => {
+  res.status(405).json({ error: 'Use Save a copy to preserve the original model.' });
 });
 
 router.post('/api/models/save-custom', async (req, res) => {
@@ -350,14 +313,8 @@ router.post('/api/models/save-custom', async (req, res) => {
   }
 });
 
-router.delete('/api/models/:name', async (req, res) => {
-  const modelName = decodeURIComponent(req.params.name);
-  try {
-    await deleteOllamaModel(store.getSettings(), modelName);
-    res.json({ ok: true });
-  } catch (err) {
-    res.status(500).json({ error: err instanceof Error ? err.message : String(err) });
-  }
+router.delete('/api/models/:name', (_req, res) => {
+  res.status(405).json({ error: 'U1 AI does not delete installed models.' });
 });
 
 router.get('/api/discover/ollama-library', async (req, res) => {

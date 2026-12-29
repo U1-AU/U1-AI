@@ -1,3 +1,4 @@
+import type { ChatRecord } from './chats.js';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -22,14 +23,16 @@ const keyFrom = (password: string, salt: Buffer) =>
 
 /** A copy of a database that is in use, complete at one moment. */
 function databaseCopy(file: string): Buffer {
-  const copy = path.join(DATA_DIR, `backup-${crypto.randomUUID()}.tmp`);
-  const database = new DatabaseSync(file, { readOnly: true });
+  const folder = fs.mkdtempSync(path.join(DATA_DIR, '.backup-'));
+  const copy = path.join(folder, 'snapshot.sqlite');
+  let database: DatabaseSync | undefined;
   try {
+    database = new DatabaseSync(file, { readOnly: true });
     database.prepare('VACUUM INTO ?').run(copy);
     return fs.readFileSync(copy);
   } finally {
-    database.close();
-    fs.rmSync(copy, { force: true });
+    database?.close();
+    fs.rmSync(folder, { recursive: true, force: true });
   }
 }
 
@@ -43,7 +46,11 @@ export async function makeBackup(options: unknown): Promise<Buffer> {
     if (size > MAX) throw new Error('Your pictures are too large for one backup. Delete some in Library, Pictures, and try again.');
     files[name] = [data, { level }];
   };
+  const portableChats = store.chatsEncrypted;
+  if (portableChats && !password) throw new BackupPolicyError('Enter a password to export encrypted chats.');
+  if (portableChats) add('chats.json', Buffer.from(JSON.stringify(store.portableChats())), 6);
   for (const name of SAVED_FILES) {
+    if (portableChats && name === 'chats.sqlite') continue;
     const file = path.join(DATA_DIR, name);
     if (fs.existsSync(file)) add(name, name.endsWith('.sqlite') ? databaseCopy(file) : fs.readFileSync(file), 6);
   }
@@ -51,7 +58,7 @@ export async function makeBackup(options: unknown): Promise<Buffer> {
   for (const name of fs.existsSync(pictures) ? fs.readdirSync(pictures) : []) {
     if (PICTURE.test(`${PICTURES}/${name}`)) add(`${PICTURES}/${name}`, fs.readFileSync(path.join(pictures, name)), 0);
   }
-  files['backup.json'] = strToU8(JSON.stringify({ app: 'U1 AI', format: 1, madeAt: Date.now() }));
+  files['backup.json'] = strToU8(JSON.stringify({ app: 'U1 AI', format: portableChats ? 2 : 1, madeAt: Date.now() }));
   const open = Buffer.from(await promisify<AsyncZippable, Uint8Array>(zip)(files));
   if (!password) return open;
   const salt = crypto.randomBytes(16);
@@ -83,7 +90,7 @@ async function readFiles(open: Buffer): Promise<Unzipped> {
     return await read(open, {
       // Nothing else in the file is even unpacked.
       filter: ({ name, originalSize }) => {
-        if (name !== 'backup.json' && !SAVED_FILES.includes(name) && !PICTURE.test(name)) return false;
+        if (name !== 'backup.json' && name !== 'chats.json' && !SAVED_FILES.includes(name) && !PICTURE.test(name)) return false;
         size += originalSize;
         if (size > MAX) throw new Error('too large');
         return true;
@@ -99,26 +106,40 @@ export async function stageBackup(backup: Buffer, password?: string): Promise<St
   const files = await readFiles(await unlocked(backup, password));
   const wrong = new Error('This is not a backup of U1 AI, or the file is damaged.');
   let madeAt: number;
+  let chats: ChatRecord[] | undefined;
   try {
     const about = z.object({ app: z.literal('U1 AI'), format: z.number(), madeAt: z.number() }).parse(JSON.parse(strFromU8(files['backup.json'])));
-    if (about.format !== 1) throw new Error('This backup was made by a newer U1 AI. Update U1 first.');
+    if (![1, 2].includes(about.format)) throw new Error('This backup was made by a newer U1 AI. Update U1 first.');
     madeAt = about.madeAt;
     for (const [name, data] of Object.entries(files)) {
       if (name.endsWith('.json')) JSON.parse(strFromU8(data));
       if (name.endsWith('.sqlite') && strFromU8(data.subarray(0, 15)) !== 'SQLite format 3') throw wrong;
     }
-    if (!files['state.json'] || !files['chats.sqlite']) throw wrong;
+    if (!files['state.json']) throw wrong;
+    if (about.format === 1 && !files['chats.sqlite']) throw wrong;
+    if (about.format === 2) {
+      if (files['chats.sqlite'] || !files['chats.json']) throw wrong;
+      const data: unknown = JSON.parse(strFromU8(files['chats.json']));
+      chats = z.array(z.object({
+        id: z.string().min(1),
+        updatedAt: z.number(),
+        messages: z.array(z.unknown()),
+      }).passthrough()).parse(data);
+      if (new Set(chats.map((chat) => chat.id)).size !== chats.length) throw wrong;
+    }
   } catch (error) {
     throw error instanceof Error && error.message.includes('newer') ? error : wrong;
   }
-  const next = nextFolder(DATA_DIR);
-  fs.rmSync(next, { recursive: true, force: true });
-  fs.mkdirSync(path.join(next, PICTURES), { recursive: true, mode: 0o700 });
-  for (const [name, data] of Object.entries(files)) {
-    if (name === 'backup.json') continue;
-    fs.writeFileSync(path.join(next, name), name === 'state.json' ? cautious(data) : data, { mode: 0o600 });
-  }
-  return finish(next, madeAt);
+  return stage(madeAt, (folder) => {
+    fs.mkdirSync(path.join(folder, PICTURES), { mode: 0o700 });
+    for (const [name, data] of Object.entries(files)) {
+      if (name === 'backup.json' || name === 'chats.json') continue;
+      fs.writeFileSync(path.join(folder, name), name === 'state.json' ? cautious(data) : data, { mode: 0o600 });
+    }
+    const chatFile = path.join(folder, 'chats.sqlite');
+    if (chats) store.writePortableChats(chatFile, chats);
+    else store.protectRestoredChats(chatFile);
+  });
 }
 
 /** What listens, watches or was waiting for a yes stays off until the person turns it on again. */
@@ -135,23 +156,39 @@ function finish(folder: string, madeAt: number): Staged {
   return staged;
 }
 
+/** Publish a complete restore in one rename. Cancel an existing restore explicitly first. */
+function stage(madeAt: number, prepare: (folder: string) => void): Staged {
+  const next = nextFolder(DATA_DIR);
+  if (fs.existsSync(next)) throw new Error('Cancel the pending backup restore before preparing another one.');
+  const scratch = fs.mkdtempSync(path.join(DATA_DIR, '.restore-'));
+  try {
+    prepare(scratch);
+    const staged = finish(scratch, madeAt);
+    fs.renameSync(scratch, next);
+    return staged;
+  } finally {
+    fs.rmSync(scratch, { recursive: true, force: true });
+  }
+}
+
 /** Makes the data from before the last restore ready again. */
 export function stageUndo(): Staged {
   const before = beforeFolder(DATA_DIR);
   const earlier = readStaged(before);
   if (!earlier) throw new Error('There is nothing to go back to.');
-  const next = nextFolder(DATA_DIR);
-  fs.rmSync(next, { recursive: true, force: true });
-  fs.cpSync(before, next, { recursive: true });
-  fs.rmSync(manifestOf(next));
-  // A database and what was not yet written into it belong together.
-  for (const name of fs.readdirSync(next).filter((file) => file.endsWith('.sqlite'))) {
-    const database = new DatabaseSync(path.join(next, name));
-    database.exec('PRAGMA wal_checkpoint(TRUNCATE); PRAGMA journal_mode = DELETE;');
-    database.close();
-  }
-  for (const name of fs.readdirSync(next)) if (/-(wal|shm)$/.test(name)) fs.rmSync(path.join(next, name));
-  return finish(next, earlier.madeAt);
+  return stage(earlier.madeAt, (folder) => {
+    fs.cpSync(before, folder, { recursive: true });
+    fs.rmSync(manifestOf(folder));
+    for (const name of fs.readdirSync(folder).filter((file) => file.endsWith('.sqlite'))) {
+      const database = new DatabaseSync(path.join(folder, name));
+      try {
+        database.exec('PRAGMA wal_checkpoint(TRUNCATE); PRAGMA journal_mode = DELETE;');
+      } finally {
+        database.close();
+      }
+    }
+    for (const name of fs.readdirSync(folder)) if (/-(wal|shm)$/.test(name)) fs.rmSync(path.join(folder, name));
+  });
 }
 
 export function backupState(): BackupState {

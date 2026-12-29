@@ -417,7 +417,7 @@ export function normalizeModelPullRef(rawInput: string, quant?: string): string 
   }
 
   // Convert full Hugging Face URL to hf.co/<owner>/<repo>
-  const urlMatch = clean.match(/^https?:\/\/(?:www\.)?(?:huggingface\.co|hf\.co)\/([A-Za-z0-9._-]+)\/([A-Za-z0-9._-]+)(?:[/?#].*)?$/i);
+  const urlMatch = clean.match(/^https?:\/\/(?:www\.)?(?:huggingface\.co|hf\.co)\/([A-Za-z0-9._-]+)\/([A-Za-z0-9._-]+(?::[A-Za-z0-9._-]+)?)(?:[/?#].*)?$/i);
   if (urlMatch) {
     clean = `hf.co/${urlMatch[1]}/${urlMatch[2]}`;
   } else if (/^huggingface\.co\//i.test(clean)) {
@@ -485,19 +485,6 @@ export async function pullOllamaModel(
         percent,
       });
     }
-  }
-}
-
-export async function deleteOllamaModel(settings: AppSettings, modelName: string): Promise<void> {
-  const base = normalizeUrl(settings.ollamaUrl);
-  const res = await fetch(`${base}/api/delete`, {
-    method: 'DELETE',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ model: modelName }),
-  });
-  if (!res.ok) {
-    const text = await res.text().catch(() => '');
-    throw new Error(`Delete failed (HTTP ${res.status}): ${text || res.statusText}`);
   }
 }
 

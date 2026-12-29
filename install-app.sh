@@ -247,7 +247,8 @@ if [[ -e "$DEST" || -f "$WATCH" ]]; then
     # Preserve the previous bundle and data. Never create, overwrite or remove
     # live profile files; this is a private, local recovery copy only.
     [[ ! -L "$DATA_DIR" ]] || fail "Data directory is a symlink; back it up manually"
-    if [[ -d "$DATA_DIR" ]]; then ditto "$DATA_DIR" "$BACKUP/data"; fi
+    # Verify the profile copy before replacing the app.
+    if [[ -d "$DATA_DIR" ]]; then ditto "$DATA_DIR" "$BACKUP/data"; diff -qr "$DATA_DIR" "$BACKUP/data" >/dev/null || fail "Profile backup did not match; nothing was replaced"; fi
     ditto "$DEST" "$BACKUP/U1 Ai.previous"
   fi
 fi
