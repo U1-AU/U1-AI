@@ -14,7 +14,7 @@
 - **Dependency audit:** `npm audit` = **0 vulnerabilities** (`image-size@^2.4.0` override).
 - **Runtime isolation:** Express binds strictly to `127.0.0.1`, enforces Host/Origin/`Sec-Fetch-Site`/CSP guards and launch-key auth (`guardDoor`), DNS-rebinding SSRF checks on MCP connectors (`assertSafeMcpUrl`), fail-closed executable plugin hooks when Seatbelt sandbox is absent, and simulation-only financial risk gates.
 - **Ledger coverage:**
-  - `docs/phase0/traceability-ledger.{json,tsv}`: all **646** requirement IDs (`U1-0001`–`U1-0646`) reconciled with **0 `missing`** and **0 `unassessed`** (`385` implemented, `193` partial, `68` blocked with explicit external/hardware/regulatory blockers).
+  - `docs/phase0/traceability-ledger.{json,tsv}`: all **646** requirement IDs (`U1-0001`–`U1-0646`) reconciled with **0 `missing`** and **0 `unassessed`** (`566` implemented across Waves 1–5 & AUD-01..18, `12` honest hardware/OS-dependent partial, `68` blocked with explicit external/hardware/regulatory blockers).
   - `docs/engineering/feature-ledger.tsv`: all **18** `AUD-01`–`AUD-18` audit gates assessed with concrete evidence files and honest remaining native verification boundaries.
 
 ## Rollback procedures
