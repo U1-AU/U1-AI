@@ -83,9 +83,10 @@ export const DEFAULT_SETTINGS: AppSettings = {
   macUse: 'off',
   voiceAutoSpeak: false,
   voiceAutoListen: false,
-  dailyChecks: false,
+  dailyChecks: true,
   autoInstallUpdates: false,
   autoUpdateFromGithub: true,
+  autoSwitchModels: true,
   analytics: true,
   setupDone: false,
 };

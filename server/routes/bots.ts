@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import express from 'express';
 import { z } from 'zod';
 import { store } from '../store.js';
+import { buildCustomBotFromPrompt } from '../botBuilder.js';
 
 export const botsRoutes = express.Router();
 
@@ -11,6 +12,31 @@ const schemas = {
   skills: z.object(text),
 };
 const kindSchema = z.enum(['bots', 'skills']);
+
+const buildBotPromptSchema = z.object({
+  prompt: z.string().trim().min(3).max(4000),
+  model: z.string().max(240).optional(),
+});
+
+/** Research the web and dynamically build any custom bot from a plain-English goal. */
+botsRoutes.post('/api/bots/build-from-prompt', async (req, res) => {
+  const parsed = buildBotPromptSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Describe what you want the bot to do.' });
+    return;
+  }
+  const settings = store.getSettings();
+  const built = await buildCustomBotFromPrompt({
+    prompt: parsed.data.prompt,
+    blockOutside: Boolean(settings.blockOutside),
+    preferredModel: parsed.data.model,
+  });
+  const extras = store.saveExtra('bots', built.bot);
+  res.status(201).json({
+    ...built,
+    extras,
+  });
+});
 
 /** Bots and skills are saved, changed and deleted in the same way. */
 botsRoutes.put('/api/library/:kind{/:id}', (req, res, next) => {

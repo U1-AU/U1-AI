@@ -21,6 +21,9 @@ import {
 import { executeToolRecord } from '../agent.js';
 import { isLocalOnly, settingsFor } from '../limits.js';
 import { answer, makeTitleFromPrompt, newAnswer, streamTurn, turns } from '../answers.js';
+import { decideAutoSwitch, summarizeBrainLearning } from '../autoSwitch.js';
+import { buildCustomBotFromPrompt, detectBotCreationIntent } from '../botBuilder.js';
+import { listInstalledModels } from '../providers.js';
 
 export const chatRoutes = express.Router();
 const router = chatRoutes;
@@ -42,6 +45,44 @@ router.get('/api/turns/:id/events', async (req, res) => {
 router.post('/api/chat/stop', (req, res) => {
   if (typeof req.body?.conversationId === 'string') void turns.stop(req.body.conversationId);
   res.json({ ok: true });
+});
+
+router.post('/api/chat/auto-switch/preview', async (req, res) => {
+  const settings = store.getSettings();
+  const content = typeof req.body?.content === 'string' ? req.body.content : '';
+  const currentModel = typeof req.body?.model === 'string' && req.body.model ? req.body.model : settings.defaultModel;
+  const currentMode = req.body?.mode === 'agent' || req.body?.mode === 'plan' ? req.body.mode : 'chat';
+  const workspacePath = typeof req.body?.workspacePath === 'string' ? req.body.workspacePath : settings.workspacePath;
+  const availableModels = Array.isArray(req.body?.availableModels)
+    ? req.body.availableModels
+    : await Promise.race([
+        listInstalledModels(settings).catch(() => []),
+        new Promise<Array<{ name: string }>>((resolve) => setTimeout(() => resolve([]), 1000)),
+      ]);
+  const decision = decideAutoSwitch({
+    content,
+    currentModel,
+    currentMode,
+    workspacePath,
+    availableModels,
+    modelStats: store.getModelStats(),
+    enabled: settings.autoSwitchModels !== false,
+  });
+  res.json(decision);
+});
+
+router.get('/api/chat/brain/insights', (_req, res) => {
+  const settings = store.getSettings();
+  const summary = summarizeBrainLearning(
+    store.getModelStats(),
+    settings.autoSwitchModels !== false && settings.dailyChecks !== false,
+  );
+  res.json({
+    ...summary,
+    autoSwitchModels: settings.autoSwitchModels !== false,
+    dailyChecks: settings.dailyChecks !== false,
+    autoUpdateFromGithub: settings.autoUpdateFromGithub !== false,
+  });
 });
 
 const chatStreamSchema = z.object({
@@ -150,6 +191,41 @@ router.post('/api/chat/stream', async (req: Request, res: Response) => {
 
   const { image, askModel: askedModel } = parsed.data;
   const research = parsed.data.research && !image ? true : undefined;
+
+  let autoSwitchDecision: ReturnType<typeof decideAutoSwitch> | undefined;
+  if (settings.autoSwitchModels !== false && !askedModel && !image && !parsed.data.retry) {
+    const availableModels = await Promise.race([
+      listInstalledModels(settings).catch(() => []),
+      new Promise<Array<{ name: string }>>((resolve) => setTimeout(() => resolve([]), 1200)),
+    ]);
+    autoSwitchDecision = decideAutoSwitch({
+      content: parsed.data.content,
+      currentModel: conv.model,
+      currentMode: conv.mode,
+      workspacePath: conv.workspacePath,
+      availableModels,
+      modelStats: store.getModelStats(),
+      enabled: true,
+      explicitModelOverride: Boolean(parsed.data.model && parsed.data.model !== settings.defaultModel && parsed.data.model !== conv.model),
+      explicitModeOverride: Boolean(parsed.data.mode && parsed.data.mode === 'plan'),
+    });
+    conv.mode = autoSwitchDecision.toMode;
+    conv.model = autoSwitchDecision.toModel;
+  }
+
+  let builtBotResult: Awaited<ReturnType<typeof buildCustomBotFromPrompt>> | undefined;
+  if (!askedModel && !image && !parsed.data.retry) {
+    const botIntent = detectBotCreationIntent(parsed.data.content);
+    if (botIntent.isBotRequest) {
+      builtBotResult = await buildCustomBotFromPrompt({
+        prompt: parsed.data.content,
+        blockOutside: Boolean(settings.blockOutside),
+        preferredModel: conv.model,
+      });
+      store.saveExtra('bots', builtBotResult.bot);
+    }
+  }
+
   let assistantMessage: ChatMessage;
   if (parsed.data.retry && last) {
     const earlier = last.versions ?? [versionOf(last)];
@@ -164,7 +240,22 @@ router.post('/api/chat/stream', async (req: Request, res: Response) => {
       createdAt: now,
       askedModel,
     };
-    assistantMessage = { ...newAnswer(), image, research, askedModel };
+    const statusParts: string[] = [];
+    if (builtBotResult) statusParts.push(builtBotResult.summary);
+    if (autoSwitchDecision && (autoSwitchDecision.modeSwitched || autoSwitchDecision.modelSwitched)) {
+      statusParts.push(autoSwitchDecision.reason);
+    }
+    assistantMessage = {
+      ...newAnswer(),
+      image,
+      research,
+      askedModel,
+      ...(builtBotResult?.sources.length ? { sources: builtBotResult.sources } : {}),
+      ...(autoSwitchDecision && (autoSwitchDecision.modeSwitched || autoSwitchDecision.modelSwitched)
+        ? { autoSwitch: autoSwitchDecision }
+        : {}),
+      ...(statusParts.length ? { statusNote: statusParts.join(' · ') } : {}),
+    };
     conv.messages.push(userMessage, assistantMessage);
   }
   if (conv.goal) conv.goal = { ...conv.goal, tries: 0, state: 'open' };
@@ -177,7 +268,7 @@ router.post('/api/chat/stream', async (req: Request, res: Response) => {
     await answer(conversation, assistantMessage, emit, signal, {
       titleUpdated,
       superpowerPrompt: parsed.data.superpowerPrompt,
-      webResearch: parsed.data.webResearch ?? settings.webResearchEnabled,
+      webResearch: parsed.data.webResearch ?? (builtBotResult ? !settings.blockOutside : settings.webResearchEnabled),
       selfCritique: parsed.data.selfCritique ?? settings.selfCritiqueEnabled,
     });
     if (assistantMessage.versions) {

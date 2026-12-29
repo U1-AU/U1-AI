@@ -3,6 +3,7 @@ import type { HuggingFaceModel } from '../shared/types.js';
 import { searchHub } from './huggingface.js';
 
 export type ModelSource = 'ollama' | 'huggingface' | 'x' | 'open';
+export type ModelRole = 'chatbot' | 'coding' | 'reasoning' | 'vision';
 export type TrendingWindow = '1d' | '7d' | '30d';
 export type DiscoverySort = 'trending' | 'downloads' | 'likes' | 'score' | 'newest';
 
@@ -45,6 +46,7 @@ export interface UnifiedModelEntry {
 export interface DiscoverModelsOptions {
   query?: string;
   source?: 'all' | ModelSource;
+  role?: 'all' | ModelRole;
   window?: TrendingWindow;
   sort?: DiscoverySort;
   limit?: number;
@@ -603,8 +605,134 @@ export const BASELINE_MODEL_CATALOG: readonly UnifiedModelEntry[] = [
     license: 'Apache-2.0',
     live: false,
     summary: 'Sparse 30B MoE with only 3B active parameters per token — delivers hybrid thinking quality at blazing local speeds.',
-    tags: ['open-weights', 'moe', 'fast', 'thinking', 'coding', 'local'],
+    tags: ['open-weights', 'moe', 'fast', 'thinking', 'coding', 'local', 'chatbot'],
     releasedAt: '2025-04-29',
+  },
+  {
+    id: 'chatgpt-4o-latest',
+    name: 'ChatGPT-4o (Chatbot)',
+    provider: 'OpenAI',
+    source: 'open',
+    pullRef: 'openai:chatgpt-4o-latest',
+    paramsB: 200,
+    contextK: 128,
+    modalities: ['text', 'code', 'vision'],
+    quantizations: ['Cloud API'],
+    ramGbEstimate: 0,
+    scores: { overall: 94, coding: 90, reasoning: 91, speed: 88, vision: 94 },
+    trending: { d1: 96, d7: 97, d30: 98 },
+    downloads: 18_500_000,
+    likes: 72_400,
+    license: 'Commercial API',
+    live: false,
+    summary: 'Flagship conversational chatbot built to answer everyday questions naturally, explain topics clearly, and hand off coding jobs seamlessly.',
+    tags: ['chatbot', 'qa', 'conversation', 'multimodal', 'cloud'],
+    releasedAt: '2025-05-13',
+  },
+  {
+    id: 'gemma3:4b',
+    name: 'Gemma 3 4B (Chatbot)',
+    provider: 'Google',
+    source: 'ollama',
+    pullRef: 'gemma3:4b',
+    paramsB: 4.3,
+    contextK: 128,
+    modalities: ['text', 'vision'],
+    quantizations: ['Q4_K_M', 'Q8_0'],
+    ramGbEstimate: 3.3,
+    scores: { overall: 82, coding: 74, reasoning: 79, speed: 97, vision: 84 },
+    trending: { d1: 94, d7: 92, d30: 88 },
+    downloads: 9_640_000,
+    likes: 33_100,
+    license: 'Gemma-Terms',
+    live: false,
+    summary: 'Ultra-fast local everyday chatbot for instant answers, writing, summaries, and Q&A on any laptop.',
+    tags: ['chatbot', 'qa', 'fast', 'local', 'vision'],
+    releasedAt: '2025-03-12',
+  },
+  {
+    id: 'llama3.1:8b',
+    name: 'Llama 3.1 8B (Chatbot)',
+    provider: 'Meta',
+    source: 'ollama',
+    pullRef: 'llama3.1:8b',
+    paramsB: 8.0,
+    contextK: 128,
+    modalities: ['text', 'code'],
+    quantizations: ['Q4_K_M', 'Q5_K_M', 'Q8_0'],
+    ramGbEstimate: 5.5,
+    scores: { overall: 83, coding: 78, reasoning: 80, speed: 93, vision: 0 },
+    trending: { d1: 88, d7: 91, d30: 96 },
+    downloads: 24_800_000,
+    likes: 61_500,
+    license: 'Llama-3.1',
+    live: false,
+    summary: 'Classic reliable local chatbot — answers any general question clearly with great speed and low memory usage.',
+    tags: ['chatbot', 'qa', 'conversation', 'local', 'general'],
+    releasedAt: '2024-07-23',
+  },
+  {
+    id: 'mistral:7b',
+    name: 'Mistral 7B Instruct (Chatbot)',
+    provider: 'Mistral AI',
+    source: 'ollama',
+    pullRef: 'mistral:7b',
+    paramsB: 7.3,
+    contextK: 32,
+    modalities: ['text'],
+    quantizations: ['Q4_K_M', 'Q5_K_M', 'Q8_0'],
+    ramGbEstimate: 4.8,
+    scores: { overall: 80, coding: 73, reasoning: 76, speed: 95, vision: 0 },
+    trending: { d1: 82, d7: 86, d30: 92 },
+    downloads: 19_200_000,
+    likes: 54_000,
+    license: 'Apache-2.0',
+    live: false,
+    summary: 'Snappy, concise open-source local chatbot for everyday Q&A, brainstorming, and helpful conversation.',
+    tags: ['chatbot', 'qa', 'fast', 'local', 'apache-2.0'],
+    releasedAt: '2024-05-22',
+  },
+  {
+    id: 'qwen3:8b',
+    name: 'Qwen 3 8B (Chatbot)',
+    provider: 'Alibaba / Qwen',
+    source: 'ollama',
+    pullRef: 'qwen3:8b',
+    paramsB: 8.2,
+    contextK: 128,
+    modalities: ['text', 'code'],
+    quantizations: ['Q4_K_M', 'Q5_K_M', 'Q8_0'],
+    ramGbEstimate: 5.8,
+    scores: { overall: 87, coding: 85, reasoning: 88, speed: 91, vision: 0 },
+    trending: { d1: 97, d7: 94, d30: 84 },
+    downloads: 6_850_000,
+    likes: 28_400,
+    license: 'Apache-2.0',
+    live: false,
+    summary: 'Smart all-round local chatbot with hybrid thinking — great for answering complex questions and switching smoothly into coding.',
+    tags: ['chatbot', 'qa', 'thinking', 'local', 'coding'],
+    releasedAt: '2025-04-29',
+  },
+  {
+    id: 'deepseek-v3',
+    name: 'DeepSeek V3 (Chatbot)',
+    provider: 'DeepSeek',
+    source: 'open',
+    pullRef: 'deepseek-v3',
+    paramsB: 671,
+    contextK: 128,
+    modalities: ['text', 'code'],
+    quantizations: ['FP8', 'Q4_K_M'],
+    ramGbEstimate: 160.0,
+    scores: { overall: 93, coding: 92, reasoning: 91, speed: 78, vision: 0 },
+    trending: { d1: 92, d7: 93, d30: 94 },
+    downloads: 11_300_000,
+    likes: 49_200,
+    license: 'MIT',
+    live: false,
+    summary: 'Open-weights frontier conversational chatbot rivaling proprietary assistants across general Q&A, writing, and technical help.',
+    tags: ['chatbot', 'qa', 'open-weights', 'moe', 'general'],
+    releasedAt: '2025-03-24',
   },
 ];
 
@@ -728,11 +856,37 @@ function matchesQuery(entry: UnifiedModelEntry, query: string): boolean {
   return tokens.every((token) => haystack.includes(token));
 }
 
+function matchesRole(entry: UnifiedModelEntry, role: 'all' | ModelRole): boolean {
+  if (role === 'all') return true;
+  const tags = entry.tags.map((t) => t.toLowerCase());
+  if (role === 'chatbot') {
+    return (
+      tags.includes('chatbot') ||
+      tags.includes('chat') ||
+      tags.includes('qa') ||
+      tags.includes('general') ||
+      tags.includes('conversation') ||
+      (entry.scores.overall >= 82 && !tags.includes('coding-only'))
+    );
+  }
+  if (role === 'coding') {
+    return entry.modalities.includes('code') || tags.includes('coding') || entry.scores.coding >= 85;
+  }
+  if (role === 'reasoning') {
+    return tags.includes('reasoning') || tags.includes('thinking') || entry.scores.reasoning >= 88;
+  }
+  if (role === 'vision') {
+    return entry.modalities.includes('vision') || tags.includes('vision') || entry.scores.vision >= 70;
+  }
+  return true;
+}
+
 export async function discoverModels(opts: DiscoverModelsOptions = {}): Promise<DiscoverModelsResult> {
   const source: 'all' | ModelSource = opts.source ?? 'all';
+  const role: 'all' | ModelRole = opts.role ?? 'all';
   const window: TrendingWindow = opts.window ?? '7d';
   const sort: DiscoverySort = opts.sort ?? 'trending';
-  const limit = clamp(Math.floor(opts.limit ?? 25), 1, 100);
+  const limit = clamp(Math.floor(opts.limit ?? 30), 1, 100);
   const query = opts.query ?? '';
   const blockOutside = Boolean(opts.blockOutside);
   const liveSearch = Boolean(opts.liveSearch);
@@ -769,6 +923,7 @@ export async function discoverModels(opts: DiscoverModelsOptions = {}): Promise<
 
   const filtered = [...byId.values()].filter((entry) => {
     if (source !== 'all' && entry.source !== source) return false;
+    if (!matchesRole(entry, role)) return false;
     return matchesQuery(entry, query);
   });
 

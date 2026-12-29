@@ -5,12 +5,14 @@ import {
   discoverModels,
   findSimilarModels,
   type DiscoverySort,
+  type ModelRole,
   type ModelSource,
   type TrendingWindow,
 } from '../modelDiscovery.js';
 import { store } from '../store.js';
 
 const sourceSchema = z.enum(['all', 'ollama', 'huggingface', 'x', 'open']);
+const roleSchema = z.enum(['all', 'chatbot', 'coding', 'reasoning', 'vision']);
 const windowSchema = z.enum(['1d', '7d', '30d']);
 const sortSchema = z.enum(['trending', 'downloads', 'likes', 'score', 'newest']);
 
@@ -18,6 +20,7 @@ const discoverQuerySchema = z.object({
   query: z.string().max(200).optional(),
   q: z.string().max(200).optional(),
   source: sourceSchema.optional(),
+  role: roleSchema.optional(),
   window: windowSchema.optional(),
   sort: sortSchema.optional(),
   limit: z.coerce.number().int().min(1).max(100).optional(),
@@ -48,7 +51,7 @@ export function modelDiscoveryRoutes(): Router {
       return;
     }
 
-    const { query, q, source, window, sort, limit, liveSearch, live } = parsed.data;
+    const { query, q, source, role, window, sort, limit, liveSearch, live } = parsed.data;
     const blockOutside = Boolean(store.getSettings().blockOutside);
     const wantsLive = parseBoolFlag(liveSearch) || parseBoolFlag(live);
 
@@ -56,9 +59,10 @@ export function modelDiscoveryRoutes(): Router {
       const result = await discoverModels({
         query: query ?? q ?? '',
         source: (source ?? 'all') as 'all' | ModelSource,
+        role: (role ?? 'all') as 'all' | ModelRole,
         window: (window ?? '7d') as TrendingWindow,
         sort: (sort ?? 'trending') as DiscoverySort,
-        limit: limit ?? 25,
+        limit: limit ?? 30,
         liveSearch: wantsLive,
         blockOutside,
       });

@@ -330,6 +330,19 @@ export interface ChatMessage {
   memories?: Array<Pick<MemoryItem, 'id' | 'text'>>;
   /** This question went to a stronger model on its own, without the rest of the chat */
   askedModel?: string;
+  /** Automatic chat-to-code mode/model switch metadata for transparency */
+  autoSwitch?: {
+    intent: 'chat' | 'code';
+    projectStack: string;
+    fromMode: AssistantMode;
+    toMode: AssistantMode;
+    modeSwitched: boolean;
+    fromModel: string;
+    toModel: string;
+    modelSwitched: boolean;
+    recommendedModel: string;
+    reason: string;
+  };
   statusNote?: string;
   plan?: PlanStep[];
   metrics?: MessageMetrics;
@@ -534,6 +547,8 @@ export interface AppSettings {
   autoInstallUpdates?: boolean;
   /** Automatically check GitHub for live updates whenever connected to the internet. */
   autoUpdateFromGithub?: boolean;
+  /** Automatically switch between general chat models and project-suited coding models + Code mode. */
+  autoSwitchModels?: boolean;
   /** Count answers, tokens and costs on this computer */
   analytics: boolean;
   /** The first start is finished */
