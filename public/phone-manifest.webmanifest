@@ -1,0 +1,26 @@
+{
+  "name": "U1 AI Companion",
+  "short_name": "U1 AI",
+  "description": "Private LAN companion for U1 AI chats, live status, and human-in-the-loop approvals.",
+  "start_url": "/phone.html",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#171717",
+  "theme_color": "#171717",
+  "categories": ["productivity", "utilities"],
+  "icons": [
+    {
+      "src": "/u1-mark.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/u1-monochrome.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "monochrome"
+    }
+  ]
+}
