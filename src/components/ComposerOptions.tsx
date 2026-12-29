@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Paperclip, Plus, X } from 'lucide-react';
+import { CheckCheck, Globe, Image, Lightbulb, Monitor, Paperclip, Plus, Settings2, Telescope, Volume2, X, type LucideIcon } from 'lucide-react';
 import type { ContextLimit, Skill } from '../../shared/types';
 import { useMenuRoom } from '../lib/useMenuRoom';
 import { getSuperpower, SUPERPOWERS, type SuperpowerGroup } from '../lib/superpowers';
@@ -41,6 +41,18 @@ export interface ComposerOptionsProps {
   shortening: boolean;
 }
 
+/** An icon for each switch, found by its first word, so the menu reads at a glance */
+const ICONS: Array<[RegExp, LucideIcon]> = [
+  [/search the web/i, Globe],
+  [/research/i, Telescope],
+  [/picture/i, Image],
+  [/twice|check/i, CheckCheck],
+  [/next step|suggest/i, Lightbulb],
+  [/aloud|read/i, Volume2],
+  [/screen/i, Monitor],
+];
+const iconFor = (label: string) => ICONS.find(([pattern]) => pattern.test(label))?.[1] ?? Settings2;
+
 /** Everything that changes how the next answer is made, in one menu beside the model. */
 export function ComposerOptions({ onAttach, children, ...props }: ComposerOptionsProps & { onAttach: () => void; children?: ReactNode }) {
   const [open, setOpen] = useState(false);
@@ -69,7 +81,8 @@ export function ComposerOptions({ onAttach, children, ...props }: ComposerOption
               <Paperclip /> Add pictures and files
             </button>
             {props.toggles.map((item) => (
-              <label key={item.label} className="setting">
+              <label key={item.label} className="setting option-row" title={item.hint}>
+                {(() => { const Icon = iconFor(item.label); return <Icon className="option-icon" aria-hidden="true" />; })()}
                 <span>
                   {item.label}
                   <small>{item.hint}</small>

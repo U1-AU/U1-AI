@@ -1,12 +1,17 @@
+import { useEffect, useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { Check, ChevronDown, Eye, Hand, PencilLine, Zap, type LucideIcon } from 'lucide-react';
+
 export type Permission = 'ask' | 'edits' | 'auto' | 'plan';
 
-const OPTIONS: Array<[Permission, string, string]> = [
-  ['ask', 'Ask first', 'U1 asks before every edit and command.'],
-  ['edits', 'Accept edits', 'U1 saves file edits without asking. It still asks before deletions, commands and hidden files.'],
-  ['auto', 'Work by itself', 'U1 edits files, builds and tests without asking. It still asks before it deletes, moves or commits, goes online, or does something risky. Commands need the macOS sandbox for this.'],
-  ['plan', 'Plan only', 'U1 can read files but cannot change anything.'],
+const OPTIONS: Array<[Permission, string, string, LucideIcon]> = [
+  ['ask', 'Ask first', 'U1 asks before every edit and command.', Hand],
+  ['edits', 'Accept edits', 'U1 saves file edits without asking. It still asks before deletions, commands and hidden files.', PencilLine],
+  ['auto', 'Work by itself', 'U1 edits files, builds and tests without asking. It still asks before it deletes, moves or commits, goes online, or does something risky. Commands need the macOS sandbox for this.', Zap],
+  ['plan', 'Plan only', 'U1 can read files but cannot change anything.', Eye],
 ];
 
+/** What U1 may do in the folder, as a menu that says what each choice means. */
 export function PermissionPicker({
   value,
   disabled,
@@ -16,20 +21,61 @@ export function PermissionPicker({
   disabled: boolean;
   onChange: (value: Permission) => void;
 }) {
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  const [, label, hint, Icon] = OPTIONS.find(([id]) => id === value) ?? OPTIONS[0];
+  useEffect(() => {
+    if (!open) return;
+    const away = (event: PointerEvent) => { if (!box.current?.contains(event.target as Node)) setOpen(false); };
+    const key = (event: KeyboardEvent) => { if (event.key === 'Escape') setOpen(false); };
+    window.addEventListener('pointerdown', away);
+    window.addEventListener('keydown', key);
+    box.current?.querySelector<HTMLElement>('[aria-checked="true"]')?.focus();
+    return () => {
+      window.removeEventListener('pointerdown', away);
+      window.removeEventListener('keydown', key);
+    };
+  }, [open]);
   return (
-    <select
-      className="permission"
-      aria-label="What U1 may do"
-      title={OPTIONS.find(([id]) => id === value)?.[2]}
-      value={value}
-      disabled={disabled}
-      onChange={(event) => onChange(event.target.value as Permission)}
-    >
-      {OPTIONS.map(([id, label, hint]) => (
-        <option key={id} value={id} title={hint}>
-          {label}
-        </option>
-      ))}
-    </select>
+    <div className="permission" ref={box} data-value={value}>
+      <button type="button" className="permission-button" aria-label={`What U1 may do: ${label}`} aria-haspopup="menu" aria-expanded={open} title={hint} disabled={disabled} onClick={() => setOpen(!open)}>
+        <Icon aria-hidden="true" />
+        <span>{label}</span>
+        <ChevronDown aria-hidden="true" />
+      </button>
+      <AnimatePresence>
+        {open && (
+          <motion.div
+            className="permission-menu"
+            role="menu"
+            aria-label="What U1 may do"
+            initial={{ opacity: 0, y: 6, scale: 0.97 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 4, scale: 0.98 }}
+            transition={{ type: 'spring', stiffness: 520, damping: 34 }}
+          >
+            {OPTIONS.map(([id, name, about, ItemIcon]) => (
+              <button
+                key={id}
+                type="button"
+                role="menuitemradio"
+                aria-checked={id === value}
+                onClick={() => {
+                  onChange(id);
+                  setOpen(false);
+                }}
+              >
+                <ItemIcon aria-hidden="true" />
+                <span>
+                  <b>{name}</b>
+                  <small>{about}</small>
+                </span>
+                {id === value && <Check className="permission-check" aria-hidden="true" />}
+              </button>
+            ))}
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
   );
 }
