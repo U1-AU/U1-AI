@@ -1,3 +1,4 @@
+import { canRequestLocalSuggestion, mayPublishSuggestion, suggestionIdentity, suggestionKey, SuggestionAttempts, type SuggestionIdentity } from '../shared/suggestionPolicy';
 import { every } from './lib/every';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -293,6 +294,7 @@ export default function App() {
     notify('U1 has finished', title, show);
     if (!visible) pushToast(`${title} is ready`, 'success', show, false);
     lastFinished.current = event.message.id;
+    lastSuggestionCompletion.current = visible && !homeOpen ? suggestionIdentity(event.conversation) : undefined;
     // Only the chat on screen may open panels or speak.
     const preview = extractArtifactsFromMessages([event.message]).find(
       (item) => item.kind === 'html' || item.kind === 'svg',
@@ -316,19 +318,28 @@ export default function App() {
   const streamStartedAt = activeTurn?.startedAt ?? null;
 
   // When an answer is finished, think of what the person may want next.
-  const [suggestion, setSuggestion] = useState('');
-  const suggestFor = settings?.suggestNext && !streaming && !voiceModalOpen ? activeConvId : null;
+  const [suggestionState, setSuggestionState] = useState<{ key: string; text: string }>();
   const lastFinished = useRef('');
+  const lastSuggestionCompletion = useRef<SuggestionIdentity | undefined>(undefined);
+  const suggestionAttempts = useRef(new SuggestionAttempts());
+  const completion = lastSuggestionCompletion.current;
+  const suggestionChat = conversations.find(item => item.id === activeConvId);
+  const candidate = settings?.suggestNext && !anyTurn && !voiceModalOpen && !homeOpen && completion?.conversationId === activeConvId
+    && suggestionChat && canRequestLocalSuggestion(settings,suggestionChat.model)
+    ? suggestionIdentity(suggestionChat) : undefined;
+  const requestKey = candidate && completion && suggestionKey(candidate) === suggestionKey(completion) ? suggestionKey(candidate) : undefined;
+  const activeSuggestion = useRef(requestKey);
+  activeSuggestion.current = requestKey;
+  const suggestion = requestKey && suggestionState?.key === requestKey ? suggestionState.text : '';
   useEffect(() => {
-    setSuggestion('');
-    const conversation = conversationsRef.current.find((item) => item.id === suggestFor);
-    const last = conversation?.messages.at(-1);
-    // Only right after an answer, not each time an old chat is opened.
-    if (!conversation || last?.role !== 'assistant' || last.id !== lastFinished.current || last.image) return;
+    if (!candidate || !requestKey) { setSuggestionState(undefined); return; }
+    if (!suggestionAttempts.current.reserve(requestKey)) return;
     const stop = new AbortController();
-    api.suggestNext(conversation.id, stop.signal).then(setSuggestion, () => {});
+    api.suggestNext(candidate, stop.signal).then(text => {
+      if (mayPublishSuggestion(requestKey,activeSuggestion.current,stop.signal.aborted)) setSuggestionState({key:requestKey,text});
+    }, () => {});
     return () => stop.abort();
-  }, [suggestFor]);
+  }, [requestKey]);
 
   // Then see whether the message said something worth remembering.
   const learnFor = settings?.autoLearnMemory && !streaming ? activeConvId : null;
@@ -1257,6 +1268,7 @@ export default function App() {
         streaming={streaming}
         disabled={!models.length || (!telemetry?.engineOnline && !cloudProviderOf(activeModel))}
         suggestion={suggestion}
+        onDismissSuggestion={() => setSuggestionState(undefined)}
         options={{
           toggles: [
             {
@@ -1328,7 +1340,7 @@ export default function App() {
               : []),
             {
               label: 'Suggest the next step',
-              hint: 'Shows an idea after each answer. Press Tab to use it.',
+              hint: 'Offers a local-model next step after a finished answer. Tab to use, Escape to dismiss.',
               on: settings.suggestNext,
               onToggle: () => void applyUpdateSettings({ suggestNext: !settings.suggestNext }),
             },

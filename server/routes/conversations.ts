@@ -1,10 +1,11 @@
+import { canRequestLocalSuggestion, sameSuggestion, type SuggestionIdentity } from '../../shared/suggestionPolicy.js';
 import crypto from 'node:crypto';
 import express from 'express';
 import { z } from 'zod';
 import type {
     Conversation
 } from '../../shared/types.js';
-import { assertMayUse, isLocalOnly, settingsFor } from '../limits.js';
+import { assertMayUse, isLocalOnly, settingsFor, leavesComputer } from '../limits.js';
 import { assessCommandRisk } from '../risk.js';
 import { learnFrom } from '../memory.js';
 import { store } from '../store.js';
@@ -369,19 +370,28 @@ router.post('/api/conversations/:id/learn', async (req, res) => {
 });
 
 /** A likely next message, for the message box to offer. It is not saved. */
+let activeSuggestion: AbortController | undefined;
 router.post('/api/conversations/:id/suggest', async (req, res) => {
+  const expected = z.object({messageId:z.string().min(1).max(240),updatedAt:z.number().finite()}).safeParse(req.body);
   const conv = store.getConversation(req.params.id);
+  const identity: SuggestionIdentity | undefined = expected.success ? {conversationId:req.params.id,...expected.data} : undefined;
   const last = conv?.messages.at(-1);
-  if (!conv || last?.role !== 'assistant' || !last.content.trim() || turns.size > 0) {
+  if (!conv || !last || !identity || !sameSuggestion(identity,conv) || !store.getSettings().suggestNext
+    || turns.size > 0 || activeSuggestion || leavesComputer(conv.model) || !canRequestLocalSuggestion(store.getSettings(),conv.model)) {
     res.json({ suggestion: '' });
     return;
   }
   const stop = new AbortController();
+  activeSuggestion = stop;
   res.on('close', () => stop.abort());
+  const monitor = setInterval(() => {
+    if (turns.size > 0 || !store.getSettings().suggestNext || !canRequestLocalSuggestion(store.getSettings(),conv.model) || !sameSuggestion(identity,store.getConversation(conv.id))) stop.abort();
+  }, 100);
   const question = conv.messages.findLast((message) => message.role === 'user')?.content ?? '';
   const since = conv.messages.slice(conv.messages.findLastIndex((message) => message.role === 'user') + 1).flatMap((message) => message.toolCalls ?? []);
   const done = since.filter((call) => call.status === 'completed' && !['read_file', 'list_files', 'search_files', 'use_skill'].includes(call.name)).map((call) => call.command ?? call.summary);
   let text = '';
+  let completed = false;
   try {
     assertMayUse(conv, conv.model);
     await streamProviderChat({
@@ -403,10 +413,16 @@ router.post('/api/conversations/:id/suggest', async (req, res) => {
       onThinking: () => {},
       onThinkingDone: () => {},
     });
+    completed = true;
   } catch {
     // A missing suggestion is not worth an error.
+  } finally {
+    clearInterval(monitor);
+    if (activeSuggestion === stop) activeSuggestion = undefined;
   }
-  const suggestion = cleanSuggestion(text);
+  if (res.destroyed || res.writableEnded) return;
+  const suggestion = !completed || stop.signal.aborted || turns.size > 0 || !store.getSettings().suggestNext
+    || !canRequestLocalSuggestion(store.getSettings(),conv.model) || !sameSuggestion(identity,store.getConversation(conv.id)) ? '' : cleanSuggestion(text);
   res.json({ suggestion: repeatsWork(suggestion, question, done) ? '' : suggestion });
 });
 

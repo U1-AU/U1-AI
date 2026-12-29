@@ -1,3 +1,4 @@
+import { canOfferSuggestion, suggestionKeyAction } from '../../shared/suggestionPolicy';
 import { useRef, useState, useEffect, type KeyboardEvent, type DragEvent, type ReactNode } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -39,6 +40,7 @@ interface ComposerProps {
   options: ComposerOptionsProps;
   /** A likely next message, shown in the empty box */
   suggestion?: string;
+  onDismissSuggestion?: () => void;
   liveTokPerSec?: number;
   streamElapsedMs?: number;
   activeModel: string;
@@ -85,6 +87,7 @@ export function Composer({
   disabled,
   options,
   suggestion,
+  onDismissSuggestion,
   liveTokPerSec,
   streamElapsedMs,
   activeModel,
@@ -102,12 +105,20 @@ export function Composer({
   powerSource,
 }: ComposerProps) {
   const draftKey='u1:draft:'+draftId;
-  const [text,setText]=useState(()=>sessionStorage.getItem(draftKey)??'');
+  const [text,setText]=useState(()=>{ try { return sessionStorage.getItem(draftKey)??''; } catch { return ''; } });
   useEffect(()=>{
-    if(text)sessionStorage.setItem(draftKey,text);
-    else sessionStorage.removeItem(draftKey);
+    try {
+      if(text)sessionStorage.setItem(draftKey,text);
+      else sessionStorage.removeItem(draftKey);
+    } catch { /* draft remains in memory */ }
   },[text,draftKey]);
   const [attachments, setAttachments] = useState<AttachmentItem[]>([]);
+  const offerSuggestion = canOfferSuggestion({text,suggestion,streaming,disabled,imageMode:imageMode?.on,attachments:attachments.length});
+  const acceptSuggestion = () => {
+    if (!offerSuggestion || !suggestion) return;
+    setText(suggestion);
+    onDismissSuggestion?.();
+  };
   const [dragging, setDragging] = useState(false);
   const [slashIdx, setSlashIdx] = useState(0);
   const [listening, setListening] = useState(false);
@@ -379,7 +390,7 @@ export function Composer({
     } else if (trimmed.startsWith('/agent ')) {
       promptText = trimmed.slice(7);
     }
-    sessionStorage.removeItem(draftKey);
+    try { sessionStorage.removeItem(draftKey); } catch { /* storage unavailable */ }
     onSend(promptText, attachments);
     setText('');
     setAttachments([]);
@@ -398,7 +409,7 @@ export function Composer({
         setSlashIdx((i) => (i - 1 + slashItems.length) % slashItems.length);
         return;
       }
-      if (e.key === 'Tab' || e.key === 'Enter') {
+      if ((e.key === 'Tab' && !e.shiftKey) || (e.key === 'Enter' && !e.shiftKey)) {
         e.preventDefault();
         pickCommand(slashItems[slashIdx]?.cmd ?? '', '', slashItems[slashIdx]?.skill);
         setSlashIdx(0);
@@ -412,7 +423,7 @@ export function Composer({
         setFileIdx((fileIdx + step + fileItems.length) % fileItems.length);
         return;
       }
-      if (e.key === 'Tab' || (e.key === 'Enter' && !e.shiftKey)) {
+      if ((e.key === 'Tab' && !e.shiftKey) || (e.key === 'Enter' && !e.shiftKey)) {
         e.preventDefault();
         pickFile(fileItems[fileIdx] ?? fileItems[0]);
         return;
@@ -422,9 +433,11 @@ export function Composer({
         return;
       }
     }
-    if (e.key === 'Tab' && !e.shiftKey && !text && suggestion) {
+    const suggestionAction = suggestionKeyAction(offerSuggestion,e);
+    if (suggestionAction) {
       e.preventDefault();
-      setText(suggestion);
+      if (suggestionAction === 'accept') acceptSuggestion();
+      else onDismissSuggestion?.();
       return;
     }
     if (e.key === 'Enter' && !e.shiftKey) {
@@ -662,12 +675,12 @@ export function Composer({
             onSelect={(e) => filesIn && setCaret(e.currentTarget.selectionStart)}
             onKeyDown={handleKeyDown}
             aria-label="Message U1 AI"
-            placeholder={imageMode?.on ? (imageMode.from ? 'What should change?' : 'Describe the picture') : suggestion || (filesIn ? 'Ask anything, or type @ to name a file' : 'Ask anything')}
-            aria-description={suggestion && !text ? `Suggestion: ${suggestion}. Press Tab to use it.` : undefined}
+            placeholder={imageMode?.on ? (imageMode.from ? 'What should change?' : 'Describe the picture') : (offerSuggestion ? suggestion : '') || (filesIn ? 'Ask anything, or type @ to name a file' : 'Ask anything')}
+            aria-description={offerSuggestion ? `Suggestion: ${suggestion}. Press Tab to use it or Escape to dismiss.` : undefined}
             className="custom-scroll w-full resize-none bg-transparent px-2 py-1.5 text-[14.5px] leading-relaxed text-zinc-100 placeholder-zinc-500 outline-none"
           />
-          {suggestion && !text && !imageMode?.on && (
-            <button type="button" className="suggest-key" onClick={() => { setText(suggestion); textareaRef.current?.focus(); }}>
+          {offerSuggestion && (
+            <button type="button" className="suggest-key" onClick={() => { acceptSuggestion(); textareaRef.current?.focus(); }}>
               <kbd>Tab</kbd> to use
             </button>
           )}
