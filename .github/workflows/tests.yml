@@ -31,6 +31,7 @@ jobs:
       - run: npm run typecheck
       - run: npm run build
       - run: npm test
+      - run: npm audit --audit-level=high
       - name: Mac control can read the front window and the list of windows
         if: runner.os == 'macOS'
         run: node scripts/check-mac-control.mjs

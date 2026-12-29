@@ -12,6 +12,7 @@
     "start": "node dist-server/server/index.js",
     "typecheck": "tsc --noEmit && tsc -p tsconfig.server.json --noEmit",
     "test": "node --test --import tsx --import ./tests/key.ts tests/*.test.ts",
+    "verify": "npm run typecheck && npm run build && npm test && npm audit --audit-level=high",
     "u1": "node u1.mjs"
   },
   "dependencies": {

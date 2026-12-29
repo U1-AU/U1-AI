@@ -10,6 +10,9 @@ import './index.css';
 import './studio.css';
 import './code.css';
 import './live.css';
+import './styles/panels.css';
+import './styles/workspace.css';
+import './styles/activities.css';
 import './shell.css';
 
 restoreTheme();

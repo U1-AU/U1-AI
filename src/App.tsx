@@ -1,5 +1,4 @@
 import { canRequestLocalSuggestion, mayPublishSuggestion, suggestionIdentity, suggestionKey, SuggestionAttempts, type SuggestionIdentity } from '../shared/suggestionPolicy';
-import { every } from './lib/every';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import type {
@@ -10,13 +9,12 @@ import type {
     AttachmentItem,
     AuditEntry, Conversation, SpeedSample,
     StreamEvent,
-    SystemTelemetry,
     ImageRequest,
     Skill,
 } from '../shared/types';
 import { api } from './lib/api';
 import { extractArtifactsFromMessages } from './lib/artifacts';
-import { cloudProviderOf, runsOnline } from '../shared/models';
+import { cloudProviderOf } from '../shared/models';
 import { notify, setBadge } from './lib/notify';
 import { pickSmartModel } from './lib/smartRouter';
 import { getSuperpower } from './lib/superpowers';
@@ -29,8 +27,6 @@ import { classifyTurnOutcome } from './lib/turnOutcome';
 import { useAlertHistory, type AlertRecord } from './lib/alertHistory';
 import { isSoundEnabled, setSoundEnabled, setSpeechActive, sounds } from './lib/sounds';
 import { Halo } from './components/Halo';
-import { TemporaryChat } from './components/TemporaryChat';
-import { Tasks } from './components/Tasks';
 import { ShieldCheck, X } from 'lucide-react';
 import { Sidebar } from './components/Sidebar';
 import { ChatHeader, type DockTab, type StudioView } from './components/ChatHeader';
@@ -41,34 +37,37 @@ import { GoalPicker } from './components/code/GoalPicker';
 import { FindInChat } from './components/FindInChat';
 import { chatApi } from './lib/plugins';
 import type { Decision } from './components/ApprovalCard';
-import { Setup } from './components/Setup';
 import { DockPanels } from './components/DockPanels';
 import type { LibraryTab } from './components/LibraryPanel';
 import type { StudySource } from './components/StudyPanel';
 import { Alerts, type AlertItem } from './components/Alerts';
-import { DownloadTray, DropOverlay, Toasts, type ToastItem } from './components/Overlays';
+import { DropOverlay, type ToastItem } from './components/Overlays';
 import { isNewMorning, morningText, stopEverything, useInbox } from './lib/useInbox';
 import { useLibrary } from './lib/useLibrary';
 import { useImageMode } from './lib/useImageMode';
 import { useStickToBottom } from './lib/useStickToBottom';
 import { Transcript, type TranscriptActions } from './components/Transcript';
 import { Composer } from './components/Composer';
-import { AskStronger } from './components/AskStronger';
 import { Home } from './components/Home';
 import { chooseResume, isProjectConversation, readPreference, writePreference } from './lib/homePolicy';
 import { useTasks } from './lib/useTasks';
-import { CommandPalette } from './components/CommandPalette';
 import { Page, SidePanel } from './components/Page';
-import { FolderPicker } from './components/FolderPicker';
-import { CompareModal } from './components/CompareModal';
-import { SureDialog } from './components/Sure';
-import { SaveDialog } from './components/SaveAs';
-import { Senses } from './components/Senses';
-import { VoiceChat } from './components/VoiceChat';
+import { AppModals } from './components/AppModals';
+import {
+  buildDurableAlerts,
+  cleanTextForSpeech,
+  estimateContextTokens,
+  exportFilenameForTitle,
+  formatConversationMarkdown,
+  isModelOnline,
+  parseDroppedFiles,
+  rankSecondOpinionModels,
+  viewOf,
+} from './lib/appHelpers';
+import { useTelemetryPolling } from './lib/useTelemetryPolling';
+import { useAppShortcuts } from './lib/useAppShortcuts';
 import { useScreen } from './lib/useScreen';
 import { IN_APP, ON_MAC } from './lib/utils';
-
-const viewOf = (conversation: Conversation): StudioView => (conversation.mode === 'chat' ? 'chat' : 'code');
 
 interface Queued {
   key: string;
@@ -95,8 +94,6 @@ export default function App() {
   }, []);
   const [auditLog, setAuditLog] = useState<AuditEntry[]>([]);
   const [speedSamples, setSpeedSamples] = useState<SpeedSample[]>([]);
-  const [telemetry, setTelemetry] = useState<SystemTelemetry | null>(null);
-  const [cpuHistory, setCpuHistory] = useState<number[]>([]);
 
   useEffect(()=>{
     const media=window.matchMedia('(max-width:799px)');
@@ -132,7 +129,6 @@ export default function App() {
   const [activeArtifactId, setActiveArtifactId] = useState<string | null>(null);
   const [customArtifacts, setCustomArtifacts] = useState<ArtifactItem[]>([]);
 
-  const [streamElapsedMs, setStreamElapsedMs] = useState(0);
   const [resolvingIds, setResolvingIds] = useState<Set<string>>(new Set());
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const [windowDragging, setWindowDragging] = useState(false);
@@ -226,11 +222,7 @@ export default function App() {
         return;
       }
       window.speechSynthesis.cancel();
-      const plain = rawText
-        .replace(/```[\s\S]*?```/g, ' code block omitted ')
-        .replace(/[#*_`>~]/g, '')
-        .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
-        .trim();
+      const plain = cleanTextForSpeech(rawText);
       if (!plain) return;
       const utter = new SpeechSynthesisUtterance(plain.slice(0, 1800));
       utter.rate = 1.02;
@@ -382,60 +374,14 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Poll build stamp so app auto-reloads cleanly when updated here or by any other AI
-  useEffect(() => {
-    return every(() => {
-      if (anyTurn || hasActiveDownloads) return;
-      void api
-        .getBuildInfo()
-        .then((info) => {
-          setBuildInfo(info);
-          if (
-            initialBuildIdRef.current &&
-            info.buildId &&
-            info.buildId !== initialBuildIdRef.current
-          ) {
-            initialBuildIdRef.current = info.buildId;
-            pushToast('U1 AI was updated. Opening the new version…', 'success');
-            window.setTimeout(() => window.location.reload(), 900);
-          }
-        })
-        .catch(() => {});
-    }, 20_000);
-  }, [anyTurn, hasActiveDownloads, pushToast]);
-
-  // Poll live telemetry
-  useEffect(() => {
-    let alive = true;
-    const poll = async () => {
-      try {
-        const snap = await api.getTelemetry();
-        if (!alive) return;
-        setTelemetry(snap);
-        setCpuHistory((prev) => [...prev.slice(-29), snap.cpuPercent]);
-      } catch {
-        // ignore transient poll failure
-      }
-    };
-    void poll();
-    const stop = every(poll, 3000);
-    return () => {
-      alive = false;
-      stop();
-    };
-  }, []);
-
-  // Stream elapsed timer
-  useEffect(() => {
-    if (!streamStartedAt) {
-      setStreamElapsedMs(0);
-      return;
-    }
-    const id = window.setInterval(() => {
-      setStreamElapsedMs(Date.now() - streamStartedAt);
-    }, 120);
-    return () => window.clearInterval(id);
-  }, [streamStartedAt]);
+  const { telemetry, cpuHistory, streamElapsedMs } = useTelemetryPolling({
+    anyTurn,
+    hasActiveDownloads,
+    streamStartedAt,
+    initialBuildIdRef,
+    setBuildInfo,
+    pushToast,
+  });
 
   // Sync accent theme
   useEffect(() => {
@@ -444,40 +390,14 @@ export default function App() {
     return applyTheme(settings.theme, settings);
   }, [settings?.accent, settings?.theme, settings?.reduceMotion, settings?.highContrast]);
 
-  // Keyboard shortcuts
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if(document.querySelector('dialog[open]'))return;
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
-        e.preventDefault();
-        setPaletteOpen((v) => !v);
-      } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'f') {
-        // A file that is being edited has its own search.
-        if (!document.querySelector('main .turn') || (e.target as HTMLElement).closest?.('.file-editor')) return;
-        e.preventDefault();
-        setFinding(true);
-        window.dispatchEvent(new Event('u1:find'));
-      } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'b') {
-        e.preventDefault();
-        setSidebarOpen((v) => !v);
-      } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'n') {
-        e.preventDefault();
-        startNew();
-      } else if ((e.metaKey || e.ctrlKey) && e.key === '.') {
-        e.preventDefault();
-        stopAllRef.current();
-      } else if ((e.metaKey || e.ctrlKey) && e.key === '1') {
-        e.preventDefault();
-        handleSelectStudioView('chat');
-      } else if ((e.metaKey || e.ctrlKey) && e.key === '2') {
-        e.preventDefault();
-        handleSelectStudioView('code');
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [settings,activeConvId,studioView,homeOpen,conversations]);
+  useAppShortcuts({
+    onTogglePalette: () => setPaletteOpen((v) => !v),
+    onStartFind: () => setFinding(true),
+    onToggleSidebar: () => setSidebarOpen((v) => !v),
+    onNewChat: () => startNew(),
+    onStopAll: () => stopAllRef.current(),
+    onSelectStudioView: (view) => handleSelectStudioView(view),
+  });
 
   const activeConv = useMemo(
     () => conversations.find((c) => c.id === activeConvId) ?? null,
@@ -566,12 +486,9 @@ export default function App() {
   };
   const project = settings?.projects?.find(item=>item.id===activeConv?.projectId);
   const localOnly = Boolean(project?.localOnly);
-  const isOnline = (name: string) => Boolean(cloudProviderOf(name)) || runsOnline(name) || Boolean(models.find((model) => model.name === name)?.remote);
+  const isOnline = (name: string) => isModelOnline(name, models);
   const usableModels = localOnly ? models.filter((model) => !isOnline(model.name)) : models;
-  // Any other model can give a second opinion. Those on this computer come first, because they cost nothing.
-  const otherModels = models
-    .filter((model) => model.name !== activeModel && !model.capabilities?.includes('embedding') && !(localOnly && isOnline(model.name)))
-    .sort((a, b) => Number(Boolean(a.cloud || a.remote)) - Number(Boolean(b.cloud || b.remote)));
+  const otherModels = rankSecondOpinionModels(models, activeModel, localOnly);
 
   /** A plain chat starts on the first screen, so nothing is saved until something is sent. */
   const startNew = (where?: { project?: string; folder?: string }) => {
@@ -632,19 +549,14 @@ export default function App() {
   const inbox = useInbox(Object.keys(turns).length + tasks.filter((task) => task.running).length);
   const alertHistory = useAlertHistory(inbox.inbox?.needs, inbox.inbox?.results);
   recordAlert.current = alertHistory.add;
-  const durableAlerts: AlertItem[] = alertHistory.records.map(record => {
-    const chat = record.target === 'chat' ? conversations.find(item => item.id === record.targetId) : undefined;
-    const task = record.target === 'task' ? tasks.find(item => item.id === record.targetId) : undefined;
-    const title = chat?.title ?? task?.name ?? (record.target === 'chat' ? 'Chat' : 'Scheduled task');
-    const description = { finished: 'finished', failed: 'did not finish', stopped: 'was stopped', interrupted: 'was interrupted', approval: 'needs your approval' }[record.outcome];
-    return { id: record.id, message: `${title} ${description}`, kind: record.outcome === 'failed' ? 'error' : record.outcome === 'finished' ? 'success' : 'info',
-      at: record.at, seen: record.seen, pending: record.outcome === 'approval',
-      open: chat ? () => openChatRef.current(chat.id) : task ? () => {
-        if (task.finishedAt === record.at && !task.running) void openTask(task);
-        else { setReviewTaskId(task.id); setTasksOpen(true); }
-      } : undefined,
-      snooze: () => alertHistory.snooze(record.id),
-    };
+  const durableAlerts: AlertItem[] = buildDurableAlerts(alertHistory.records, conversations, tasks, {
+    openChat: (chatId) => openChatRef.current(chatId),
+    openTask: (task) => void openTask(task),
+    reviewTask: (taskId) => {
+      setReviewTaskId(taskId);
+      setTasksOpen(true);
+    },
+    snooze: (recordId) => alertHistory.snooze(recordId),
   });
   const allAlerts = [...durableAlerts, ...alerts].sort((a, b) => b.at - a.at);
   const stopAll = () =>
@@ -1116,12 +1028,10 @@ export default function App() {
 
   const handleExport = () => {
     if (!activeConv) return;
-    const text = activeConv.messages
-      .map((m) => `### ${m.role === 'user' ? 'You' : 'U1 AI'}\n\n${m.content}`)
-      .join('\n\n---\n\n');
+    const text = formatConversationMarkdown(activeConv);
     const link = document.createElement('a');
     link.href = URL.createObjectURL(new Blob([text], { type: 'text/markdown;charset=utf-8' }));
-    link.download = `${activeConv.title.toLowerCase().replace(/[^a-z0-9]+/g, '-') || 'chat'}.md`;
+    link.download = exportFilenameForTitle(activeConv.title);
     link.click();
     URL.revokeObjectURL(link.href);
   };
@@ -1134,55 +1044,14 @@ export default function App() {
     setWokenWith('');
   }, []);
 
-  const contextUsedTokens = useMemo(() => {
-    if (!activeConv || activeConv.messages.length === 0) return 0;
-    for (let i = activeConv.messages.length - 1; i >= 0; i -= 1) {
-      const metrics = activeConv.messages[i].metrics;
-      const total = metrics?.contextTokens ?? metrics?.totalTokens;
-      if (total && total > 0) return total;
-    }
-    const chars = activeConv.messages.reduce(
-      (sum, m) => sum + (m.content?.length ?? 0) + (m.thinking?.length ?? 0),
-      0,
-    );
-    return Math.ceil(chars / 4);
-  }, [activeConv]);
+  const contextUsedTokens = useMemo(() => estimateContextTokens(activeConv), [activeConv]);
 
   const handleWindowDrop = async (e: React.DragEvent) => {
     e.preventDefault();
     dragDepthRef.current = 0;
     setWindowDragging(false);
     if (!e.dataTransfer.files?.length) return;
-    const files = Array.from(e.dataTransfer.files).slice(0, 6);
-    const items: AttachmentItem[] = [];
-    for (const file of files) {
-      if (file.type.startsWith('image/')) {
-        const dataUrl = await new Promise<string>((resolve) => {
-          const reader = new FileReader();
-          reader.onload = () => resolve(String(reader.result || ''));
-          reader.readAsDataURL(file);
-        });
-        items.push({
-          id: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
-          name: file.name,
-          kind: 'image',
-          mimeType: file.type,
-          size: file.size,
-          data: dataUrl.includes(',') ? dataUrl.split(',')[1] : dataUrl,
-          previewUrl: dataUrl,
-        });
-      } else {
-        const text = await file.text();
-        items.push({
-          id: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
-          name: file.name,
-          kind: 'text',
-          mimeType: file.type || 'text/plain',
-          size: file.size,
-          data: text.slice(0, 120_000),
-        });
-      }
-    }
+    const items = await parseDroppedFiles(e.dataTransfer.files);
     setIncomingAttachments(items);
     pushToast(`Attached ${items.length} file${items.length > 1 ? 's' : ''}`, 'success');
   };
@@ -1688,127 +1557,110 @@ export default function App() {
         {panels}
       </SidePanel>
 
-      {folderModalOpen && (
-        <FolderPicker
-          recent={settings?.recentWorkspaces ?? []}
-          active={activeWorkspace}
-          onChoose={handleAttachWorkspace}
-          onLeave={handleDetachWorkspace}
-          onClose={() => setFolderModalOpen(false)}
-        />
-      )}
-
-      {temporary&&<TemporaryChat models={models} model={activeModel} onClose={()=>setTemporary(false)}/>}
-      {tasksOpen&&<Tasks models={models} model={activeModel} onClose={()=>{setTasksOpen(false);setReviewTaskId(undefined);}} reviewId={reviewTaskId} folders={settings?.recentWorkspaces??[]} onResult={openTask}/>}
-      {askingStronger && activeConv && otherModels.length > 0 && (
-        <AskStronger
-          conversation={activeConv}
-          models={otherModels}
-          onClose={() => setAskingStronger(false)}
-          onSend={(model, text) => {
-            setAskingStronger(false);
-            void handleSend(text, [], { askModel: model });
-          }}
-        />
-      )}
-      {paletteOpen && (
-        <CommandPalette
-          models={models}
-          onClose={() => setPaletteOpen(false)}
-          onSelectModel={(name) => void handleSelectModel(name)}
-          onNewChat={() => startNew()}
-          onOpenChat={openChat}
-          onHome={goHome}
-          onStopAll={stopAll}
-          onPull={() => openModels('suggested')}
-          onStore={() => {
-            openDock('plugins');
-            setPluginsTab('store');
-          }}
-          onTasks={() => setTasksOpen(true)}
-          onPicture={() => {
-            handleSelectStudioView('chat');
-            imageMode.start();
-          }}
-          onToggleThinking={() => void applyUpdateSettings({ enableThinking: !(settings?.enableThinking ?? true) })}
-          onTemporary={() => setTemporary(true)}
-          onView={handleSelectStudioView}
-          onOpenDock={openDock}
-          onLibrary={openLibrary}
-          onHuggingFace={() => openModels('hub')}
-          onCompare={() => {
-            sounds.power();
-            setCompareModalOpen(true);
-          }}
-          onCompact={() => void handleCompactChat()}
-          onToggleSound={toggleSound}
-          onFolder={() => setFolderModalOpen(true)}
-          onTheme={(theme) => void applyUpdateSettings({ theme })}
-        />
-      )}
-
-      {compareModalOpen && (
-        <CompareModal
-          models={usableModels}
-          activeModel={activeModel}
-          conversationId={activeConv?.id}
-          onClose={() => setCompareModalOpen(false)}
-          onKeep={async (prompt, answer, model) => {
-            const saved = await api.keepCompared({ prompt, answer, model, conversationId: studioView === 'chat' ? activeConv?.id : undefined });
-            setConversations((all) => [saved, ...all.filter((item) => item.id !== saved.id)]);
-            setActiveConvId(saved.id);
-            setStudioView('chat');
-            setCompareModalOpen(false);
-            scroll.stick.current = true;
-          }}
-        />
-      )}
-
-      <SureDialog />
-      <SaveDialog />
-      <Senses
-        listen={Boolean(settings?.wakeWord)}
-        paused={voiceModalOpen}
-        screen={screen.on}
-        onWake={(words) => {
-          // In the app this brings the window to the front.
+      <AppModals
+        settings={settings}
+        models={models}
+        usableModels={usableModels}
+        otherModels={otherModels}
+        activeModel={activeModel}
+        activeConv={activeConv}
+        activeWorkspace={activeWorkspace}
+        studioView={studioView}
+        sidebarOpen={sidebarOpen}
+        homeOpen={homeOpen}
+        streaming={streaming}
+        lastAssistantReply={lastMessage?.role === 'assistant' ? lastMessage.content : ''}
+        downloads={downloads}
+        toasts={toasts}
+        folderModalOpen={folderModalOpen}
+        temporary={temporary}
+        tasksOpen={tasksOpen}
+        reviewTaskId={reviewTaskId}
+        askingStronger={askingStronger}
+        paletteOpen={paletteOpen}
+        compareModalOpen={compareModalOpen}
+        voiceModalOpen={voiceModalOpen}
+        wokenWith={wokenWith}
+        setupOpen={setupOpen}
+        screenOn={screen.on}
+        onCloseFolderModal={() => setFolderModalOpen(false)}
+        onAttachWorkspace={handleAttachWorkspace}
+        onDetachWorkspace={handleDetachWorkspace}
+        onCloseTemporary={() => setTemporary(false)}
+        onCloseTasks={() => {
+          setTasksOpen(false);
+          setReviewTaskId(undefined);
+        }}
+        onOpenTask={openTask}
+        onCloseAskStronger={() => setAskingStronger(false)}
+        onAskStrongerSend={(model, text) => {
+          setAskingStronger(false);
+          void handleSend(text, [], { askModel: model });
+        }}
+        onClosePalette={() => setPaletteOpen(false)}
+        onSelectModel={(name) => void handleSelectModel(name)}
+        onNewChat={() => startNew()}
+        onOpenChat={openChat}
+        onHome={goHome}
+        onStopAll={stopAll}
+        onOpenModels={openModels}
+        onOpenPluginsStore={() => {
+          openDock('plugins');
+          setPluginsTab('store');
+        }}
+        onOpenTasks={() => setTasksOpen(true)}
+        onStartPicture={() => {
+          handleSelectStudioView('chat');
+          imageMode.start();
+        }}
+        onToggleThinking={() => void applyUpdateSettings({ enableThinking: !(settings?.enableThinking ?? true) })}
+        onOpenTemporary={() => setTemporary(true)}
+        onSelectView={handleSelectStudioView}
+        onOpenDock={openDock}
+        onOpenLibrary={openLibrary}
+        onOpenCompare={() => {
+          sounds.power();
+          setCompareModalOpen(true);
+        }}
+        onCompactChat={() => void handleCompactChat()}
+        onToggleSound={toggleSound}
+        onOpenFolder={() => setFolderModalOpen(true)}
+        onSelectTheme={(theme) => void applyUpdateSettings({ theme })}
+        onCloseCompare={() => setCompareModalOpen(false)}
+        onKeepCompared={async (prompt, answer, model) => {
+          const saved = await api.keepCompared({
+            prompt,
+            answer,
+            model,
+            conversationId: studioView === 'chat' ? activeConv?.id : undefined,
+          });
+          setConversations((all) => [saved, ...all.filter((item) => item.id !== saved.id)]);
+          setActiveConvId(saved.id);
+          setStudioView('chat');
+          setCompareModalOpen(false);
+          scroll.stick.current = true;
+        }}
+        onWakeVoice={(words) => {
           if (/Electron\//.test(navigator.userAgent)) window.open('/');
           setWokenWith(words);
           setVoiceModalOpen(true);
         }}
         onStopListening={() => void applyUpdateSettings({ wakeWord: false })}
         onStopScreen={screen.stop}
-        onProblem={(text) => pushToast(text, 'error')}
+        onVoiceSend={(text) => void handleSend(text, [])}
+        onVoiceStop={handleStop}
+        onCloseVoice={closeVoice}
+        onCancelDownload={async (id) => library.setDownloads((await api.cancelDownload(id)).downloads ?? [])}
+        onFinishSetup={async ({ settings: patch, download, cloud }) => {
+          if (download) library.setDownloads((await api.startDownload(download)).downloads ?? []);
+          await applyUpdateSettings(patch);
+          setSetupOpen(false);
+          if (cloud) openModels('cloud');
+          if (download) pushToast(`Downloading ${download}. You can look around while it arrives.`, 'info');
+        }}
+        onDismissToast={(id) => setToasts((prev) => prev.filter((toast) => toast.id !== id))}
+        onToast={pushToast}
       />
-      {voiceModalOpen && (
-        <VoiceChat
-          model={models.find((model) => model.name === activeModel)?.label ?? activeModel}
-          streaming={streaming}
-          reply={lastMessage?.role === 'assistant' ? lastMessage.content : ''}
-          opening={wokenWith}
-          onSend={(text) => void handleSend(text, [])}
-          onStop={handleStop}
-          onClose={closeVoice}
-        />
-      )}
-
-      <DownloadTray
-        downloads={sidebarOpen || homeOpen ? [] : downloads}
-        onOpen={() => openDock('models')}
-        onCancel={async (id) => library.setDownloads((await api.cancelDownload(id)).downloads ?? [])}
-      />
-      {settings && (setupOpen || !settings.setupDone) && (
-        <Setup
-          onFinish={async ({ settings: patch, download, cloud }) => {
-            if (download) library.setDownloads((await api.startDownload(download)).downloads ?? []);
-            await applyUpdateSettings(patch);
-            setSetupOpen(false);
-            if (cloud) openModels('cloud');
-            if (download) pushToast(`Downloading ${download}. You can look around while it arrives.`, 'info');
-          }}
-        />
-      )}
-      <Toasts items={toasts} onDismiss={(id) => setToasts((prev) => prev.filter((toast) => toast.id !== id))} />
     </div>
   );
 }
