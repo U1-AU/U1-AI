@@ -1,3 +1,4 @@
+import { SourceLinks } from './SourceLinks';
 import { useState, type ReactNode } from 'react';
 import ReactMarkdown from 'react-markdown';
 import { MoreMenu } from './MoreMenu';
@@ -109,6 +110,8 @@ function ToolCallCard({ tc, diffsElsewhere }: { tc: ToolCallRecord; diffsElsewhe
   const waiting = tc.status === 'pending_approval';
   const [open, setOpen] = useState(waiting && !diffsElsewhere && Boolean(tc.diff));
   const Icon = TOOL_ICONS[tc.name] ?? FileCode2;
+  const address = (tc.name === 'fetch_url' || tc.name === 'browser') && typeof tc.args?.url === 'string'
+    ? tc.args.url : undefined;
   const outcome = {
     pending_approval: 'Waiting for you',
     running: 'Running',
@@ -124,6 +127,7 @@ function ToolCallCard({ tc, diffsElsewhere }: { tc: ToolCallRecord; diffsElsewhe
         <small>{outcome}</small>
         <ChevronDown data-open={open} />
       </button>
+      {address && tc.status !== 'rejected' && <SourceLinks sources={[{ url: address, title: tc.summary }]} />}
       {open && (
         <div>
           {tc.riskReasons?.map((reason) => (
@@ -147,7 +151,14 @@ function Activity({ message, diffsElsewhere, step }: { message: ChatMessage; dif
   const calls = message.toolCalls ?? [];
   const thinking = message.thinking?.trim();
   const working = Boolean(message.streaming) && !message.content && !message.image;
-  if (!working && !thinking && !calls.length) return message.streaming && message.statusNote ? <p className="activity-now shimmer">{message.statusNote}</p> : null;
+  if (!working && !thinking && !calls.length) {
+    return message.streaming ? (
+      <div className="activity-now">
+        {message.statusNote && <span className="shimmer">{message.statusNote}</span>}
+        {message.sources && <SourceLinks sources={message.sources} numbered />}
+      </div>
+    ) : null;
+  }
   const open = chosen ?? (calls.length > 0 && (Boolean(message.streaming) || calls.some((call) => (call.status === 'pending_approval' && !step) || call.status === 'failed')));
   const took = (calls.length ? message.metrics?.totalDurationMs : undefined) ?? message.thinkingDurationMs;
   const running = calls.findLast((call) => call.status === 'running');
@@ -168,6 +179,7 @@ function Activity({ message, diffsElsewhere, step }: { message: ChatMessage; dif
         <span className={working || running ? 'shimmer' : undefined}>{label}</span>
         <ChevronRight data-open={open} />
       </button>
+      {message.streaming && message.sources && <SourceLinks sources={message.sources} numbered />}
       <AnimatePresence initial={false}>
         {open && (
           <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.22, ease: [0.2, 0.8, 0.2, 1] }}>
@@ -476,17 +488,7 @@ export function MessageBubble({
           </div>
         )}
 
-        {message.sources && message.sources.length > 0 && (
-          <div className="sources-row">
-            <Globe aria-label="Sources" />
-            {message.sources.map((source, i) => (
-              <a key={`${source.url}-${i}`} href={source.url} target="_blank" rel="noreferrer" title={source.snippet || source.title}>
-                <b>{i + 1}</b>
-                <span>{source.domain || source.title}</span>
-              </a>
-            ))}
-          </div>
-        )}
+        {!message.streaming && message.sources && <SourceLinks sources={message.sources} numbered />}
 
         {!message.streaming && Boolean(message.memories?.length) && <MemoriesUsed memories={message.memories!} onForget={onForget} />}
 

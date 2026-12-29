@@ -12,6 +12,7 @@ import { modelsRoutes } from './routes/models.js';
 import { setupRoutes } from './routes/setup.js';
 import { systemRoutes } from './routes/system.js';
 import { analyticsRoutes } from './routes/analytics.js';
+import { missionRoutes } from './routes/mission.js';
 import { upkeepRoutes } from './routes/upkeep.js';
 import { dailyCheck } from './upkeep.js';
 import { workspaceRoutes } from './routes/workspace.js';
@@ -98,6 +99,7 @@ const phone = createPhone({
 app.use('/api/phone', phone.router);
 app.use('/api/races', raceRoutes(turns));
 app.use('/api/terminal', terminalRoutes());
+app.use('/api/mission', missionRoutes({ turns, tasks: studio.tasks }));
 for (const routes of [
   botsRoutes,
   chatRoutes,

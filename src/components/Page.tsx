@@ -5,6 +5,7 @@ import { sounds } from '../lib/sounds';
 import { SidebarButton, type DockTab } from './ChatHeader';
 
 const TITLES: Record<Exclude<DockTab, 'canvas'>, [string, string]> = {
+  mission: ['Mission Control', 'Real status across workspaces, evidence, privacy and model routing.'],
   inbox: ['Inbox', 'What U1 finished, and what waits for you.'],
   apps: ['Library', 'Tools, pictures, and apps and projects to explore.'],
   models: ['Models', 'What is on this computer, what you can pull, and cloud models with your own key.'],

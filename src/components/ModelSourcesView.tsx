@@ -227,13 +227,13 @@ export function ModelSourcesView({
 
       {source === 'media' && (
         <>
-          <p className="muted">Image, video, speech, music, detection and 3D models on Hugging Face. Ollama cannot run these directly, so open them to inspect or copy their name.</p>
+          <p className="muted">Image, video, speech, music, detection and 3D models from the catalog. Ollama cannot run these directly, so open them to inspect or copy their name.</p>
           <label className="hub-search">
             <Search />
             <input
               aria-label="Search media models"
               spellCheck={false}
-              placeholder="Search Hugging Face media models"
+              placeholder="Search media models"
               value={mediaQuery}
               onChange={(e) => setMediaQuery(e.target.value)}
             />
@@ -266,7 +266,7 @@ export function ModelSourcesView({
                       >
                         Copy name
                       </button>
-                      <a href={item.url} target="_blank" rel="noreferrer" aria-label={`Open ${item.id} on Hugging Face`}>
+                      <a href={item.url} target="_blank" rel="noreferrer" aria-label={`Open ${item.id} at its source`}>
                         <ExternalLink />
                       </a>
                     </p>

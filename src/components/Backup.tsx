@@ -86,12 +86,12 @@ export function Backup() {
             }}
           >
             <label>
-              Password, if you want to lock the file
-              <input type="password" autoComplete="new-password" maxLength={200} value={password} onChange={(event) => setPassword(event.target.value)} />
+              Backup password
+              <input type="password" autoComplete="new-password" required minLength={12} maxLength={200} value={password} onChange={(event) => setPassword(event.target.value)} />
             </label>
-            {password && <small>U1 can’t open the file without it, and nobody can reset it.</small>}
+            <small>Use at least 12 characters. You’ll need this password to restore your backup.</small>
             <div className="form-actions">
-              <button className="btn" disabled={Boolean(busy)}>
+              <button className="btn" disabled={Boolean(busy) || password.length < 12 || !password.trim()}>
                 <Download /> {busy === 'save' ? 'Saving…' : 'Save a backup'}
               </button>
               <button type="button" className="btn quiet" disabled={Boolean(busy)} onClick={() => picker.current?.click()}>

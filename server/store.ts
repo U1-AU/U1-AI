@@ -1,7 +1,9 @@
+import { createChatCipher } from './chatCipher.js';
+import { chatKeyHolder } from './secrets.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ChatDatabase } from './chats.js';
+import { ChatDatabase, type ChatRecord } from './chats.js';
 import { applyRestore } from './restore.js';
 import { writePrivate } from './secrets.js';
 import type {
@@ -34,6 +36,7 @@ export const DATA_DIR = process.env.AETHER_DATA_DIR
   : path.join(RESOLVED_ROOT, 'data');
 const STATE_FILE = path.join(DATA_DIR, 'state.json');
 const CHATS_FILE = path.join(DATA_DIR, 'chats.sqlite');
+const MEMORY_LIMIT = 400;
 /** What was in state.json before its chats moved to the database. */
 const BEFORE_MOVE = 'state-before-database';
 
@@ -68,7 +71,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   workspacePath: null,
   recentWorkspaces: [],
   autoUpdateModels: false,
-  autoLearnMemory: true,
+  autoLearnMemory: false,
   webResearchEnabled: false,
   selfCritiqueEnabled: false,
   autoDiscoveryEnabled: false,
@@ -315,6 +318,36 @@ function emptyState(): PersistedState {
 class LocalStore {
   private state: PersistedState;
   private chats: ChatDatabase;
+  private readonly chatCipher = this.createChatProtection();
+
+  private createChatProtection() {
+    const holder = chatKeyHolder(CHATS_FILE);
+    return holder && createChatCipher(holder);
+  }
+
+  get chatsEncrypted(): boolean {
+    return Boolean(this.chatCipher);
+  }
+
+  portableChats(): Conversation[] {
+    return this.chats.portableRows();
+  }
+
+  protectRestoredChats(file: string): void {
+    if (!this.chatCipher) return;
+    const database = new ChatDatabase(file, this.chatCipher);
+    database.close();
+  }
+
+  writePortableChats(file: string, chats: ChatRecord[]): void {
+    const database = new ChatDatabase(file, this.chatCipher);
+    try {
+      database.import(chats);
+      database.checkpoint();
+    } finally {
+      database.close();
+    }
+  }
   /** Tells the person when saved data was damaged, and where the original is. */
   readonly notice?: string;
 
@@ -323,7 +356,7 @@ class LocalStore {
     // No other user of this computer can open anything in here.
     fs.chmodSync(DATA_DIR, 0o700);
     applyRestore(DATA_DIR);
-    this.chats = new ChatDatabase(CHATS_FILE);
+    this.chats = new ChatDatabase(CHATS_FILE, this.chatCipher);
     const { state, damagedCopy } = this.load();
     this.state = state;
     const notices = [];
@@ -360,6 +393,7 @@ class LocalStore {
       // Somebody who already uses U1 has nothing to set up.
       setupDone: true,
       ...(parsed.settings ?? {}),
+      autoLearnMemory: parsed.settings?.autoLearnMemory === true,
       // 8192 was the size that U1 used to set for everybody. It is too small for agents.
       ...(!parsed.extras && parsed.settings?.contextLimit === 8192 && { contextLimit: 0 }),
     };
@@ -377,7 +411,7 @@ class LocalStore {
         auditLog: Array.isArray(parsed.auditLog) ? parsed.auditLog.slice(0, 250) : [],
         pendingApprovals: Array.isArray(parsed.pendingApprovals) ? parsed.pendingApprovals : [],
         speedSamples: Array.isArray(parsed.speedSamples) ? parsed.speedSamples.slice(-40) : [],
-        memories: Array.isArray(parsed.memories) ? parsed.memories.slice(0, 60) : [],
+        memories: Array.isArray(parsed.memories) ? parsed.memories.slice(0, MEMORY_LIMIT) : [],
         modelStats: Array.isArray(parsed.modelStats) ? parsed.modelStats : [],
         discoveries: Array.isArray(parsed.discoveries) ? parsed.discoveries.slice(0, 40) : [],
         playbooks: Array.isArray(parsed.playbooks) ? parsed.playbooks.slice(0, 40) : [],
@@ -524,8 +558,8 @@ class LocalStore {
     const dup = this.state.memories.find((m) => m.text.trim().toLowerCase() === norm);
     if (dup) return dup;
     this.state.memories.unshift(item);
-    if (this.state.memories.length > 400) {
-      this.state.memories = this.state.memories.slice(0, 400);
+    if (this.state.memories.length > MEMORY_LIMIT) {
+      this.state.memories = this.state.memories.slice(0, MEMORY_LIMIT);
     }
     this.persist();
     return item;

@@ -103,3 +103,11 @@ test('commands cannot read saved sign-ins, unless the project itself is inside',
   assert.match(profile('/Users/u/site'), /\/usr\/bin\/security/);
   assert.ok(!profile('/Users/u/.claude/skills').includes('"/Users/u/.claude")'));
 });
+
+test('an unavailable installed keychain cannot create plaintext credentials', () => {
+  const file = place();
+  const unavailable: KeyHolder = { read: () => undefined, create: () => undefined };
+  const keys = new SecretFile<Record<string, string>>(file, unavailable);
+  assert.throws(() => keys.write({ api: 'secret' }), /Keychain is unavailable/);
+  assert.equal(fs.existsSync(file), false);
+});

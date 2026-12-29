@@ -11,7 +11,7 @@
     "build": "vite build && tsc -p tsconfig.server.json",
     "start": "node dist-server/server/index.js",
     "typecheck": "tsc --noEmit && tsc -p tsconfig.server.json --noEmit",
-    "test": "node --test --import tsx --import ./tests/key.ts tests/*.test.ts",
+    "test": "node --test --test-concurrency=3 --import tsx --import ./tests/key.ts tests/*.test.ts",
     "u1": "node u1.mjs"
   },
   "dependencies": {

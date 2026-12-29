@@ -1,12 +1,15 @@
 import { useMemo, useState, type ReactNode } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import '../shell-refresh.css';
 import {
   Archive,
   Box,
   CalendarClock,
   ChartNoAxesColumn,
+  Cpu,
   ChevronRight,
   CodeXml,
+  Compass,
   Ellipsis,
   Folder,
   FolderCode,
@@ -68,6 +71,7 @@ const IN_RECENT = 30;
 const CLOSED = 'u1:closed-folders';
 
 const NAV = [
+  ['mission', 'Mission Control', Compass],
   ['models', 'Models', Box],
   ['plugins', 'Plugins', Puzzle],
   ['apps', 'Library', LayoutGrid],
@@ -87,9 +91,19 @@ function Working({ chat, turn }: { chat: Conversation; turn: TurnInfo }) {
   );
 }
 
+function storedFolders(): string[] {
+  try {
+    const folders: unknown = JSON.parse(localStorage.getItem(CLOSED) ?? '[]');
+    return Array.isArray(folders) ? folders.filter((key): key is string => typeof key === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
 export function Sidebar(p: Props) {
+  const reduceMotion = useReducedMotion();
   const [editing, setEditing] = useState<{ chat?: Conversation; project?: Project }>();
-  const [closed, setClosed] = useState<string[]>(() => JSON.parse(localStorage.getItem(CLOSED) ?? '[]') as string[]);
+  const [closed, setClosed] = useState(storedFolders);
   const [more, setMore] = useState<Record<string, number>>({});
   const groups = useMemo(
     () => groupChats(p.conversations, p.turns, p.projects, (id) => Boolean(sessionStorage.getItem('u1:draft:' + id))),
@@ -99,7 +113,11 @@ export function Sidebar(p: Props) {
   const toggle = (key: string) => {
     const next = closed.includes(key) ? closed.filter((item) => item !== key) : [...closed, key];
     setClosed(next);
-    localStorage.setItem(CLOSED, JSON.stringify(next.slice(-60)));
+    try {
+      localStorage.setItem(CLOSED, JSON.stringify(next.slice(-60)));
+    } catch {
+      // The sidebar can still change when browser storage is unavailable.
+    }
   };
 
   const row = ({ chat, state, detail }: ChatRow) => (
@@ -190,10 +208,10 @@ export function Sidebar(p: Props) {
           <motion.div key="shade" className="rail-shade" aria-hidden="true" onClick={p.onClose} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} />
         )}
         {p.open && (
-          <motion.aside key="rail" className="rail" aria-label="Sidebar" initial={{ marginLeft: -268, opacity: 0 }} animate={{ marginLeft: 0, opacity: 1 }} exit={{ marginLeft: -268, opacity: 0 }} transition={{ duration: 0.28, ease: [0.2, 0.8, 0.2, 1] }}>
+          <motion.aside key="rail" className="rail workspace-rail" aria-label="Sidebar" initial={{ marginLeft: reduceMotion ? 0 : -268, opacity: 0 }} animate={{ marginLeft: 0, opacity: 1 }} exit={{ marginLeft: reduceMotion ? 0 : -268, opacity: 0 }} transition={{ duration: reduceMotion ? 0 : 0.28, ease: [0.2, 0.8, 0.2, 1] }}>
             <div className="brand">
-              <button type="button" title="Home" aria-label="U1 AI, home" onClick={p.onHome}>
-                <U1Logo size={26} />
+              <button type="button" className="workspace-brand" title="Home" aria-label="U1 AI, home" onClick={p.onHome}>
+                <span className="workspace-mark" aria-hidden="true"><U1Logo size={23} /></span>
                 <span className="wordmark">U1 AI</span>
               </button>
               {p.alerts}
@@ -212,7 +230,7 @@ export function Sidebar(p: Props) {
               ))}
             </div>
             <nav className="rail-nav" aria-label="Main">
-              <button type="button" onClick={() => p.onNewChat()}>
+              <button type="button" className="workspace-create" onClick={() => p.onNewChat()}>
                 <SquarePen /> {p.view === 'code' ? 'New task' : 'New chat'} <kbd>⌘N</kbd>
               </button>
               <button type="button" onClick={p.onSearch}>
@@ -224,11 +242,18 @@ export function Sidebar(p: Props) {
               <button type="button" onClick={p.onTasks}>
                 <CalendarClock /> Scheduled
               </button>
-              {NAV.map(([id, name, Icon]) => (
+              {NAV.slice(0, 1).map(([id, name, Icon]) => (
                 <button key={id} type="button" aria-pressed={p.dock === id} onClick={() => p.onDock(id)}>
                   <Icon /> {name}
                 </button>
               ))}
+              <div className="workspace-tools" role="group" aria-label="Workspace tools">
+                {NAV.slice(1).map(([id, name, Icon]) => (
+                  <button key={id} type="button" aria-pressed={p.dock === id} onClick={() => p.onDock(id)}>
+                    <Icon /> {name}
+                  </button>
+                ))}
+              </div>
             </nav>
             <div className="rail-scroll custom-scroll">
               {downloading.length > 0 &&
@@ -271,17 +296,17 @@ export function Sidebar(p: Props) {
                   </motion.button>
                 )}
               </AnimatePresence>
-              <button type="button" aria-pressed={p.dock === 'system'} onClick={() => p.onDock('system')}>
-                <span className="mac" data-on={p.engineOnline}>
-                  <i />
+              <button type="button" className="workspace-settings" aria-pressed={p.dock === 'system'} onClick={() => p.onDock('system')}>
+                <span className="workspace-engine" data-online={p.engineOnline} aria-hidden="true">
+                  <Cpu /><i />
                 </span>
                 <span>
-                  <b>This computer</b>
+                  <b>Settings</b>
                   <small>
                     {!p.engineOnline ? 'Local engine is offline' : p.blocked ? 'Outside connections blocked' : `${p.models} ${p.models === 1 ? 'model' : 'models'} ready`}
                   </small>
                 </span>
-                <Settings2 aria-label="Settings" />
+                <Settings2 aria-hidden="true" />
               </button>
             </footer>
           </motion.aside>

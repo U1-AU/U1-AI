@@ -138,10 +138,30 @@ test('Connections, terminal and races', { timeout: 60000 }, async (t) => {
     assert.equal(existsSync(join(project, 'hacked')), false);
   });
 
+  await t.test('model management refuses deletion and destructive renames', async () => {
+    assert.equal((await send('POST', 'models/delete', { model: 'good' })).status, 405);
+    assert.equal((await send('DELETE', 'models/good')).status, 405);
+    assert.equal((await send('POST', 'models/rename', { source: 'good', destination: 'different' })).status, 405);
+  });
+
+  await t.test('new backup downloads require an encryption password', async () => {
+    assert.equal((await send('POST', 'backup', {})).status, 400);
+    const encrypted = await send('POST', 'backup', { password: 'fictional passphrase' });
+    assert.equal(encrypted.status, 200);
+    assert.equal(encrypted.headers.get('cache-control'), 'no-store');
+    assert.equal(Buffer.from(await encrypted.arrayBuffer()).subarray(0, 18).toString(), 'U1-BACKUP-LOCKED-1');
+  });
+
   await t.test('a race works in copies, runs the tests, and copies only the result you keep', async () => {
     seenModels = [];
     received.length = 0;
     const started = await send('POST', 'races', { root: project, task: 'Fix the sum', models: ['good', 'bad'], testCommand: 'npm test' });
+    if (!sandboxAvailable()) {
+      assert.equal(started.status, 400);
+      assert.match(await started.text(), /sandbox/);
+      assert.equal(git('status', '--porcelain'), '');
+      return;
+    }
     assert.equal(started.status, 201);
     assert.equal((await get('races?root=' + at)).testCommand, 'npm test');
     const race = await until(
@@ -167,6 +187,15 @@ test('Connections, terminal and races', { timeout: 60000 }, async (t) => {
     assert.equal(readFileSync(join(project, 'sum.txt'), 'utf8'), '1 + 1\n');
     const stats = Object.fromEntries((await get('state')).modelStats.map((item: any) => [item.model, item]));
     assert.equal(stats.good.racesWon, 1);
+
+    const exported = await get(`races/${race.id}/passport`);
+    assert.equal(exported.manifestFormat, 'u1-evidence-passport');
+    assert.equal(exported.evidence.isolation, 'macos-seatbelt');
+    assert.match(exported.sha256, /^[a-f0-9]{64}$/);
+    const exportedText = JSON.stringify(exported);
+    assert.ok(!exportedText.includes('Fix the sum'));
+    assert.ok(!exportedText.includes('npm test'));
+    assert.equal((await fetch(base + 'races/does-not-exist/passport')).status, 404);
     assert.equal(stats.good.testsPassed, 1);
     assert.equal(stats.bad.racesLost, 1);
     assert.equal(stats.bad.testsFailed, 1);

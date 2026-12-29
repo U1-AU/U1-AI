@@ -1,5 +1,8 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { ArrowRight, BookOpen, Bug, Compass, FlaskConical, Folder, FolderOpen, GitBranch, PanelRight, SearchCheck, type LucideIcon } from 'lucide-react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import {
+  ArrowRight, BookOpen, Bug, CodeXml, Compass, Files, FlaskConical, Folder, FolderOpen,
+  GitBranch, GitCompareArrows, History, Monitor, PanelRight, SearchCheck, Terminal, X, type LucideIcon,
+} from 'lucide-react';
 import type {
   AppSettings,
   ArtifactItem,
@@ -26,8 +29,17 @@ import { AppPreview } from './AppPreview';
 import { ProjectSkyline } from './ProjectSkyline';
 import { RacePanel } from './RacePanel';
 import { TerminalPanel } from './TerminalPanel';
+import '../../code-refresh.css';
 
-type Tab = 'changes' | 'preview' | 'files' | 'terminal' | 'race' | 'history';
+const TABS = [
+  { id: 'changes', label: 'Changes', Icon: GitCompareArrows },
+  { id: 'files', label: 'Files', Icon: Files },
+  { id: 'preview', label: 'Preview', Icon: Monitor },
+  { id: 'terminal', label: 'Terminal', Icon: Terminal },
+  { id: 'history', label: 'History', Icon: History },
+  { id: 'race', label: 'Race', Icon: FlaskConical },
+] as const;
+type Tab = (typeof TABS)[number]['id'];
 
 interface Props {
   onOpenSidebar?: () => void;
@@ -75,6 +87,9 @@ const readComments = (id?: string): LineComment[] => {
 export function CodeScreen(props: Props) {
   const { conversation, workspacePath: root, busy, onToast } = props;
   const [tab, setTab] = useState<Tab>('changes');
+  const tabsId = useId();
+  const toolbar = useRef<HTMLDivElement>(null);
+  const panelToggle = useRef<HTMLButtonElement>(null);
   const [panelOpen, setPanelOpen] = useState(
     () => sessionStorage.getItem('u1:panel') !== 'closed' && window.innerWidth >= 1100,
   );
@@ -168,22 +183,35 @@ export function CodeScreen(props: Props) {
     );
   };
 
-  const tabs: Array<[Tab, string]> = [
-    ['changes', 'Changes'],
-    ['preview', 'Preview'],
-    ['files', 'Files'],
-    ['terminal', 'Terminal'],
-    ['race', 'Race'],
-    ['history', 'History'],
-  ];
+  const closePanel = () => {
+    setPanelOpen(false);
+    window.requestAnimationFrame(() => panelToggle.current?.focus());
+  };
+  const navigateTab = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
+    const next = {
+      ArrowLeft: (index + TABS.length - 1) % TABS.length,
+      ArrowRight: (index + 1) % TABS.length,
+      Home: 0,
+      End: TABS.length - 1,
+    }[event.key];
+    if (next === undefined) return;
+    event.preventDefault();
+    const id = TABS[next].id;
+    setTab(id);
+    toolbar.current?.querySelector<HTMLButtonElement>(`[data-tab="${id}"]`)?.focus();
+  };
+
   const empty = !conversation?.messages.length;
 
   return (
-    <div className="code-screen">
+    <div className="code-screen" data-workbench={Boolean(root && panelOpen)}>
       <section className="code-main" data-empty={empty} aria-label="Conversation">
         <header className="code-head">
           <SidebarButton onOpen={props.onOpenSidebar} />
-          <strong>{empty ? 'New task' : conversation.title}</strong>
+          <div className="code-identity">
+            <span className="code-mark" aria-hidden="true"><CodeXml /></span>
+            <strong>{empty ? 'New coding task' : conversation.title}</strong>
+          </div>
           {root && (
             <div className="place">
               <button type="button" aria-expanded={placeOpen} onClick={() => setPlaceOpen(!placeOpen)} title={root}>
@@ -228,20 +256,40 @@ export function CodeScreen(props: Props) {
             </div>
           )}
           <span className="grow" />
-          <button
-            type="button"
-            className="btn quiet"
-            aria-pressed={panelOpen}
-            title={panelOpen ? 'Hide changes and files' : 'Show changes and files'}
-            onClick={() => setPanelOpen(!panelOpen)}
-          >
-            <PanelRight />
-            {!panelOpen && totals.added + totals.removed > 0 && (
-              <>
-                <b data-kind="add">+{totals.added}</b> <b data-kind="remove">−{totals.removed}</b>
-              </>
-            )}
-          </button>
+          {(pending.length > 0 || busy) && (
+            <span className="code-task-status" role="status" data-pending={pending.length > 0}>
+              <i aria-hidden="true" />
+              {pending.length > 0 ? 'Needs review' : 'Working'}
+            </span>
+          )}
+          {root && (
+            <button
+              ref={panelToggle}
+              type="button"
+              className="btn quiet code-workbench-toggle"
+              aria-expanded={panelOpen}
+              aria-label={panelOpen ? 'Hide workspace panel' : 'Show workspace panel'}
+              aria-controls={panelOpen ? `${tabsId}-workbench` : undefined}
+              title={panelOpen ? 'Hide workspace panel' : 'Show workspace panel'}
+              onClick={() => {
+                if (panelOpen) {
+                  closePanel();
+                  return;
+                }
+                setPanelOpen(true);
+                if (window.matchMedia('(max-width: 1099px)').matches) {
+                  window.requestAnimationFrame(() => toolbar.current?.querySelector<HTMLButtonElement>('[aria-selected="true"]')?.focus());
+                }
+              }}
+            >
+              <PanelRight />
+              {!panelOpen && totals.added + totals.removed > 0 && (
+                <>
+                  <b data-kind="add">+{totals.added}</b> <b data-kind="remove">−{totals.removed}</b>
+                </>
+              )}
+            </button>
+          )}
         </header>
 
         <div
@@ -252,8 +300,9 @@ export function CodeScreen(props: Props) {
           <div className="code-column">
             {!root && empty ? (
               <div className="code-start">
-                <h2>Which project are we working on?</h2>
-                <p>U1 reads the folder you choose. It asks before it changes anything or runs a command.</p>
+                <span className="code-start-mark" aria-hidden="true"><FolderOpen /></span>
+                <h2>Open a project</h2>
+                <p>Choose the folder you want U1 to read and work in.</p>
                 <ul className="recent-folders">
                   {props.settings.recentWorkspaces.slice(0, 5).map((path, index) => (
                     <li key={path} style={{ '--i': index } as React.CSSProperties}>
@@ -275,13 +324,16 @@ export function CodeScreen(props: Props) {
               </div>
             ) : empty ? (
               <div className="code-start">
-                <h2>
-                  What should we build in{' '}
-                  <button type="button" disabled={busy} title={root ?? undefined} onClick={props.onOpenFolder}>
-                    {shortFolderName(root!)}
+                <span className="code-start-mark" aria-hidden="true"><CodeXml /></span>
+                <h2>What should we build?</h2>
+                <div className="code-quick-tools" aria-label="Project tools">
+                  <button className="btn" type="button" onClick={() => { setTab('files'); setPanelOpen(true); }}>
+                    <Files /> Files
                   </button>
-                  ?
-                </h2>
+                  <button className="btn" type="button" onClick={() => { setTab('preview'); setPanelOpen(true); }}>
+                    <Monitor /> Preview
+                  </button>
+                </div>
                 <ProjectSkyline
                   root={root!}
                   changes={changes}
@@ -327,20 +379,35 @@ export function CodeScreen(props: Props) {
       </section>
 
       {panelOpen && root && (
-        <aside className="code-panel" aria-label="Changes and files" style={{ width }}>
+        <aside id={`${tabsId}-workbench`} className="code-panel workspace-panel" aria-label="Workspace tools" style={{ width }}>
           <div className="panel-resize" onPointerDown={resize} title="Drag to resize" />
-          <div role="tablist" className="panel-tabs">
-            {tabs.map(([id, label]) => (
-              <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)}>
-                {label}
-                {id === 'changes' && totals.added > 0 && <b data-kind="add">+{totals.added}</b>}
-                {id === 'changes' && totals.removed > 0 && <b data-kind="remove">−{totals.removed}</b>}
-              </button>
-            ))}
-            <button className="panel-close" onClick={() => setPanelOpen(false)}>
-              Close
+          <div className="code-workspace-tools">
+            <div className="workspace-tabs" ref={toolbar} role="tablist" aria-label="Workspace tools">
+              {TABS.map(({ id, label, Icon }, index) => (
+                <button
+                  key={id}
+                  id={`${tabsId}-${id}`}
+                  type="button"
+                  role="tab"
+                  data-tab={id}
+                  aria-controls={`${tabsId}-panel`}
+                  aria-selected={tab === id}
+                  aria-label={id === 'changes' && totals.added + totals.removed > 0 ? `Changes, ${totals.added} added, ${totals.removed} removed` : label}
+                  tabIndex={tab === id ? 0 : -1}
+                  onKeyDown={(event) => navigateTab(event, index)}
+                  onClick={() => setTab(id)}
+                >
+                  <Icon aria-hidden="true" />
+                  <span>{label}</span>
+                  {id === 'preview' && terminal.serverUrl && <i aria-hidden="true" className="workspace-preview-live" />}
+                </button>
+              ))}
+            </div>
+            <button className="btn quiet workspace-close" type="button" aria-label="Close workspace panel" title="Close workspace panel" onClick={closePanel}>
+              <X />
             </button>
           </div>
+          <div className="workspace-tool-content" id={`${tabsId}-panel`} role="tabpanel" aria-labelledby={`${tabsId}-${tab}`}>
           {tab === 'changes' && (
             <ChangesPanel
               root={root}
@@ -419,6 +486,7 @@ export function CodeScreen(props: Props) {
               onToast={onToast}
             />
           )}
+          </div>
         </aside>
       )}
     </div>

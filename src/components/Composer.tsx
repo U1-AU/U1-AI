@@ -385,6 +385,12 @@ export function Composer({
     setAttachments([]);
   };
 
+  const showSuggestion = Boolean(suggestion && !text && !imageMode?.on && !disabled);
+  const acceptSuggestion = () => {
+    setText(suggestion || '');
+    textareaRef.current?.focus();
+  };
+
   const handleKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
     if(e.nativeEvent.isComposing)return;
     if (showSlash && slashItems.length > 0) {
@@ -422,9 +428,9 @@ export function Composer({
         return;
       }
     }
-    if (e.key === 'Tab' && !e.shiftKey && !text && suggestion) {
+    if (e.key === 'Tab' && !e.shiftKey && showSuggestion) {
       e.preventDefault();
-      setText(suggestion);
+      acceptSuggestion();
       return;
     }
     if (e.key === 'Enter' && !e.shiftKey) {
@@ -662,13 +668,14 @@ export function Composer({
             onSelect={(e) => filesIn && setCaret(e.currentTarget.selectionStart)}
             onKeyDown={handleKeyDown}
             aria-label="Message U1 AI"
-            placeholder={imageMode?.on ? (imageMode.from ? 'What should change?' : 'Describe the picture') : suggestion || (filesIn ? 'Ask anything, or type @ to name a file' : 'Ask anything')}
-            aria-description={suggestion && !text ? `Suggestion: ${suggestion}. Press Tab to use it.` : undefined}
+            placeholder={imageMode?.on ? (imageMode.from ? 'What should change?' : 'Describe the picture') : (filesIn ? 'Ask anything, or type @ to name a file' : 'Ask anything')}
+            aria-description={showSuggestion ? `Suggestion: ${suggestion}. Press Tab to use it.` : undefined}
             className="custom-scroll w-full resize-none bg-transparent px-2 py-1.5 text-[14.5px] leading-relaxed text-zinc-100 placeholder-zinc-500 outline-none"
           />
-          {suggestion && !text && !imageMode?.on && (
-            <button type="button" className="suggest-key" onClick={() => { setText(suggestion); textareaRef.current?.focus(); }}>
-              <kbd>Tab</kbd> to use
+          {showSuggestion && (
+            <button type="button" className="suggest-key" onClick={acceptSuggestion} aria-label={`Use suggested next step: ${suggestion}`}>
+              <span>{suggestion}</span>
+              <kbd>Tab</kbd>
             </button>
           )}
 
