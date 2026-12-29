@@ -1,5 +1,16 @@
 # U1 AI — Phase 0 & Phase 1 Changelog & Verified Evidence Log
 
+## 2026-12-29 — Mega Swarm Wave 1: Core Engines
+
+- **Branch:** `swarm/wave-1-core-engines` (from `main` @ `d32159a`)
+- **Storage Encryption (`U1-0639`, `U1-0113`, `U1-0114`, `U1-0133`):** Added `server/encryptedStorage.ts` (AES-256-GCM envelope encryption with AAD row binding, scrypt recovery-key wrapping, atomic SHA-256 migration & rollback, non-destructive locked-key guards) and `tests/encryptedStorage.test.ts` (9/9 PASS).
+- **Intelligence Router (`U1-0008`, `U1-0010`, `U1-0018`, `U1-0021`, `U1-0025`, `U1-0026`, `U1-0028`, `U1-0598`, `U1-0605`, `U1-0606`, `U1-0628`):** Added `shared/intelligenceRouter.ts`, `server/routes/router.ts`, and `tests/intelligenceRouter.test.ts` (8/8 PASS).
+- **Durable Collective Task DAG (`U1-0027`, `U1-0227`, `U1-0228`, `U1-0607`–`U1-0616`, `U1-0618`–`U1-0620`, `U1-0624`–`U1-0625`):** Added `server/taskGraph.ts`, `server/routes/collective.ts`, and `tests/taskGraph.test.ts` (10/10 PASS).
+- **Code Index & Evidence Passport (`U1-0050`–`U1-0053`, `U1-0056`, `U1-0185`–`U1-0189`, `U1-0604`, `U1-0627`, `U1-0629`):** Added `server/codeIndex.ts`, `server/evidencePassport.ts`, `server/routes/evidence.ts`, `tests/codeIndex.test.ts`, and `tests/evidencePassport.test.ts` (8/8 PASS).
+- **Trust Centre, Privacy Lens & Cortex (`U1-0013`, `U1-0014`, `U1-0094`, `U1-0098`, `U1-0121`, `U1-0135`, `U1-0141`–`U1-0151`, `U1-0156`–`U1-0160`, `U1-0588`, `U1-0617`):** Added `server/trustCenter.ts`, `server/cortex.ts`, `server/routes/trust.ts`, `tests/trustCenter.test.ts`, and `tests/cortex.test.ts` (11/11 PASS).
+- **Integration:** Mounted `routerRoutes`, `collectiveRoutes`, `evidenceRoutes`, and `trustRoutes` behind `guardDoor` in `server/index.ts`.
+- **Verification:** `npm run typecheck` PASS, `npm run build` PASS, `npm test` **265/265 PASS**, `npm audit` **0 vulnerabilities**.
+
 ## 2026-12-29 — Phase 1 Slice 1: Security Hardening & Green Linux CI
 
 - **Branch:** `phase1/security-and-linux-ci` (from `main` @ `44653d7`)
