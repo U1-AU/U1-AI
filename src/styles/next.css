@@ -681,3 +681,17 @@ input[role='switch']:active::after { width: 20px; }
   transition: transform 0.2s var(--spring);
 }
 .studio input[type='range']:active::-webkit-slider-thumb { transform: scale(1.15); }
+
+/* Logos in lists */
+.model-title, .store-name { display: inline-flex; align-items: center; gap: 9px; }
+.pick h4 { display: flex; align-items: center; gap: 8px; }
+.picker-list .picker-brand { margin-right: 2px; }
+.model-picker > button:first-child .brand-icon { margin-right: 2px; }
+.picker-auto { width: 15px; height: 15px; color: var(--live-2); }
+.hub-badge-logo { width: 34px !important; height: 34px !important; padding: 6px; border-radius: 10px; background: #fff; box-shadow: inset 0 0 0 1px #0000000f; }
+.hub-badge-logo > svg { color: #11131a; }
+.ext-grid label .brand-tile { width: 36px; height: 36px; }
+.ext-grid label .brand-tile > svg { width: 18px; height: 18px; color: #11131a; }
+.connector-list .brand-tile > svg { width: 18px; height: 18px; color: #11131a; }
+.cloud-card header .brand-tile { width: 38px; height: 38px; border-radius: 12px; }
+.ran .brand-icon { margin-right: 2px; }

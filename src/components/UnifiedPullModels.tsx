@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import type { DownloadJob } from '../../shared/types';
 import { fitsMemory } from '../../shared/models';
+import { BrandIcon } from './BrandIcon';
 
 export type DiscoverSource = 'all' | 'ollama' | 'huggingface' | 'x' | 'open';
 export type DiscoverRole = 'all' | 'chatbot' | 'coding' | 'reasoning' | 'vision';
@@ -717,6 +718,7 @@ export function UnifiedPullModels({
                   <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8 }}>
                     <div style={{ minWidth: 0, flex: 1 }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                        <BrandIcon of={[model.name, model.provider]} size={18} />
                         <b style={{ fontSize: 14, color: 'var(--text)', overflowWrap: 'anywhere' }}>{model.name}</b>
                         <span
                           className="pill"

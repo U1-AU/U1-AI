@@ -265,7 +265,7 @@ Each file is a company's own mark, shown at icon size beside that company's mode
 | xero.svg | Simple Icons (CC0) |
 | yi.svg | Lobe Icons (MIT) |
 | youtube.svg | Simple Icons (CC0) |
-| zapier.svg | Lobe Icons (MIT) |
+| zapier.svg | Simple Icons (CC0) |
 | zendesk.svg | Simple Icons (CC0) |
 | zhipu.svg | Lobe Icons (MIT) |
 | zoom.svg | Simple Icons (CC0) |

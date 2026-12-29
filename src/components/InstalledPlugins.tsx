@@ -4,6 +4,7 @@ import type { InstalledPlugin, PluginConnector, PluginOnDisk } from '../../share
 import { pluginsApi, type PluginState } from '../lib/plugins';
 import { pluginScopeSummary, pluginSearchFields } from '../../shared/pluginScopes';
 import { sure } from './Sure';
+import { BrandIcon } from './BrandIcon';
 
 export type RunPlugin = (work: () => Promise<PluginState>, done?: string) => Promise<boolean>;
 
@@ -49,7 +50,7 @@ function Connector({ plugin, connector, run }: { plugin: InstalledPlugin; connec
   return (
     <li>
       <label>
-        <Plug />
+        <BrandIcon of={[connector.name, connector.target]} size={18} fallback={<Plug />} />
         <span>
           {connector.name}
           <small>{connector.problem ?? (program ? `Runs on your computer: ${connector.target}` : `Connects to ${connector.target}`)}</small>
@@ -210,7 +211,7 @@ export function InstalledPlugins({ installed, onDisk, matches, run }: { installe
           {shown.map((plugin) => (
             <li key={plugin.id} data-on={plugin.enabled} data-open={open === plugin.id}>
               <label>
-                <Puzzle />
+                <BrandIcon of={plugin.title} size={18} fallback={<Puzzle />} />
                 <b>{plugin.title}</b>
                 <input
                   type="checkbox"

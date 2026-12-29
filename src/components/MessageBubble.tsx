@@ -51,6 +51,7 @@ import { getSmartFollowUps } from '../lib/smartRouter';
 import { money } from '../../shared/prices';
 import { DiffView } from './code/DiffView';
 import { formatDuration } from '../lib/utils';
+import { BrandIcon } from './BrandIcon';
 
 interface MessageBubbleProps {
   message: ChatMessage;
@@ -202,7 +203,7 @@ function WhereItRan({ model, searched }: { model: string; searched: boolean }) {
   const company = cloud ? CLOUD[cloud].company : runsOnline(model) ? 'Ollama' : '';
   return (
     <span className="ran" data-cloud={Boolean(company)} title={company ? `Your messages were sent to ${company}.` : 'The model ran on this computer.'}>
-      {company ? <Cloud /> : <Laptop />}
+      <BrandIcon of={model} size={13} fallback={company ? <Cloud /> : <Laptop />} />
       {company ? `Sent to ${company}` : searched ? 'On this computer, with web search' : 'On this computer'}{model !== 'local' && ` · ${bareModel(model)}`}
     </span>
   );

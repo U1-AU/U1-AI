@@ -6,6 +6,7 @@ import { compressionWords, contextWords, HUB_FILTERS, licenceWords, tagById, tag
 import { api } from '../lib/api';
 import { formatBytes } from '../lib/utils';
 import { ModelFacts, Tags } from './ModelTags';
+import { BrandIcon } from './BrandIcon';
 
 const SORTS: Array<[HuggingFaceSort, string]> = [
   ['trending', 'Trending'],
@@ -123,9 +124,7 @@ function Card({
   return (
     <article className="hub-card" data-open={open} style={{ '--i': Math.min(index, 12) } as React.CSSProperties}>
       <button type="button" aria-expanded={open} onClick={() => void toggle()}>
-        <span className="hub-badge" aria-hidden>
-          {model.name[0]?.toUpperCase()}
-        </span>
+        <BrandIcon of={[model.name, model.author, 'huggingface']} size={22} className="hub-badge-logo" fallback={<span className="hub-badge" aria-hidden>{model.name[0]?.toUpperCase()}</span>} />
         <span>
           <b>{model.name.replace(/-GGUF$/i, '')}</b>
           <small>{model.author}</small>

@@ -31,6 +31,7 @@ import { api } from '../lib/api';
 import type { AppSettings, InstalledModel } from '../../shared/types';
 import type { DockTab } from './ChatHeader';
 import type { LibraryTab } from './LibraryPanel';
+import { BrandIcon } from './BrandIcon';
 
 interface Command {
   id: string;
@@ -42,6 +43,8 @@ interface Command {
   /** The part of a chat that matches */
   about?: string;
   icon: LucideIcon;
+  /** A company's logo, shown in place of the icon */
+  brand?: string;
   run: () => void;
 }
 
@@ -130,6 +133,7 @@ export function CommandPalette({
       words: model.name,
       hint: model.loaded ? 'Loaded' : model.parameterSize,
       icon: Cpu,
+      brand: model.name,
       run: () => onSelectModel(model.name),
     })),
     ...([['system', 'Match system'], ['light', 'Light'], ['dark', 'Dark']] as const).map(([theme, label]) => ({
@@ -229,7 +233,7 @@ export function CommandPalette({
               onMouseMove={() => i !== index && setIndex(i)}
               onClick={() => run(item)}
             >
-              <item.icon />
+              {item.brand ? <BrandIcon of={item.brand} size={16} fallback={<item.icon />} /> : <item.icon />}
               <span>
                 {item.label}
                 {item.about && <em>{item.about}</em>}

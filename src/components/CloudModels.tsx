@@ -4,6 +4,7 @@ import { noteFor } from '../../shared/modelNotes';
 import { money } from '../../shared/prices';
 import { api } from '../lib/api';
 import { pullsApi } from '../lib/pulls';
+import { BrandIcon } from './BrandIcon';
 
 const KEY_PAGES: Record<CloudProviderId, string> = {
   anthropic: 'https://platform.claude.com/settings/keys',
@@ -48,7 +49,7 @@ function Provider({
   return (
     <section className="cloud-card" data-provider={provider.id} data-connected={Boolean(provider.keyEnding)}>
       <header>
-        <i data-cloud={provider.id} />
+        <span className="brand-tile"><BrandIcon of={[provider.id, provider.name]} size={20} fallback={<i data-cloud={provider.id} />} /></span>
         <b>{provider.name}</b>
         <small>{provider.keyEnding ? `Connected, key ending ${provider.keyEnding}` : ABOUT[provider.id]}</small>
       </header>
@@ -59,7 +60,7 @@ function Provider({
             <ul>
               {models.slice(0, 5).map((model) => (
                 <li key={model.name} className="like">
-                  <b>{model.label ?? model.name}</b> {noteFor(model.name)?.about}
+                  <BrandIcon of={[model.name, model.label]} size={15} /> <b>{model.label ?? model.name}</b> {noteFor(model.name)?.about}
                 </li>
               ))}
             </ul>

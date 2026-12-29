@@ -23,6 +23,7 @@ import { ModelFacts, Tags } from './ModelTags';
 import { WhatItIsLike } from './WhatItIsLike';
 import { ModelScores } from './ModelScores';
 import { sure } from './Sure';
+import { BrandIcon } from './BrandIcon';
 
 const TABS = [
   ['yours', 'Yours'],
@@ -204,7 +205,7 @@ function InstalledRow({
     <li className="model-row" data-open={open}>
       <div>
         <button type="button" className="model-name" aria-expanded={open} onClick={toggle}>
-          {model.name}
+          <span className="model-title"><BrandIcon of={[model.name, model.family]} size={18} />{model.name}</span>
           <small>{summary}</small>
           <Tags tags={tags} max={5} />
         </button>

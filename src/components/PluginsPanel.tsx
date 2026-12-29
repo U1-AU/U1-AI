@@ -13,6 +13,7 @@ import { pluginsApi } from '../lib/plugins';
 import { InstalledPlugins, type RunPlugin } from './InstalledPlugins';
 import { PluginStore } from './PluginStore';
 import { sure } from './Sure';
+import { BrandIcon } from './BrandIcon';
 
 type Toast = (message: string, kind?: 'info' | 'success' | 'error') => void;
 
@@ -320,7 +321,7 @@ export function PluginsPanel({
                     .map((plugin, index) => (
                       <li key={plugin.id} data-on={plugin.enabled} data-kind={plugin.category} style={{ '--i': index } as React.CSSProperties}>
                         <label>
-                          <Puzzle />
+                          <BrandIcon of={plugin.name} size={18} fallback={<Puzzle />} />
                           <b>{plugin.name}</b>
                           <input type="checkbox" role="switch" checked={plugin.enabled} onChange={() => void toggle(plugin)} />
                         </label>
@@ -387,7 +388,7 @@ export function PluginsPanel({
                       .map((skill) => (
                         <li key={skill.id} data-on="true">
                           <label>
-                            <Wand2 />
+                            <BrandIcon of={skill.name} size={18} fallback={<Wand2 />} />
                             <b>{skill.name}</b>
                           </label>
                           <p>{skill.description}</p>
@@ -453,7 +454,7 @@ export function PluginsPanel({
                       {onlineSkills.map((skill, index) => (
                         <li key={skill.link} style={{ '--i': Math.min(index, 12) } as React.CSSProperties}>
                           <label>
-                            <Wand2 />
+                            <BrandIcon of={[skill.name, skill.by]} size={18} fallback={<Wand2 />} />
                             <b>{skill.name}</b>
                           </label>
                           <p>{skill.about}</p>
