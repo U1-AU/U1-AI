@@ -209,7 +209,7 @@ export function PracticePanel({ blocked, onAsk }: { blocked: boolean; onAsk: (te
           Practice sell
         </button>
         <button type="button" className="btn quiet" disabled={!bars} onClick={() => onAsk(`Here are the last closing prices of ${symbol}: ${bars!.slice(-30).map((bar) => `${bar.day} ${bar.close}`).join(', ')}. My practice account holds ${position ? dollars(position.units * last!.close) : 'none'} of it and is worth ${dollars(state.value)}. Lay out the case for and against holding it, and what could go wrong. This is practice with pretend money. `)}>
-          Ask U1 about it
+          Ask about it
         </button>
       </form>
       <Test symbol={symbol} />

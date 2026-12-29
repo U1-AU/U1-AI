@@ -89,7 +89,7 @@ export function ChatHeader({
       <button
         type="button"
         className="btn quiet"
-        title="Give U1 a folder to work in. This chat then opens in Code."
+        title="Open a workspace folder. This chat then switches to Code mode."
         onClick={onOpenFolder}
       >
         <FolderOpen /> <span>Work in a folder</span>

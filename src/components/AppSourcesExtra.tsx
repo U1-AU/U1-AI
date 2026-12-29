@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Download, ExternalLink, FolderOpen, GitBranch, Heart, LoaderCircle, RefreshCw, Search } from 'lucide-react';
 import { sourcesApi, type CompanionAppInfo, type HfDatasetEntry } from '../lib/sources';
+import { BrandLogo } from './BrandLogo';
 
 type Toast = (message: string, kind?: 'info' | 'success' | 'error') => void;
 const compact = new Intl.NumberFormat(undefined, { notation: 'compact', maximumFractionDigits: 1 });
@@ -133,7 +134,7 @@ export function HfDatasetsView({ onAsk }: { onAsk: (text: string) => void }) {
                     className="link"
                     onClick={() => onAsk(`Summarize the Hugging Face dataset ${item.id} and how to use it safely: ${item.url}`)}
                   >
-                    Ask U1 about it
+                    Ask about it
                   </button>
                   <a href={item.url} target="_blank" rel="noreferrer" aria-label={`Open ${item.id} on Hugging Face`}>
                     <ExternalLink />
@@ -191,8 +192,9 @@ export function MacCompanionAppsView({ onToast }: { onToast?: Toast }) {
         {apps
           ? apps.map((app, index) => (
               <article key={app.id} className="hub-card found" style={{ '--i': Math.min(index, 12) } as React.CSSProperties}>
-                <b>
-                  {app.name}{' '}
+                <b style={{ display: 'inline-flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                  <BrandLogo id={app.id} name={app.name} size={20} />
+                  <span>{app.name}</span>
                   <span className="tag" data-kind={app.installed ? 'can' : undefined}>
                     {app.installed ? 'Installed' : 'Not installed'}
                   </span>

@@ -936,7 +936,7 @@ export default function App() {
     saveMemory: async (text) => {
       const saved = await api.addMemory(text, 'preference');
       setMemories((prev) => (prev.some((m) => m.id === saved.id) ? prev : [saved, ...prev]));
-      pushToast('U1 will remember this', 'success');
+      pushToast('Saved to memory', 'success');
     },
     savePlaybook: async (title, prompt) => {
       const saved = await api.addPlaybook({ title, prompt, source: 'manual' });
@@ -960,7 +960,7 @@ export default function App() {
       try {
         await api.deleteMemory(id);
         setMemories((prev) => prev.filter((item) => item.id !== id));
-        pushToast('Forgotten. U1 will not use it again.', 'success');
+        pushToast('Removed from memory.', 'success');
       } catch (err) {
         pushToast(err instanceof Error ? err.message : String(err), 'error');
       }
