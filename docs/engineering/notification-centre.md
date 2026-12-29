@@ -9,3 +9,6 @@
 
 ## Acceptance boundaries
 Five new alert history tests and eleven notification/sound policy tests passed, as part of a 24-test targeted run on Intel macOS with Node 26.15.1. The alert ledger is not a cross-device audit log. Ordinary assistant outcomes are persisted when received by this renderer; historical ordinary chat replies while offline are not backfilled. Pending approvals are not displayed from stale local data until server inbox state arrives. Storage can be unavailable, and completed records can expire or be evicted at the bounded cap. Real native sound, screen-reader interaction, multiple windows, and notification routing through the installed bundle still need manual acceptance. Existing installed app remains unchanged.
+
+## Prior candidate full CI
+PR #18 Ubuntu job 162273184569: install, typecheck and production build passed; 326/327 tests passed. The sole failure was a stale assertion expecting “went back” instead of the hardened updater's verified-rollback result. The regression test now checks the exact successful restoration outcome, failed status, original Git revision, clean source and prior project build bytes. On this Mac's restricted executor, updater tests cannot exercise sandbox-exec (Operation not permitted); CI must verify the corrected test. macOS runner was cancelled after the Ubuntu failure.
