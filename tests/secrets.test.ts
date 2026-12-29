@@ -62,6 +62,44 @@ test('without a Keychain the file stays private and readable', () => {
   assert.deepEqual(new SecretFile(file).read(), { openai: 'sk-plain' });
 });
 
+test('an encrypted file moved to a profile with no key is never replaced', () => {
+  const file = place();
+  const chain = holder();
+  new SecretFile<Record<string, string>>(file, chain).write({ openai: 'original' });
+  const before = fs.readFileSync(file);
+  const moved = new SecretFile<Record<string, string>>(file);
+  assert.deepEqual(moved.read(), {});
+  assert.throws(() => moved.write({ anthropic: 'new' }), /original encryption key is unavailable/);
+  assert.deepEqual(fs.readFileSync(file), before);
+  assert.deepEqual(new SecretFile(file, chain).read(), { openai: 'original' });
+});
+
+test('a wrong key cannot overwrite an encrypted file and recovery can retry', () => {
+  const file = place();
+  const original = holder();
+  new SecretFile<Record<string, string>>(file, original).write({ openai: 'original' });
+  const before = fs.readFileSync(file);
+  const other = holder();
+  other.create();
+  const recovered = new SecretFile<Record<string, string>>(file, other);
+  assert.deepEqual(recovered.read(), {});
+  assert.throws(() => recovered.write({ anthropic: 'new' }), /could not be unlocked/);
+  assert.deepEqual(fs.readFileSync(file), before);
+  other.key = original.key;
+  assert.deepEqual(recovered.read(), { openai: 'original' });
+  recovered.write({ openai: 'original', anthropic: 'new' });
+  assert.deepEqual(new SecretFile(file, original).read(), { openai: 'original', anthropic: 'new' });
+});
+
+test('a malformed existing credential file is preserved', () => {
+  const file = place();
+  const original = '{"interrupted":';
+  fs.writeFileSync(file, original);
+  const keys = new SecretFile<Record<string, string>>(file);
+  assert.throws(() => keys.write({ openai: 'new' }), /existing credential file could not be read/);
+  assert.equal(fs.readFileSync(file, 'utf8'), original);
+});
+
 const chat = (id: string, text: string, updatedAt = 1): Conversation => ({
   id,
   title: `Chat ${id}`,
