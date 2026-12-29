@@ -240,7 +240,7 @@ export function SettingsPanel({
       <Row label="Think before answering" hint="For models that can. At medium effort, a model on this Mac thinks only when a question needs it. On a Mac without an Apple chip, only when you ask it to think.">
         {toggle('enableThinking')}
       </Row>
-      <Row label="Answers at the same time" hint="For chats that use the same model. More needs more memory.">
+      <Row label="Answers at the same time" hint="Custom maximum for chats using the same model. A workload profile may cap it further.">
         <select
           value={settings.maxParallelTurns}
           onChange={(e) => void onUpdate({ maxParallelTurns: Number(e.target.value) })}

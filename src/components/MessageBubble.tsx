@@ -521,7 +521,7 @@ export function MessageBubble({
             {message.metrics?.model && <WhereItRan model={message.metrics.model} searched={Boolean(message.sources?.length)} />}
             {Boolean(message.metrics?.tokensPerSecond || message.metrics?.totalDurationMs) && (
               <small>
-                {[message.metrics?.totalDurationMs && formatDuration(message.metrics.totalDurationMs), message.metrics?.tokensPerSecond && `${message.metrics.tokensPerSecond} tokens per second`, message.metrics?.cost && money(message.metrics.cost)].filter(Boolean).join(', ')}
+                {[message.metrics?.totalDurationMs && formatDuration(message.metrics.totalDurationMs), message.metrics?.tokensPerSecond && `${message.metrics.tokensPerSecond} tokens/s (${message.metrics.speedBasis === 'engine' ? 'engine' : message.metrics.speedBasis === 'observed' ? 'stream observed' : 'unverified'})`, message.metrics?.cost && money(message.metrics.cost)].filter(Boolean).join(', ')}
               </small>
             )}
           </div>

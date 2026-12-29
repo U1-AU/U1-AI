@@ -27,7 +27,7 @@ function recent(cmd: string, args: string[], maxAgeMs: number): Promise<void> | 
   if (Date.now() - known.at < maxAgeMs) return undefined;
   known.asking ??= new Promise<void>((resolve) => {
     execFile(cmd, args, { encoding: 'utf8', timeout: 4000 }, (error, out) => {
-      if (!error) known.text = out.trim();
+      known.text = error ? '' : out.trim();
       known.at = Date.now();
       known.asking = undefined;
       resolve();
@@ -199,36 +199,30 @@ export function getMemory(): {
   return { used, free, active, wired, compressed };
 }
 
-function getThermalSnapshot(): NonNullable<SystemTelemetry['thermal']> {
-  if (process.platform !== 'darwin') {
-    return {
-      cpuSpeedLimit: 100,
-      cpuSchedulerLimit: 100,
-      powerSource: 'Unknown',
-      thermalWarning: null,
-    };
-  }
-  const thermRaw = lastAnswer('pmset', '-g', 'therm');
+export function parseThermalSnapshot(thermRaw: string, battRaw: string): NonNullable<SystemTelemetry['thermal']> {
   const speedMatch = thermRaw.match(/CPU_Speed_Limit\s*=\s*(\d+)/);
   const schedMatch = thermRaw.match(/CPU_Scheduler_Limit\s*=\s*(\d+)/);
-  const cpuSpeedLimit = speedMatch ? Number(speedMatch[1]) : 100;
-  const cpuSchedulerLimit = schedMatch ? Number(schedMatch[1]) : 100;
+  const percent = (match: RegExpMatchArray | null) => {
+    const value = match ? Number(match[1]) : undefined;
+    return value !== undefined && value >= 0 && value <= 100 ? value : undefined;
+  };
+  const cpuSpeedLimit = percent(speedMatch);
+  const cpuSchedulerLimit = percent(schedMatch);
 
   let thermalWarning: string | null = null;
-  if (cpuSpeedLimit < 60) {
-    thermalWarning = `The processor is slowed to ${cpuSpeedLimit}% because of heat or power. Plug in the charger for full speed.`;
-  } else if (cpuSpeedLimit < 90) {
+  if (cpuSpeedLimit !== undefined && cpuSpeedLimit < 60) {
+    thermalWarning = `The processor is slowed to ${cpuSpeedLimit}% because of heat or power. A lower workload may help.`;
+  } else if (cpuSpeedLimit !== undefined && cpuSpeedLimit < 90) {
     thermalWarning = `The processor runs at ${cpuSpeedLimit}% because of heat or power.`;
   }
 
-  const battRaw = lastAnswer('pmset', '-g', 'batt');
   const powerSource: 'AC' | 'Battery' | 'Unknown' = /AC Power/i.test(battRaw)
     ? 'AC'
     : /Battery Power/i.test(battRaw)
       ? 'Battery'
       : 'Unknown';
   const pctMatch = battRaw.match(/(\d+)%/);
-  const batteryPercent = pctMatch ? Number(pctMatch[1]) : undefined;
+  const batteryPercent = percent(pctMatch);
 
   return {
     cpuSpeedLimit,
@@ -237,6 +231,12 @@ function getThermalSnapshot(): NonNullable<SystemTelemetry['thermal']> {
     batteryPercent,
     thermalWarning,
   };
+}
+
+function getThermalSnapshot(): NonNullable<SystemTelemetry['thermal']> {
+  return process.platform === 'darwin'
+    ? parseThermalSnapshot(lastAnswer('pmset', '-g', 'therm'), lastAnswer('pmset', '-g', 'batt'))
+    : parseThermalSnapshot('', '');
 }
 
 export function buildTelemetrySnapshot(engineInfo: {
