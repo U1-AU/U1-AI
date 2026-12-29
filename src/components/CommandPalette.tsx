@@ -22,15 +22,22 @@ import {
   MessageSquareDashed,
   MessageSquarePlus,
   Palette,
+  RefreshCw,
+  Rocket,
+  Route,
   Search,
   Settings2,
+  ShieldCheck,
   Shrink,
+  Sparkles,
   Volume2,
+  Wrench,
 } from 'lucide-react';
 import { api } from '../lib/api';
 import type { AppSettings, InstalledModel } from '../../shared/types';
 import type { DockTab } from './ChatHeader';
 import type { LibraryTab } from './LibraryPanel';
+import { showSettingsPart, type Part } from './SettingsPart';
 
 interface Command {
   id: string;
@@ -97,6 +104,11 @@ export function CommandPalette({
   const [index, setIndex] = useState(0);
   const list = useRef<HTMLDivElement>(null);
 
+  const openSettingsPart = (part: Part) => {
+    showSettingsPart(part);
+    onOpenDock('system');
+  };
+
   const commands: Command[] = [
     { id: 'new', group: 'Do', label: 'New chat or task', hint: '⌘N', icon: MessageSquarePlus, run: onNewChat },
     { id: 'picture', group: 'Do', label: 'Make a picture', words: 'image draw photo', icon: ImagePlus, run: onPicture },
@@ -107,13 +119,61 @@ export function CommandPalette({
     { id: 'think', group: 'Do', label: 'Turn thinking on or off', words: 'reasoning', icon: Brain, run: onToggleThinking },
     { id: 'sound', group: 'Do', label: 'Turn interface sounds on or off', words: 'mute', icon: Volume2, run: onToggleSound },
     { id: 'pull', group: 'Do', label: 'Pull a model', words: 'download get ollama', icon: Download, run: onPull },
+    {
+      id: 'pull-models-hub',
+      group: 'Do',
+      label: 'Pull Models (Ollama, Hugging Face, X / xAI, Chatbot)',
+      words: 'download install pull models ollama hugging face huggingface x xai grok chatbot hub',
+      icon: Download,
+      run: () => onOpenDock('models'),
+    },
     { id: 'store', group: 'Do', label: 'Pull a plugin from GitHub', words: 'download get skills bots', icon: Download, run: onStore },
+    {
+      id: 'build-custom-bot',
+      group: 'Do',
+      label: 'Build a Custom Bot (Web-Researched)',
+      words: 'create custom bot agent web researched persona plugins',
+      icon: Sparkles,
+      run: () => onOpenDock('plugins'),
+    },
+    {
+      id: 'project-skills',
+      group: 'Do',
+      label: 'Find & Create Project Skills',
+      words: 'find create project skills plugins markdown instructions workflows',
+      icon: Wrench,
+      run: () => onOpenDock('plugins'),
+    },
     { id: 'stop', group: 'Do', label: 'Stop everything', hint: '⌘.', words: 'cancel halt kill', icon: OctagonX, run: onStopAll },
     { id: 'inbox', group: 'Go to', label: 'Inbox', words: 'results approvals finished', icon: Inbox, run: () => onOpenDock('inbox') },
     { id: 'home', group: 'Go to', label: 'Home', words: 'dashboard', icon: House, run: onHome },
     { id: 'chat', group: 'Go to', label: 'Chat', hint: '⌘1', icon: MessageSquare, run: () => onView('chat') },
     { id: 'code', group: 'Go to', label: 'Code', hint: '⌘2', icon: Code2, run: () => onView('code') },
+    {
+      id: 'mission-control',
+      group: 'Go to',
+      label: 'Mission Control — App Optimizer & Coding Assistant',
+      words: 'mission control optimizer coding assistant agents telemetry health',
+      icon: Rocket,
+      run: () => onOpenDock('mission'),
+    },
     { id: 'models', group: 'Go to', label: 'Models', words: 'ollama yours cloud', icon: Cpu, run: () => onOpenDock('models') },
+    {
+      id: 'compare-models-panel',
+      group: 'Go to',
+      label: 'Compare Models',
+      words: 'compare models benchmark side by side evaluate arena',
+      icon: Columns2,
+      run: () => onOpenDock('models'),
+    },
+    {
+      id: 'omniroute-gateway',
+      group: 'Go to',
+      label: 'OmniRoute Multi-Provider Gateway',
+      words: 'omniroute gateway router multi-provider provider api proxy fallback cloud',
+      icon: Route,
+      run: () => onOpenDock('models'),
+    },
     { id: 'hugging-face', group: 'Go to', label: 'Find models on Hugging Face', words: 'download pull uncensored', icon: Search, run: onHuggingFace },
     { id: 'plugins', group: 'Go to', label: 'Plugins, skills, bots and connectors', words: 'mcp', icon: Bot, run: () => onOpenDock('plugins') },
     { id: 'library', group: 'Go to', label: 'Library', words: 'tools pictures apps github', icon: Blocks, run: () => onLibrary('tools') },
@@ -123,6 +183,30 @@ export function CommandPalette({
     { id: 'tasks', group: 'Go to', label: 'Scheduled tasks', words: 'prompts daily overnight', icon: CalendarClock, run: onTasks },
     { id: 'analytics', group: 'Go to', label: 'Analytics', words: 'tokens speed cost usage', icon: ChartNoAxesColumn, run: () => onOpenDock('analytics') },
     { id: 'settings', group: 'Go to', label: 'Settings', words: 'updates security notifications widget', icon: Settings2, run: () => onOpenDock('system') },
+    {
+      id: 'settings-brain',
+      group: 'Go to',
+      label: 'Settings → Brain (Build, Download, Sync)',
+      words: 'settings brain build download sync knowledge memory graph export import',
+      icon: Brain,
+      run: () => openSettingsPart('Brain'),
+    },
+    {
+      id: 'settings-updates',
+      group: 'Go to',
+      label: 'Settings → Updates & GitHub Auto-Update',
+      words: 'settings updates upgrade github auto-update release changelog improvements version',
+      icon: RefreshCw,
+      run: () => openSettingsPart('Updates and improvements'),
+    },
+    {
+      id: 'settings-backup',
+      group: 'Go to',
+      label: 'Settings → Encrypted Backup Vault',
+      words: 'settings backup vault encrypt restore export recovery snapshot',
+      icon: ShieldCheck,
+      run: () => openSettingsPart('Backup'),
+    },
     ...models.map((model) => ({
       id: 'model ' + model.name,
       group: 'Use a model',

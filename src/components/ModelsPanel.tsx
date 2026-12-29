@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import type {
   AppSettings,
   DownloadJob,
@@ -9,20 +9,27 @@ import { api } from '../lib/api';
 import { compressionWords, contextWords, licenceWords, searchesOnly, tagsOfInstalled } from '../../shared/modelTags';
 import type { Library } from '../lib/useLibrary';
 import { formatBytes } from '../lib/utils';
-import { CloudModels } from './CloudModels';
 import { modelName, timeLeft } from '../../shared/progress';
 import { ProgressBar } from './ProgressBar';
 import { RecommendedModels } from './RecommendedModels';
 import { Files } from './HuggingFaceHub';
-import { UnifiedPullModels } from './UnifiedPullModels';
-import { ModelComparisonView } from './ModelComparisonView';
-import { ModelSourcesView } from './ModelSourcesView';
 import type { ModelOption } from '../../shared/pulls';
 import { pullsApi } from '../lib/pulls';
 import { ModelFacts, Tags } from './ModelTags';
 import { WhatItIsLike } from './WhatItIsLike';
 import { ModelScores } from './ModelScores';
 import { sure } from './Sure';
+
+const CloudModels = lazy(() => import('./CloudModels').then((m) => ({ default: m.CloudModels })));
+const UnifiedPullModels = lazy(() =>
+  import('./UnifiedPullModels').then((m) => ({ default: m.UnifiedPullModels })),
+);
+const ModelComparisonView = lazy(() =>
+  import('./ModelComparisonView').then((m) => ({ default: m.ModelComparisonView })),
+);
+const ModelSourcesView = lazy(() =>
+  import('./ModelSourcesView').then((m) => ({ default: m.ModelSourcesView })),
+);
 
 const TABS = [
   ['yours', 'Yours'],
@@ -462,34 +469,38 @@ export function ModelsPanel({ library, firstTab, settings, activeModel, diskFree
             </div>
             <ModelScores models={models} onToast={onToast} />
           </>
-        ) : tab === 'compare' ? (
-          <ModelComparisonView
-            initialIds={compareIds}
-            memoryBytes={memoryBytes}
-            installed={installedNames}
-            onPull={pull}
-          />
-        ) : tab === 'cloud' ? (
-          <CloudModels models={library.models} blocked={settings.blockOutside} onRefresh={refreshModels} limits={{ day: settings.dailyLimit, month: settings.monthlyLimit }} onLimits={onUpdate} />
-        ) : tab === 'more' ? (
-          <ModelSourcesView
-            settings={settings}
-            onPull={pull}
-            onUseServer={onUpdate}
-            onRefreshModels={refreshModels}
-            onToast={onToast}
-          />
         ) : (
-          <>
-            <UnifiedPullModels
-              memoryBytes={memoryBytes}
-              downloads={downloads}
-              installed={installedNames}
-              onPull={pull}
-              onCompareIds={handleCompareIds}
-            />
-            {settings.provider === 'ollama' && <Suggested library={library} pull={pull} />}
-          </>
+          <Suspense fallback={<p className="muted" style={{ padding: 16 }}>Loading models…</p>}>
+            {tab === 'compare' ? (
+              <ModelComparisonView
+                initialIds={compareIds}
+                memoryBytes={memoryBytes}
+                installed={installedNames}
+                onPull={pull}
+              />
+            ) : tab === 'cloud' ? (
+              <CloudModels models={library.models} blocked={settings.blockOutside} onRefresh={refreshModels} limits={{ day: settings.dailyLimit, month: settings.monthlyLimit }} onLimits={onUpdate} />
+            ) : tab === 'more' ? (
+              <ModelSourcesView
+                settings={settings}
+                onPull={pull}
+                onUseServer={onUpdate}
+                onRefreshModels={refreshModels}
+                onToast={onToast}
+              />
+            ) : (
+              <>
+                <UnifiedPullModels
+                  memoryBytes={memoryBytes}
+                  downloads={downloads}
+                  installed={installedNames}
+                  onPull={pull}
+                  onCompareIds={handleCompareIds}
+                />
+                {settings.provider === 'ollama' && <Suggested library={library} pull={pull} />}
+              </>
+            )}
+          </Suspense>
         )}
       </div>
     </div>
