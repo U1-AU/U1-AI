@@ -18,6 +18,7 @@ import { pullsApi } from '../lib/pulls';
 import { ModelFacts, Tags } from './ModelTags';
 import { WhatItIsLike } from './WhatItIsLike';
 import { ModelScores } from './ModelScores';
+import { BrandLogo } from './BrandLogo';
 
 const CloudModels = lazy(() => import('./CloudModels').then((m) => ({ default: m.CloudModels })));
 const UnifiedPullModels = lazy(() =>
@@ -203,7 +204,10 @@ function InstalledRow({
     <li className="model-row" data-open={open}>
       <div>
         <button type="button" className="model-name" aria-expanded={open} onClick={toggle}>
-          {model.name}
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+            <BrandLogo id={model.cloud ?? model.name} name={model.label ?? model.name} size={20} />
+            <span>{model.name}</span>
+          </span>
           <small>{summary || (chats ? 'Available through the engine' : 'For search and retrieval')}</small>
           <Tags tags={tags} max={5} />
         </button>

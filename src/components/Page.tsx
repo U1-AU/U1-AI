@@ -5,13 +5,13 @@ import { sounds } from '../lib/sounds';
 import { SidebarButton, type DockTab } from './ChatHeader';
 
 const TITLES: Record<Exclude<DockTab, 'canvas'>, [string, string]> = {
-  inbox: ['Inbox', 'What U1 finished, and what waits for you.'],
-  mission: ['Mission Control', 'Portfolio safety, Privacy Lens, Collective tasks, Intelligence Router, and Evidence Lab.'],
-  apps: ['Library', 'Tools, pictures, and apps and projects to explore.'],
-  models: ['Models', 'What is on this computer, what you can pull, and cloud models with your own key.'],
-  plugins: ['Plugins', 'Add skills, bots and connections to other apps.'],
-  system: ['Settings', 'How U1 looks, what it may do, and how it looks after itself.'],
-  analytics: ['Analytics', 'What you used U1 for. This stays on this computer.'],
+  inbox: ['Inbox', 'Completed tasks and items awaiting review.'],
+  mission: ['Mission Control', 'Optimizer, Coding Assistant, Privacy Lens, Collective tasks, Intelligence Router, and Evidence Lab.'],
+  apps: ['Library', 'Tools, study guides, GitHub repos, and local Mac apps.'],
+  models: ['Models', 'Installed models, unified model discovery & comparison, and cloud providers.'],
+  plugins: ['Plugins', 'Universal skills, dynamic bots, and app connectors.'],
+  system: ['Settings', 'Appearance, permissions, brains, encrypted backups, and updates.'],
+  analytics: ['Analytics', 'Daily activity heatmap, token distribution, and local usage insights.'],
 };
 
 const EASE = [0.2, 0.8, 0.2, 1] as const;

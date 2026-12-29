@@ -7,6 +7,7 @@ import { noteFor } from '../../shared/modelNotes';
 import { tagsOfInstalled, tagWords } from '../../shared/modelTags';
 import { formatBytes } from '../lib/utils';
 import { Tags } from './ModelTags';
+import { BrandLogo } from './BrandLogo';
 
 const EFFORTS: Array<[Effort, string, string]> = [
   ['low', 'Low', 'Answers straight away'],
@@ -88,9 +89,10 @@ export function ModelPicker({
         type="button"
         aria-expanded={open}
         disabled={disabled}
-        title={auto ? `U1 picks a model for each message. Now: ${model?.label ?? active}` : active}
+        title={auto ? `Automatically selects the best model for each message. Active: ${model?.label ?? active}` : active}
         onClick={() => setOpen(!open)}
       >
+        {!auto && <BrandLogo id={model?.cloud ?? active} name={model?.label ?? active} size={16} />}
         {fast && model?.fast && <Zap className="lit" aria-label="Fast" />}
         <b>{auto ? 'Auto' : (model?.label ?? active)}</b>
         {level && <small>{effortLabel(level)}</small>}
@@ -111,7 +113,7 @@ export function ModelPicker({
                 <button type="button" onClick={pick(() => !auto && onAuto())}>
                   <Sparkles />
                   <span>Auto</span>
-                  <small>Picks a model on this computer</small>
+                  <small>Picks the best model automatically</small>
                   {auto && <Check />}
                 </button>
               )}
@@ -125,7 +127,7 @@ export function ModelPicker({
                     <p className="muted">{title}</p>
                     {shown.map((item) => (
                       <button key={item.name} type="button" title={noteFor(item.name)?.about} onClick={pick(() => onSelect(item.name))}>
-                        <i data-cloud={place} data-loaded={item.loaded} />
+                        <BrandLogo id={item.cloud ?? item.name} name={item.label ?? item.name} size={18} />
                         <span>
                           {item.label ?? item.name}
                           <Tags tags={tagsOf(item).filter((tag) => tag.kind !== 'made' && tag.id !== 'online')} max={4} />

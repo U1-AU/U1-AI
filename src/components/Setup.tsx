@@ -102,22 +102,22 @@ export function Setup({ onFinish, verifyInstalled }: Props) {
     <div className="first-start custom-scroll" role="dialog" aria-label="Set up U1">
       <div className="first-start-page">
         <Halo />
-        <h1>U1 is set up for this computer</h1>
+        <h1>Ready for this computer</h1>
         <div className="first-start-columns">
           <section>
-            <h2>What U1 found</h2>
+            <h2>Environment check</h2>
             <ul>
               <Finding icon={Laptop} title={computer.name} order={0}>
                 {computer.chip}, {computer.memoryGb} GB of memory
               </Finding>
               <Finding icon={Cpu} title={computer.fast ? 'Runs models on its graphics chip' : 'Runs models on its processor'} order={1}>
-                {computer.fast ? 'Larger models answer quickly here.' : 'U1 suggests models that stay quick without a graphics chip.'}
+                {computer.fast ? 'Larger models answer quickly here.' : 'Suggested models stay responsive without a dedicated GPU.'}
               </Finding>
               <Finding icon={HardDrive} title={`${computer.freeGb} GB of storage free`} warn={tooFull} order={2}>
                 {tooFull ? `${picked!.id} needs ${picked!.sizeGb} GB, and some room to spare.` : 'Enough for the model you picked.'}
               </Finding>
               <Finding icon={Server} title={{ running: 'Ollama is running', stopped: 'Ollama is not open', missing: 'Ollama is not installed' }[ollama]} warn={ollama !== 'running'} order={3}>
-                {ollama === 'running' && 'It runs the models on this computer.'}
+                {ollama === 'running' && 'It runs local models directly on this computer.'}
                 {ollama === 'stopped' &&
                   (report.canOpenOllama ? (
                     <button type="button" className="link" onClick={openOllama}>
@@ -125,7 +125,7 @@ export function Setup({ onFinish, verifyInstalled }: Props) {
                     </button>
                   ) : (
                     <>
-                      Run <code>ollama serve</code> in a terminal. U1 will notice.
+                      Run <code>ollama serve</code> in a terminal — detected automatically.
                     </>
                   ))}
                 {ollama === 'missing' && (
@@ -133,12 +133,12 @@ export function Setup({ onFinish, verifyInstalled }: Props) {
                     <a className="link" href="https://ollama.com/download" target="_blank" rel="noreferrer">
                       Download the free Ollama app
                     </a>{' '}
-                    and open it. U1 will notice.
+                    and open it — detected automatically.
                   </>
                 )}
               </Finding>
-              <Finding icon={Mic} title={report.voice ? 'Voice chat is ready' : 'U1 can read answers aloud'} order={4}>
-                {report.voice ? 'Your speech stays on this computer.' : 'To talk to U1, add whisper-cli and ffmpeg later.'}
+              <Finding icon={Mic} title={report.voice ? 'Voice chat is ready' : 'Voice readout is ready'} order={4}>
+                {report.voice ? 'Your speech stays on this computer.' : 'Add whisper-cli and ffmpeg later to enable local dictation.'}
               </Finding>
             </ul>
           </section>
