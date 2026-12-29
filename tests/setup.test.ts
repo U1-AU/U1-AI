@@ -47,7 +47,11 @@ test('a score is only compared with models that took the same version of the tes
 test('the first start never offers a model that can only search', async () => {
   const { store } = await import('../server/store.js');
   const { setupRoutes } = await import('../server/routes/setup.js');
-  const models = [{ name: 'nomic-embed-text:latest', size: 274e6, details: {} }, { name: 'qwen3.5:4b', size: 3.3e9, details: {} }];
+  // Ollama reports what each model can do; the name alone does not decide it.
+  const models = [
+    { name: 'nomic-embed-text:latest', size: 274e6, details: {}, capabilities: ['embedding'] },
+    { name: 'qwen3.5:4b', size: 3.3e9, details: {}, capabilities: ['completion', 'tools'] },
+  ];
   const engine = createServer((req, res) => {
     res.setHeader('content-type', 'application/json');
     res.end(JSON.stringify(req.url === '/api/tags' ? { models } : req.url === '/api/version' ? { version: '0.40.0' } : { models: [] }));

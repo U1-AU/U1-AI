@@ -5,6 +5,8 @@ import { formatBytes } from '../lib/utils';
 import { ProgressBar } from './ProgressBar';
 
 interface SecurityReport {
+  fileVault: boolean | null;
+  chatsEncrypted?: boolean;
   checkedAt: number;
   checks: Array<{ id: string; label: string; ok: boolean; detail: string }>;
 }
@@ -150,6 +152,9 @@ export function SystemPanel({ hardware, telemetry, cpuHistory, speedSamples, mod
         <h3>Protections</h3>
         {security ? (
           <>
+            <p>FileVault {security.fileVault === true ? 'is on' : security.fileVault === false ? 'is off' : 'status is unavailable'}.
+               Enable disk encryption in macOS System Settings to protect the data volume.</p>
+            <p>{security.chatsEncrypted ? 'Live chat contents are encrypted with a key in the macOS Keychain.' : 'Live chats use this installation’s disk protection.'}</p>
             <p>
               {security.checks.filter((check) => check.ok).length} of {security.checks.length} worked when U1 tried them at{' '}
               {new Date(security.checkedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}.

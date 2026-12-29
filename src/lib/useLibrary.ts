@@ -1,3 +1,4 @@
+import { supportsChat } from '../../shared/modelTags';
 import { every } from './every';
 import { cloudProviderOf } from '../../shared/models';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -57,17 +58,17 @@ export function useLibrary(
 
   const refreshModels = useCallback(async () => {
     const data = await api.getModels();
-    data.models = data.models.filter(m=>!/(embed|bge-m3|all-minilm)/i.test(m.name));
+    const chatModels = data.models.filter(supportsChat);
     setModels(data.models);
-    if (data.models.length > 0) {
+    if (chatModels.length > 0) {
       onSettings((prev) => {
         if (!prev) return prev;
         // A cloud model can be missing only because the internet is.
-        if (!cloudProviderOf(prev.defaultModel) && !data.models.some((m) => m.name === prev.defaultModel)) {
+        if (!cloudProviderOf(prev.defaultModel) && !chatModels.some((m) => m.name === prev.defaultModel)) {
           const preferred =
-            data.models.find((m) => m.name === 'qwen3.5:9b')?.name ||
-            data.models.find((m) => m.name.includes('coder'))?.name ||
-            data.models[0].name;
+            chatModels.find((m) => m.name === 'qwen3.5:9b')?.name ||
+            chatModels.find((m) => m.name.includes('coder'))?.name ||
+            chatModels[0].name;
           void api.updateSettings({ defaultModel: preferred });
           return { ...prev, defaultModel: preferred };
         }

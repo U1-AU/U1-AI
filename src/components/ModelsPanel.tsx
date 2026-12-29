@@ -6,7 +6,7 @@ import type {
   ModelDetailsInfo,
 } from '../../shared/types';
 import { api } from '../lib/api';
-import { compressionWords, contextWords, licenceWords, searchesOnly, tagsOfInstalled } from '../../shared/modelTags';
+import { compressionWords, contextWords, licenceWords, supportsChat, tagById, tagsOfInstalled } from '../../shared/modelTags';
 import type { Library } from '../lib/useLibrary';
 import { formatBytes } from '../lib/utils';
 import { CloudModels } from './CloudModels';
@@ -22,7 +22,6 @@ import { pullsApi } from '../lib/pulls';
 import { ModelFacts, Tags } from './ModelTags';
 import { WhatItIsLike } from './WhatItIsLike';
 import { ModelScores } from './ModelScores';
-import { sure } from './Sure';
 
 const TABS = [
   ['yours', 'Yours'],
@@ -167,7 +166,7 @@ function InstalledRow({
   const [busy, setBusy] = useState(false);
   const [details, setDetails] = useState<ModelDetailsInfo>();
   const tags = tagsOfInstalled(model);
-  const chats = !searchesOnly(tags);
+  const chats = supportsChat(model);
   const toggle = () => {
     setOpen(!open);
     if (open || settings.provider !== 'ollama') return;
@@ -188,24 +187,17 @@ function InstalledRow({
   const summary = [model.sizeBytes > 0 && formatBytes(model.sizeBytes), model.parameterSize, model.loaded && 'in memory'].filter(Boolean).join(' · ');
   const compression = model.quantization && compressionWords(model.quantization);
   const context = details?.maxContext ?? model.maxContext;
-  const rename = () => {
-    const name = prompt('New name for this model', model.name)?.trim();
+  const copy = () => {
+    const name = prompt('Name for the copy', '')?.trim();
     if (!name || name === model.name) return;
-    void act(async () => {
-      await api.renameModel(model.name, name);
-      if (active) onUse(name);
-    }, `Renamed to ${name}`)();
-  };
-  const remove = async () => {
-    if (!(await sure(`Delete ${model.name}?`, 'Delete', `This frees ${formatBytes(model.sizeBytes)}. You can download it again.`))) return;
-    void act(() => api.deleteModel(model.name), `Deleted ${model.name}`)();
+    void act(() => api.copyModel(model.name, name), `Saved a copy as ${name}`)();
   };
   return (
     <li className="model-row" data-open={open}>
       <div>
         <button type="button" className="model-name" aria-expanded={open} onClick={toggle}>
           {model.name}
-          <small>{summary}</small>
+          <small>{summary || (chats ? 'Available through the engine' : 'For search and retrieval')}</small>
           <Tags tags={tags} max={5} />
         </button>
         {update && (
@@ -213,7 +205,7 @@ function InstalledRow({
             Update
           </button>
         )}
-        {active ? (
+        {active && chats ? (
           <small>In use</small>
         ) : (
           chats && (
@@ -222,6 +214,7 @@ function InstalledRow({
             </button>
           )
         )}
+        {!chats && <small>Search only</small>}
       </div>
       {open && chats && <WhatItIsLike model={model.name} />}
       {open && (
@@ -239,7 +232,7 @@ function InstalledRow({
       {open && settings.provider === 'ollama' && (
         <>
           <p className="model-actions">
-            <button
+            {chats && <button
               type="button"
               className="link"
               disabled={busy}
@@ -250,12 +243,9 @@ function InstalledRow({
               }
             >
               {model.loaded ? 'Remove from memory' : 'Load now'}
-            </button>
-            <button type="button" className="link" disabled={busy} onClick={rename}>
-              Rename
-            </button>
-            <button type="button" className="link" disabled={busy} onClick={remove}>
-              Delete
+            </button>}
+            <button type="button" className="link" disabled={busy} onClick={copy}>
+              Save a copy
             </button>
           </p>
           {details && (
@@ -333,7 +323,7 @@ function Suggested({ library, pull }: { library: Library; pull: (model: string) 
         onSubmit={(event) => {
           event.preventDefault();
           // Without a version there is something to choose.
-          if (page || typed.includes(':')) void pull(page ? `hf.co/${page[1]}` : typed).then(() => setName(''));
+          if (page || typed.includes(':')) void pull(page && !/^https?:/i.test(typed) ? `https://${typed}` : typed).then(() => setName(''));
           else setOpen(typed);
         }}
       >
@@ -370,6 +360,15 @@ export function ModelsPanel({ library, firstTab, settings, activeModel, diskFree
   const [tab, setTab] = useState<(typeof TABS)[number][0]>(resolvedInitialTab);
   const [compareIds, setCompareIds] = useState<string[] | undefined>(undefined);
   const models = library.models.filter((model) => !model.cloud);
+  const [category, setCategory] = useState('all');
+  const [query, setQuery] = useState('');
+  const categories = ['all', 'chat', 'embedding', 'code', 'reasoning', 'vision', 'abliterated', 'obliterated', 'uncensored', 'heretic'];
+  const filtered = models.filter((model) => {
+    const tags = tagsOfInstalled(model);
+    const matches = category === 'all' || (category === 'chat' ? supportsChat(model) :
+      category === 'embedding' ? !supportsChat(model) : tags.some((tag) => tag.id === category));
+    return matches && [model.name, ...tags.map((tag) => tag.label)].join(' ').toLowerCase().includes(query.trim().toLowerCase());
+  });
   const [checking, setChecking] = useState(false);
   const updates = new Set(modelUpdates.filter((item) => item.updateAvailable).map((item) => item.name));
   const memoryBytes = library.hardware?.totalRamBytes ?? 16 * 1024 ** 3;
@@ -426,8 +425,20 @@ export function ModelsPanel({ library, firstTab, settings, activeModel, diskFree
         )}
         {tab === 'yours' ? (
           <>
+            <div className="model-search">
+              <input aria-label="Find installed models" placeholder="Find a model or tag" value={query} onChange={(event) => setQuery(event.target.value)} />
+              <button type="button" className="btn" onClick={() => void refreshModels().catch((error) => onToast(String(error), 'error'))}>Refresh</button>
+            </div>
+            <div className="chips" role="group" aria-label="Installed model category">
+              {categories.map((id) => (
+                <button key={id} type="button" aria-pressed={category === id} onClick={() => setCategory(id)}>
+                  {id === 'all' ? 'All models' : id === 'chat' ? 'Chat' : id === 'embedding' ? 'Search and retrieval' : tagById(id)?.label ?? id}
+                </button>
+              ))}
+            </div>
+            {models.length > 0 && filtered.length === 0 && <p className="muted">No installed models match these filters.</p>}
             <ul>
-              {models.map((model) => (
+              {filtered.map((model) => (
                 <InstalledRow
                   key={model.name}
                   model={model}
@@ -449,7 +460,7 @@ export function ModelsPanel({ library, firstTab, settings, activeModel, diskFree
               <p className="muted">No models are installed yet. Open Pull Models to search and download one.</p>
             )}
             <div className="models-actions">
-              {models.filter((model) => !searchesOnly(tagsOfInstalled(model))).length > 1 && (
+              {models.filter(supportsChat).length > 1 && (
                 <button type="button" className="btn" onClick={onCompare}>
                   Compare two models
                 </button>

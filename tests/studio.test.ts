@@ -218,6 +218,12 @@ test('Local studio workspace and history', { timeout: 60000 }, async (t) => {
       }
       assert.equal(row.enabled, false);
       assert.ok(row.resultId);
+      const history = async () => (await fetch(base + '/api/' + path + '/history')).json();
+      const [receipt] = await history();
+      assert.deepEqual([receipt.status, receipt.trigger, receipt.resultId], ['succeeded', 'manual', row.resultId]);
+      assert.ok(receipt.id && receipt.finishedAt >= receipt.startedAt);
+      assert.equal(receipt.prompt, undefined);
+      assert.equal(receipt.output, undefined);
       const output = (await (await fetch(base + '/api/conversations')).json()).find(
         (c) => c.id === row.resultId,
       );
@@ -226,6 +232,7 @@ test('Local studio workspace and history', { timeout: 60000 }, async (t) => {
       assert.equal(received.at(-1).tools, undefined);
       assert.equal(received.at(-1).messages.length, 2);
       assert.equal((await request(path + '/delete', {})).status, 200);
+      assert.deepEqual(await history(), []);
       assert.deepEqual(await (await fetch(base + '/api/studio/tasks')).json(), []);
     },
   );

@@ -1,3 +1,4 @@
+import { sandboxAvailable } from '../server/sandbox.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
@@ -81,6 +82,11 @@ test('Work without the person, projects that stay here, and the monthly limit', 
       await wait(100);
       done = (await get('studio/tasks')).find((item: any) => item.id === made.id);
     }
+    if (!sandboxAvailable()) {
+      assert.match(done.error, /command sandbox/);
+      assert.equal(readFileSync(join(project, 'sum.txt'), 'utf8'), '1 - 1\n');
+      return;
+    }
     assert.equal(done.error, undefined);
     const race = (await get(`races?root=${encodeURIComponent(project)}`)).races.find((item: any) => item.id === done.raceId);
     const [entry] = race.entries;
@@ -130,6 +136,8 @@ for await (const line of createInterface({ input: process.stdin })) {
     assert.match(JSON.stringify(received.at(-1).messages), /short answers/);
     assert.doesNotMatch(JSON.stringify(received.at(-1).messages), /hidden plan/);
 
+    // Leave a change to describe, whether or not the first part kept a result in this folder.
+    writeFileSync(join(project, 'sum.txt'), '1 + 1\n');
     await send('PATCH', `conversations/${inside.id}`, { workspacePath: project });
     await send('PATCH', 'settings', { defaultModel: 'big:480b-cloud' });
     const refused = await send('POST', 'workspace/git/commit-message', { root: project });
