@@ -20,7 +20,6 @@ import {
 
 interface SyntheticResponse {
   seed: number;
-  count: number;
   checksum: string;
   rows: Array<Record<string, unknown>>;
 }
@@ -80,7 +79,7 @@ interface WorldGenResponse {
   width: number;
   height: number;
   biomeCounts: Record<string, number>;
-  svg: string;
+  svgPreview: string;
 }
 
 function rgbFloatToHex(rgb: [number, number, number]): string {
@@ -412,7 +411,7 @@ export function MediaDataGovernancePanel() {
         {dataError && <div className="mc-callout" data-tone="bad" role="alert">{dataError}</div>}
         {synth && validation && (
           <div className="mc-callout" data-tone={validation.valid ? 'good' : 'warn'}>
-            <strong>{synth.count} synthetic rows · SHA-256 {synth.checksum.slice(0, 12)}…</strong>
+            <strong>{synth.rows.length} synthetic rows · SHA-256 {synth.checksum.slice(0, 12)}…</strong>
             <span>Duplicates: {validation.duplicateCount} · Leakage: {validation.leakageCount} · PII findings: {validation.piiFindings.length}</span>
           </div>
         )}
@@ -578,7 +577,7 @@ export function MediaDataGovernancePanel() {
             <span>{Object.entries(worldRes.biomeCounts).map(([b, c]) => `${b}: ${c}`).join(' · ')}</span>
             <img
               alt={`Procedural biome map for seed ${worldRes.seed}`}
-              src={`data:image/svg+xml;utf8,${encodeURIComponent(worldRes.svg)}`}
+              src={`data:image/svg+xml;utf8,${encodeURIComponent(worldRes.svgPreview)}`}
               style={{ width: '100%', maxHeight: '140px', objectFit: 'contain', borderRadius: '6px', marginTop: '6px' }}
             />
           </div>
