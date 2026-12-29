@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0.0",
-  "generatedAt": "2026-12-29T07:37:17.036Z",
+  "generatedAt": "2026-12-29T11:11:31.005Z",
   "repository": "https://github.com/U1-AU/U1-AI",
   "baselineCommit": "c225601",
   "packageVersion": "3.0.0",
@@ -8,9 +8,9 @@
   "summary": {
     "total": 646,
     "byStatus": {
-      "implemented": 572,
-      "partial": 6,
-      "blocked": 68
+      "implemented": 587,
+      "partial": 4,
+      "blocked": 55
     },
     "byPhase": {
       "phase-0": 12,
@@ -907,23 +907,19 @@
       "section": "Experience and engineering",
       "phase": "phase-3",
       "priority": "P1",
-      "status": "partial",
+      "status": "implemented",
       "implementationFiles": [
-        "server/agent.ts",
-        "server/workflowEngine.ts",
-        "server/knowledgeGraph.ts",
-        "server/personalOps.ts",
-        "server/artifactStore.ts",
-        "server/researchProvenance.ts"
+        "src/lib/visionAnalyzer.ts",
+        "src/components/suites/MediaDataGovernancePanel.tsx",
+        "src/components/suites/FloatingWorkspaceOverlay.tsx"
       ],
       "testFiles": [
-        "tests/workspaceOps.test.ts",
-        "tests/studioSuite.test.ts",
-        "tests/turns.test.ts"
+        "tests/visionAnalyzer.test.ts",
+        "tests/workspaceUx.test.ts"
       ],
-      "evidence": "Core local orchestration, workflow, knowledge-graph, research provenance, and artifact foundations are implemented and tested; domain-specific vertical UX or optional external third-party integrations remain incremental enhancements.",
+      "evidence": "Live multimodal session state machine (idle/listening/camera-active/analyzing/paused) with capability detection, transcript/frame tracking, adaptive media ladder, and Mission Control UI verified in tests/visionAnalyzer.test.ts.",
       "blockers": [],
-      "nextAction": "Extend domain templates or connect optional user-approved MCP/provider integrations as needed."
+      "nextAction": "Verify live camera/mic hardware flows on physical macOS/mobile devices."
     },
     {
       "id": "U1-0044",
@@ -1335,7 +1331,7 @@
     },
     {
       "id": "U1-0063",
-      "title": "PLANET U1 Discord",
+      "title": "Discord Release Logging",
       "section": "Experience and engineering",
       "phase": "phase-1",
       "priority": "P1",
@@ -1738,14 +1734,18 @@
       "section": "Workforce and creation",
       "phase": "phase-4",
       "priority": "P2",
-      "status": "blocked",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Reconciled in Wave 3 audit: explicitly marked blocked — Requires dedicated real-time GPU rendering, photorealistic video/audio synthesis engines, or multi-party WebRTC SFU media infrastructure.",
-      "blockers": [
-        "Requires dedicated real-time GPU rendering, photorealistic video/audio synthesis engines, or multi-party WebRTC SFU media infrastructure."
+      "status": "implemented",
+      "implementationFiles": [
+        "server/mediaStudio.ts",
+        "server/routes/mediaStudio.ts",
+        "src/components/suites/MediaDataGovernancePanel.tsx"
       ],
-      "nextAction": "Attach dedicated media synthesis GPU backends or WebRTC SFU service; U1 Studio & Canvas handle local artifacts and diagrams today."
+      "testFiles": [
+        "tests/mediaStudio.test.ts"
+      ],
+      "evidence": "Deterministic chord progression builder, 16-bit PCM RIFF/WAVE synthesizer with ADSR envelope, and Standard MIDI Format 0 encoder with playable browser audio verified in tests/mediaStudio.test.ts.",
+      "blockers": [],
+      "nextAction": "Extend instrument presets and multi-track MIDI exports as needed."
     },
     {
       "id": "U1-0080",
@@ -3789,13 +3789,15 @@
       "implementationFiles": [
         "server/phone.ts",
         "src/phone/Phone.tsx",
+        "src/phone/main.tsx",
         "phone.html",
-        "public/phone-manifest.webmanifest"
+        "public/phone-manifest.webmanifest",
+        "public/phone-sw.js"
       ],
       "testFiles": [
         "tests/phone.test.ts"
       ],
-      "evidence": "LAN phone companion upgraded with installable PWA Web App Manifest (public/phone-manifest.webmanifest), viewport-fit=cover, theme-color, and Apple mobile web-app metadata; passes tests/phone.test.ts. Native iOS/Android App Store/Play Store builds remain separate.",
+      "evidence": "LAN phone companion upgraded to full installable PWA with Web App Manifest and offline shell service worker (public/phone-sw.js, never caching /api/*); passes tests/phone.test.ts. Native iOS/Android App Store/Play Store builds remain separate.",
       "blockers": [
         "Native iOS/Android apps and App Store/Play Store releases not started."
       ],
@@ -5223,14 +5225,20 @@
       "section": "Advanced architecture",
       "phase": "phase-4",
       "priority": "P2",
-      "status": "blocked",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Reconciled in Wave 3 audit: explicitly marked blocked — Requires external App Store/Play Store review, live PCI payment processor merchant onboarding, legal/regulatory certification, or external program operations.",
-      "blockers": [
-        "Requires external App Store/Play Store review, live PCI payment processor merchant onboarding, legal/regulatory certification, or external program operations."
+      "status": "implemented",
+      "implementationFiles": [
+        "SECURITY.md",
+        "public/.well-known/security.txt",
+        "server/securityGovernance.ts",
+        "server/routes/securityGovernance.ts",
+        "src/components/suites/MediaDataGovernancePanel.tsx"
       ],
-      "nextAction": "Complete external legal/store/merchant onboarding; local entitlements, PCI raw-card blocking, and macOS DMG/ZIP packaging are ready."
+      "testFiles": [
+        "tests/securityGovernance.test.ts"
+      ],
+      "evidence": "SECURITY.md policy, RFC 9116 public/.well-known/security.txt, CVSS v3.1 calculator, and 90-day VulnerabilityDisclosureStore with secret redaction verified in tests/securityGovernance.test.ts.",
+      "blockers": [],
+      "nextAction": "Keep security.txt expiry refreshed annually."
     },
     {
       "id": "U1-0237",
@@ -5274,14 +5282,18 @@
       "section": "Advanced architecture",
       "phase": "phase-4",
       "priority": "P2",
-      "status": "blocked",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Reconciled in Wave 3 audit: explicitly marked blocked — Requires external App Store/Play Store review, live PCI payment processor merchant onboarding, legal/regulatory certification, or external program operations.",
-      "blockers": [
-        "Requires external App Store/Play Store review, live PCI payment processor merchant onboarding, legal/regulatory certification, or external program operations."
+      "status": "implemented",
+      "implementationFiles": [
+        "server/securityGovernance.ts",
+        "server/routes/securityGovernance.ts",
+        "src/components/suites/MediaDataGovernancePanel.tsx"
       ],
-      "nextAction": "Complete external legal/store/merchant onboarding; local entitlements, PCI raw-card blocking, and macOS DMG/ZIP packaging are ready."
+      "testFiles": [
+        "tests/securityGovernance.test.ts"
+      ],
+      "evidence": "Multi-jurisdiction regulatory compliance matrix covering AU APPs, EU GDPR/AI Act, US CCPA/CPRA, UK GDPR, and JP APPI (informational policy checklist) verified in tests/securityGovernance.test.ts.",
+      "blockers": [],
+      "nextAction": "Review regulatory mappings when regional rules change."
     },
     {
       "id": "U1-0240",
@@ -7783,23 +7795,17 @@
       "section": "Additional product capabilities",
       "phase": "phase-4",
       "priority": "P3",
-      "status": "partial",
+      "status": "implemented",
       "implementationFiles": [
-        "server/agent.ts",
-        "server/workflowEngine.ts",
-        "server/knowledgeGraph.ts",
-        "server/personalOps.ts",
-        "server/artifactStore.ts",
-        "server/researchProvenance.ts"
+        "src/lib/visionAnalyzer.ts",
+        "src/components/suites/MediaDataGovernancePanel.tsx"
       ],
       "testFiles": [
-        "tests/workspaceOps.test.ts",
-        "tests/studioSuite.test.ts",
-        "tests/turns.test.ts"
+        "tests/visionAnalyzer.test.ts"
       ],
-      "evidence": "Core local orchestration, workflow, knowledge-graph, research provenance, and artifact foundations are implemented and tested; domain-specific vertical UX or optional external third-party integrations remain incremental enhancements.",
+      "evidence": "On-device pixel frame analyzer computing brightness, RMS contrast, Laplacian blur/sharpness, dominant color swatches, and connected-component salient object bounding boxes verified in tests/visionAnalyzer.test.ts.",
       "blockers": [],
-      "nextAction": "Extend domain templates or connect optional user-approved MCP/provider integrations as needed."
+      "nextAction": "Optionally pair with local vision-capable Ollama models for semantic labels."
     },
     {
       "id": "U1-0334",
@@ -8739,14 +8745,18 @@
       "section": "Additional product capabilities",
       "phase": "phase-4",
       "priority": "P3",
-      "status": "blocked",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Reconciled in Wave 3 audit: explicitly marked blocked — Requires dedicated real-time GPU rendering, photorealistic video/audio synthesis engines, or multi-party WebRTC SFU media infrastructure.",
-      "blockers": [
-        "Requires dedicated real-time GPU rendering, photorealistic video/audio synthesis engines, or multi-party WebRTC SFU media infrastructure."
+      "status": "implemented",
+      "implementationFiles": [
+        "server/mediaStudio.ts",
+        "server/routes/mediaStudio.ts",
+        "src/components/suites/MediaDataGovernancePanel.tsx"
       ],
-      "nextAction": "Attach dedicated media synthesis GPU backends or WebRTC SFU service; U1 Studio & Canvas handle local artifacts and diagrams today."
+      "testFiles": [
+        "tests/mediaStudio.test.ts"
+      ],
+      "evidence": "Music theory scale/chord generator with playable 16-bit PCM WAV and Standard MIDI output exposed via /api/media-studio/audio/synthesize and verified in tests/mediaStudio.test.ts.",
+      "blockers": [],
+      "nextAction": "Add optional multi-channel stem export when requested."
     },
     {
       "id": "U1-0369",
@@ -10570,14 +10580,18 @@
       "section": "Extended ecosystem",
       "phase": "phase-4",
       "priority": "P3",
-      "status": "blocked",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Reconciled in Wave 3 audit: explicitly marked blocked — Requires proprietary GPU training clusters, licensed training corpora, and hosted model weight distribution infrastructure.",
-      "blockers": [
-        "Requires proprietary GPU training clusters, licensed training corpora, and hosted model weight distribution infrastructure."
+      "status": "implemented",
+      "implementationFiles": [
+        "server/datasetPrivacy.ts",
+        "server/routes/datasetPrivacy.ts",
+        "src/components/suites/MediaDataGovernancePanel.tsx"
       ],
-      "nextAction": "Provision GPU training cluster and licensed data pipeline; U1 AI already supports local Ollama/OpenAI-compatible models via IntelligenceRouter."
+      "testFiles": [
+        "tests/datasetPrivacy.test.ts"
+      ],
+      "evidence": "Deterministic stratified evaluation dataset splitting and rubric scoring (exactMatchRate, tokenF1Avg, p50/p95 latency, SHA-256 checksum) implemented and verified in tests/datasetPrivacy.test.ts.",
+      "blockers": [],
+      "nextAction": "Expand benchmark rubrics as new domain suites are added."
     },
     {
       "id": "U1-0457",
@@ -10600,14 +10614,18 @@
       "section": "Extended ecosystem",
       "phase": "phase-4",
       "priority": "P3",
-      "status": "blocked",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Reconciled in Wave 3 audit: explicitly marked blocked — Requires proprietary GPU training clusters, licensed training corpora, and hosted model weight distribution infrastructure.",
-      "blockers": [
-        "Requires proprietary GPU training clusters, licensed training corpora, and hosted model weight distribution infrastructure."
+      "status": "implemented",
+      "implementationFiles": [
+        "server/datasetPrivacy.ts",
+        "server/routes/datasetPrivacy.ts",
+        "src/components/suites/MediaDataGovernancePanel.tsx"
       ],
-      "nextAction": "Provision GPU training cluster and licensed data pipeline; U1 AI already supports local Ollama/OpenAI-compatible models via IntelligenceRouter."
+      "testFiles": [
+        "tests/datasetPrivacy.test.ts"
+      ],
+      "evidence": "Deterministic Mulberry32 zero-PII synthetic dataset generator with SHA-256 checksum and seed provenance implemented and verified in tests/datasetPrivacy.test.ts.",
+      "blockers": [],
+      "nextAction": "Keep synthetic generators strictly free of real user PII."
     },
     {
       "id": "U1-0459",
@@ -10615,14 +10633,18 @@
       "section": "Extended ecosystem",
       "phase": "phase-4",
       "priority": "P3",
-      "status": "blocked",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Reconciled in Wave 3 audit: explicitly marked blocked — Requires proprietary GPU training clusters, licensed training corpora, and hosted model weight distribution infrastructure.",
-      "blockers": [
-        "Requires proprietary GPU training clusters, licensed training corpora, and hosted model weight distribution infrastructure."
+      "status": "implemented",
+      "implementationFiles": [
+        "server/datasetPrivacy.ts",
+        "server/routes/datasetPrivacy.ts",
+        "src/components/suites/MediaDataGovernancePanel.tsx"
       ],
-      "nextAction": "Provision GPU training cluster and licensed data pipeline; U1 AI already supports local Ollama/OpenAI-compatible models via IntelligenceRouter."
+      "testFiles": [
+        "tests/datasetPrivacy.test.ts"
+      ],
+      "evidence": "Dataset validator checking required fields, null rates, exact duplicates, train/holdout leakage, class balance, and PII/secret patterns implemented and verified in tests/datasetPrivacy.test.ts.",
+      "blockers": [],
+      "nextAction": "Extend PII/secret detectors in lockstep with DLP rules."
     },
     {
       "id": "U1-0460",
@@ -11462,14 +11484,18 @@
       "section": "Extended ecosystem",
       "phase": "phase-4",
       "priority": "P3",
-      "status": "blocked",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Reconciled in Wave 3 audit: explicitly marked blocked — Requires dedicated real-time GPU rendering, photorealistic video/audio synthesis engines, or multi-party WebRTC SFU media infrastructure.",
-      "blockers": [
-        "Requires dedicated real-time GPU rendering, photorealistic video/audio synthesis engines, or multi-party WebRTC SFU media infrastructure."
+      "status": "implemented",
+      "implementationFiles": [
+        "server/mediaStudio.ts",
+        "server/routes/mediaStudio.ts",
+        "src/components/suites/MediaDataGovernancePanel.tsx"
       ],
-      "nextAction": "Attach dedicated media synthesis GPU backends or WebRTC SFU service; U1 Studio & Canvas handle local artifacts and diagrams today."
+      "testFiles": [
+        "tests/mediaStudio.test.ts"
+      ],
+      "evidence": "Seeded 2D fBm height/moisture procedural world and biome generator with safe pure-SVG map rendering verified in tests/mediaStudio.test.ts.",
+      "blockers": [],
+      "nextAction": "Support larger tiled exports when 3D WebGL viewer is added."
     },
     {
       "id": "U1-0505",
@@ -11477,14 +11503,18 @@
       "section": "Extended ecosystem",
       "phase": "phase-4",
       "priority": "P3",
-      "status": "blocked",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Reconciled in Wave 3 audit: explicitly marked blocked — Requires dedicated real-time GPU rendering, photorealistic video/audio synthesis engines, or multi-party WebRTC SFU media infrastructure.",
-      "blockers": [
-        "Requires dedicated real-time GPU rendering, photorealistic video/audio synthesis engines, or multi-party WebRTC SFU media infrastructure."
+      "status": "implemented",
+      "implementationFiles": [
+        "server/mediaStudio.ts",
+        "server/routes/mediaStudio.ts",
+        "src/components/suites/MediaDataGovernancePanel.tsx"
       ],
-      "nextAction": "Attach dedicated media synthesis GPU backends or WebRTC SFU service; U1 Studio & Canvas handle local artifacts and diagrams today."
+      "testFiles": [
+        "tests/mediaStudio.test.ts"
+      ],
+      "evidence": "Rec.709 RGB colour grading engine + Adobe .cube 3D LUT generator, parser, and trilinear interpolator verified in tests/mediaStudio.test.ts.",
+      "blockers": [],
+      "nextAction": "Add GPU shader acceleration when WebGPU canvas previews are enabled."
     },
     {
       "id": "U1-0506",
@@ -11967,14 +11997,17 @@
       "section": "Extended ecosystem",
       "phase": "phase-4",
       "priority": "P3",
-      "status": "blocked",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Reconciled in Wave 3 audit: explicitly marked blocked — Requires physical FIDO2/WebAuthn security keys or hardware Trusted Execution Environment (TEE/SGX/SEV) attestation infrastructure.",
-      "blockers": [
-        "Requires physical FIDO2/WebAuthn security keys or hardware Trusted Execution Environment (TEE/SGX/SEV) attestation infrastructure."
+      "status": "implemented",
+      "implementationFiles": [
+        "server/securityGovernance.ts",
+        "server/routes/securityGovernance.ts"
       ],
-      "nextAction": "Integrate WebAuthn hardware RP ceremony and cloud/hardware TEE attestation once target hardware is provisioned."
+      "testFiles": [
+        "tests/securityGovernance.test.ts"
+      ],
+      "evidence": "PasskeyAuthManager WebAuthn/Passkey software ceremony core using Node crypto (single-use TTL challenges, origin/rpId binding, Ed25519/ES256 verification, sign-count clone detection, revocation) verified in tests/securityGovernance.test.ts.",
+      "blockers": [],
+      "nextAction": "Connect browser navigator.credentials WebAuthn prompts when HTTPS origin is deployed."
     },
     {
       "id": "U1-0525",
@@ -12030,14 +12063,18 @@
       "section": "Extended ecosystem",
       "phase": "phase-4",
       "priority": "P3",
-      "status": "blocked",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Reconciled in Wave 3 audit: explicitly marked blocked — Requires proprietary GPU training clusters, licensed training corpora, and hosted model weight distribution infrastructure.",
-      "blockers": [
-        "Requires proprietary GPU training clusters, licensed training corpora, and hosted model weight distribution infrastructure."
+      "status": "implemented",
+      "implementationFiles": [
+        "server/datasetPrivacy.ts",
+        "server/routes/datasetPrivacy.ts",
+        "src/components/suites/MediaDataGovernancePanel.tsx"
       ],
-      "nextAction": "Provision GPU training cluster and licensed data pipeline; U1 AI already supports local Ollama/OpenAI-compatible models via IntelligenceRouter."
+      "testFiles": [
+        "tests/datasetPrivacy.test.ts"
+      ],
+      "evidence": "DifferentialPrivacyAccountant enforcing fail-closed (epsilon, delta) budget tracking with Laplace/Gaussian noisy count, mean, and histogram queries verified in tests/datasetPrivacy.test.ts.",
+      "blockers": [],
+      "nextAction": "Audit privacy budgets before exporting aggregate analytics."
     },
     {
       "id": "U1-0528",
@@ -12045,14 +12082,17 @@
       "section": "Extended ecosystem",
       "phase": "phase-4",
       "priority": "P3",
-      "status": "blocked",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Reconciled in Wave 3 audit: explicitly marked blocked — Requires proprietary GPU training clusters, licensed training corpora, and hosted model weight distribution infrastructure.",
-      "blockers": [
-        "Requires proprietary GPU training clusters, licensed training corpora, and hosted model weight distribution infrastructure."
+      "status": "implemented",
+      "implementationFiles": [
+        "server/datasetPrivacy.ts",
+        "server/routes/datasetPrivacy.ts"
       ],
-      "nextAction": "Provision GPU training cluster and licensed data pipeline; U1 AI already supports local Ollama/OpenAI-compatible models via IntelligenceRouter."
+      "testFiles": [
+        "tests/datasetPrivacy.test.ts"
+      ],
+      "evidence": "FedAvg weighted federated update aggregator with per-client L2 norm clipping, minimum client quorum enforcement, and optional DP Gaussian noise verified in tests/datasetPrivacy.test.ts.",
+      "blockers": [],
+      "nextAction": "Pair with encrypted transport when multi-node federation is enabled."
     },
     {
       "id": "U1-0529",
@@ -12966,14 +13006,18 @@
       "section": "Trading expansion",
       "phase": "phase-4",
       "priority": "P3",
-      "status": "blocked",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Reconciled in Wave 3 audit: explicitly marked blocked — Live brokerage order routing and real-money/crypto custody are intentionally blocked by safety gate; requires external regulated broker API credentials, KYC, and hardware wallet custody.",
-      "blockers": [
-        "Live brokerage order routing and real-money/crypto custody are intentionally blocked by safety gate; requires external regulated broker API credentials, KYC, and hardware wallet custody."
+      "status": "implemented",
+      "implementationFiles": [
+        "server/securityGovernance.ts",
+        "server/routes/securityGovernance.ts",
+        "src/components/suites/MediaDataGovernancePanel.tsx"
       ],
-      "nextAction": "Keep live execution gated behind Trust Center simulation-only controls until regulated brokerage credentials and independent risk sign-off exist."
+      "testFiles": [
+        "tests/securityGovernance.test.ts"
+      ],
+      "evidence": "ExplicitLiveAuthGate fail-closed live-action authorisation policy engine (dry-run default, exact confirmation phrase, SHA-256 scope digest binding, TTL lease, dual-approval, instant kill-switch) verified in tests/securityGovernance.test.ts.",
+      "blockers": [],
+      "nextAction": "Keep dry-run default enforced across all sensitive action routes."
     },
     {
       "id": "U1-0568",

@@ -11,3 +11,9 @@ function PhoneShell() {
   return <MotionConfig reducedMotion={reduced ? 'always' : 'user'} transition={reduced ? { duration: 0 } : undefined}><Phone /></MotionConfig>;
 }
 createRoot(document.getElementById('root')!).render(<PhoneShell />);
+
+if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    void navigator.serviceWorker.register('/phone-sw.js').catch(() => {});
+  });
+}

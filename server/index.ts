@@ -33,6 +33,9 @@ import { lifeSuiteRoutes } from './routes/lifeSuite.js';
 import { businessCreativeRoutes } from './routes/businessCreative.js';
 import { deviceWorkspaceRoutes } from './routes/deviceWorkspace.js';
 import { ecosystemResilienceRoutes } from './routes/ecosystemResilience.js';
+import { datasetPrivacyRoutes } from './routes/datasetPrivacy.js';
+import { securityGovernanceRoutes } from './routes/securityGovernance.js';
+import { mediaStudioRoutes } from './routes/mediaStudio.js';
 import { createAutoUpdateRoutes, createDefaultGithubAutoUpdater } from './githubAutoUpdate.js';
 import { cardRoutes } from './cards.js';
 import { backupRoutes } from './backup.js';
@@ -158,6 +161,9 @@ for (const routes of [
   businessCreativeRoutes,
   deviceWorkspaceRoutes,
   ecosystemResilienceRoutes,
+  datasetPrivacyRoutes(),
+  securityGovernanceRoutes(),
+  mediaStudioRoutes(),
   createAutoUpdateRoutes(githubAutoUpdater),
 ]) {
   app.use(routes);

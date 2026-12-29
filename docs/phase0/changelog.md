@@ -76,4 +76,4 @@
 - `npm test`: 188/191 PASS (3 Linux/nvm-specific baseline failures documented in `docs/phase0/baseline-audit.md`)
 - `npm audit`: 1 high-severity transitive advisory (`image-size@1.2.1` via `pptxgenjs@4.0.0`)
 - Live dev preview (`npm run dev:all` @ `http://127.0.0.1:5173`): PASS (HTTP 200, UI rendered cleanly, zero console errors)
-- PLANET U1 local Discord script (`/Users/u1/Documents/Antigravity/discord-server/log-update.mjs`): Not present on Linux cloud VM (recorded non-blocking per `AGENTS.md` / `U1-0645`; GitHub Action `Sync Updates to Discord` active on remote).
+- Local Discord script (`/Users/u1/Documents/Antigravity/discord-server/log-update.mjs`): Not present on Linux cloud VM (recorded non-blocking per `AGENTS.md` / `U1-0645`; GitHub Action `Sync Updates to Discord` active on remote).

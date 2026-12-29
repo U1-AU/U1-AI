@@ -12,6 +12,7 @@ import {
   Leaf,
   ShieldAlert,
   ShieldCheck,
+  Sparkles,
   XCircle,
 } from 'lucide-react';
 import { StudioResearchSuitePanel } from './suites/StudioResearchSuitePanel';
@@ -20,6 +21,7 @@ import { LifeLearningSuitePanel } from './suites/LifeLearningSuitePanel';
 import { BusinessStatsSuitePanel } from './suites/BusinessStatsSuitePanel';
 import { EnterpriseEcosystemSuitePanel } from './suites/EnterpriseEcosystemSuitePanel';
 import { FloatingWorkspacePanel } from './suites/FloatingWorkspaceOverlay';
+import { MediaDataGovernancePanel } from './suites/MediaDataGovernancePanel';
 
 type SuiteSection =
   | 'security'
@@ -28,7 +30,8 @@ type SuiteSection =
   | 'life'
   | 'business'
   | 'enterprise'
-  | 'workspace';
+  | 'workspace'
+  | 'media';
 
 const SUITE_SECTIONS: Array<{ id: SuiteSection; label: string; icon: typeof ShieldCheck }> = [
   { id: 'security', label: 'Security & Storage', icon: ShieldCheck },
@@ -38,6 +41,7 @@ const SUITE_SECTIONS: Array<{ id: SuiteSection; label: string; icon: typeof Shie
   { id: 'business', label: 'Business & Legal', icon: Briefcase },
   { id: 'enterprise', label: 'Enterprise & Device', icon: Building2 },
   { id: 'workspace', label: 'Live Workspace & Media', icon: Layers },
+  { id: 'media', label: 'Media, Data & Governance', icon: Sparkles },
 ];
 
 interface AdversarialReport {
@@ -207,6 +211,7 @@ export function MissionSuitesTab() {
       {section === 'business' && <BusinessStatsSuitePanel />}
       {section === 'enterprise' && <EnterpriseEcosystemSuitePanel />}
       {section === 'workspace' && <FloatingWorkspacePanel />}
+      {section === 'media' && <MediaDataGovernancePanel />}
 
       {section === 'security' && (
       <div className="mc-grid">

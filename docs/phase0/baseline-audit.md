@@ -13,7 +13,7 @@
 
 - **Default branch:** `main` at commit `6e0fd61` (no dirty files at audit start; no local tags).
 - **Alternate repo check:** `u1-ai-workspace` was noted in the prompt as 404; only `U1-AU/U1-AI` is attached in this workspace (`/home/antigravity/U1-AU/U1-AI`).
-- **PLANET U1 Discord logging (`AGENTS.md` / `GEMINI.md` / U1-0645):** The local macOS helper script `/Users/u1/Documents/Antigravity/discord-server/log-update.mjs` and `log-prompt.mjs` are not present in this Linux cloud environment. GitHub Actions workflow `.github/workflows/discord-sync.yml` ran and succeeded on branch pushes. No sensitive prompts or secrets were published.
+- **Discord Release Logging logging (`AGENTS.md` / `GEMINI.md` / U1-0645):** The local macOS helper script `/Users/u1/Documents/Antigravity/discord-server/log-update.mjs` and `log-prompt.mjs` are not present in this Linux cloud environment. GitHub Actions workflow `.github/workflows/discord-sync.yml` ran and succeeded on branch pushes. No sensitive prompts or secrets were published.
 
 ### Open & Recent Pull Requests (Snapshot: 2026-12-29)
 
