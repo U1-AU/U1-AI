@@ -1,4 +1,4 @@
-const { app, BrowserWindow, dialog, Menu, shell, session, nativeTheme, globalShortcut, desktopCapturer } = require('electron');
+const { app, BrowserWindow, dialog, Menu, shell, session, nativeTheme, globalShortcut, desktopCapturer, screen } = require('electron');
 const { spawn } = require('node:child_process');
 const fs = require('node:fs');
 const http = require('node:http');
@@ -8,6 +8,7 @@ const createDoor = require('./door.cjs');
 const createMenubar = require('./menubar.cjs');
 const createHands = require('./hands.cjs');
 const createDictation = require('./dictation.cjs');
+const { createPermissionPolicy } = require('./permissions.cjs');
 
 const PORT = Number(process.env.PORT || 4321);
 const APP_URL = `http://127.0.0.1:${PORT}`;
@@ -241,6 +242,30 @@ app.on('web-contents-created', (_event, contents) => {
   });
 });
 
+function installPermissionPolicy() {
+  const confirm = async (title, message, detail, accept) => {
+    const result = await dialog.showMessageBox({
+      type: 'warning', title, message, detail, buttons: ['Cancel', accept],
+      defaultId: 0, cancelId: 0, noLink: true,
+    });
+    return result.response === 1;
+  };
+  const policy = createPermissionPolicy({
+    appUrl: APP_URL,
+    confirmMicrophone: () => confirm('Microphone access', 'Allow U1 AI to use your microphone?', 'This applies to the current recording or listening session. You can stop it in U1 AI.', 'Allow microphone'),
+    confirmScreen: () => confirm('Screen sharing', 'Share your entire primary screen with U1 AI?', 'The system picker is unavailable. Your screen may contain sensitive information. Share only if you intend to reveal everything on it.', 'Share screen'),
+    getScreens: async () => (await desktopCapturer.getSources({ types: ['screen'] })).filter((source) => source.display_id === String(screen.getPrimaryDisplay().id)),
+  });
+  const own = session.defaultSession;
+  own.setPermissionCheckHandler(policy.check);
+  own.setPermissionRequestHandler((contents, permission, callback, details) => {
+    policy.request(contents, permission, details).then(callback, () => callback(false));
+  });
+  own.setDisplayMediaRequestHandler((request, callback) => {
+    policy.screen(request).then(callback, () => callback({}));
+  }, { useSystemPicker: true });
+}
+
 function createWindow() {
   // The page applies the theme from Settings, and "Match system" needs the real system value.
   nativeTheme.themeSource = 'system';
@@ -265,28 +290,6 @@ function createWindow() {
       mainWindow.show();
     }
   });
-
-  // Allow the microphone, the clipboard and notifications only on U1's own pages
-  session.defaultSession.setPermissionRequestHandler((webContents, permission, callback) => {
-    const url = webContents.getURL();
-    const isLocal = isLocalPage(url);
-    if (isLocal && (permission === 'media' || permission === 'clipboard-sanitized-write' || permission === 'notifications' || permission === 'display-capture')) {
-      callback(true);
-      return;
-    }
-    callback(false);
-  });
-  // macOS shows its own list of screens and windows. Older systems without one share the main screen.
-  session.defaultSession.setDisplayMediaRequestHandler(
-    (request, callback) => {
-      if (!isLocalPage(request.frame?.url ?? '')) return callback({});
-      desktopCapturer.getSources({ types: ['screen'] }).then(
-        ([screen]) => callback(screen ? { video: screen } : {}),
-        () => callback({}),
-      );
-    },
-    { useSystemPicker: true },
-  );
 
   // Auto-retry if the backend is restarting during live sync
   mainWindow.webContents.on('did-fail-load', () => {
@@ -347,6 +350,7 @@ if (!gotLock) {
   app.whenReady().then(async () => {
     buildMenu();
     door.open(session.defaultSession);
+    installPermissionPolicy();
     await ensureOllamaRunning();
     await ensureBackendRunning();
     if (quitting) return;
