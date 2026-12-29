@@ -39,7 +39,9 @@ export function notify(
   const ctor = getNotificationCtor();
   if (!ctor || ctor.permission !== 'granted') return;
   // The app plays its own sound.
-  const shown = new ctor(title, { body: body.slice(0, 160), silent: true });
+  let shown: Notification;
+  try { shown = new ctor(title, { body: body.slice(0, 160), silent: true }); }
+  catch { return; } // OS/browser notification failures must not break the AI stream.
   shown.onclick = () => {
     if (typeof window !== 'undefined' && typeof window.focus === 'function') {
       window.focus();

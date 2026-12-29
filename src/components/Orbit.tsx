@@ -1,4 +1,7 @@
 import { useEffect, useRef, type CSSProperties } from 'react';
+import { observeVisualActivity } from '../lib/visualActivity';
+import type { VisualMode } from '../lib/appearancePolicy';
+import { APPEARANCE_EVENT } from '../lib/theme';
 
 export interface Body {
   id: string;
@@ -29,6 +32,8 @@ export function Orbit({ bodies, onPick }: { bodies: Body[]; onPick: (body: Body)
   const canvas = useRef<HTMLCanvasElement>(null);
   const labels = useRef(new Map<string, HTMLButtonElement>());
   const latest = useRef(bodies);
+  const redraw = useRef<() => void>(() => {});
+  useEffect(() => redraw.current(), [bodies]);
   latest.current = bodies;
 
   useEffect(() => {
@@ -36,7 +41,7 @@ export function Orbit({ bodies, onPick }: { bodies: Body[]; onPick: (body: Body)
     const surface = canvas.current!;
     const draw = surface.getContext('2d');
     if (!draw) return;
-    const still = matchMedia('(prefers-reduced-motion: reduce)');
+    let mode: VisualMode = 'hidden';
     const placed = new Map<string, { reach: number; size: number }>();
     let width = 0;
     let height = 0;
@@ -80,7 +85,7 @@ export function Orbit({ bodies, onPick }: { bodies: Body[]; onPick: (body: Body)
     };
 
     function render() {
-      if (!draw || !width) return;
+      if (!draw || !width || mode === 'hidden') return;
       if (performance.now() - coloursAt > 1000) {
         const style = getComputedStyle(box);
         accent = style.getPropertyValue('--accent-a').trim() || accent;
@@ -105,7 +110,7 @@ export function Orbit({ bodies, onPick }: { bodies: Body[]; onPick: (body: Body)
         const now = placed.get(body.id) ?? { reach: 0.6, size: 0 };
         // A download arrives from outside, and reaches its place when it is complete.
         const goal = body.percent === undefined ? REACH[body.ring] : REACH[2] + 0.03 - (REACH[2] + 0.03 - REACH[1]) * (body.percent / 100);
-        const ease = still.matches ? 1 : 0.06;
+        const ease = mode === 'static' ? 1 : 0.06;
         now.reach += (goal - now.reach) * ease;
         now.size += (5 + body.size * 13 - now.size) * ease;
         placed.set(body.id, now);
@@ -183,7 +188,7 @@ export function Orbit({ bodies, onPick }: { bodies: Body[]; onPick: (body: Body)
       }
     }
     const tick = (now: number) => {
-      if (document.hidden) return;
+      if (mode !== 'animated') return;
       // Slower on battery, and while a model on this computer needs the processor.
       const wait = document.documentElement.dataset.calm === 'true' ? 80 : 1000 / 40;
       if (now - last >= wait - 1) {
@@ -196,35 +201,40 @@ export function Orbit({ bodies, onPick }: { bodies: Body[]; onPick: (body: Body)
       }
       frame = requestAnimationFrame(tick);
     };
-    const restart = () => {
+    const renderStatic = () => {
+      if (mode === 'static') render();
+    };
+    const refreshColours = () => {
+      coloursAt = -1e9;
+      renderStatic();
+    };
+    redraw.current = renderStatic;
+    const stopObserver = observeVisualActivity(box, (next) => {
+      mode = next;
       cancelAnimationFrame(frame);
       last = performance.now();
-      if (still.matches) render();
-      else frame = requestAnimationFrame(tick);
-    };
+      if (mode === 'static') { time = 0; renderStatic(); }
+      else if (mode === 'animated') frame = requestAnimationFrame(tick);
+    });
     const enter = () => (hover = true);
     const leave = () => (hover = false);
     const watch = new ResizeObserver(resize);
     watch.observe(box);
-    // Without motion, the picture still has to follow what changes.
-    const redraw = window.setInterval(() => still.matches && render(), 1000);
     box.addEventListener('pointerenter', enter);
     box.addEventListener('pointerleave', leave);
     box.addEventListener('focusin', enter);
     box.addEventListener('focusout', leave);
-    still.addEventListener('change', restart);
-    document.addEventListener('visibilitychange', restart);
-    restart();
+    window.addEventListener(APPEARANCE_EVENT, refreshColours);
     return () => {
       cancelAnimationFrame(frame);
-      window.clearInterval(redraw);
       watch.disconnect();
       box.removeEventListener('pointerenter', enter);
       box.removeEventListener('pointerleave', leave);
       box.removeEventListener('focusin', enter);
       box.removeEventListener('focusout', leave);
-      still.removeEventListener('change', restart);
-      document.removeEventListener('visibilitychange', restart);
+      stopObserver();
+      window.removeEventListener(APPEARANCE_EVENT, refreshColours);
+      redraw.current = () => {};
     };
   }, []);
 

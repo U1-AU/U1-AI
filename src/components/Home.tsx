@@ -12,6 +12,7 @@ import { taskStatus } from '../lib/taskStatus';
 import { choosePriority, headline, homeChatActivity, isFailedTask, readPreference, writePreference } from '../lib/homePolicy';
 import type { Library } from '../lib/useLibrary';
 import { formatBytes, formatRelativeTime } from '../lib/utils';
+import { useReducedMotionPreference } from '../lib/theme';
 import { Halo } from './Halo';
 import { Orbit, type Body } from './Orbit';
 import { Elapsed, ProgressBar } from './ProgressBar';
@@ -114,6 +115,7 @@ export interface HomeProps {
 
 /** The first screen: what runs, what waits, every model, and how this computer is doing. */
 export function Home(p: HomeProps) {
+  const reduceMotion = useReducedMotionPreference();
   const { library, telemetry } = p;
   const [report, setReport] = useState<AnalyticsReport>();
   const [spent, setSpent] = useState<Spending>();
@@ -190,7 +192,7 @@ export function Home(p: HomeProps) {
             }}
           />
         </div>}
-        <motion.h1 initial={{ opacity: 0, y: 10, filter: 'blur(8px)' }} animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }} transition={{ duration: 0.6, ease: [0.2, 0.8, 0.2, 1] }}>
+        <motion.h1 initial={reduceMotion ? false : { opacity: 0, y: 10, filter: 'blur(8px)' }} animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }} transition={{ duration: reduceMotion ? 0 : 0.6, ease: [0.2, 0.8, 0.2, 1] }}>
           What should we do next?
         </motion.h1>
         {bodies.length ? p.composer : (
