@@ -793,3 +793,22 @@ input[role='switch']:active::after { width: 20px; }
 :root[data-theme='light'] .u1-logo stop:nth-child(3) { stop-color: #2f74ff; }
 :root[data-theme='light'] .u1-logo stop:nth-child(4) { stop-color: #12b8e0; }
 .studio[data-live='answering'] .u1-logo.is-ready { filter: drop-shadow(0 0 6px color-mix(in srgb, var(--live-2) 80%, transparent)); }
+
+/* Reactions under an answer */
+.reactions { position: relative; display: inline-flex; align-items: center; gap: 2px; }
+.reaction-chosen { display: grid; place-items: center; min-width: 30px; height: 28px; padding: 0 6px; border-radius: 14px; font-size: 15px; line-height: 1; background: color-mix(in srgb, var(--live-2) 14%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--live-2) 35%, transparent); }
+.reaction-pick {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 0;
+  z-index: 20;
+  display: flex;
+  gap: 2px;
+  padding: 5px;
+  border-radius: 22px;
+  background: var(--glass);
+  backdrop-filter: blur(18px) saturate(1.4);
+  box-shadow: var(--glass-edge), var(--pop-shadow);
+}
+.reaction-pick button { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; font-size: 19px; line-height: 1; }
+.reaction-pick button:hover, .reaction-pick button[aria-pressed='true'] { background: var(--hover); }

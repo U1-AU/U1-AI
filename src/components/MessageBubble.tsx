@@ -38,6 +38,7 @@ import {
     Terminal,
     ThumbsDown,
     ThumbsUp,
+    SmilePlus,
     Volume2,
     ArrowUpRight,
     Paperclip
@@ -45,7 +46,7 @@ import {
 import { bareModel, CLOUD, cloudProviderOf, MISSING_MODEL, runsOnline } from '../../shared/models';
 import { planPercent } from '../../shared/progress';
 import { ProgressBar } from './ProgressBar';
-import type { ArtifactItem, ChatMessage, MadeImage, PlanStep, ToolCallRecord } from '../../shared/types';
+import { REACTIONS, type ArtifactItem, type ChatMessage, type MadeImage, type PlanStep, type Reaction, type ToolCallRecord } from '../../shared/types';
 import { detectArtifactKind, deriveArtifactTitle, isPreviewableLanguage } from '../lib/artifacts';
 import { getSmartFollowUps } from '../lib/smartRouter';
 import { money } from '../../shared/prices';
@@ -63,6 +64,7 @@ interface MessageBubbleProps {
   /** One of several actions before the answer: it gets one line and no buttons */
   step?: boolean;
   onFeedback?: (msgId: string, feedback: 'up' | 'down' | null) => void;
+  onReact?: (msgId: string, reaction: Reaction | null) => void;
   onSaveMemory?: (text: string) => void;
   onSavePlaybook?: (title: string, prompt: string) => void;
   onRegenerate?: (msgId: string) => void;
@@ -243,6 +245,48 @@ function MemoriesUsed({ memories, onForget }: { memories: NonNullable<ChatMessag
   );
 }
 
+/** The emoji reactions under an answer. The chosen one stays; the rest open on a press. */
+function ReactionBar({ current, onPick }: { current?: Reaction; onPick: (reaction: Reaction | null) => void }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <span className="reactions" onMouseLeave={() => setOpen(false)}>
+      {current && (
+        <motion.button key={current} type="button" className="reaction-chosen" aria-label={`Remove reaction ${current}`} title="Remove reaction" initial={{ scale: 0.3, rotate: -20 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: 'spring', stiffness: 600, damping: 18 }} onClick={() => onPick(null)}>
+          {current}
+        </motion.button>
+      )}
+      <button type="button" title="React" aria-label="React to this answer" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <SmilePlus />
+      </button>
+      <AnimatePresence>
+        {open && (
+          <motion.span className="reaction-pick" role="group" aria-label="Reactions" initial={{ opacity: 0, y: 6, scale: 0.9 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 4, scale: 0.95 }} transition={{ type: 'spring', stiffness: 520, damping: 30 }}>
+            {REACTIONS.map((reaction, index) => (
+              <motion.button
+                key={reaction}
+                type="button"
+                aria-label={reaction}
+                aria-pressed={current === reaction}
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: index * 0.025 }}
+                whileHover={{ scale: 1.3, y: -3 }}
+                whileTap={{ scale: 0.9 }}
+                onClick={() => {
+                  setOpen(false);
+                  onPick(current === reaction ? null : reaction);
+                }}
+              >
+                {reaction}
+              </motion.button>
+            ))}
+          </motion.span>
+        )}
+      </AnimatePresence>
+    </span>
+  );
+}
+
 function Action({ icon: Icon, label, on, disabled, onClick }: { icon: LucideIcon; label: string; on?: boolean; disabled?: boolean; onClick: () => void }) {
   return (
     <button type="button" title={label} aria-label={label} aria-pressed={on} disabled={disabled} onClick={onClick}>
@@ -317,6 +361,7 @@ export function MessageBubble({
   hidePlan,
   step,
   onFeedback,
+  onReact,
   onSaveMemory,
   onModels,
   onSavePlaybook,
@@ -505,6 +550,7 @@ export function MessageBubble({
               </span>
             )}
             {speaking && onSpeak && <Action icon={Square} label="Stop reading" on onClick={() => onSpeak(message.id, message.content)} />}
+            {onReact && message.content && !message.streaming && <ReactionBar current={message.reaction} onPick={(reaction) => onReact(message.id, reaction)} />}
             {onFeedback && message.content && (
               <>
                 <Action icon={ThumbsUp} label="Good answer" on={message.feedback === 'up'} onClick={() => onFeedback(message.id, message.feedback === 'up' ? null : 'up')} />

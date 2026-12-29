@@ -1,6 +1,7 @@
 import type { SuggestionIdentity } from '../../shared/suggestionPolicy';
 import type { FoundSkill, SuggestedConnector } from '../../shared/connectors';
 import type {
+  Reaction,
   CompareEvent,
   AnalyticsRange,
   AnalyticsReport,
@@ -612,12 +613,13 @@ export const api = {
   async sendFeedback(
     convId: string,
     msgId: string,
-    feedback: 'up' | 'down' | null,
+    feedback: 'up' | 'down' | null | undefined,
+    reaction?: Reaction | null,
   ): Promise<{ modelStats: ModelPerformanceStat[] }> {
     const res = await fetch(`/api/messages/${convId}/${msgId}/feedback`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ feedback }),
+      body: JSON.stringify({ feedback, reaction }),
     });
     return res.json();
   },

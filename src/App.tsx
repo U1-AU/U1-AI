@@ -933,6 +933,20 @@ export default function App() {
       const res = await api.sendFeedback(activeConvId, msgId, feedback);
       if (res.modelStats) setModelStats(res.modelStats);
     },
+    react: async (msgId, reaction) => {
+      if (!activeConvId) return;
+      const message = activeConv?.messages.find((m) => m.id === msgId);
+      // A glad reaction on an answer with no rating yet also counts as a good answer.
+      const glad = reaction && reaction !== '👀' && !message?.feedback ? 'up' : undefined;
+      setConversations((prev) =>
+        prev.map((c) =>
+          c.id !== activeConvId ? c : { ...c, messages: c.messages.map((m) => (m.id === msgId ? { ...m, reaction: reaction ?? undefined, ...(glad && { feedback: glad }) } : m)) },
+        ),
+      );
+      if (reaction) sounds.react();
+      const res = await api.sendFeedback(activeConvId, msgId, glad, reaction);
+      if (res.modelStats) setModelStats(res.modelStats);
+    },
     saveMemory: async (text) => {
       const saved = await api.addMemory(text, 'preference');
       setMemories((prev) => (prev.some((m) => m.id === saved.id) ? prev : [saved, ...prev]));

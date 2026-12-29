@@ -1,5 +1,5 @@
 import { memo, useMemo, useRef } from 'react';
-import type { ArtifactItem, ChatMessage, Conversation, MadeImage } from '../../shared/types';
+import type { ArtifactItem, ChatMessage, Conversation, MadeImage, Reaction } from '../../shared/types';
 import { ApprovalCard, type Decision } from './ApprovalCard';
 import { MessageBubble } from './MessageBubble';
 import { proofOf, type Proof } from '../../shared/proof';
@@ -7,6 +7,7 @@ import { proofOf, type Proof } from '../../shared/proof';
 export interface TranscriptActions {
   openArtifact: (artifact: ArtifactItem) => void;
   feedback: (messageId: string, feedback: 'up' | 'down' | null) => void;
+  react?: (messageId: string, reaction: Reaction | null) => void;
   saveMemory: (text: string) => void;
   savePlaybook: (title: string, prompt: string) => void;
   retry: (messageId: string) => void;
@@ -59,6 +60,7 @@ const Row = memo(function Row({ message, actions, isLast, canRetry, busy, speaki
         message={message}
         onOpenArtifact={actions.openArtifact}
         onFeedback={actions.feedback}
+        onReact={actions.react}
         onSaveMemory={actions.saveMemory}
         onSavePlaybook={actions.savePlaybook}
         onRegenerate={canRetry ? actions.retry : undefined}
