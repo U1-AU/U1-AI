@@ -127,6 +127,10 @@ export async function runHooks(
   for (const hook of activeHooks(event)) {
     if (signal?.aborted) break;
     if (!matches(hook.matcher, value)) continue;
+    if (!sandboxAvailable()) {
+      outcome.notes.push(`[The hooks of ${hook.plugin} did not run because executable hooks require a supported command sandbox.]`);
+      continue;
+    }
     if (!hooksUnchanged(hook.id)) {
       outcome.notes.push(`[The hooks of ${hook.plugin} did not run, because its files changed. The user can switch them on again under Plugins.]`);
       continue;
