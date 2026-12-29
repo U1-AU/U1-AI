@@ -215,6 +215,8 @@ const settingsPatchSchema = z.object({
   dailyLimit: z.number().min(0).max(10_000).optional(),
   accent: z.enum(['aurora', 'emerald', 'amber', 'violet']).optional(),
   theme: z.enum(['system', 'light', 'dark']).optional(),
+  reduceMotion: z.boolean().optional(),
+  highContrast: z.boolean().optional(),
   projects: z.array(z.object({
     id: z.string().uuid(),
     name: z.string().trim().min(1).max(80),

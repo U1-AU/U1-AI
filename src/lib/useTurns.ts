@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { StreamEvent, TurnInfo } from '../../shared/types';
 import { api } from './api';
 import { batchText } from './streamEvents';
+import { createTurnEventGate } from './turnOutcome';
 
 type Stream = (onEvent: (event: StreamEvent) => void) => Promise<unknown>;
 
@@ -23,24 +24,25 @@ export function useTurns(onEvent: (conversationId: string, event: StreamEvent) =
       ...prev,
       [id]: prev[id] ?? { conversationId: id, model, state: 'running', startedAt: Date.now() },
     }));
-    let finished = false;
     let connected = false;
+    const gate = createTurnEventGate((event) => handler.current(id, event));
     const text = batchText((event) => {
       connected = true;
-      if (event.type === 'done') finished = true;
-      handler.current(id, event);
+      gate.push(event);
     });
     try {
       if (start) {
         try {
           await start(text.push);
+          text.flush();
+          gate.flush();
         } catch (error) {
           if (!connected) throw error;
         }
         text.flush();
       }
       // The connection dropped before the end. The answer continues on the server, so rejoin it.
-      for (let attempt = 0; !finished && attempt < 20; attempt += 1) {
+      for (let attempt = 0; !gate.finished && attempt < 20; attempt += 1) {
         try {
           await api.followTurn(id, text.push);
           text.flush();
@@ -51,6 +53,7 @@ export function useTurns(onEvent: (conversationId: string, event: StreamEvent) =
       }
     } finally {
       text.flush();
+      gate.flush();
       following.current.delete(id);
       setTurns(({ [id]: _ended, ...rest }) => rest);
     }

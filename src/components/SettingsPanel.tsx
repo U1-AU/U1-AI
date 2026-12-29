@@ -135,6 +135,12 @@ export function SettingsPanel({
           ))}
         </select>
       </Row>
+      <Row label="Reduce motion" hint="Keep visual effects still. Always respects your Mac's reduced-motion setting.">
+        <input type="checkbox" role="switch" checked={Boolean(settings.reduceMotion)} onChange={(event) => void onUpdate({ reduceMotion: event.target.checked })} />
+      </Row>
+      <Row label="High contrast" hint="Sharper text, borders and keyboard focus in both light and dark themes.">
+        <input type="checkbox" role="switch" checked={Boolean(settings.highContrast)} onChange={(event) => void onUpdate({ highContrast: event.target.checked })} />
+      </Row>
       <Row label="Notifications" hint="Tells you when an answer is ready or needs your approval while you use another app.">
         <input
           type="checkbox"

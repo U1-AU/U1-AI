@@ -492,6 +492,10 @@ export interface AppSettings {
   monthlyLimit: number;
   accent: AccentTheme;
   theme: 'system' | 'light' | 'dark';
+  /** Reduce motion in addition to the operating system preference. */
+  reduceMotion?: boolean;
+  /** Increase contrast in addition to the operating system preference. */
+  highContrast?: boolean;
   systemPrompt: string;
   workspacePath: string | null;
   recentWorkspaces: string[];

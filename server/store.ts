@@ -64,6 +64,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
   dailyLimit: 0,
   accent: 'aurora',
   theme: 'dark',
+  reduceMotion: false,
+  highContrast: false,
   systemPrompt: DEFAULT_SYSTEM_PROMPT,
   workspacePath: null,
   recentWorkspaces: [],

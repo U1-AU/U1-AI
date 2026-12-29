@@ -20,10 +20,11 @@ import { notify, setBadge } from './lib/notify';
 import { pickSmartModel } from './lib/smartRouter';
 import { getSuperpower } from './lib/superpowers';
 import { applyStreamEvent } from './lib/streamEvents';
-import { applyTheme } from './lib/theme';
+import { applyTheme, useReducedMotionPreference } from './lib/theme';
 import { messageInHash, openWidget, widgetChannel, type WidgetMessage } from './lib/widget';
 import { Warnings } from './components/Warnings';
 import { useTurns } from './lib/useTurns';
+import { classifyTurnOutcome } from './lib/turnOutcome';
 import { isSoundEnabled, setSoundEnabled, sounds } from './lib/sounds';
 import { Halo } from './components/Halo';
 import { TemporaryChat } from './components/TemporaryChat';
@@ -77,6 +78,7 @@ interface Queued {
 }
 
 export default function App() {
+  const reduceMotion = useReducedMotionPreference();
   const [settings, setSettings] = useState<AppSettings | null>(null);
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [activeConvId, showConv] = useState<string | null>(null);
@@ -250,25 +252,43 @@ export default function App() {
   const handleStreamEvent = (convId: string, event: StreamEvent) => {
     setConversations((prev) => applyStreamEvent(prev, convId, event));
     const visible = activeConvIdRef.current === convId;
+    const show = () => openChatRef.current(convId);
     if (event.type === 'error') {
       sounds.alert();
-      pushToast(event.error, 'error');
+      pushToast(event.error, 'error', show);
+      notify('U1 could not finish', 'Open the chat to review the problem.', show);
+      return;
     }
     if (event.type !== 'done') return;
+    const outcome = classifyTurnOutcome(event.message);
+    if (outcome !== 'finished' && lastFinished.current === event.message.id) lastFinished.current = '';
     if (!visible) setUnread((prev) => new Set(prev).add(convId));
-    const waiting = event.message.toolCalls?.some((call) => call.status === 'pending_approval');
     const title = event.conversation?.title ?? conversationsRef.current.find((item) => item.id === convId)?.title ?? 'A chat';
-    const show = () => openChatRef.current(convId);
-    notify(waiting ? 'U1 needs your approval' : 'U1 has finished', title, show);
-    if (!visible) pushToast(waiting ? `${title} needs your approval` : `${title} is ready`, waiting ? 'info' : 'success', show);
     if (event.speedSample) {
       setSpeedSamples((prev) => [...prev.slice(-39), event.speedSample!]);
     }
     if (event.message.toolCalls?.length) {
       void api.getAuditLog().then(setAuditLog, () => {});
     }
-    if (event.message.interrupted) return;
-    if (!waiting) lastFinished.current = event.message.id;
+    if (outcome === 'approval') {
+      notify('U1 needs your approval', title, show, 'urgent');
+      pushToast(`${title} needs your approval`, 'info', show);
+      if (!voiceOpenRef.current) sounds.notify();
+      return;
+    }
+    if (outcome === 'failed') {
+      notify('U1 could not finish', title, show);
+      pushToast(`${title} could not finish: ${event.message.error}`, 'error', show);
+      if (!voiceOpenRef.current) sounds.alert();
+      return;
+    }
+    if (outcome === 'stopped' || outcome === 'interrupted') {
+      pushToast(outcome === 'stopped' ? `${title} was stopped` : `${title} was interrupted`, 'info', show);
+      return;
+    }
+    notify('U1 has finished', title, show);
+    if (!visible) pushToast(`${title} is ready`, 'success', show);
+    lastFinished.current = event.message.id;
     // Only the chat on screen may open panels or speak.
     const preview = extractArtifactsFromMessages([event.message]).find(
       (item) => item.kind === 'html' || item.kind === 'svg',
@@ -281,8 +301,7 @@ export default function App() {
     if (visible && settings?.voiceAutoSpeak && !voiceOpenRef.current && event.message.content) {
       speakMessage(event.message.id, event.message.content);
     } else if (!voiceOpenRef.current) {
-      if (waiting) sounds.notify();
-      else sounds.complete();
+      sounds.complete();
     }
   };
   useEffect(() => setBadge(unread.size), [unread]);
@@ -407,8 +426,8 @@ export default function App() {
   useEffect(() => {
     if (!settings) return;
     document.documentElement.dataset.accent = settings.accent;
-    return applyTheme(settings.theme);
-  }, [settings?.accent, settings?.theme]);
+    return applyTheme(settings.theme, settings);
+  }, [settings?.accent, settings?.theme, settings?.reduceMotion, settings?.highContrast]);
 
   // Keyboard shortcuts
   useEffect(() => {
@@ -590,7 +609,7 @@ export default function App() {
     if (task.error) sounds.alert();
     else sounds.complete();
     notify(task.error ? 'A scheduled task did not finish' : 'A scheduled task has finished', task.name, () => void openTask(task));
-    pushToast(task.error ? `${task.name}: ${task.error}` : `${task.name} has finished`, task.error ? 'error' : 'success');
+    pushToast(task.error ? `${task.name}: ${task.error}` : `${task.name} has finished`, task.error ? 'error' : 'success', () => void openTask(task));
   });
 
   const inbox = useInbox(Object.keys(turns).length + tasks.filter((task) => task.running).length);
@@ -1521,7 +1540,7 @@ export default function App() {
               {panels}
             </Page>
           ) : homeOpen && settings ? (
-            <motion.div key="view-home" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }} className="flex min-h-0 flex-1 flex-col overflow-hidden">
+            <motion.div key="view-home" initial={reduceMotion ? false : { opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: reduceMotion ? 0 : 0.2 }} className="flex min-h-0 flex-1 flex-col overflow-hidden">
               <Home
                 library={library}
                 conversations={conversations}
@@ -1565,7 +1584,7 @@ export default function App() {
               initial={{ opacity: 0, y: 6 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -4 }}
-              transition={{ duration: 0.18, ease: 'easeOut' }}
+              transition={{ duration: reduceMotion ? 0 : 0.18, ease: 'easeOut' }}
               className="flex min-h-0 flex-1 flex-col overflow-hidden"
             >
               <CodeScreen
@@ -1599,7 +1618,7 @@ export default function App() {
               initial={{ opacity: 0, y: 6 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -4 }}
-              transition={{ duration: 0.18, ease: 'easeOut' }}
+              transition={{ duration: reduceMotion ? 0 : 0.18, ease: 'easeOut' }}
               className="flex min-h-0 flex-1 flex-col overflow-hidden"
             >
         <div className={empty?'welcome':'thread'}>
