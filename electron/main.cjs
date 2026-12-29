@@ -1,4 +1,4 @@
-const { app, BrowserWindow, dialog, Menu, shell, session, nativeTheme, globalShortcut, desktopCapturer } = require('electron');
+const { app, BrowserWindow, dialog, Menu, shell, session, nativeTheme, globalShortcut, desktopCapturer, screen } = require('electron');
 const { spawn } = require('node:child_process');
 const fs = require('node:fs');
 const http = require('node:http');
@@ -8,6 +8,9 @@ const createDoor = require('./door.cjs');
 const createMenubar = require('./menubar.cjs');
 const createHands = require('./hands.cjs');
 const createDictation = require('./dictation.cjs');
+const { createPermissionPolicy } = require('./permissions.cjs');
+const { createStartupGate } = require('./startup.cjs');
+const mark = require('./brand.cjs');
 
 const PORT = Number(process.env.PORT || 4321);
 const APP_URL = `http://127.0.0.1:${PORT}`;
@@ -28,13 +31,17 @@ const door = createDoor({ appUrl: APP_URL, keyFile: path.join(DATA_DIR, 'door.ke
 
 /** The browser and the Mac, for a model to use when the person allows it. */
 const hands = createHands({ port: PORT, log });
-const dictation = createDictation({ appUrl: APP_URL, hands, log });
+const dictation = createDictation({ appUrl: APP_URL, hands, log, backendReady: () => Boolean(door.key()) });
 
 let mainWindow = null;
 let serverProc = null;
 let ownsServer = false;
 let quitting = false;
-let startingBackend = false;
+let openingWorkspace;
+let servicesStarted = false;
+let wantedHash = "";
+let workspaceReady = false;
+let checkingBackend = false;
 
 function log(msg) {
   try {
@@ -68,7 +75,7 @@ async function waitForUrl(url, maxAttempts = 40, intervalMs = 350) {
 }
 
 async function ensureOllamaRunning() {
-  if (await checkUrl(OLLAMA_URL)) return;
+  if (await checkUrl(OLLAMA_URL) || quitting) return;
   if (fs.existsSync('/Applications/Ollama.app')) {
     log('Starting Ollama.app silently...');
     spawn('/usr/bin/open', ['-g', '-a', '/Applications/Ollama.app'], {
@@ -79,63 +86,101 @@ async function ensureOllamaRunning() {
   }
 }
 
-async function ensureBackendRunning() {
-  if (quitting || startingBackend) return false;
-  const answer = await door.check();
-  if (answer === 'ours') return true;
-  if (answer === 'stranger') {
-    // Showing its page, or sending it the key, would hand this window to another program.
-    log(`Another program uses port ${PORT}.`);
-    dialog.showErrorBox('U1 AI can’t start', `Another program uses port ${PORT}, which U1 AI needs. It may be an older U1 AI that still runs. Close it, or restart your Mac, then open U1 AI again.`);
-    quitting = true;
-    app.quit();
+async function startBackend() {
+  if (quitting) return false;
+  if (serverProc && !serverProc.killed) return true;
+  fs.mkdirSync(DATA_DIR, { recursive: true });
+  const serverEntry = path.join(__dirname, '..', 'dist-server', 'server', 'index.js');
+  if (!fs.existsSync(serverEntry) || !fs.existsSync(path.join(__dirname, '..', 'dist', 'index.html'))) {
+    log('Missing compiled application files.');
     return false;
   }
-  startingBackend = true;
+  log('Starting the server of U1 AI');
+  fs.mkdirSync(path.dirname(LOG_FILE), { recursive: true });
+  const outFd = fs.openSync(LOG_FILE, 'a', 0o600);
+  let child;
   try {
-    fs.mkdirSync(DATA_DIR, { recursive: true });
-    const serverEntry = path.join(__dirname, '..', 'dist-server', 'server', 'index.js');
-    if (!fs.existsSync(serverEntry)) {
-      log('Missing server entry: ' + serverEntry);
-      return false;
-    }
-    log('Starting the server of U1 AI');
-    const outFd = fs.openSync(LOG_FILE, 'a');
-    serverProc = spawn(process.execPath, [serverEntry], {
+    child = spawn(process.execPath, [serverEntry], {
       cwd: path.join(__dirname, '..'),
       env: {
-        ...process.env,
-        ELECTRON_RUN_AS_NODE: '1',
-        PORT: String(PORT),
-        AETHER_DATA_DIR: DATA_DIR,
+        ...process.env, ELECTRON_RUN_AS_NODE: '1', PORT: String(PORT), AETHER_DATA_DIR: DATA_DIR,
         PATH: `${os.homedir()}/.local/bin:/usr/local/bin:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin`,
       },
       stdio: ['ignore', outFd, outFd, 'ipc'],
     });
-    hands.connect(serverProc);
-    ownsServer = true;
-    serverProc.on('exit', (code) => {
-      log(`Bundled backend exited with code ${code}`);
-      serverProc = null;
-      if (!quitting) {
-        // Auto-heal immediately after a restart
-        setTimeout(() => {
-          void ensureBackendRunning().then((ok) => {
-            if (ok && mainWindow && !mainWindow.isDestroyed()) {
-              mainWindow.loadURL(APP_URL).catch(() => {});
-            }
-          });
-        }, 500);
-      }
-    });
-    for (let i = 0; i < 45; i += 1) {
-      if ((await door.check()) === 'ours') return true;
-      await new Promise((r) => setTimeout(r, 350));
-    }
-    return false;
   } finally {
-    startingBackend = false;
+    fs.closeSync(outFd);
   }
+  serverProc = child;
+  ownsServer = true;
+  const ended = () => {
+    if (serverProc !== child) return;
+    serverProc = null;
+    ownsServer = false;
+    door.revoke();
+    log('Bundled backend stopped.');
+    if (!quitting && workspaceReady) {
+      workspaceReady = false;
+      setTimeout(() => void openWorkspace(), 500);
+    }
+  };
+  child.once('error', ended);
+  child.once('exit', ended);
+  hands.connect(child);
+  return true;
+}
+
+const ensureBackendRunning = createStartupGate({
+  check: () => door.check(), start: startBackend, stopping: () => quitting,
+  alive: () => Boolean(serverProc && !serverProc.killed),
+});
+
+const startupPage = 'data:text/html;charset=utf-8,' + encodeURIComponent(`<!doctype html>
+<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<meta name="viewport" content="width=device-width, initial-scale=1"><title>Starting U1 AI</title>
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#181818;color:#eee;font:16px -apple-system,BlinkMacSystemFont,system-ui}main{text-align:center;padding:32px}h1{font-size:28px;letter-spacing:-1px}p{color:#c1c4cb;line-height:1.6}</style>
+<main><svg width="80" height="80" viewBox="0 0 64 64" aria-hidden="true"><path fill="#a998ff" d="${mark}"/></svg><h1>U1 AI</h1><p role="status">Connecting to your private workspace…<br>Local models may start separately.</p></main>`);
+
+function openWorkspace() {
+  if (quitting) return Promise.resolve(false);
+  if (openingWorkspace) return openingWorkspace;
+  const window = mainWindow && !mainWindow.isDestroyed() ? mainWindow : createWindow();
+  workspaceReady = false;
+  void window.loadURL(startupPage).catch(() => {});
+  openingWorkspace = (async () => {
+    const result = await ensureBackendRunning();
+    if (quitting || window.isDestroyed()) return false;
+    if (result === 'ready') {
+      try {
+        await window.loadURL(APP_URL);
+        if (quitting || window.isDestroyed()) return false;
+        workspaceReady = true;
+        if (!servicesStarted) {
+          servicesStarted = true;
+          dictation.register();
+          menubar.start();
+        }
+        if (wantedHash) {
+          const hash = wantedHash; wantedHash = '';
+          await window.webContents.executeJavaScript(`location.hash = ${JSON.stringify(hash)}`).catch(() => {});
+        }
+        return true;
+      } catch { /* show a retry rather than an untrusted/error page */ }
+    }
+    door.revoke();
+    await window.loadURL(startupPage).catch(() => {});
+    const description = result === 'occupied'
+      ? `Another process is using port ${PORT}, or its identity could not be verified. Close it before retrying.`
+      : 'The local workspace did not become ready. Check the app installation or try again. Your saved data has not been removed.';
+    const choice = await dialog.showMessageBox(window, {
+      type: 'warning', title: 'U1 AI could not start', message: 'Workspace not ready',
+      detail: description, buttons: ['Retry', 'Quit'], defaultId: 0, cancelId: 1, noLink: true,
+    });
+    if (!quitting && choice.response === 0) setTimeout(() => void openWorkspace(), 0);
+    else if (!quitting) app.quit();
+    return false;
+  })().catch(() => { door.revoke(); return false; }).finally(() => { openingWorkspace = undefined; });
+  return openingWorkspace;
 }
 
 function buildMenu() {
@@ -193,24 +238,21 @@ function buildMenu() {
 
 /** Shows the main window. `hash` names what to open in it: a chat, a new chat or a question from the widget. */
 function openMain(hash) {
-  const go = () => {
-    if (!hash || !mainWindow || mainWindow.isDestroyed()) return;
-    mainWindow.webContents.executeJavaScript(`location.hash = ${JSON.stringify(hash)}`).catch(() => {});
-  };
-  if (!mainWindow || mainWindow.isDestroyed()) {
-    void ensureBackendRunning().then(() => {
-      createWindow();
-      mainWindow.webContents.once('did-finish-load', go);
-    });
+  if (hash) wantedHash = hash;
+  if (!mainWindow || mainWindow.isDestroyed() || !workspaceReady) {
+    void openWorkspace();
     return;
   }
   if (mainWindow.isMinimized()) mainWindow.restore();
   mainWindow.show();
   mainWindow.focus();
-  go();
+  if (wantedHash) {
+    const target = wantedHash; wantedHash = '';
+    mainWindow.webContents.executeJavaScript(`location.hash = ${JSON.stringify(target)}`).catch(() => {});
+  }
 }
 
-const menubar = createMenubar({ appUrl: APP_URL, key: door.key, openMain, dictate: dictation.toggle, quit: () => app.quit() });
+const menubar = createMenubar({ appUrl: APP_URL, key: door.key, openMain, backendReady: () => Boolean(door.key()), dictate: () => door.key() && dictation.toggle(), quit: () => app.quit() });
 
 // Every window, the widget included, stays on U1's own pages and opens other sites in the browser.
 app.on('web-contents-created', (_event, contents) => {
@@ -220,9 +262,12 @@ app.on('web-contents-created', (_event, contents) => {
       if (!/^https?:/i.test(url)) event.preventDefault();
       return;
     }
-    if (isLocalPage(url)) return;
+    if (isLocalPage(url) && door.key()) return;
     event.preventDefault();
     if (/^https?:\/\//i.test(url)) void shell.openExternal(url);
+  });
+  contents.on('will-redirect', (event, url) => {
+    if (hands.isPage(contents) ? !/^https?:/i.test(url) : !isLocalPage(url) || !door.key()) event.preventDefault();
   });
   contents.setWindowOpenHandler(({ url }) => {
     if (hands.isPage(contents)) {
@@ -230,6 +275,7 @@ app.on('web-contents-created', (_event, contents) => {
       return { action: 'deny' };
     }
     if (isLocalPage(url)) {
+      if (!workspaceReady) return { action: 'deny' };
       const target = new URL(url);
       if (target.searchParams.has('widget')) menubar.showWidget();
       else if (target.pathname === '/') openMain(target.hash.slice(1));
@@ -240,6 +286,30 @@ app.on('web-contents-created', (_event, contents) => {
     return { action: 'deny' };
   });
 });
+
+function installPermissionPolicy() {
+  const confirm = async (title, message, detail, accept) => {
+    const result = await dialog.showMessageBox({
+      type: 'warning', title, message, detail, buttons: ['Cancel', accept],
+      defaultId: 0, cancelId: 0, noLink: true,
+    });
+    return result.response === 1;
+  };
+  const policy = createPermissionPolicy({
+    appUrl: APP_URL,
+    confirmMicrophone: () => confirm('Microphone access', 'Allow U1 AI to use your microphone?', 'This applies to the current recording or listening session. You can stop it in U1 AI.', 'Allow microphone'),
+    confirmScreen: () => confirm('Screen sharing', 'Share your entire primary screen with U1 AI?', 'The system picker is unavailable. Your screen may contain sensitive information. Share only if you intend to reveal everything on it.', 'Share screen'),
+    getScreens: async () => (await desktopCapturer.getSources({ types: ['screen'] })).filter((source) => source.display_id === String(screen.getPrimaryDisplay().id)),
+  });
+  const own = session.defaultSession;
+  own.setPermissionCheckHandler(policy.check);
+  own.setPermissionRequestHandler((contents, permission, callback, details) => {
+    policy.request(contents, permission, details).then(callback, () => callback(false));
+  });
+  own.setDisplayMediaRequestHandler((request, callback) => {
+    policy.screen(request).then(callback, () => callback({}));
+  }, { useSystemPicker: true });
+}
 
 function createWindow() {
   // The page applies the theme from Settings, and "Match system" needs the real system value.
@@ -266,45 +336,11 @@ function createWindow() {
     }
   });
 
-  // Allow the microphone, the clipboard and notifications only on U1's own pages
-  session.defaultSession.setPermissionRequestHandler((webContents, permission, callback) => {
-    const url = webContents.getURL();
-    const isLocal = isLocalPage(url);
-    if (isLocal && (permission === 'media' || permission === 'clipboard-sanitized-write' || permission === 'notifications' || permission === 'display-capture')) {
-      callback(true);
-      return;
-    }
-    callback(false);
-  });
-  // macOS shows its own list of screens and windows. Older systems without one share the main screen.
-  session.defaultSession.setDisplayMediaRequestHandler(
-    (request, callback) => {
-      if (!isLocalPage(request.frame?.url ?? '')) return callback({});
-      desktopCapturer.getSources({ types: ['screen'] }).then(
-        ([screen]) => callback(screen ? { video: screen } : {}),
-        () => callback({}),
-      );
-    },
-    { useSystemPicker: true },
-  );
-
-  // Auto-retry if the backend is restarting during live sync
-  mainWindow.webContents.on('did-fail-load', () => {
-    if (quitting) return;
-    setTimeout(() => {
-      void ensureBackendRunning().then((ok) => {
-        if (ok && mainWindow && !mainWindow.isDestroyed()) {
-          mainWindow.loadURL(APP_URL).catch(() => {});
-        }
-      });
-    }, 900);
-  });
-
   mainWindow.on('closed', () => {
     mainWindow = null;
+    workspaceReady = false;
   });
-
-  void mainWindow.loadURL(APP_URL);
+  return mainWindow;
 }
 
 function registerQuickSummon() {
@@ -312,7 +348,7 @@ function registerQuickSummon() {
     globalShortcut.unregister('Alt+Space');
     globalShortcut.register('Alt+Space', () => {
       if (!mainWindow || mainWindow.isDestroyed()) {
-        void ensureBackendRunning().then(() => createWindow());
+        void openWorkspace();
         return;
       }
       if (mainWindow.isVisible() && mainWindow.isFocused()) {
@@ -347,36 +383,26 @@ if (!gotLock) {
   app.whenReady().then(async () => {
     buildMenu();
     door.open(session.defaultSession);
-    await ensureOllamaRunning();
-    await ensureBackendRunning();
-    if (quitting) return;
-    createWindow();
+    installPermissionPolicy();
     registerQuickSummon();
-    dictation.register();
-    menubar.start();
+    // Optional model discovery never blocks the authenticated workspace.
+    void openWorkspace();
+    void ensureOllamaRunning().catch(() => log('Optional model engine did not start.'));
 
-    // Periodic health watchdog keeps backend alive even after external restarts/sleep
     setInterval(() => {
-      if (quitting) return;
+      if (quitting || openingWorkspace || checkingBackend || !servicesStarted) return;
+      checkingBackend = true;
       void door.check().then((answer) => {
-        if (answer === 'none') {
-          void ensureBackendRunning().then((ok) => {
-            if (ok && mainWindow && !mainWindow.isDestroyed() && !mainWindow.webContents.getURL().startsWith(APP_URL)) {
-              mainWindow.loadURL(APP_URL).catch(() => {});
-            }
-          });
+        if (answer !== 'ours' && !openingWorkspace) {
+          workspaceReady = false;
+          if (mainWindow && !mainWindow.isDestroyed()) void openWorkspace();
+          else if (answer === 'none') void ensureBackendRunning();
         }
-      });
+      }).finally(() => { checkingBackend = false; });
     }, 10000).unref();
 
-    app.on('activate', async () => {
-      if (mainWindow && !mainWindow.isDestroyed()) {
-        mainWindow.show();
-        return;
-      }
-      await ensureBackendRunning();
-      createWindow();
-    });
+    app.on('activate', () => openMain(''));
+
   });
 
   app.on('will-quit', () => {
@@ -385,6 +411,7 @@ if (!gotLock) {
 
   app.on('before-quit', () => {
     quitting = true;
+    door.revoke();
     hands.close();
     dictation.close();
     if (ownsServer && serverProc && !serverProc.killed) {
