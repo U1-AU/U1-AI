@@ -154,6 +154,8 @@ export function DockPanels({
           upkeep={
             <Upkeep
               daily={settings.dailyChecks}
+              automatic={Boolean(settings.autoInstallUpdates)}
+              onAutomatic={(on) => void onUpdateSettings({ autoInstallUpdates: on, ...(on ? { dailyChecks: true } : {}) })}
               blocked={settings.blockOutside}
               onDaily={(on) => void onUpdateSettings({ dailyChecks: on })}
               onWrite={onWriteTask}

@@ -13,7 +13,10 @@ import { setupRoutes } from './routes/setup.js';
 import { systemRoutes } from './routes/system.js';
 import { analyticsRoutes } from './routes/analytics.js';
 import { upkeepRoutes } from './routes/upkeep.js';
-import { dailyCheck } from './upkeep.js';
+import { dailyCheck, automaticCheck, installOnQuit, setUpdateIdleCheck } from './upkeep.js';
+import { runningJobs } from './jobs.js';
+import { downloadManager } from './downloads.js';
+import { hasRunningCommands } from './workspace.js';
 import { workspaceRoutes } from './routes/workspace.js';
 import { routerRoutes } from './routes/router.js';
 import { collectiveRoutes } from './routes/collective.js';
@@ -91,6 +94,14 @@ app.use((req, res, next) => {
 });
 app.use(guardDoor);
 const studio = studioRoutes(turns);
+setUpdateIdleCheck(() => !turns.size && !studio.tasks.list().some((task) => task.running)
+  && !runningJobs().length && !hasRunningCommands() && !downloadManager.hasActive() && !store.getPendingApprovals().length);
+// Only the owning native process can send this IPC message, not the browser or HTTP API.
+if (process.send) process.on('message', (message) => {
+  const request = message as { u1?: string; id?: string };
+  if (request?.u1 !== 'upkeep-quit' || typeof request.id !== 'string') return;
+  void installOnQuit().then((scheduled) => { if (process.connected) process.send?.({ u1: 'upkeep-quit-ready', id: request.id, scheduled }, () => {}); });
+});
 app.use('/api/studio', studio.router);
 app.use('/api/practice', practiceRoutes());
 app.use('/api/cards', cardRoutes());
@@ -168,6 +179,9 @@ app.locals.server = app.listen(PORT, HOST, (error) => {
   const lookAfter = () => void dailyCheck().catch((error) => console.error('The daily check failed:', error));
   setTimeout(lookAfter, 120_000).unref();
   setInterval(lookAfter, 60 * 60 * 1000).unref();
+  const autoUpdate = () => void automaticCheck().catch(() => {});
+  setTimeout(autoUpdate, 125_000).unref();
+  setInterval(autoUpdate, 15 * 60 * 1000).unref();
 
   // Looks for new models every 6 hours, when the person turned that on.
   setTimeout(() => {

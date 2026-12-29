@@ -519,6 +519,7 @@ export function plainEnvironment(): NodeJS.ProcessEnv {
 }
 
 const runningGroups = new Set<(signal: NodeJS.Signals) => void>();
+export const hasRunningCommands = () => runningGroups.size > 0;
 
 /** Ends every command that still runs. Call it before the server exits. */
 export function stopAllCommands(): void {

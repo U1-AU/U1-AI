@@ -518,6 +518,8 @@ export interface AppSettings {
   voiceAutoListen: boolean;
   /** Look for updates and problems once a day, and only tell the person */
   dailyChecks: boolean;
+  /** Install eligible, tested cosmetic changes from canonical main when the desktop app quits. */
+  autoInstallUpdates?: boolean;
   /** Count answers, tokens and costs on this computer */
   analytics: boolean;
   /** The first start is finished */
