@@ -532,6 +532,8 @@ export interface AppSettings {
   dailyChecks: boolean;
   /** Install eligible, tested cosmetic changes from canonical main when the desktop app quits. */
   autoInstallUpdates?: boolean;
+  /** Automatically check GitHub for live updates whenever connected to the internet. */
+  autoUpdateFromGithub?: boolean;
   /** Count answers, tokens and costs on this computer */
   analytics: boolean;
   /** The first start is finished */
