@@ -37,7 +37,7 @@ interface BrainOverviewResponse {
 }
 
 const formatTimestamp = (iso?: string): string => {
-  if (!iso) return 'Not synced yet';
+  if (!iso) return 'never';
   const parsed = new Date(iso);
   if (Number.isNaN(parsed.getTime())) return iso;
   return parsed.toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
@@ -140,12 +140,12 @@ export function BrainSettings({
         profile?: BrainProfileView;
         error?: string;
       };
-      if (!res.ok) throw new Error(payload.error ?? 'Could not build brain.');
+      if (!res.ok) throw new Error(payload.error ?? 'Could not make the brain.');
       await applyOverviewAndSettings(payload, true);
       setName('');
       setDescription('');
       setSystemInstructions('');
-      setStatusNote(`Built and activated "${payload.profile?.name ?? 'custom brain'}".`);
+      setStatusNote(`Made "${payload.profile?.name ?? 'your brain'}" and switched to it.`);
     });
   };
 
@@ -158,9 +158,9 @@ export function BrainSettings({
         profile?: BrainProfileView;
         error?: string;
       };
-      if (!res.ok) throw new Error(payload.error ?? 'Could not activate brain.');
+      if (!res.ok) throw new Error(payload.error ?? 'Could not switch to that brain.');
       await applyOverviewAndSettings(payload, true);
-      setStatusNote(`Activated "${payload.profile?.name ?? id}".`);
+      setStatusNote(`Now using "${payload.profile?.name ?? id}".`);
     });
 
   const handleDelete = (id: string) =>
@@ -171,9 +171,9 @@ export function BrainSettings({
       const payload = (await res.json().catch(() => ({}))) as BrainOverviewResponse & {
         error?: string;
       };
-      if (!res.ok) throw new Error(payload.error ?? 'Could not delete brain.');
+      if (!res.ok) throw new Error(payload.error ?? 'Could not delete the brain.');
       await applyOverviewAndSettings(payload, false);
-      setStatusNote('Removed custom brain profile.');
+      setStatusNote('Brain deleted.');
     });
 
   const handleDownload = (id: string) =>
@@ -181,7 +181,7 @@ export function BrainSettings({
       const res = await fetch(`/api/brain/profiles/${encodeURIComponent(id)}/export`);
       if (!res.ok) {
         const problem = (await res.json().catch(() => ({}))) as { error?: string };
-        throw new Error(problem.error ?? 'Could not export brain bundle.');
+        throw new Error(problem.error ?? 'Could not export the brain.');
       }
       const blob = await res.blob();
       const url = URL.createObjectURL(blob);
@@ -190,7 +190,7 @@ export function BrainSettings({
       link.download = `${id}.u1brain.json`;
       link.click();
       setTimeout(() => URL.revokeObjectURL(url), 60_000);
-      setStatusNote(`Downloaded ${id}.u1brain.json (secret-free & SHA-256 verified).`);
+      setStatusNote('Brain exported. Your keys were left out.');
     });
 
   const handleImportFile = (event: ChangeEvent<HTMLInputElement>) => {
@@ -208,9 +208,9 @@ export function BrainSettings({
         profile?: BrainProfileView;
         error?: string;
       };
-      if (!res.ok) throw new Error(payload.error ?? 'Could not import brain file.');
+      if (!res.ok) throw new Error(payload.error ?? 'Could not import that file.');
       await applyOverviewAndSettings(payload, true);
-      setStatusNote(`Imported and activated "${payload.profile?.name ?? file.name}".`);
+      setStatusNote(`Imported "${payload.profile?.name ?? file.name}" and switched to it.`);
     });
   };
 
@@ -231,10 +231,10 @@ export function BrainSettings({
         syncedAt?: string;
         error?: string;
       };
-      if (!res.ok) throw new Error(payload.error ?? 'Could not sync brain.');
+      if (!res.ok) throw new Error(payload.error ?? 'Could not sync the brain.');
       await applyOverviewAndSettings(payload, false);
-      const summary = payload.mergedChanges?.join(' • ') || 'Synced';
-      setStatusNote(`Synced at ${formatTimestamp(payload.syncedAt)}: ${summary}`);
+      const summary = payload.mergedChanges?.join(' · ') || 'nothing new';
+      setStatusNote(`Synced ${formatTimestamp(payload.syncedAt)}: ${summary}`);
     });
 
   const handleSyncFile = (event: ChangeEvent<HTMLInputElement>) => {
@@ -252,17 +252,17 @@ export function BrainSettings({
 
   return (
     <div className="brain-settings">
-      {/* Live Brain Status & Learning Insights */}
+      {/* Which brain is in use, and what it has learned */}
       <div className="setting">
         <span>
           <Brain size={15} style={{ display: 'inline', verticalAlign: '-2px', marginRight: 6 }} />
-          Active brain: <strong>{activeBrain?.name ?? 'Adaptive Everyday + Coder Brain'}</strong>
+          Brain in use: <strong>{activeBrain?.name ?? 'Everyday and coding'}</strong>
           <small>
-            {activeBrain?.description ?? 'Switches automatically between conversational chat and Code mode.'}
+            {activeBrain?.description ?? 'Moves between chatting and coding on its own.'}
           </small>
           <small className="muted">
-            Chat: <code>{activeBrain?.chatbotModel ?? settings.defaultModel}</code> · Code:{' '}
-            <code>{activeBrain?.codingModel ?? 'qwen2.5-coder:14b'}</code> · Last sync:{' '}
+            Chats with <code>{activeBrain?.chatbotModel ?? settings.defaultModel}</code> · Codes with{' '}
+            <code>{activeBrain?.codingModel ?? 'qwen2.5-coder:14b'}</code> · Last synced{' '}
             {formatTimestamp(activeBrain?.syncedAt)}
           </small>
         </span>
@@ -270,9 +270,9 @@ export function BrainSettings({
 
       <label className="setting">
         <span>
-          Auto-switch chat ↔ code
+          Switch between chat and code by itself
           <small>
-            Automatically routes everyday questions to your Chatbot model and switches to Code mode + your best coding model for workspace jobs.
+            Everyday questions go to your chat model. Work on your project goes to your best coding model.
           </small>
         </span>
         <input
@@ -285,9 +285,9 @@ export function BrainSettings({
 
       <label className="setting">
         <span>
-          Continuous self-improvement
+          Keep getting better
           <small>
-            Learns from thumbs-up feedback, kept edits, and passing tests to rank your strongest models automatically.
+            Learns from your thumbs up, the edits you keep and tests that pass, so it picks the models that work best for you.
           </small>
         </span>
         <input
@@ -301,21 +301,21 @@ export function BrainSettings({
       <div className="setting">
         <span>
           <Sparkles size={15} style={{ display: 'inline', verticalAlign: '-2px', marginRight: 6 }} />
-          Brain Learning Insights
+          What it has learned
           <small>
-            Learned turns: <strong>{learning?.totalRecordedTurns ?? 0}</strong> ({learning?.modelsTracked ?? 0} models tracked) · Top Chatbot model:{' '}
-            <strong>{learning?.topChatbotModel ?? 'Learning…'}</strong> · Top Coding model:{' '}
-            <strong>{learning?.topCodingModel ?? 'Learning…'}</strong>
+            Learned from <strong>{learning?.totalRecordedTurns ?? 0}</strong> replies across {learning?.modelsTracked ?? 0} models · Best for chat:{' '}
+            <strong>{learning?.topChatbotModel ?? 'still learning'}</strong> · Best for coding:{' '}
+            <strong>{learning?.topCodingModel ?? 'still learning'}</strong>
           </small>
         </span>
       </div>
 
-      {/* Download / Import / Sync a Brain */}
+      {/* Export, import or sync a brain */}
       <div className="setting">
         <span>
-          Download, import &amp; sync brain
+          Move your brain to another computer
           <small>
-            Export your active brain as a secret-free, SHA-256 verified <code>.u1brain.json</code> file, import a shared brain, or conflict-free sync across devices.
+            Export your brain as a file you can import on another computer; keys are never included. You can also import a brain someone shared, or keep two computers in step.
           </small>
           <div className="form-actions" style={{ marginTop: 10 }}>
             <button
@@ -324,7 +324,7 @@ export function BrainSettings({
               disabled={Boolean(busy) || !activeBrain}
               onClick={() => activeBrain && void handleDownload(activeBrain.id)}
             >
-              <Download size={14} /> {busy === 'download' ? 'Exporting…' : 'Download .u1brain.json'}
+              <Download size={14} /> {busy === 'download' ? 'Exporting…' : 'Export brain'}
             </button>
             <button
               type="button"
@@ -332,7 +332,7 @@ export function BrainSettings({
               disabled={Boolean(busy)}
               onClick={() => importInputRef.current?.click()}
             >
-              <Upload size={14} /> {busy === 'import' ? 'Importing…' : 'Import Brain File'}
+              <Upload size={14} /> {busy === 'import' ? 'Importing…' : 'Import a brain'}
             </button>
             <button
               type="button"
@@ -340,7 +340,7 @@ export function BrainSettings({
               disabled={Boolean(busy) || !activeBrain}
               onClick={() => void handleSync()}
             >
-              <RefreshCw size={14} /> {busy === 'sync' ? 'Syncing…' : 'Sync Brain'}
+              <RefreshCw size={14} /> {busy === 'sync' ? 'Syncing…' : 'Sync now'}
             </button>
             <button
               type="button"
@@ -348,7 +348,7 @@ export function BrainSettings({
               disabled={Boolean(busy) || !activeBrain}
               onClick={() => syncFileInputRef.current?.click()}
             >
-              Merge File
+              Merge from a file
             </button>
           </div>
           <input
@@ -356,7 +356,7 @@ export function BrainSettings({
             type="file"
             accept=".json,.u1brain.json"
             style={{ display: 'none' }}
-            aria-label="Import Brain File"
+            aria-label="Import a brain"
             onChange={handleImportFile}
           />
           <input
@@ -364,7 +364,7 @@ export function BrainSettings({
             type="file"
             accept=".json,.u1brain.json"
             style={{ display: 'none' }}
-            aria-label="Merge Brain File"
+            aria-label="Merge from a file"
             onChange={handleSyncFile}
           />
         </span>
@@ -381,11 +381,11 @@ export function BrainSettings({
         </p>
       )}
 
-      {/* Build a Brain */}
+      {/* Make a brain */}
       <form className="stack-form" onSubmit={handleBuildAndActivate} style={{ marginTop: 14 }}>
-        <h4>Build a Brain</h4>
+        <h4>Make your own brain</h4>
         <p className="muted">
-          Create a reusable brain with dedicated Chatbot and Coding models plus custom instructions. API keys are stripped automatically.
+          Pick a model for chatting, a model for coding and tell it how to behave. Keys are never saved in it.
         </p>
         <label className="field">
           Name
@@ -393,7 +393,7 @@ export function BrainSettings({
             required
             type="text"
             maxLength={120}
-            placeholder="e.g. Swift + Everyday Assistant"
+            placeholder="For example, Swift and everyday help"
             value={name}
             onChange={(event) => setName(event.target.value)}
           />
@@ -409,7 +409,7 @@ export function BrainSettings({
           />
         </label>
         <label className="field">
-          Chatbot Model
+          Model for chatting
           <input
             required
             type="text"
@@ -420,7 +420,7 @@ export function BrainSettings({
           />
         </label>
         <label className="field">
-          Coding Model
+          Model for coding
           <input
             required
             type="text"
@@ -431,12 +431,12 @@ export function BrainSettings({
           />
         </label>
         <label className="field">
-          System Instructions
+          How it should behave
           <textarea
             required
             rows={4}
             maxLength={12000}
-            placeholder="Describe how this brain should reason, answer questions, write code, and verify work…"
+            placeholder="How should it think, answer, write code and check its work?"
             value={systemInstructions}
             onChange={(event) => setSystemInstructions(event.target.value)}
           />
@@ -447,15 +447,15 @@ export function BrainSettings({
             className="btn primary"
             disabled={Boolean(busy) || !name.trim() || !systemInstructions.trim()}
           >
-            {busy === 'build' ? 'Building…' : 'Build & Activate Brain'}
+            {busy === 'build' ? 'Making…' : 'Make and use this brain'}
           </button>
         </div>
       </form>
 
-      {/* Custom Saved Brains */}
+      {/* Brains you made */}
       {customBrains.length > 0 && (
         <div style={{ marginTop: 20 }}>
-          <h4>Your Custom Brains</h4>
+          <h4>Your brains</h4>
           <ul className="ext-grid">
             {customBrains.map((brain) => {
               const isActive = overview?.activeId === brain.id;
@@ -464,11 +464,11 @@ export function BrainSettings({
                   <label>
                     <Brain size={16} />
                     <b>{brain.name}</b>
-                    {isActive && <Check size={15} aria-label="Active" />}
+                    {isActive && <Check size={15} aria-label="In use" />}
                   </label>
-                  <p>{brain.description || 'Custom local brain profile.'}</p>
+                  <p>{brain.description || 'A brain you made.'}</p>
                   <small className="muted">
-                    Chat: <code>{brain.chatbotModel}</code> · Code: <code>{brain.codingModel}</code>
+                    Chats with <code>{brain.chatbotModel}</code> · Codes with <code>{brain.codingModel}</code>
                   </small>
                   <div className="form-actions">
                     <button
@@ -477,7 +477,7 @@ export function BrainSettings({
                       disabled={Boolean(busy) || isActive}
                       onClick={() => void handleActivate(brain.id)}
                     >
-                      {isActive ? 'Active' : 'Activate'}
+                      {isActive ? 'In use' : 'Use'}
                     </button>
                     <button
                       type="button"
@@ -504,10 +504,10 @@ export function BrainSettings({
         </div>
       )}
 
-      {/* Load Preset Brains */}
+      {/* Ready-made brains */}
       <div style={{ marginTop: 20 }}>
-        <h4>Load Preset Brains</h4>
-        <p className="muted">Ready-to-use brain templates tuned for everyday chat, deep research, fast laptops, and full-stack engineering.</p>
+        <h4>Ready-made brains</h4>
+        <p className="muted">Start from one tuned for everyday chat, deep research, quick answers on a laptop or building whole apps.</p>
         <ul className="ext-grid">
           {(overview?.presets ?? []).map((preset) => {
             const isActive = overview?.activeId === preset.id;
@@ -516,11 +516,11 @@ export function BrainSettings({
                 <label>
                   <Brain size={16} />
                   <b>{preset.name}</b>
-                  {isActive && <Check size={15} aria-label="Active" />}
+                  {isActive && <Check size={15} aria-label="In use" />}
                 </label>
                 <p>{preset.description}</p>
                 <small className="muted">
-                  Chat: <code>{preset.chatbotModel}</code> · Code: <code>{preset.codingModel}</code>
+                  Chats with <code>{preset.chatbotModel}</code> · Codes with <code>{preset.codingModel}</code>
                 </small>
                 <div className="form-actions">
                   <button
@@ -529,7 +529,7 @@ export function BrainSettings({
                     disabled={Boolean(busy) || isActive}
                     onClick={() => void handleActivate(preset.id)}
                   >
-                    {isActive ? 'Active' : 'Load & Activate'}
+                    {isActive ? 'In use' : 'Use this brain'}
                   </button>
                   <button
                     type="button"
@@ -537,7 +537,7 @@ export function BrainSettings({
                     disabled={Boolean(busy)}
                     onClick={() => void handleDownload(preset.id)}
                   >
-                    <Download size={13} /> .u1brain.json
+                    <Download size={13} /> Export
                   </button>
                 </div>
               </li>

@@ -1,0 +1,484 @@
+/*
+  Inbox and Analytics in the U1 Spectrum look.
+  Loaded after next.css, so it reads the same tokens. Cards sit on --panel-raised with --glass-edge,
+  and the spectrum is kept for what is alive: work that runs and the empty-state tiles.
+*/
+
+/* ======================================================================= Inbox */
+.inbox {
+  --kind: var(--text-3);
+  display: grid;
+  align-content: start;
+  gap: 22px;
+  padding: 6px 2px 48px;
+}
+.inbox .inbox-section { margin: 0; }
+.inbox ul { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+
+/* Section heading: a small tile, the name, how many and one action. */
+.inbox .inbox-head {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 34px;
+  margin: 0 0 8px;
+  font-family: var(--font-display);
+  font-size: 14.5px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.inbox .inbox-head-title { flex: 1; min-width: 0; }
+.inbox .inbox-head > .link,
+.inbox .inbox-head > .btn { flex: none; display: inline-flex; align-items: center; gap: 6px; }
+.inbox .inbox-head > .link svg { width: 14px; height: 14px; }
+.inbox .inbox-head-icon,
+.inbox-cost .inbox-head-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  color: var(--text-2);
+  background: var(--raised);
+  box-shadow: var(--glass-edge);
+}
+.inbox .inbox-head-icon svg,
+.inbox-cost .inbox-head-icon svg { width: 14px; height: 14px; margin: 0; color: inherit; }
+.inbox .inbox-count {
+  flex: none;
+  min-width: 22px;
+  padding: 0 7px;
+  border-radius: 20px;
+  background: var(--raised);
+  font-family: var(--font-ui);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 20px;
+  text-align: center;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+.inbox [data-section='needs'] .inbox-count { color: #fff; background: var(--spectrum); }
+.inbox [data-section='running'] .stop-all { min-height: 28px; padding: 0 10px; font-size: 12.5px; color: var(--bad); background: color-mix(in srgb, var(--bad) 10%, transparent); }
+.inbox [data-section='running'] .stop-all:hover:enabled { background: color-mix(in srgb, var(--bad) 18%, transparent); }
+.inbox [data-section='running'] .stop-all svg { width: 14px; height: 14px; }
+
+/* A card for each item */
+.inbox .inbox-card {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  border-radius: 14px;
+  background: var(--panel-raised);
+  box-shadow: var(--glass-edge);
+  transition: background 0.18s, box-shadow 0.25s, transform 0.25s var(--spring);
+}
+.inbox .inbox-card:hover { background: color-mix(in srgb, var(--panel-raised) 86%, var(--raised-hover)); box-shadow: var(--glass-edge), 0 14px 30px -22px var(--shadow); transform: translateY(-1px); }
+.inbox .inbox-card:has(> .inbox-card-main:disabled):hover { transform: none; }
+.inbox .inbox-card[data-kind='approval'] { --kind: var(--live-1); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--live-1) 40%, transparent), 0 10px 26px -20px var(--live-1); }
+.inbox .inbox-card[data-kind='failed'] { --kind: var(--bad); }
+.inbox .inbox-card[data-kind='task'],
+.inbox .inbox-card[data-kind='next'] { --kind: var(--live-2); }
+.inbox .inbox-card[data-kind='work'] { --kind: var(--live-3); }
+.inbox .inbox-card[data-kind='research'] { --kind: var(--live-1); }
+.inbox .inbox-card[data-kind='running'] { --kind: var(--live-2); }
+:root[data-theme='light'] .inbox .inbox-card[data-kind='work'] { --kind: #0b8fb3; }
+
+.inbox .inbox-card > .inbox-card-main {
+  flex: 1;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+  padding: 12px 14px;
+  border-radius: inherit;
+  text-align: left;
+  color: var(--text);
+}
+.inbox .inbox-card > .inbox-card-main:disabled { cursor: default; opacity: 1; }
+
+.inbox .inbox-card .inbox-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--kind) 14%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--kind) 22%, transparent);
+}
+.inbox .inbox-card[data-kind] .inbox-icon svg { width: 17px; height: 17px; margin: 0; color: var(--kind); }
+.inbox .inbox-card .inbox-icon .spinner { width: 16px; height: 16px; }
+.inbox .inbox-card[data-kind='approval'] .inbox-icon { color: #fff; background: var(--spectrum); box-shadow: 0 8px 18px -10px var(--live-1), inset 0 0 0 1px #ffffff2b; }
+.inbox .inbox-card[data-kind='approval'] .inbox-icon svg { color: #fff; }
+
+.inbox .inbox-card .inbox-card-text { flex: 1; display: grid; gap: 3px; min-width: 0; }
+.inbox .inbox-card .inbox-card-text b { display: block; overflow: hidden; font-weight: 560; line-height: 1.35; text-overflow: ellipsis; white-space: nowrap; }
+.inbox .inbox-card .inbox-card-text small { color: var(--text-2); font-size: 13px; line-height: 1.45; }
+.inbox .inbox-card .inbox-card-meta { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 2px; font-size: 12px; color: var(--text-3); }
+.inbox .inbox-card .inbox-card-meta > span,
+.inbox .inbox-card .inbox-card-meta time { flex: none; font-size: 12px; color: var(--text-3); }
+.inbox .inbox-card .inbox-card-meta time { font-variant-numeric: tabular-nums; }
+.inbox .inbox-card .inbox-card-meta .inbox-tag {
+  padding: 1px 7px;
+  border-radius: 6px;
+  font-weight: 550;
+  color: var(--kind);
+  background: color-mix(in srgb, var(--kind) 11%, transparent);
+}
+:root[data-theme='light'] .inbox .inbox-card .inbox-card-meta .inbox-tag { color: color-mix(in srgb, var(--kind) 78%, var(--text)); }
+
+.inbox .inbox-card .inbox-done {
+  flex: none;
+  align-self: center;
+  width: 34px;
+  height: 34px;
+  margin-right: 10px;
+  border-radius: 10px;
+  color: var(--text-3);
+  opacity: 0.7;
+  transition: background 0.15s, color 0.15s, opacity 0.15s, transform 0.2s var(--spring);
+}
+.inbox .inbox-card .inbox-done svg { width: 16px; height: 16px; }
+.inbox .inbox-card:hover .inbox-done,
+.inbox .inbox-card .inbox-done:focus-visible { opacity: 1; }
+.inbox .inbox-card .inbox-done:hover { color: var(--good); background: color-mix(in srgb, var(--good) 14%, transparent); transform: scale(1.06); }
+
+/* Live progress for work that runs. U1 does not know how far along it is, so the bar travels. */
+.inbox .inbox-card .inbox-progress {
+  flex: none;
+  position: relative;
+  display: block;
+  height: 3px;
+  margin-top: 8px;
+  border-radius: 3px;
+  background: var(--raised);
+  overflow: hidden;
+}
+.inbox .inbox-card .inbox-progress::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 40%;
+  border-radius: inherit;
+  background: var(--spectrum);
+  animation: inboxTravel 1.6s cubic-bezier(0.45, 0, 0.25, 1) infinite;
+}
+.inbox .inbox-card[data-kind='running'] { box-shadow: var(--glass-edge), 0 12px 30px -24px var(--live-2); }
+@keyframes inboxTravel {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(250%); }
+}
+
+/* An empty section: what goes here, and the one thing to do. */
+.inbox .inbox-empty {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 22px 18px 20px;
+  border-radius: 16px;
+  text-align: center;
+  background: color-mix(in srgb, var(--panel-raised) 55%, transparent);
+  box-shadow: inset 0 0 0 1px var(--line);
+  border: 1px dashed transparent;
+}
+.inbox .inbox-empty-icon {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 13px;
+  color: #fff;
+  background: var(--spectrum);
+  box-shadow: 0 10px 24px -12px var(--live-2), inset 0 0 0 1px #ffffff2b;
+}
+.inbox .inbox-empty-icon svg { width: 20px; height: 20px; margin: 0; color: inherit; }
+.inbox .inbox-empty p { display: grid; gap: 3px; max-width: 34ch; margin: 0; }
+.inbox .inbox-empty p b { font-family: var(--font-display); font-size: 15px; font-weight: 600; letter-spacing: -0.01em; color: var(--text); }
+.inbox .inbox-empty p small { font-size: 13px; line-height: 1.5; color: var(--text-2); }
+.inbox .inbox-empty .btn { margin-top: 2px; }
+
+/* Spending: one quiet card with a meter when there is a limit */
+.inbox .inbox-cost {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--well);
+  box-shadow: inset 0 0 0 1px var(--line);
+  font-size: 13px;
+  color: var(--text-2);
+}
+.inbox .inbox-cost p { flex: 1; display: grid; gap: 7px; min-width: 0; margin: 0; line-height: 1.45; }
+.inbox .inbox-cost > .link { flex: none; }
+.inbox .inbox-meter {
+  display: block;
+  height: 5px;
+  border-radius: 5px;
+  background: var(--raised);
+  overflow: hidden;
+}
+.inbox .inbox-meter i {
+  display: block;
+  height: 100%;
+  min-width: 4px;
+  border-radius: inherit;
+  background: var(--spectrum);
+  transform-origin: left;
+  animation: panelGrowX 0.7s var(--spring) backwards;
+}
+.inbox .inbox-meter[data-level='near'] i { background: var(--warn); }
+.inbox .inbox-meter[data-level='over'] i { background: var(--bad); }
+
+/* Done, folded away */
+.inbox .inbox-earlier { margin: 0; }
+.inbox .inbox-earlier summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  padding: 0 10px;
+  border-radius: 10px;
+  list-style: none;
+  font-size: 13px;
+  font-weight: 550;
+  color: var(--text-2);
+  transition: background 0.15s, color 0.15s;
+}
+.inbox .inbox-earlier summary::-webkit-details-marker { display: none; }
+.inbox .inbox-earlier summary::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(-45deg);
+  transition: transform 0.25s var(--spring);
+}
+.inbox .inbox-earlier[open] summary::before { transform: rotate(45deg); }
+.inbox .inbox-earlier summary:hover { background: var(--hover); color: var(--text); }
+.inbox .inbox-earlier ul { margin-top: 8px; }
+.inbox .inbox-earlier .inbox-card { background: transparent; box-shadow: inset 0 0 0 1px var(--line); }
+.inbox .inbox-earlier .inbox-card:hover { background: var(--hover); }
+
+/* While the inbox loads */
+.inbox.inbox-loading { gap: 10px; }
+.inbox-skeleton {
+  display: block;
+  height: 64px;
+  border-radius: 14px;
+  background: linear-gradient(100deg, var(--panel-raised) 30%, var(--raised) 50%, var(--panel-raised) 70%) 0 0 / 220% 100%;
+  box-shadow: var(--glass-edge);
+  animation: panelShimmer 1.4s linear infinite;
+}
+.inbox-skeleton:nth-child(2) { opacity: 0.7; }
+.inbox-skeleton:nth-child(3) { opacity: 0.45; }
+
+/* =================================================================== Analytics */
+.analytics { gap: 14px; padding: 14px 18px 28px; }
+.analytics .chips { padding: 3px; gap: 2px; width: max-content; max-width: 100%; border-radius: 12px; background: var(--well); box-shadow: inset 0 0 0 1px var(--line); }
+.analytics .chips button { height: 28px; border: 0; border-radius: 9px; font-weight: 520; transition: background 0.18s, color 0.18s, box-shadow 0.2s; }
+.analytics .chips button:hover { color: var(--text); }
+.analytics .chips button[aria-pressed='true'] { color: var(--text); background: var(--panel-raised); box-shadow: var(--glass-edge), 0 4px 12px -6px var(--shadow); }
+
+.analytics section,
+.analytics .tiles > div {
+  border: 0;
+  border-radius: 16px;
+  background: var(--panel-raised);
+  box-shadow: var(--glass-edge);
+}
+.analytics section { padding: 16px 18px; }
+.analytics h3 { font-family: var(--font-display); font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
+.analytics section > p { margin: -4px 0 12px; font-size: 12.5px; line-height: 1.5; color: var(--text-3); max-width: 72ch; }
+
+/* The big numbers */
+.analytics .tiles { gap: 10px; }
+.analytics .tiles > div {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  padding: 14px 16px 15px;
+  overflow: hidden;
+  animation: panelRise 0.45s var(--spring) backwards;
+  animation-delay: calc(var(--i, 0) * 45ms);
+  transition: transform 0.25s var(--spring), box-shadow 0.25s;
+}
+.analytics .tiles > div::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 2px;
+  background: var(--spectrum);
+  opacity: 0;
+  transition: opacity 0.25s;
+}
+.analytics .tiles > div:hover { transform: translateY(-1px); box-shadow: var(--glass-edge), 0 16px 34px -24px var(--shadow); }
+.analytics .tiles > div:hover::before { opacity: 0.8; }
+.analytics .tiles dt { display: flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 500; color: var(--text-2); }
+.analytics .tile-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  color: var(--live-2);
+  background: color-mix(in srgb, var(--live-2) 12%, transparent);
+}
+.analytics .tile-icon svg { width: 13px; height: 13px; }
+.analytics .tiles dd { display: grid; gap: 3px; margin: 0; }
+.analytics .tile-value {
+  font-family: var(--font-display);
+  font-size: clamp(24px, 6cqi, 32px);
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.analytics .tiles dd small { font-size: 12px; color: var(--text-3); }
+
+/* The columns draw in from the left, one after the other */
+.analytics .columns-bars i {
+  animation: panelGrowY 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  animation-delay: calc(var(--i, 0) * 420ms / var(--n, 1));
+  transition: filter 0.15s;
+}
+.analytics .columns-bars > div > i:first-child { border-radius: 5px 5px 0 0; }
+.analytics .columns-bars > div { border-radius: 6px 6px 0 0; transition: background 0.15s; }
+.analytics .columns-line { border-top-style: dashed; }
+.analytics .columns-line:nth-child(3) { border-top-style: solid; border-top-color: var(--line-strong); }
+.analytics .chart-tip {
+  border: 0;
+  border-radius: 12px;
+  background: var(--glass);
+  backdrop-filter: blur(14px) saturate(1.3);
+  box-shadow: var(--glass-edge), var(--pop-shadow);
+}
+.analytics .chart-key { margin-top: 2px; }
+.analytics .chart-key i { border-radius: 50%; }
+
+/* The weekday and hour grid fades in as a sweep */
+.analytics .hours > div:not(.hours-scale) i {
+  animation: panelFade 0.4s ease backwards;
+  animation-delay: calc(var(--c, 0) * 14ms);
+}
+.analytics .share i { transform-origin: left; animation: panelGrowX 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+
+/* Tables */
+.analytics .table-wrap { border-radius: 10px; }
+.analytics tbody tr { transition: background 0.12s; }
+.analytics tbody tr:hover { background: var(--hover); }
+
+/* The switch, as a card of its own, always there */
+.analytics > .setting {
+  padding: 12px 16px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--panel-raised);
+  box-shadow: var(--glass-edge);
+}
+.analytics > .setting > span { font-weight: 550; }
+.analytics > .form-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.analytics .analytics-error {
+  padding: 10px 14px;
+  border-radius: 12px;
+  font-size: 13px;
+  color: var(--bad);
+  background: color-mix(in srgb, var(--bad) 10%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--bad) 28%, transparent);
+}
+
+/* Nothing to show yet */
+.analytics .analytics-empty {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 40px 24px 34px;
+  border-radius: 18px;
+  text-align: center;
+  background:
+    radial-gradient(120% 90% at 50% 0%, color-mix(in srgb, var(--live-2) 9%, transparent), transparent 65%),
+    var(--panel-raised);
+  box-shadow: var(--glass-edge);
+  animation: panelRise 0.45s var(--spring) backwards;
+}
+.analytics .analytics-empty .settings-part-icon { width: 48px; height: 48px; border-radius: 15px; margin-bottom: 4px; }
+.analytics .analytics-empty .settings-part-icon svg { width: 22px; height: 22px; }
+.analytics .analytics-empty h3 { margin: 0; font-size: 18px; letter-spacing: -0.02em; }
+.analytics .analytics-empty p { max-width: 40ch; margin: 0 0 6px; font-size: 13.5px; line-height: 1.5; color: var(--text-2); }
+
+/* While the first numbers load */
+.analytics .analytics-skeleton > div {
+  height: 92px;
+  background: linear-gradient(100deg, var(--panel-raised) 30%, var(--raised) 50%, var(--panel-raised) 70%) 0 0 / 220% 100%;
+  animation: panelShimmer 1.4s linear infinite;
+}
+
+/* Light theme: cards need a touch of shadow to lift off the pale page */
+:root[data-theme='light'] :is(.inbox .inbox-card, .analytics section, .analytics .tiles > div, .analytics > .setting) {
+  box-shadow: var(--glass-edge), 0 1px 2px #1a20400d, 0 8px 24px -18px #1a204033;
+}
+:root[data-theme='light'] :is(.inbox .inbox-card:hover, .analytics .tiles > div:hover) {
+  box-shadow: var(--glass-edge), 0 2px 4px #1a20400f, 0 16px 32px -18px #1a204040;
+}
+:root[data-theme='light'] .inbox .inbox-card[data-kind='approval'] {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--live-1) 35%, transparent), 0 10px 26px -18px color-mix(in srgb, var(--live-1) 60%, transparent);
+}
+:root[data-theme='light'] .inbox .inbox-empty { background: color-mix(in srgb, var(--panel) 70%, transparent); }
+:root[data-theme='light'] .analytics .tile-icon { color: var(--live-2); background: color-mix(in srgb, var(--live-2) 10%, transparent); }
+
+/* ===================================================================== Motion */
+@keyframes panelRise { from { opacity: 0; transform: translateY(8px); } }
+@keyframes panelFade { from { opacity: 0; } }
+@keyframes panelGrowY { from { transform: scaleY(0); } }
+@keyframes panelGrowX { from { transform: scaleX(0); } }
+@keyframes panelShimmer { to { background-position: -220% 0; } }
+
+:root[data-reduced-motion='true'] :is(
+  .inbox .inbox-card,
+  .inbox .inbox-card .inbox-done,
+  .inbox .inbox-card .inbox-progress::after,
+  .inbox .inbox-meter i,
+  .inbox .inbox-earlier summary::before,
+  .inbox-skeleton,
+  .analytics .tiles > div,
+  .analytics .columns-bars i,
+  .analytics .hours i,
+  .analytics .share i,
+  .analytics .analytics-empty,
+  .analytics .analytics-skeleton > div
+) {
+  animation: none !important;
+  transition: none !important;
+}
+:root[data-reduced-motion='true'] :is(.inbox .inbox-card:hover, .analytics .tiles > div:hover, .inbox .inbox-card .inbox-done:hover) { transform: none; }
+/* Without travel the bar would look stuck, so it shows a steady, half-filled shimmer instead. */
+:root[data-reduced-motion='true'] .inbox .inbox-card .inbox-progress::after { left: 30%; opacity: 0.7; }
+@media (prefers-reduced-motion: reduce) {
+  .inbox .inbox-card,
+  .inbox .inbox-card .inbox-done,
+  .inbox .inbox-card .inbox-progress::after,
+  .inbox .inbox-meter i,
+  .inbox .inbox-earlier summary::before,
+  .inbox-skeleton,
+  .analytics .tiles > div,
+  .analytics .columns-bars i,
+  .analytics .hours i,
+  .analytics .share i,
+  .analytics .analytics-empty,
+  .analytics .analytics-skeleton > div {
+    animation: none !important;
+    transition: none !important;
+  }
+  .inbox .inbox-card:hover,
+  .analytics .tiles > div:hover,
+  .inbox .inbox-card .inbox-done:hover { transform: none; }
+  .inbox .inbox-card .inbox-progress::after { left: 30%; opacity: 0.7; }
+}

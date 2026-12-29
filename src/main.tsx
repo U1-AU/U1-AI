@@ -16,6 +16,10 @@ import './styles/workspace.css';
 import './styles/activities.css';
 import './shell.css';
 import './styles/next.css';
+import './styles/next-voice.css';
+import './styles/next-panels.css';
+import './styles/next-mission.css';
+import './styles/next-setup.css';
 
 restoreTheme();
 const page = new URLSearchParams(location.search);

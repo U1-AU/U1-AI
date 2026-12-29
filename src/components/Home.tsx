@@ -139,6 +139,7 @@ export function Home(p: HomeProps) {
   const [spent, setSpent] = useState<Spending>();
   const [orbit, setOrbit] = useState(() => readPreference('orbit') !== 'off');
   const [compact, setCompact] = useState(() => readPreference('density') === 'compact');
+  const [today, setToday] = useState(() => readPreference('today') !== 'closed');
   const priority = choosePriority(p.conversations, p.turns, p.tasks);
   const running = Object.values(p.turns);
   const busy = running.length;
@@ -249,7 +250,11 @@ export function Home(p: HomeProps) {
         onMore={() => p.onModels('suggested')}
       />
 
-      <h2 className="home-state">{headline(waiting.length, working.length + activeTasks.length, downloads.length, failed)}</h2>
+      <details className="today" open={today} onToggle={(event) => { const open = (event.currentTarget as HTMLDetailsElement).open; setToday(open); writePreference('today', open ? 'open' : 'closed'); }}>
+      <summary>
+        <span className="today-label">Today</span>
+        <h2 className="home-state">{headline(waiting.length, working.length + activeTasks.length, downloads.length, failed)}</h2>
+      </summary>
       <div className="home-columns">
         <section aria-labelledby="home-now">
           <h2 id="home-now">Now</h2>
@@ -416,6 +421,7 @@ export function Home(p: HomeProps) {
           </p>
         </section>
       </div>
+      </details>
     </div>
   );
 }

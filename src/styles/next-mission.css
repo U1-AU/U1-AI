@@ -1,0 +1,203 @@
+/*
+  Mission Control in the U1 Spectrum look.
+  Loads with the panel itself. The panel also carries its own older scoped styles inline, so every rule
+  here starts from :root to sit above them without !important.
+*/
+
+/* ---------- Page heading */
+:root .mc-root { gap: 18px; padding: 22px 24px 48px; max-width: 1180px; }
+:root .mc-title {
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 620;
+  letter-spacing: -0.025em;
+}
+:root .mc-title svg { color: var(--live-2); }
+:root .mc-subtitle { font-size: 13.5px; color: var(--text-3); }
+
+/* ---------- Notice line under the heading */
+:root .mc-status-banner {
+  border: 0;
+  border-radius: 12px;
+  background: var(--glass);
+  box-shadow: var(--glass-edge);
+  backdrop-filter: blur(14px) saturate(1.2);
+}
+:root .mc-status-banner[data-tone='good'] { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--good) 40%, transparent); }
+:root .mc-status-banner[data-tone='bad'] { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--bad) 45%, transparent); }
+:root .mc-status-banner[data-tone='warn'] { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--warn) 45%, transparent); }
+
+/* ---------- Tabs: pills instead of an underlined strip */
+:root .mc-tablist {
+  gap: 4px;
+  min-height: 0;
+  padding: 4px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--well);
+  box-shadow: inset 0 0 0 1px var(--line);
+  align-self: flex-start;
+  max-width: 100%;
+}
+:root .mc-tab {
+  min-height: 34px;
+  padding: 6px 13px;
+  border-radius: 10px;
+  color: var(--text-3);
+  transition: color 0.18s ease, background 0.18s ease, box-shadow 0.18s ease;
+}
+:root .mc-tab:hover { color: var(--text); background: var(--hover); }
+:root .mc-tab[aria-selected='true'] {
+  color: var(--text);
+  background: var(--raised);
+  box-shadow: var(--glass-edge);
+}
+:root .mc-tab[aria-selected='true']::after { display: none; }
+:root .mc-tab[aria-selected='true'] svg { color: var(--live-2); }
+
+/* ---------- Cards */
+:root .mc-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
+  gap: 16px;
+  align-items: start;
+}
+:root .mc-card {
+  gap: 14px;
+  padding: 18px 20px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--panel-raised);
+  box-shadow: var(--glass-edge);
+}
+:root[data-theme='dark'] .mc-card { background: color-mix(in srgb, var(--panel-raised) 92%, transparent); }
+:root .mc-card-title,
+:root .mc-card-title h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  color: var(--text);
+}
+:root .mc-card-title svg { color: var(--text-3); }
+:root .mc-card-desc { margin-top: 3px; font-size: 13px; line-height: 1.5; color: var(--text-3); max-width: 68ch; }
+
+/* ---------- Pieces inside cards */
+:root .mc-stat {
+  padding: 12px 14px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--well);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+:root .mc-stat-label { font-size: 12px; }
+:root .mc-stat-value { font-family: var(--font-display); font-size: 16px; letter-spacing: -0.01em; }
+:root .mc-item {
+  border: 0;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--well) 60%, transparent);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+:root .mc-callout,
+:root .mc-empty { border-radius: 12px; }
+:root .mc-empty { border-color: var(--line); color: var(--text-3); }
+:root .mc-empty strong { color: var(--text-2); font-weight: 560; }
+:root .mc-badge { border-color: var(--line); background: var(--raised); }
+:root .mc-input,
+:root .mc-select,
+:root .mc-textarea {
+  border-radius: 10px;
+  border-color: var(--line);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+:root .mc-input:focus-visible,
+:root .mc-select:focus-visible,
+:root .mc-textarea:focus-visible {
+  outline: 0;
+  border-color: var(--live-2);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--live-2) 22%, transparent);
+}
+:root .mc-btn { min-height: 34px; padding: 6px 14px; border-radius: 10px; border-color: var(--line); font-weight: 540; }
+:root .mc-btn-sm { min-height: 30px; padding: 4px 10px; border-radius: 9px; }
+:root .mc-btn-primary { border-color: transparent; }
+:root .mc-btn-danger { border-color: color-mix(in srgb, var(--bad) 45%, transparent); }
+:root .mc-table-wrap { border-radius: 12px; }
+:root .mc-link { color: var(--live-2); }
+:root .mc-check input[type='checkbox'] { accent-color: var(--live-2); }
+
+/* ---------- Advanced: a quiet fold for ids, fingerprints and other detail */
+:root .mc-advanced {
+  border-radius: 10px;
+  font-size: 12.5px;
+  color: var(--text-3);
+}
+:root .mc-advanced > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: max-content;
+  max-width: 100%;
+  padding: 3px 8px 3px 4px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-3);
+  list-style: none;
+  cursor: pointer;
+  user-select: none;
+  transition: color 0.15s ease, background 0.15s ease;
+}
+:root .mc-advanced > summary::-webkit-details-marker { display: none; }
+:root .mc-advanced > summary::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  margin: 0 3px 0 4px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(-45deg);
+  transition: transform 0.25s var(--spring);
+}
+:root .mc-advanced > summary:hover { color: var(--text-2); background: var(--hover); }
+:root .mc-advanced[open] > summary { color: var(--text-2); }
+:root .mc-advanced[open] > summary::before { transform: rotate(45deg); }
+:root .mc-advanced[open] > :not(summary) {
+  margin-top: 8px;
+  animation: mcFoldOpen 0.24s ease both;
+}
+:root .mc-advanced-body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--well);
+  box-shadow: inset 0 0 0 1px var(--line);
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-3);
+  overflow-wrap: anywhere;
+}
+:root .mc-advanced-body code { color: var(--text-2); }
+:root .mc-advanced .mc-row,
+:root .mc-advanced > .mc-field { margin-top: 8px; }
+@keyframes mcFoldOpen { from { opacity: 0; transform: translateY(-3px); } }
+
+/* ---------- Motion that respects the person */
+:root[data-reduced-motion='true'] :is(.mc-tab, .mc-btn, .mc-input, .mc-select, .mc-textarea, .mc-advanced > summary, .mc-advanced > summary::before) {
+  transition: none !important;
+}
+:root[data-reduced-motion='true'] .mc-advanced[open] > :not(summary) { animation: none !important; }
+:root[data-reduced-motion='true'] .mc-spin { animation: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  :root .mc-advanced > summary,
+  :root .mc-advanced > summary::before { transition: none; }
+  :root .mc-advanced[open] > :not(summary) { animation: none; }
+}
+
+@media (max-width: 640px) {
+  :root .mc-root { padding: 14px 12px 32px; }
+  :root .mc-card { padding: 14px; }
+  :root .mc-tablist { align-self: stretch; }
+}

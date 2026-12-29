@@ -6,7 +6,7 @@ import { SidebarButton, type DockTab } from './ChatHeader';
 
 const TITLES: Record<Exclude<DockTab, 'canvas'>, [string, string]> = {
   inbox: ['Inbox', 'What U1 finished, and what waits for you.'],
-  mission: ['Mission Control', 'Portfolio safety, Privacy Lens, Collective tasks, Intelligence Router, and Evidence Lab.'],
+  mission: ['Mission Control', 'Safety switches, approvals, memory and a record of what U1 did.'],
   apps: ['Library', 'Tools, pictures, and apps and projects to explore.'],
   models: ['Models', 'What is on this computer, what you can pull, and cloud models with your own key.'],
   plugins: ['Plugins', 'Add skills, bots and connections to other apps.'],

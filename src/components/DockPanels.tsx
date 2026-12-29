@@ -1,5 +1,5 @@
 import { workloadProfile } from '../../shared/workload';
-import type { ComponentProps } from 'react';
+import { lazy, Suspense, useEffect, type ComponentProps } from 'react';
 import type {
     AppSettings,
     ArtifactItem,
@@ -10,19 +10,57 @@ import type {
   MadeImage } from '../../shared/types';
 import { api } from '../lib/api';
 import type { Library } from '../lib/useLibrary';
-import { Analytics } from './Analytics';
-import { AssistantSettings } from './AssistantSettings';
-import { CanvasPanel } from './CanvasPanel';
-import { InboxPanel } from './InboxPanel';
-import { LibraryPanel, type LibraryTab } from './LibraryPanel';
-import { MissionControlPanel } from './MissionControlPanel';
+import type { InboxPanel } from './InboxPanel';
+import type { LibraryTab } from './LibraryPanel';
 import type { StudySource } from './StudyPanel';
-import { ModelsPanel } from './ModelsPanel';
-import { PluginsPanel } from './PluginsPanel';
-import { SettingsPanel } from './SettingsPanel';
-import { SystemPanel } from './SystemPanel';
-import { Upkeep } from './Upkeep';
+import type { Upkeep } from './Upkeep';
 import type { DockTab } from './ChatHeader';
+
+/* The pages beside the chat load on first use, so the first screen comes up faster. */
+const loadAnalytics = () => import('./Analytics');
+const loadAssistantSettings = () => import('./AssistantSettings');
+const loadCanvasPanel = () => import('./CanvasPanel');
+const loadInboxPanel = () => import('./InboxPanel');
+const loadLibraryPanel = () => import('./LibraryPanel');
+const loadMissionControlPanel = () => import('./MissionControlPanel');
+const loadModelsPanel = () => import('./ModelsPanel');
+const loadPluginsPanel = () => import('./PluginsPanel');
+const loadSettingsPanel = () => import('./SettingsPanel');
+const loadSystemPanel = () => import('./SystemPanel');
+const loadUpkeep = () => import('./Upkeep');
+
+const Analytics = lazy(() => loadAnalytics().then((m) => ({ default: m.Analytics })));
+const AssistantSettings = lazy(() => loadAssistantSettings().then((m) => ({ default: m.AssistantSettings })));
+const CanvasPanel = lazy(() => loadCanvasPanel().then((m) => ({ default: m.CanvasPanel })));
+const LazyInboxPanel = lazy(() => loadInboxPanel().then((m) => ({ default: m.InboxPanel })));
+const LibraryPanel = lazy(() => loadLibraryPanel().then((m) => ({ default: m.LibraryPanel })));
+const MissionControlPanel = lazy(() => loadMissionControlPanel().then((m) => ({ default: m.MissionControlPanel })));
+const ModelsPanel = lazy(() => loadModelsPanel().then((m) => ({ default: m.ModelsPanel })));
+const PluginsPanel = lazy(() => loadPluginsPanel().then((m) => ({ default: m.PluginsPanel })));
+const SettingsPanel = lazy(() => loadSettingsPanel().then((m) => ({ default: m.SettingsPanel })));
+const SystemPanel = lazy(() => loadSystemPanel().then((m) => ({ default: m.SystemPanel })));
+const LazyUpkeep = lazy(() => loadUpkeep().then((m) => ({ default: m.Upkeep })));
+
+let warmed = false;
+/** Fetches the page code once the app is idle, so opening a page later feels instant. */
+function warmDockPanels() {
+  if (warmed || typeof window === 'undefined') return;
+  warmed = true;
+  const loaders = [
+    loadSettingsPanel, loadAssistantSettings, loadUpkeep, loadSystemPanel, loadModelsPanel, loadLibraryPanel,
+    loadPluginsPanel, loadCanvasPanel, loadInboxPanel, loadMissionControlPanel, loadAnalytics,
+  ];
+  const next = () => {
+    const load = loaders.shift();
+    if (!load) return;
+    load().catch(() => undefined).finally(() => schedule(next));
+  };
+  const schedule = (run: () => void) => {
+    if ('requestIdleCallback' in window) window.requestIdleCallback(run, { timeout: 4000 });
+    else globalThis.setTimeout(run, 200);
+  };
+  globalThis.setTimeout(() => schedule(next), 1500);
+}
 
 interface Props {
   inbox: ComponentProps<typeof InboxPanel>;
@@ -101,8 +139,9 @@ export function DockPanels({
   onToast,
 }: Props) {
   const { hardware } = library;
+  useEffect(warmDockPanels, []);
   return (
-    <>
+    <Suspense fallback={<div className="page-loading" aria-busy="true" />}>
       {tab === 'canvas' && (
         <CanvasPanel
           offline={settings.blockOutside}
@@ -112,7 +151,7 @@ export function DockPanels({
           onSelectId={onSelectArtifact}
         />
       )}
-      {tab === 'inbox' && <InboxPanel {...inbox} />}
+      {tab === 'inbox' && <LazyInboxPanel {...inbox} />}
       {tab === 'mission' && <MissionControlPanel onToast={onToast} />}
       {tab === 'models' && (
         <ModelsPanel
@@ -153,7 +192,7 @@ export function DockPanels({
             />
           }
           upkeep={
-            <Upkeep
+            <LazyUpkeep
               daily={settings.dailyChecks}
               automatic={Boolean(settings.autoInstallUpdates)}
               onAutomatic={(on) => void onUpdateSettings({ autoInstallUpdates: on, ...(on ? { dailyChecks: true } : {}) })}
@@ -191,6 +230,6 @@ export function DockPanels({
           />
         </SettingsPanel>
       )}
-    </>
+    </Suspense>
   );
 }

@@ -1,6 +1,6 @@
 import { bareModel } from '../../shared/models';
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
-import { Download, Trash2 } from 'lucide-react';
+import { Binary, ChartNoAxesColumn, Download, FilePen, MessageSquareText, Power, SquareTerminal, Timer, Trash2, Wallet, type LucideIcon } from 'lucide-react';
 import type { AnalyticsRange, AnalyticsReport, AnalyticsTotals, InstalledModel } from '../../shared/types';
 import { api } from '../lib/api';
 import { sure } from './Sure';
@@ -80,7 +80,12 @@ function Columns({ report, measure }: { report: AnalyticsReport; measure: Measur
       ))}
       <div className="columns-bars">
         {steps.map((item, index) => (
-          <div key={item.start} data-active={index === active} onPointerEnter={() => setActive(index)}>
+          <div
+            key={item.start}
+            data-active={index === active}
+            style={{ '--i': index, '--n': steps.length } as CSSProperties}
+            onPointerEnter={() => setActive(index)}
+          >
             {(['cloud', 'local'] as const).map(
               (where) => of(item[where]) > 0 && <i key={where} data-where={where} style={{ height: `${(of(item[where]) / top) * 100}%` }} />,
             )}
@@ -129,7 +134,12 @@ function Hours({ hours }: { hours: number[][] }) {
             <span>{DAYS[index].slice(0, 3)}</span>
             {row.map((answers, column) => (
               // Four steps are enough to see a pattern, and few enough to tell apart.
-              <i key={column} data-level={answers && Math.ceil((answers / most) * 4)} onPointerEnter={() => setActive([index, column])} />
+              <i
+                key={column}
+                data-level={answers && Math.ceil((answers / most) * 4)}
+                style={{ '--c': column + index } as CSSProperties}
+                onPointerEnter={() => setActive([index, column])}
+              />
             ))}
           </div>
         ))}
@@ -221,9 +231,37 @@ export function Analytics({
           </button>
         ))}
       </div>
-      {error && <p role="alert">{error}</p>}
+      {error && (
+        <p role="alert" className="analytics-error">
+          {error}
+        </p>
+      )}
+      {!report && loading && !error && (
+        <div className="tiles analytics-skeleton" aria-hidden>
+          {[0, 1, 2, 3, 4, 5].map((index) => (
+            <div key={index} />
+          ))}
+        </div>
+      )}
       {report && total && total.answers + total.read === 0 ? (
-        <p className="muted">{on ? 'Nothing in this period yet. Every answer from now on is counted here.' : 'Counting is off.'}</p>
+        <div className="analytics-empty">
+          <span className="settings-part-icon" aria-hidden>
+            {on ? <ChartNoAxesColumn /> : <Power />}
+          </span>
+          <h3>{on ? 'Nothing counted in this period' : 'Counting is off'}</h3>
+          <p>{on ? 'Every answer from now on is counted here, so come back after a few chats.' : 'Turn it on to see how you use U1, with numbers that never leave this computer.'}</p>
+          {on
+            ? range !== '365' && (
+                <button type="button" className="btn" onClick={() => setRange('365')}>
+                  Look at the last 12 months
+                </button>
+              )
+            : (
+                <button type="button" className="btn primary" onClick={() => onSwitch(true)}>
+                  <Power /> Turn on counting
+                </button>
+              )}
+        </div>
       ) : (
         report &&
         total && (
@@ -231,18 +269,23 @@ export function Analytics({
             <dl className="tiles">
               {(
                 [
-                  ['Answers', count(total.answers), change(total.answers, before?.answers) ?? (total.failed ? `${count(total.failed)} failed` : undefined)],
-                  ['Tokens', count(tokens(total)!), change(tokens(total)!, tokens(before))],
-                  ['Models worked for', time(total.ms), change(total.ms, before?.ms)],
-                  ['Spent online', money(total.cost), report.unpriced.length ? `Without ${report.unpriced.map(nameOf).join(', ')}` : online ? 'Estimate from public prices' : 'Only local models used'],
-                  ['File edits', count(total.edits), change(total.edits, before?.edits)],
-                  ['Commands run', count(total.commands), change(total.commands, before?.commands)],
-                ] as const
-              ).map(([name, value, note]) => (
-                <div key={name}>
-                  <dt>{name}</dt>
+                  ['Answers', MessageSquareText, count(total.answers), change(total.answers, before?.answers) ?? (total.failed ? `${count(total.failed)} failed` : undefined)],
+                  ['Tokens', Binary, count(tokens(total)!), change(tokens(total)!, tokens(before))],
+                  ['Models worked for', Timer, time(total.ms), change(total.ms, before?.ms)],
+                  ['Spent online', Wallet, money(total.cost), report.unpriced.length ? `Without ${report.unpriced.map(nameOf).join(', ')}` : online ? 'Estimate from public prices' : 'Only local models used'],
+                  ['File edits', FilePen, count(total.edits), change(total.edits, before?.edits)],
+                  ['Commands run', SquareTerminal, count(total.commands), change(total.commands, before?.commands)],
+                ] as Array<[string, LucideIcon, string, string | undefined]>
+              ).map(([name, Icon, value, note], index) => (
+                <div key={name} style={{ '--i': index } as CSSProperties}>
+                  <dt>
+                    <span className="tile-icon" aria-hidden>
+                      <Icon />
+                    </span>
+                    {name}
+                  </dt>
                   <dd>
-                    {value}
+                    <span className="tile-value">{value}</span>
                     {note && <small>{note}</small>}
                   </dd>
                 </div>
@@ -285,7 +328,8 @@ export function Analytics({
                 </div>
               ) : (
                 <>
-                  <Columns report={report} measure={measure} />
+                  {/* A new measure or period draws the columns again; the regular refresh does not. */}
+                  <Columns key={`${measure}:${report.step}:${report.steps[0]?.start}`} report={report} measure={measure} />
                   <p className="chart-key">
                     <span>
                       <i data-where="local" /> On this computer

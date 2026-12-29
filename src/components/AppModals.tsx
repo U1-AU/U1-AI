@@ -5,20 +5,24 @@ import type {
   LocalTask,
   InstalledModel,
 } from '../../shared/types';
-import { AskStronger } from './AskStronger';
+import { lazy, Suspense, useEffect } from 'react';
 import type { DockTab, StudioView } from './ChatHeader';
-import { CommandPalette } from './CommandPalette';
-import { CompareModal } from './CompareModal';
-import { FolderPicker } from './FolderPicker';
 import type { LibraryTab } from './LibraryPanel';
 import { DownloadTray, Toasts, type ToastItem } from './Overlays';
 import { SaveDialog } from './SaveAs';
 import { Senses } from './Senses';
-import { Setup } from './Setup';
 import { SureDialog } from './Sure';
-import { Tasks } from './Tasks';
-import { TemporaryChat } from './TemporaryChat';
-import { VoiceChat } from './VoiceChat';
+
+/* Windows that open on demand load on first use, so the first screen comes up faster. */
+const loadCommandPalette = () => import('./CommandPalette');
+const AskStronger = lazy(() => import('./AskStronger').then((m) => ({ default: m.AskStronger })));
+const CommandPalette = lazy(() => loadCommandPalette().then((m) => ({ default: m.CommandPalette })));
+const CompareModal = lazy(() => import('./CompareModal').then((m) => ({ default: m.CompareModal })));
+const FolderPicker = lazy(() => import('./FolderPicker').then((m) => ({ default: m.FolderPicker })));
+const Setup = lazy(() => import('./Setup').then((m) => ({ default: m.Setup })));
+const Tasks = lazy(() => import('./Tasks').then((m) => ({ default: m.Tasks })));
+const TemporaryChat = lazy(() => import('./TemporaryChat').then((m) => ({ default: m.TemporaryChat })));
+const VoiceChat = lazy(() => import('./VoiceChat').then((m) => ({ default: m.VoiceChat })));
 
 export interface AppModalsProps {
   settings: AppSettings | null;
@@ -92,73 +96,92 @@ export interface AppModalsProps {
 
 export function AppModals(props: AppModalsProps) {
   const { settings, models, activeModel, activeConv } = props;
+  // The command menu is opened by a key press, so fetch it early to keep that press instant.
+  useEffect(() => {
+    const timer = globalThis.setTimeout(() => void loadCommandPalette().catch(() => undefined), 1200);
+    return () => globalThis.clearTimeout(timer);
+  }, []);
   return (
     <>
       {props.folderModalOpen && (
-        <FolderPicker
-          recent={settings?.recentWorkspaces ?? []}
-          active={props.activeWorkspace}
-          onChoose={props.onAttachWorkspace}
-          onLeave={props.onDetachWorkspace}
-          onClose={props.onCloseFolderModal}
-        />
+        <Suspense fallback={null}>
+          <FolderPicker
+            recent={settings?.recentWorkspaces ?? []}
+            active={props.activeWorkspace}
+            onChoose={props.onAttachWorkspace}
+            onLeave={props.onDetachWorkspace}
+            onClose={props.onCloseFolderModal}
+          />
+        </Suspense>
       )}
 
-      {props.temporary && <TemporaryChat models={models} model={activeModel} onClose={props.onCloseTemporary} />}
+      {props.temporary && (
+        <Suspense fallback={null}>
+          <TemporaryChat models={models} model={activeModel} onClose={props.onCloseTemporary} />
+        </Suspense>
+      )}
       {props.tasksOpen && (
-        <Tasks
-          models={models}
-          model={activeModel}
-          onClose={props.onCloseTasks}
-          reviewId={props.reviewTaskId}
-          folders={settings?.recentWorkspaces ?? []}
-          onResult={props.onOpenTask}
-        />
+        <Suspense fallback={null}>
+          <Tasks
+            models={models}
+            model={activeModel}
+            onClose={props.onCloseTasks}
+            reviewId={props.reviewTaskId}
+            folders={settings?.recentWorkspaces ?? []}
+            onResult={props.onOpenTask}
+          />
+        </Suspense>
       )}
       {props.askingStronger && activeConv && props.otherModels.length > 0 && (
-        <AskStronger
-          conversation={activeConv}
-          models={props.otherModels}
-          onClose={props.onCloseAskStronger}
-          onSend={props.onAskStrongerSend}
-        />
+        <Suspense fallback={null}>
+          <AskStronger
+            conversation={activeConv}
+            models={props.otherModels}
+            onClose={props.onCloseAskStronger}
+            onSend={props.onAskStrongerSend}
+          />
+        </Suspense>
       )}
       {props.paletteOpen && (
-        <CommandPalette
-          models={models}
-          recent={(props.conversations ?? []).filter((chat) => chat.messages.length && !chat.archived).sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 5)}
-          onClose={props.onClosePalette}
-          onSelectModel={props.onSelectModel}
-          onNewChat={props.onNewChat}
-          onOpenChat={props.onOpenChat}
-          onHome={props.onHome}
-          onStopAll={props.onStopAll}
-          onPull={() => props.onOpenModels('suggested')}
-          onStore={props.onOpenPluginsStore}
-          onTasks={props.onOpenTasks}
-          onPicture={props.onStartPicture}
-          onToggleThinking={props.onToggleThinking}
-          onTemporary={props.onOpenTemporary}
-          onView={props.onSelectView}
-          onOpenDock={props.onOpenDock}
-          onLibrary={props.onOpenLibrary}
-          onHuggingFace={() => props.onOpenModels('hub')}
-          onCompare={props.onOpenCompare}
-          onCompact={props.onCompactChat}
-          onToggleSound={props.onToggleSound}
-          onFolder={props.onOpenFolder}
-          onTheme={props.onSelectTheme}
-        />
+        <Suspense fallback={null}>
+          <CommandPalette
+            models={models}
+            recent={(props.conversations ?? []).filter((chat) => chat.messages.length && !chat.archived).sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 5)}
+            onClose={props.onClosePalette}
+            onSelectModel={props.onSelectModel}
+            onNewChat={props.onNewChat}
+            onOpenChat={props.onOpenChat}
+            onHome={props.onHome}
+            onStopAll={props.onStopAll}
+            onPull={() => props.onOpenModels('suggested')}
+            onStore={props.onOpenPluginsStore}
+            onTasks={props.onOpenTasks}
+            onPicture={props.onStartPicture}
+            onToggleThinking={props.onToggleThinking}
+            onTemporary={props.onOpenTemporary}
+            onView={props.onSelectView}
+            onOpenDock={props.onOpenDock}
+            onLibrary={props.onOpenLibrary}
+            onHuggingFace={() => props.onOpenModels('hub')}
+            onCompare={props.onOpenCompare}
+            onCompact={props.onCompactChat}
+            onToggleSound={props.onToggleSound}
+            onFolder={props.onOpenFolder}
+            onTheme={props.onSelectTheme}
+          />
+        </Suspense>
       )}
 
       {props.compareModalOpen && (
-        <CompareModal
-          models={props.usableModels}
-          activeModel={activeModel}
-          conversationId={activeConv?.id}
-          onClose={props.onCloseCompare}
-          onKeep={props.onKeepCompared}
-        />
+        <Suspense fallback={null}>
+          <CompareModal
+            models={props.usableModels}
+            activeModel={activeModel}
+            conversationId={activeConv?.id}
+            onClose={props.onCloseCompare}
+            onKeep={props.onKeepCompared}
+          />
+        </Suspense>
       )}
 
       <SureDialog />
@@ -173,15 +196,17 @@ export function AppModals(props: AppModalsProps) {
         onProblem={(text) => props.onToast(text, 'error')}
       />
       {props.voiceModalOpen && (
-        <VoiceChat
-          model={models.find((model) => model.name === activeModel)?.label ?? activeModel}
-          streaming={props.streaming}
-          reply={props.lastAssistantReply}
-          opening={props.wokenWith}
-          onSend={props.onVoiceSend}
-          onStop={props.onVoiceStop}
-          onClose={props.onCloseVoice}
-        />
+        <Suspense fallback={null}>
+          <VoiceChat
+            model={models.find((model) => model.name === activeModel)?.label ?? activeModel}
+            streaming={props.streaming}
+            reply={props.lastAssistantReply}
+            opening={props.wokenWith}
+            onSend={props.onVoiceSend}
+            onStop={props.onVoiceStop}
+            onClose={props.onCloseVoice}
+          />
+        </Suspense>
       )}
 
       <DownloadTray
@@ -189,7 +214,11 @@ export function AppModals(props: AppModalsProps) {
         onOpen={() => props.onOpenDock('models')}
         onCancel={props.onCancelDownload}
       />
-      {settings && (props.setupOpen || !settings.setupDone) && <Setup onFinish={props.onFinishSetup} />}
+      {settings && (props.setupOpen || !settings.setupDone) && (
+        <Suspense fallback={null}>
+          <Setup onFinish={props.onFinishSetup} />
+        </Suspense>
+      )}
       <Toasts items={props.toasts} onDismiss={props.onDismissToast} />
     </>
   );

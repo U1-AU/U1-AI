@@ -40,16 +40,16 @@ type SuiteSection =
   | 'media';
 
 const SUITE_SECTIONS: Array<{ id: SuiteSection; label: string; icon: typeof ShieldCheck }> = [
-  { id: 'optimizer', label: 'App Optimizer', icon: Gauge },
-  { id: 'coding', label: 'Coding Assistant', icon: Terminal },
-  { id: 'security', label: 'Security & Storage', icon: ShieldCheck },
-  { id: 'studio', label: 'Studio & Research', icon: FlaskConical },
-  { id: 'ops', label: 'Ops & Workflows', icon: Activity },
-  { id: 'life', label: 'Life & Learning', icon: HeartPulse },
-  { id: 'business', label: 'Business & Legal', icon: Briefcase },
-  { id: 'enterprise', label: 'Enterprise & Device', icon: Building2 },
-  { id: 'workspace', label: 'Live Workspace & Media', icon: Layers },
-  { id: 'media', label: 'Media, Data & Governance', icon: Sparkles },
+  { id: 'optimizer', label: 'Tune-up', icon: Gauge },
+  { id: 'coding', label: 'Coding help', icon: Terminal },
+  { id: 'security', label: 'Security and storage', icon: ShieldCheck },
+  { id: 'studio', label: 'Studio and research', icon: FlaskConical },
+  { id: 'ops', label: 'Work and routines', icon: Activity },
+  { id: 'life', label: 'Life and learning', icon: HeartPulse },
+  { id: 'business', label: 'Business and legal', icon: Briefcase },
+  { id: 'enterprise', label: 'Company and devices', icon: Building2 },
+  { id: 'workspace', label: 'Live workspace', icon: Layers },
+  { id: 'media', label: 'Media and data', icon: Sparkles },
 ];
 
 interface AdversarialReport {
@@ -113,7 +113,7 @@ export function MissionSuitesTab() {
     try {
       const res = await fetch('/api/security-suite/adversarial-run', { method: 'POST' });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+      if (!res.ok) throw new Error(data.error || 'Something went wrong. Try again.');
       setAdvReport(data as AdversarialReport);
     } catch (err) {
       setAdvError(err instanceof Error ? err.message : String(err));
@@ -133,7 +133,7 @@ export function MissionSuitesTab() {
         body: JSON.stringify({ url: urlInput }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+      if (!res.ok) throw new Error(data.error || 'Something went wrong. Try again.');
       setUrlReport(data as UrlSafetyReport);
     } catch (err) {
       setUrlError(err instanceof Error ? err.message : String(err));
@@ -148,7 +148,7 @@ export function MissionSuitesTab() {
     try {
       const res = await fetch('/api/security-suite/sbom');
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+      if (!res.ok) throw new Error(data.error || 'Something went wrong. Try again.');
       setSbom(data as SbomSummary);
     } catch (err) {
       setSbomError(err instanceof Error ? err.message : String(err));
@@ -167,7 +167,7 @@ export function MissionSuitesTab() {
         body: JSON.stringify({ maxFiles: 1500 }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+      if (!res.ok) throw new Error(data.error || 'Something went wrong. Try again.');
       setStorage(data as StorageScanSummary);
     } catch (err) {
       setStorageError(err instanceof Error ? err.message : String(err));
@@ -197,7 +197,7 @@ export function MissionSuitesTab() {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-      <div role="tablist" aria-label="Operations and Suites sections" className="mc-tablist">
+      <div role="tablist" aria-label="Tools" className="mc-tablist">
         {SUITE_SECTIONS.map(({ id, label, icon: Icon }) => (
           <button
             key={id}
@@ -229,27 +229,38 @@ export function MissionSuitesTab() {
         <header className="mc-card-head">
           <div className="mc-card-title">
             <ShieldCheck size={16} aria-hidden="true" />
-            <h3>Live Adversarial Guard Self-Test</h3>
+            <h3>Test U1&rsquo;s defences</h3>
           </div>
           <button type="button" className="mc-btn mc-btn-primary" disabled={advBusy} onClick={() => void runAdversarial()}>
-            {advBusy ? 'Running…' : 'Run Real Guard Checks'}
+            {advBusy ? 'Testing…' : 'Run the tests'}
           </button>
         </header>
-        <p className="mc-hint">Exercises live production guards across prompt injection, DLP, shell risk, SSRF, DNS rebinding, and URL phishing.</p>
+        <p className="mc-hint">Tries common tricks on U1, like hidden instructions, leaking private info, risky commands and fake links, to make sure it says no.</p>
         {advError && <div className="mc-callout" data-tone="bad" role="alert">{advError}</div>}
         {advReport && (
           <div className="mc-form">
             <span className="mc-badge" data-tone={advReport.allPassed ? 'good' : 'bad'}>
               {advReport.allPassed ? <CheckCircle2 size={12} /> : <XCircle size={12} />}
-              {advReport.passed}/{advReport.total} real checks passed
+              {advReport.passed} of {advReport.total} tests passed
             </span>
             <ul className="mc-sublist">
               {advReport.checks.map((c) => (
                 <li key={c.id}>
-                  <strong>{c.passed ? 'PASS' : 'FAIL'}</strong> — {c.attackClass} (<code className="mc-mono">{c.guard}</code>)
+                  <strong>{c.passed ? 'Passed' : 'Failed'}</strong>: {c.attackClass}
                 </li>
               ))}
             </ul>
+            <details className="mc-advanced">
+              <summary>Advanced</summary>
+              <ul className="mc-sublist mc-mono">
+                {advReport.checks.map((c) => (
+                  <li key={`${c.id}-detail`}>
+                    {c.id} · {c.guard} · {c.observed}
+                  </li>
+                ))}
+              </ul>
+              <span className="mc-hint">Ran {new Date(advReport.ranAt).toLocaleString()}</span>
+            </details>
           </div>
         )}
       </article>
@@ -258,25 +269,25 @@ export function MissionSuitesTab() {
         <header className="mc-card-head">
           <div className="mc-card-title">
             <ShieldAlert size={16} aria-hidden="true" />
-            <h3>URL Phishing & Homograph Inspector</h3>
+            <h3>Check a link</h3>
           </div>
         </header>
         <form className="mc-form" onSubmit={(e) => void checkUrl(e)}>
           <label className="mc-field">
-            <span>URL to inspect</span>
+            <span>Link to check</span>
             <input className="mc-input" value={urlInput} onChange={(e) => setUrlInput(e.target.value)} />
           </label>
           <div className="mc-actions">
             <button type="submit" className="mc-btn mc-btn-primary" disabled={urlBusy}>
-              {urlBusy ? 'Checking…' : 'Analyze URL'}
+              {urlBusy ? 'Checking…' : 'Check link'}
             </button>
           </div>
         </form>
         {urlError && <div className="mc-callout" data-tone="bad" role="alert">{urlError}</div>}
         {urlReport && (
           <div className="mc-callout" data-tone={urlReport.safe ? 'good' : 'bad'}>
-            <strong>{urlReport.safe ? 'SAFE' : `RISK: ${urlReport.riskLevel.toUpperCase()}`}</strong>
-            <span>{urlReport.findings.length === 0 ? 'No phishing, homograph, or protocol red flags.' : urlReport.findings.map((f) => f.detail).join(' ')}</span>
+            <strong>{urlReport.safe ? 'Looks safe' : `Be careful: ${urlReport.riskLevel.toLowerCase()} risk`}</strong>
+            <span>{urlReport.findings.length === 0 ? 'No signs of a fake or look-alike site.' : urlReport.findings.map((f) => f.detail).join(' ')}</span>
           </div>
         )}
       </article>
@@ -285,30 +296,38 @@ export function MissionSuitesTab() {
         <header className="mc-card-head">
           <div className="mc-card-title">
             <FileCode2 size={16} aria-hidden="true" />
-            <h3>CycloneDX 1.5 SBOM & Read-Only Storage Hygiene</h3>
+            <h3>What U1 is built from, and disk space</h3>
           </div>
         </header>
+        <p className="mc-hint">List the parts U1 is made of, or look for duplicate files in your project. Nothing is deleted.</p>
         <div className="mc-actions">
           <button type="button" className="mc-btn" disabled={sbomBusy} onClick={() => void loadSbom()}>
-            {sbomBusy ? 'Generating…' : 'Generate SBOM'}
+            {sbomBusy ? 'Listing…' : 'List U1’s parts'}
           </button>
           <button type="button" className="mc-btn" disabled={storageBusy} onClick={() => void runStorageScan()}>
             <HardDrive size={14} aria-hidden="true" />
-            {storageBusy ? 'Scanning…' : 'Scan Workspace Storage'}
+            {storageBusy ? 'Looking…' : 'Find duplicate files'}
           </button>
         </div>
         {sbomError && <div className="mc-callout" data-tone="bad" role="alert">{sbomError}</div>}
         {sbom && (
           <div className="mc-callout" data-tone="good">
-            <strong>{sbom.bomFormat} {sbom.specVersion}</strong>
-            <span>{sbom.metadata.component.name} v{sbom.metadata.component.version} · {sbom.componentCount} production components inventoried.</span>
+            <strong>{sbom.metadata.component.name} {sbom.metadata.component.version} uses {sbom.componentCount} parts</strong>
+            <details className="mc-advanced">
+              <summary>Advanced</summary>
+              <span className="mc-mono">{sbom.bomFormat} {sbom.specVersion} · made {new Date(sbom.metadata.timestamp).toLocaleString()}</span>
+            </details>
           </div>
         )}
         {storageError && <div className="mc-callout" data-tone="bad" role="alert">{storageError}</div>}
         {storage && (
           <div className="mc-callout">
-            <strong>{storage.totalFiles} files · {(storage.totalBytes / 1024).toFixed(1)} KB (read-only)</strong>
-            <span>Duplicate groups: {storage.duplicateGroups.length} · Reclaimable: {(storage.reclaimableBytes / 1024).toFixed(1)} KB.</span>
+            <strong>{storage.totalFiles} files, {(storage.totalBytes / 1024).toFixed(1)} KB in all</strong>
+            <span>{storage.duplicateGroups.length} set(s) of duplicates. Removing them would free {(storage.reclaimableBytes / 1024).toFixed(1)} KB.</span>
+            <details className="mc-advanced">
+              <summary>Advanced</summary>
+              <span className="mc-mono">Folder: {storage.root}</span>
+            </details>
           </div>
         )}
       </article>
@@ -317,36 +336,37 @@ export function MissionSuitesTab() {
         <header className="mc-card-head">
           <div className="mc-card-title">
             <Leaf size={16} aria-hidden="true" />
-            <h3>Compute Energy & Carbon Estimator</h3>
+            <h3>Energy use</h3>
           </div>
         </header>
+        <p className="mc-hint">Roughly how much power a job uses and the carbon that makes where you live.</p>
         <form className="mc-form" onSubmit={(e) => void runEnergy(e)}>
           <div className="mc-grid-stats">
             <label className="mc-field">
-              <span>Watts</span>
+              <span>Power (watts)</span>
               <input className="mc-input" type="number" min="0" value={watts} onChange={(e) => setWatts(e.target.value)} />
             </label>
             <label className="mc-field">
-              <span>Minutes</span>
+              <span>How long (minutes)</span>
               <input className="mc-input" type="number" min="0" value={minutes} onChange={(e) => setMinutes(e.target.value)} />
             </label>
             <label className="mc-field">
-              <span>Region</span>
+              <span>Where you are</span>
               <select className="mc-input" value={region} onChange={(e) => setRegion(e.target.value)}>
                 {['AU', 'US', 'EU', 'UK', 'NZ', 'JP', 'GLOBAL'].map((r) => (
-                  <option key={r} value={r}>{r}</option>
+                  <option key={r} value={r}>{r === 'GLOBAL' ? 'Anywhere else' : r}</option>
                 ))}
               </select>
             </label>
           </div>
           <div className="mc-actions">
-            <button type="submit" className="mc-btn mc-btn-primary">Estimate Energy</button>
+            <button type="submit" className="mc-btn mc-btn-primary">Estimate</button>
           </div>
         </form>
         {energy && (
           <div className="mc-callout">
             <strong>{energy.energyKwh} kWh · {energy.estimatedCo2Grams} g CO₂e</strong>
-            <span>Grid intensity ({energy.region}): {energy.gridIntensityGPerKwh} g CO₂/kWh.</span>
+            <span>Power where you are ({energy.region}) makes about {energy.gridIntensityGPerKwh} g of carbon per kWh.</span>
           </div>
         )}
       </article>

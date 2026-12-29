@@ -1,0 +1,956 @@
+/*
+  First start: the welcome.
+  The U1 mark arrives, what U1 found on this computer appears chip by chip like a scan,
+  then the models to pick from, the cloud option on its own, and one clear way to start.
+  Every rule sits under .welcome, so the older .first-start rules in live.css never reach it.
+*/
+
+.welcome {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden auto;
+  background: var(--bg-void);
+  color: var(--text);
+  font-family: var(--font-ui);
+  animation: welcomeIn 0.5s var(--ease, ease) both;
+}
+@keyframes welcomeIn {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Faint spectrum light behind the page */
+.welcome-field {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.welcome-field i {
+  position: absolute;
+  width: 54vmax;
+  height: 54vmax;
+  border-radius: 50%;
+  filter: blur(100px);
+  opacity: 0.14;
+  mix-blend-mode: screen;
+  animation: fieldDrift 40s ease-in-out infinite alternate;
+}
+.welcome-field i:nth-child(1) {
+  left: -14vmax;
+  top: -30vmax;
+  background: var(--live-1);
+}
+.welcome-field i:nth-child(2) {
+  right: -20vmax;
+  top: -10vmax;
+  background: var(--live-2);
+  animation-duration: 48s;
+  animation-delay: -14s;
+}
+.welcome-field i:nth-child(3) {
+  left: 24vw;
+  bottom: -40vmax;
+  background: var(--live-3);
+  animation-duration: 56s;
+  animation-delay: -26s;
+  opacity: 0.08;
+}
+:root[data-theme="light"] .welcome-field i {
+  mix-blend-mode: multiply;
+  opacity: 0.08;
+}
+:root[data-high-contrast="true"] .welcome-field {
+  display: none;
+}
+
+.welcome-page {
+  position: relative;
+  z-index: 1;
+  flex: 1 0 auto;
+  width: min(1040px, 100%);
+  margin: 0 auto;
+  padding: clamp(28px, 6vh, 64px) 28px 24px;
+}
+
+/* ---------- The mark and the headline */
+.welcome-hero {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+}
+.welcome-mark {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 84px;
+  height: 84px;
+}
+.welcome-mark-glow {
+  position: absolute;
+  inset: -22px;
+  border-radius: 50%;
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--live-2) 42%, transparent),
+    transparent
+  );
+  opacity: 0.55;
+  animation: welcomeBreathe 4.8s ease-in-out infinite;
+}
+.welcome-mark-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 26px;
+  padding: 1.5px;
+  background: conic-gradient(
+    from var(--field-angle),
+    var(--live-1),
+    var(--live-2),
+    var(--live-3),
+    color-mix(in srgb, var(--live-1) 20%, transparent),
+    var(--live-1)
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  animation: fieldSpin 7s linear infinite;
+}
+.welcome-mark-tile {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: calc(100% - 3px);
+  height: calc(100% - 3px);
+  border-radius: 25px;
+  background: var(--glass);
+  backdrop-filter: blur(18px) saturate(1.3);
+  box-shadow:
+    var(--glass-edge),
+    0 18px 40px -22px var(--live-1);
+}
+.welcome-mark[data-looking] .welcome-mark-ring {
+  animation-duration: 2.4s;
+}
+.welcome-mark[data-looking] .welcome-mark-glow {
+  animation-duration: 2s;
+}
+@keyframes welcomeBreathe {
+  50% {
+    transform: scale(1.12);
+    opacity: 0.85;
+  }
+}
+
+.welcome h1 {
+  margin: 22px 0 0;
+  font-family: var(--font-display);
+  font-size: clamp(30px, 4.2vw, 46px);
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  line-height: 1.08;
+  color: var(--text);
+  text-align: center;
+}
+.welcome-spectrum {
+  background: var(--spectrum);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+:root[data-high-contrast="true"] .welcome-spectrum {
+  background: none;
+  color: var(--text);
+}
+.welcome-hero > p {
+  max-width: 520px;
+  margin: 10px 0 0;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--text-2);
+}
+
+/* ---------- Sections */
+.welcome-section {
+  margin-top: clamp(22px, 4vh, 36px);
+}
+.welcome h2 {
+  margin: 0 0 10px;
+  padding: 0;
+  border: 0;
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--text-3);
+}
+
+/* ---------- What U1 found: chips that appear in turn */
+.welcome-scan {
+  position: relative;
+}
+.welcome-scan > ul {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(184px, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  isolation: isolate;
+}
+/* One sweep of light across the chips as they arrive */
+.welcome-scan > ul::after {
+  content: "";
+  position: absolute;
+  inset: -4px 0;
+  z-index: 2;
+  width: 18%;
+  border-radius: 14px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--live-3) 22%, transparent),
+    transparent
+  );
+  pointer-events: none;
+  opacity: 0;
+  animation: welcomeSweep 1.1s 0.4s var(--ease, ease) 1 both;
+}
+@keyframes welcomeSweep {
+  0% {
+    transform: translateX(-100%);
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(560%);
+    opacity: 0;
+  }
+}
+.welcome-chip {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--glass);
+  backdrop-filter: blur(14px) saturate(1.2);
+  box-shadow: var(--glass-edge);
+}
+.welcome-chip[data-warn] {
+  background: color-mix(in srgb, var(--warn) 9%, var(--glass));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--warn) 38%, transparent);
+}
+.welcome-chip-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  background: var(--raised);
+  color: var(--live-2);
+}
+.welcome-chip[data-warn] .welcome-chip-icon {
+  color: var(--warn);
+  background: color-mix(in srgb, var(--warn) 14%, transparent);
+}
+.welcome-chip-icon svg {
+  width: 15px;
+  height: 15px;
+  stroke-width: 1.9;
+}
+.welcome-chip-text {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: 2px;
+}
+.welcome-chip b {
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 580;
+  line-height: 1.3;
+  color: var(--text);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.welcome-chip small {
+  display: block;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--text-2);
+}
+.welcome-chip small code {
+  padding: 0 4px;
+  border-radius: 5px;
+  background: var(--well);
+  font-size: 11.5px;
+}
+.welcome .link {
+  padding: 0;
+  font-size: inherit;
+  color: var(--live-2);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--live-2) 40%, transparent);
+  text-underline-offset: 2px;
+}
+.welcome .link:hover {
+  color: var(--text);
+}
+.welcome-chip-state {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 5px;
+}
+.welcome-chip-state svg {
+  width: 16px;
+  height: 16px;
+  color: var(--good);
+  stroke-width: 2.4;
+}
+.welcome-chip[data-warn] .welcome-chip-state svg {
+  color: var(--warn);
+  stroke-width: 2;
+}
+
+.welcome-waiting {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 2px 0;
+  font-size: 12.5px;
+  color: var(--text-2);
+}
+.welcome-pulse {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--warn);
+  box-shadow: 0 0 0 0 color-mix(in srgb, var(--warn) 60%, transparent);
+  animation: welcomePulse 1.6s ease-out infinite;
+}
+@keyframes welcomePulse {
+  70%,
+  100% {
+    box-shadow: 0 0 0 8px transparent;
+  }
+}
+
+/* ---------- Models: cards with the company logo; the best fit wears the spectrum */
+.welcome-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(250px, 100%), 1fr));
+  gap: 10px;
+}
+.welcome-card,
+.welcome-cloud {
+  position: relative;
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  padding: 14px 14px 13px;
+  border-radius: 18px;
+  background: var(--glass);
+  backdrop-filter: blur(16px) saturate(1.25);
+  box-shadow: var(--glass-edge);
+  cursor: pointer;
+  transition:
+    transform 0.35s var(--spring),
+    box-shadow 0.25s,
+    background 0.25s;
+}
+.welcome-card:hover,
+.welcome-cloud:hover {
+  transform: translateY(-2px);
+  box-shadow:
+    var(--glass-edge),
+    0 18px 36px -24px var(--live-2);
+}
+.welcome-card[data-checked],
+.welcome-cloud[data-checked] {
+  background: color-mix(in srgb, var(--live-2) 7%, var(--panel-raised));
+  box-shadow:
+    inset 0 0 0 1.5px var(--live-2),
+    0 20px 44px -26px var(--live-2);
+}
+/* The radio stays real but out of sight, so the arrow keys move between choices and the whole card picks it. */
+.welcome-card > input,
+.welcome-cloud > input {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+.welcome-card:has(> input:focus-visible),
+.welcome-cloud:has(> input:focus-visible) {
+  outline: 2px solid var(--live-2);
+  outline-offset: 3px;
+}
+/* Spectrum ring for the best fit: quiet until picked, then it turns. */
+.welcome-card[data-best]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1.5px;
+  background: conic-gradient(
+    from var(--field-angle),
+    var(--live-1),
+    var(--live-2),
+    var(--live-3),
+    var(--live-2),
+    var(--live-1)
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  opacity: 0.55;
+  pointer-events: none;
+  transition: opacity 0.3s;
+}
+.welcome-card[data-best][data-checked] {
+  background: color-mix(in srgb, var(--live-1) 7%, var(--panel-raised));
+  box-shadow:
+    var(--glass-edge),
+    0 22px 50px -26px var(--live-1),
+    0 0 0 4px color-mix(in srgb, var(--live-2) 10%, transparent);
+}
+.welcome-card[data-best][data-checked]::before {
+  opacity: 1;
+  animation: fieldSpin 8s linear infinite;
+}
+
+.welcome-card-head {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+}
+.welcome .brand-tile {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+}
+.welcome-brand-fallback {
+  width: 18px;
+  height: 18px;
+  color: #11131a;
+}
+.welcome-card-name {
+  display: grid;
+  flex: 1;
+  justify-items: start;
+  gap: 3px;
+  min-width: 0;
+}
+.welcome-card-name b,
+.welcome-cloud-text b {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 14.5px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--text);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.welcome-card-name em {
+  padding: 1px 8px;
+  border-radius: 20px;
+  background: var(--raised);
+  font-size: 11.5px;
+  font-style: normal;
+  font-weight: 580;
+  line-height: 18px;
+  color: var(--text-2);
+}
+.welcome-card-name em[data-best] {
+  background: var(--spectrum);
+  color: #fff;
+}
+:root[data-high-contrast="true"] .welcome-card-name em[data-best] {
+  background: var(--text);
+  color: var(--bg-void);
+}
+.welcome-card-tick {
+  display: grid;
+  place-items: center;
+  flex: none;
+  align-self: flex-start;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.5px var(--line-strong);
+  color: transparent;
+  transition:
+    background 0.2s,
+    box-shadow 0.2s,
+    transform 0.35s var(--spring);
+}
+.welcome-card-tick svg {
+  width: 13px;
+  height: 13px;
+  stroke-width: 3;
+}
+[data-checked] > * > .welcome-card-tick,
+[data-checked] > .welcome-card-tick {
+  background: var(--spectrum);
+  box-shadow: none;
+  color: #fff;
+  transform: scale(1.06);
+}
+.welcome-card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  font-size: 12.5px;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+.welcome-card-meta > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.welcome-card-meta > span + span::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.welcome-card-meta [data-pace="quick"],
+.welcome-card-meta [data-pace="steady"],
+.welcome-card-meta [data-pace="ready"] {
+  color: var(--good);
+}
+.welcome-card-meta [data-pace="slow"],
+.welcome-card-meta [data-pace="large"] {
+  color: var(--warn);
+}
+.welcome-card .tags {
+  gap: 5px;
+}
+
+/* What the picked model is like */
+.welcome-about {
+  overflow: hidden;
+}
+.welcome-about-inner {
+  margin-top: 10px;
+  padding: 12px 16px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--well) 70%, transparent);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.welcome-about-inner > b {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text);
+}
+.welcome .like {
+  display: block;
+  margin-top: 4px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-2);
+}
+.welcome .like dl {
+  max-width: 560px;
+  margin: 8px 0;
+}
+.welcome .like small {
+  display: block;
+  font-size: 12px;
+  color: var(--text-3);
+}
+.welcome .like [data-self="true"] i {
+  background: var(--spectrum);
+  box-shadow: 0 0 12px -2px var(--live-2);
+}
+
+/* The cloud: clearly a separate road */
+.welcome-or {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 18px 0 10px;
+  font-size: 12.5px;
+  font-weight: 560;
+  color: var(--text-3);
+}
+.welcome-or::before,
+.welcome-or::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+.welcome-cloud {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: color-mix(in srgb, var(--panel-raised) 55%, transparent);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.welcome-cloud-logos {
+  display: flex;
+  flex: none;
+}
+.welcome-cloud-logos .brand-tile + .brand-tile {
+  margin-left: -10px;
+  box-shadow:
+    0 0 0 2px var(--bg-void),
+    0 2px 6px -3px var(--shadow);
+}
+.welcome-cloud-text {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+}
+.welcome-cloud-text small {
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--text-2);
+}
+
+/* Daily checks, as a switch */
+.welcome-daily-wrap {
+  margin-top: 18px;
+}
+.welcome-daily {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 4px 2px;
+  font-size: 13.5px;
+  font-weight: 520;
+  color: var(--text);
+  cursor: pointer;
+}
+.welcome-daily > input {
+  position: absolute;
+  width: 34px;
+  height: 20px;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.welcome-switch {
+  position: relative;
+  flex: none;
+  width: 34px;
+  height: 20px;
+  margin-top: 1px;
+  border-radius: 20px;
+  background: var(--raised);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  transition: background 0.25s;
+}
+.welcome-switch::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--text-2);
+  box-shadow: 0 1px 3px #00000040;
+  transition:
+    transform 0.3s var(--spring),
+    background 0.25s;
+}
+.welcome-daily > input:checked + .welcome-switch {
+  background: var(--spectrum);
+  box-shadow: none;
+}
+.welcome-daily > input:checked + .welcome-switch::after {
+  transform: translateX(14px);
+  background: #fff;
+}
+.welcome-daily > input:focus-visible + .welcome-switch {
+  outline: 2px solid var(--live-2);
+  outline-offset: 2px;
+}
+.welcome-daily small {
+  display: block;
+  margin-top: 2px;
+  font-size: 12.5px;
+  font-weight: 450;
+  line-height: 1.45;
+  color: var(--text-2);
+}
+
+/* ---------- The way forward stays in view at the bottom */
+.welcome-footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  margin-top: 8px;
+  border-top: 1px solid var(--line);
+  background: color-mix(in srgb, var(--bg-void) 78%, transparent);
+  backdrop-filter: blur(18px) saturate(1.3);
+}
+.welcome-footer-inner {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: min(1040px, 100%);
+  margin: 0 auto;
+  padding: 14px 28px;
+}
+.welcome-hint,
+.welcome-error {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--text-2);
+}
+.welcome-hint svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+.welcome-hint[data-blocked] {
+  color: var(--warn);
+}
+.welcome-error {
+  color: var(--bad);
+}
+.welcome-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+.welcome .btn.welcome-skip {
+  height: 44px;
+  padding: 0 14px;
+  font-size: 13.5px;
+  color: var(--text-2);
+}
+.welcome .btn.primary.welcome-go {
+  position: relative;
+  justify-content: center;
+  gap: 10px;
+  min-width: 168px;
+  height: 48px;
+  padding: 0 22px 0 26px;
+  border-radius: 14px;
+  font-family: var(--font-display);
+  font-size: 15.5px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  box-shadow:
+    0 12px 30px -14px var(--live-2),
+    0 0 0 1px color-mix(in srgb, var(--live-2) 25%, transparent);
+}
+.welcome .btn.primary.welcome-go::before {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  z-index: -1;
+  border-radius: 16px;
+  background: var(--spectrum);
+  filter: blur(14px);
+  opacity: 0.35;
+  transition: opacity 0.3s;
+}
+.welcome .btn.primary.welcome-go:hover:enabled::before {
+  opacity: 0.6;
+}
+.welcome .btn.primary.welcome-go:disabled {
+  box-shadow: none;
+}
+.welcome .btn.primary.welcome-go:disabled::before {
+  opacity: 0;
+}
+.welcome .btn.primary.welcome-go svg {
+  width: 18px;
+  height: 18px;
+  transition: transform 0.3s var(--spring);
+}
+.welcome .btn.primary.welcome-go:hover:enabled svg {
+  transform: translateX(3px);
+}
+
+/* ---------- While U1 looks */
+.welcome-looking {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  flex: 1;
+  gap: 0;
+  padding: 24px;
+}
+.welcome-looking > .bar {
+  width: 220px;
+  margin-top: 22px;
+}
+.welcome-looking [role="alert"] {
+  margin-top: 14px;
+  font-size: 13.5px;
+  color: var(--bad);
+}
+
+/* ---------- Narrow windows */
+@media (max-width: 760px) {
+  .welcome-page {
+    padding: 28px 18px 18px;
+  }
+  .welcome-mark {
+    width: 70px;
+    height: 70px;
+  }
+  .welcome-mark-ring {
+    border-radius: 22px;
+  }
+  .welcome-mark-tile {
+    border-radius: 21px;
+  }
+  .welcome-mark-tile .u1-logo {
+    width: 44px;
+    height: 44px;
+  }
+  .welcome h1 {
+    margin-top: 16px;
+  }
+  .welcome-hero > p {
+    font-size: 14px;
+  }
+  .welcome-scan > ul {
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  }
+  .welcome-footer-inner {
+    padding: 12px 18px;
+  }
+}
+@media (max-width: 600px) {
+  .welcome-footer-inner {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+  .welcome-actions {
+    flex-direction: row-reverse;
+  }
+  .welcome .btn.primary.welcome-go {
+    flex: 1;
+  }
+  .welcome-cloud {
+    align-items: flex-start;
+  }
+}
+@media (max-height: 760px) {
+  .welcome-page {
+    padding-top: 26px;
+  }
+  .welcome-mark {
+    width: 68px;
+    height: 68px;
+  }
+  .welcome-mark-tile .u1-logo {
+    width: 42px;
+    height: 42px;
+  }
+  .welcome h1 {
+    margin-top: 14px;
+    font-size: clamp(28px, 3.6vw, 38px);
+  }
+  .welcome-section {
+    margin-top: 20px;
+  }
+}
+
+/* ---------- Motion that respects the person */
+:root[data-reduced-motion="true"] .welcome,
+:root[data-reduced-motion="true"]
+  .welcome
+  :is(
+    .welcome-field i,
+    .welcome-mark-glow,
+    .welcome-mark-ring,
+    .welcome-pulse,
+    .welcome-card::before,
+    .like dd i
+  ) {
+  animation: none !important;
+}
+:root[data-reduced-motion="true"] .welcome-scan > ul::after {
+  display: none;
+}
+:root[data-reduced-motion="true"]
+  .welcome
+  :is(
+    .welcome-card,
+    .welcome-cloud,
+    .welcome-card-tick,
+    .welcome-switch::after,
+    .welcome-go svg
+  ) {
+  transition: none !important;
+  transform: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .welcome,
+  .welcome
+    :is(
+      .welcome-field i,
+      .welcome-mark-glow,
+      .welcome-mark-ring,
+      .welcome-pulse,
+      .welcome-card::before,
+      .like dd i
+    ) {
+    animation: none !important;
+  }
+  .welcome-scan > ul::after {
+    display: none;
+  }
+  .welcome
+    :is(
+      .welcome-card,
+      .welcome-cloud,
+      .welcome-card-tick,
+      .welcome-switch::after,
+      .welcome-go svg
+    ) {
+    transition: none !important;
+    transform: none !important;
+  }
+}
