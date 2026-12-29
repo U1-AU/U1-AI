@@ -346,6 +346,7 @@ const LOCAL_SERVER_CANDIDATES: Array<{
   note: string;
 }> = [
   { id: 'ollama', name: 'Ollama', url: 'http://127.0.0.1:11434', probe: 'http://127.0.0.1:11434/api/tags', provider: 'ollama', note: 'Primary local model engine.' },
+  { id: 'omniroute', name: 'OmniRoute Gateway', url: 'http://127.0.0.1:20128', probe: 'http://127.0.0.1:20128/v1/models', provider: 'local_api', note: 'Multi-provider OpenAI-compatible AI gateway with auto model switching & 4-tier fallback.' },
   { id: 'lmstudio', name: 'LM Studio', url: 'http://127.0.0.1:1234', probe: 'http://127.0.0.1:1234/v1/models', provider: 'local_api', note: 'Desktop GGUF runner with /v1 API.' },
   { id: 'llamacpp', name: 'llama.cpp Server', url: 'http://127.0.0.1:8080', probe: 'http://127.0.0.1:8080/v1/models', provider: 'local_api', note: 'Lightweight local llama-server.' },
   { id: 'jan', name: 'Jan', url: 'http://127.0.0.1:1337', probe: 'http://127.0.0.1:1337/v1/models', provider: 'local_api', note: 'Offline desktop assistant API.' },

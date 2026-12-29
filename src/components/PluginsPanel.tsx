@@ -134,6 +134,30 @@ export function PluginsPanel({
   const [online, setOnline] = useState(false);
   const [botGoal, setBotGoal] = useState('');
   const [buildingBot, setBuildingBot] = useState(false);
+  const [skillFocus, setSkillFocus] = useState('');
+  const [discoveringSkills, setDiscoveringSkills] = useState(false);
+
+  const discoverProjectSkills = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (discoveringSkills) return;
+    setDiscoveringSkills(true);
+    try {
+      const res = await fetch('/api/skills/discover-and-create', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ focus: skillFocus.trim() || undefined }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+      if (data.extras) setExtras(data.extras);
+      setSkillFocus('');
+      onToast(data.summary || 'Created tailored project skills.', 'success');
+    } catch (error) {
+      onToast(error instanceof Error ? error.message : String(error), 'error');
+    } finally {
+      setDiscoveringSkills(false);
+    }
+  };
 
   const buildCustomBot = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -343,6 +367,20 @@ export function PluginsPanel({
                   </button>
                 </div>
                 {!online && (
+                  <>
+                  <form className="ext-row" style={{ display: 'flex', gap: '8px', marginBottom: '12px', flexWrap: 'wrap' }} onSubmit={(e) => void discoverProjectSkills(e)}>
+                    <input
+                      className="field"
+                      style={{ flex: '1 1 220px' }}
+                      value={skillFocus}
+                      onChange={(e) => setSkillFocus(e.target.value)}
+                      placeholder="Optional focus (e.g. API security, React testing, deployment)…"
+                      aria-label="Project skill focus"
+                    />
+                    <button type="submit" className="btn primary" disabled={discoveringSkills}>
+                      {discoveringSkills ? <><Loader2 className="animate-spin" /> Scanning project…</> : <><Wand2 /> Find &amp; Create Project Skills</>}
+                    </button>
+                  </form>
                   <ul className="ext-grid">
                     {extras.skills
                       .filter((skill) => matches(skill.name, skill.description))
@@ -384,6 +422,7 @@ export function PluginsPanel({
                       </li>
                     ))}
                   </ul>
+                  </>
                 )}
                 {online && (
                   <>

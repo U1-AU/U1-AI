@@ -9,6 +9,7 @@ import { ConnectionLog } from './ConnectionLog';
 import { AllowedCommands, SearchSettings } from './WebSettings';
 import { HandsSettings } from './HandsSettings';
 import { PhoneSettings } from './PhoneSettings';
+import { BrainSettings } from './BrainSettings';
 import { PARTS, PartContext, SettingsPart, onWantedPart, type Part } from './SettingsPart';
 
 const THEMES = [
@@ -230,6 +231,10 @@ export function SettingsPanel({
       </Row>
       <SearchSettings />
       <ConnectionLog />
+
+      </SettingsPart>
+      <SettingsPart name="Brain">
+      <BrainSettings settings={settings} onUpdate={onUpdate} />
 
       </SettingsPart>
       <SettingsPart name="Phone">

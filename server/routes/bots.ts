@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import express from 'express';
 import { z } from 'zod';
 import { store } from '../store.js';
-import { buildCustomBotFromPrompt } from '../botBuilder.js';
+import { buildCustomBotFromPrompt, discoverAndCreateProjectSkills } from '../botBuilder.js';
 
 export const botsRoutes = express.Router();
 
@@ -16,6 +16,11 @@ const kindSchema = z.enum(['bots', 'skills']);
 const buildBotPromptSchema = z.object({
   prompt: z.string().trim().min(3).max(4000),
   model: z.string().max(240).optional(),
+});
+
+const discoverSkillsSchema = z.object({
+  workspacePath: z.string().max(500).optional(),
+  focus: z.string().max(200).optional(),
 });
 
 /** Research the web and dynamically build any custom bot from a plain-English goal. */
@@ -34,6 +39,30 @@ botsRoutes.post('/api/bots/build-from-prompt', async (req, res) => {
   const extras = store.saveExtra('bots', built.bot);
   res.status(201).json({
     ...built,
+    extras,
+  });
+});
+
+/** Inspect the active project, search for relevant skills, and create tailored project skills. */
+botsRoutes.post('/api/skills/discover-and-create', async (req, res) => {
+  const parsed = discoverSkillsSchema.safeParse(req.body ?? {});
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Invalid project skill request.' });
+    return;
+  }
+  const settings = store.getSettings();
+  const workspacePath = parsed.data.workspacePath || settings.workspacePath || store.getProjectRoot();
+  const result = await discoverAndCreateProjectSkills({
+    workspacePath,
+    focus: parsed.data.focus,
+    blockOutside: Boolean(settings.blockOutside),
+  });
+  let extras = store.getExtras();
+  for (const skill of result.createdSkills) {
+    extras = store.saveExtra('skills', skill);
+  }
+  res.status(201).json({
+    ...result,
     extras,
   });
 });
