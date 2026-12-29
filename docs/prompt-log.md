@@ -3,7 +3,7 @@
 Chronological log of prompts entered or generated for this project.
 Log every new prompt with `log-prompt.mjs` (automatically redacts secrets & keeps private repos out of public `#changelog`).
 
-## 2026-12-23 04:55 UTC — Add U1 AI section, screenshots & GitHub auto-sync to PLANET U1
+## 2026-12-23 04:55 UTC — Add U1 AI section, screenshots & GitHub auto-sync to Discord
 - **Tool:** Antigravity
 - **Tags:** `discord`, `github`, `showcase`
 - **Outcome:** Live in #🧭・u1ai-overview & #📝・u1ai-updates with docs/prompt-log.md + discord-sync.yml.
@@ -99,5 +99,5 @@ Be specific and candid. Optimize for decisions U1 AI can make, not a generic ove
 - **Outcome:** Shipped Waves 3-7 (PRs #24-#30), Codex AUD-01..18 modularisation & release evidence, 8-tab Mission Control Operations & Suites Hub, live online GitHub auto-updater, standalone Mac DMG/ZIP release workflow, Phone PWA with offline service worker, and 646-ID traceability ledger reconciliation (587 implemented, 4 hardware-partial, 55 blocked, 0 missing, 0 vulnerabilities).
 
 ```text
-Continue Mega Swarm from Codex and GitHub through Waves 3-7, verify all suites, auto-merge PRs, refresh standalone Mac app release, and sync metadata-only updates to PLANET U1 Discord.
+Continue Mega Swarm from Codex and GitHub through Waves 3-7, verify all suites, auto-merge PRs, refresh standalone Mac app release, and sync metadata-only updates to Discord.
 ```
