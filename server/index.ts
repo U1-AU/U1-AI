@@ -28,6 +28,9 @@ import { workspaceOpsRoutes } from './routes/workspaceOps.js';
 import { securitySuiteRoutes } from './routes/securitySuite.js';
 import { enterpriseRoutes } from './routes/enterprise.js';
 import { studioSuiteRoutes } from './routes/studioSuite.js';
+import { opsIntelligenceRoutes } from './routes/opsIntelligence.js';
+import { lifeSuiteRoutes } from './routes/lifeSuite.js';
+import { businessCreativeRoutes } from './routes/businessCreative.js';
 import { createAutoUpdateRoutes, createDefaultGithubAutoUpdater } from './githubAutoUpdate.js';
 import { cardRoutes } from './cards.js';
 import { backupRoutes } from './backup.js';
@@ -148,6 +151,9 @@ for (const routes of [
   securitySuiteRoutes,
   enterpriseRoutes,
   studioSuiteRoutes,
+  opsIntelligenceRoutes,
+  lifeSuiteRoutes,
+  businessCreativeRoutes,
   createAutoUpdateRoutes(githubAutoUpdater),
 ]) {
   app.use(routes);
