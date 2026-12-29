@@ -15,7 +15,7 @@ import {
   type NotificationPreferences,
 } from '../src/lib/notificationPrefs.js';
 import { notificationsOn, notify, setBadge, setNotifications } from '../src/lib/notify.js';
-import { isSoundEnabled, setSoundEnabled, sounds } from '../src/lib/sounds.js';
+import { isSoundEnabled, setSoundEnabled, setSpeechActive, sounds } from '../src/lib/sounds.js';
 
 function atLocal(hour: number, minute: number): Date {
   return new Date(2026, 0, 15, hour, minute, 0, 0);
@@ -558,10 +558,40 @@ test('sounds module syncs with saveNotificationPrefs, respects quiet hours, and 
     });
     sounds.tick();
     assert.equal(peaks.length, 2);
+
+    // Approval cues respect urgent quiet-hours policy rather than ordinary sound policy.
+    sounds.notify();
+    assert.equal(peaks.length, 4);
+    saveNotificationPrefs({ quietHoursEnabled: false, soundCategories: { completion: false } });
+    sounds.complete();
+    assert.equal(peaks.length, 4);
+    sounds.tick();
+    assert.equal(peaks.length, 5);
+    setSpeechActive(true);
+    sounds.tick();
+    sounds.alert();
+    assert.equal(peaks.length, 5);
+    sounds.voiceEnd();
+    assert.equal(peaks.length, 6);
+    setSpeechActive(false);
+    sounds.tick();
+    assert.equal(peaks.length, 7);
   });
 
   // Safe when window is absent
   withGlobals({ localStorage: undefined, window: undefined }, () => {
     assert.doesNotThrow(() => sounds.send());
+  });
+});
+
+test('sound category preferences merge, persist and ignore unknown fields', () => {
+  const storage = createMemoryStorage();
+  withGlobals({ localStorage: storage }, () => {
+    saveNotificationPrefs({ soundCategories: { interaction: false } });
+    const prefs = saveNotificationPrefs({ soundCategories: { completion: false } });
+    assert.deepEqual(prefs.soundCategories, { interaction: false, completion: false });
+    assert.equal(shouldPlaySound(prefs, 'normal', atLocal(12, 0), 'interaction'), false);
+    assert.equal(shouldPlaySound(prefs, 'normal', atLocal(12, 0), 'approval'), true);
+    assert.deepEqual(getNotificationPrefs().soundCategories, prefs.soundCategories);
   });
 });

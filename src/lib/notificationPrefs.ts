@@ -1,10 +1,13 @@
 export type ReducedMotionOverride = 'system' | 'reduce' | 'no-preference';
 export type NotificationPriority = 'low' | 'normal' | 'urgent';
+export const SOUND_CATEGORIES = ['interaction', 'completion', 'approval', 'failure', 'voice'] as const;
+export type SoundCategory = typeof SOUND_CATEGORIES[number];
 
 export interface NotificationPreferences {
   enabled: boolean;
   soundEnabled: boolean;
   soundVolume: number; // 0..1
+  soundCategories: Partial<Record<SoundCategory, boolean>>;
   quietHoursEnabled: boolean;
   quietStart: string; // HH:MM (24h), default "22:00"
   quietEnd: string; // HH:MM (24h), default "07:00"
@@ -20,6 +23,7 @@ export const DEFAULT_NOTIFICATION_PREFS: NotificationPreferences = {
   enabled: true,
   soundEnabled: true,
   soundVolume: 1,
+  soundCategories: {},
   quietHoursEnabled: false,
   quietStart: '22:00',
   quietEnd: '07:00',
@@ -85,9 +89,17 @@ function sanitizePrefs(
           ? true
           : base.soundEnabled;
 
+  const soundCategories: NotificationPreferences['soundCategories'] = {};
+  for (const category of SOUND_CATEGORIES) {
+    const value = patch?.soundCategories?.[category];
+    const prior = base.soundCategories?.[category];
+    if (typeof value === 'boolean') soundCategories[category] = value;
+    else if (typeof prior === 'boolean') soundCategories[category] = prior;
+  }
   return {
     enabled,
     soundEnabled,
+    soundCategories,
     soundVolume: clampVolume(patch?.soundVolume, base.soundVolume),
     quietHoursEnabled:
       typeof patch?.quietHoursEnabled === 'boolean' ? patch.quietHoursEnabled : base.quietHoursEnabled,
@@ -147,8 +159,9 @@ export function shouldPlaySound(
   prefs: NotificationPreferences,
   priority: NotificationPriority = 'normal',
   date: Date = new Date(),
+  category?: SoundCategory,
 ): boolean {
-  if (!prefs?.soundEnabled) return false;
+  if (!prefs?.soundEnabled || (category && prefs.soundCategories?.[category] === false)) return false;
   if (clampVolume(prefs.soundVolume, 0) <= 0) return false;
   if (isInQuietHours(prefs, date)) {
     return priority === 'urgent' && prefs.allowUrgentInQuietHours;

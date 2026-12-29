@@ -104,8 +104,11 @@ test('an update that does not fit the project changes nothing', async () => {
   upkeep.discard(id);
 });
 
-test('an installation that fails goes back', async () => {
+test('a failed installation restores source and preserves the previous build', async () => {
   const before = git(mine, 'rev-parse', 'HEAD');
+  // Build a known baseline rather than relying on another test's output.
+  execFileSync('npm', ['run', 'build'], { cwd: mine, stdio: 'pipe' });
+  const previousBuild = fs.readFileSync(path.join(mine, 'dist', 'app'));
   const { id, folder } = upkeep.prepare('improve', 'Change the build');
   // Passes in the copy, and fails in the project itself.
   put(folder, 'package.json', fs.readFileSync(path.join(folder, 'package.json'), 'utf8').replace('mkdir -p dist', 'case $PWD in *.u1-*) ;; *) exit 3;; esac; mkdir -p dist'));
@@ -117,7 +120,9 @@ test('an installation that fails goes back', async () => {
   setTimeout(() => fs.rmSync(lock), 1500);
   upkeep.install(id);
   const failed = await until(id, 'installed', 'failed');
-  assert.match(failed.problem!, /went back/);
+  assert.equal(failed.state, 'failed');
+  assert.match(failed.problem!, /restored the prior source and preserved the prior app/);
+  assert.deepEqual(fs.readFileSync(path.join(mine, 'dist', 'app')), previousBuild, 'rollback must retain the previous build');
   assert.equal(git(mine, 'rev-parse', 'HEAD'), before);
   assert.equal(git(mine, 'status', '--porcelain'), '');
 });
