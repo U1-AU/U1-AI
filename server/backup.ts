@@ -10,6 +10,7 @@ import { z } from 'zod';
 import type { BackupState } from '../shared/types.js';
 import { beforeFolder, manifestOf, nextFolder, PICTURES, readStaged, SAVED_FILES, type Staged } from './restore.js';
 import { DATA_DIR, store } from './store.js';
+import { backupPassword, BackupPolicyError } from './backupPolicy.js';
 
 /** A locked backup starts with this, then salt (16), nonce (12) and tag (16). An open one is a zip file. */
 const LOCKED = Buffer.from('U1-BACKUP-LOCKED-1');
@@ -35,7 +36,8 @@ function databaseCopy(file: string): Buffer {
   }
 }
 
-export async function makeBackup(password?: string): Promise<Buffer> {
+export async function makeBackup(options: unknown): Promise<Buffer> {
+  const password = backupPassword(options);
   store.flush(true);
   const files: AsyncZippable = {};
   let size = 0;
@@ -45,7 +47,7 @@ export async function makeBackup(password?: string): Promise<Buffer> {
     files[name] = [data, { level }];
   };
   const portableChats = store.chatsEncrypted;
-  if (portableChats && !password) throw new Error('Enter a password to export encrypted chats.');
+  if (portableChats && !password) throw new BackupPolicyError('Enter a password to export encrypted chats.');
   if (portableChats) add('chats.json', Buffer.from(JSON.stringify(store.portableChats())), 6);
   for (const name of SAVED_FILES) {
     if (portableChats && name === 'chats.sqlite') continue;
@@ -193,22 +195,15 @@ export function backupState(): BackupState {
   return { waiting: readStaged(nextFolder(DATA_DIR))?.madeAt, before: readStaged(beforeFolder(DATA_DIR))?.madeAt };
 }
 
-const Password = z.string().min(12).max(200).refine((value) => Boolean(value.trim()));
-
 export function backupRoutes() {
   const router = express.Router();
   router.get('/', (_req, res) => void res.json(backupState()));
   router.post('/', async (req, res) => {
-    const password = Password.safeParse(req.body?.password);
-    if (!password.success) {
-      res.status(400).json({ error: 'Enter a backup password with 12 to 200 characters.' });
-      return;
-    }
     try {
-      const backup = await makeBackup(password.data);
+      const backup = await makeBackup(req.body);
       res.set('Cache-Control', 'no-store').type('application/octet-stream').send(backup);
     } catch (error) {
-      res.status(500).json({ error: error instanceof Error ? error.message : String(error) });
+      res.status(error instanceof BackupPolicyError ? 400 : 500).json({ error: error instanceof Error ? error.message : String(error) });
     }
   });
   router.post('/restore', express.raw({ type: 'application/octet-stream', limit: MAX + 1000 }), async (req, res) => {

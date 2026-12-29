@@ -2322,3 +2322,117 @@
 :has(> .turn[data-step]) + div > .turn[data-step] .answer {
   margin-top: -8px;
 }
+
+/* Work before decoration: the home preferences and priority actions stay above the orbit. */
+.home-tools {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+  max-width: 1040px;
+  margin: 16px auto;
+  padding-left: 32px;
+  font-size: 12px;
+  color: var(--text-2);
+}
+.home-tools button, .home-tools label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 6px 10px;
+}
+.home-tools button[aria-pressed='true'] {
+  color: var(--text);
+  background: var(--hover);
+  border-color: var(--line-strong);
+}
+.home-priority, .home-resume {
+  max-width: 1040px;
+  width: 100%;
+  margin: 0 auto 10px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  text-align: left;
+  border: 1px solid var(--line-strong);
+  background: var(--panel);
+  border-radius: 12px;
+}
+.home-priority > svg, .home-resume > svg { flex: none; width: 20px; }
+.home-priority > div, .home-resume > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.home-priority p { margin: 3px 0; color: var(--text); }
+.home-priority small, .home-resume span { color: var(--text-2); }
+.home-resume strong { display: block; color: var(--text); }
+.home-priority button { flex: none; }
+.home[data-orbit='off'] .home-start,
+.home[data-density='compact'] .home-start { min-height: 0; padding: 22px 0 30px; }
+.home[data-density='compact'] .home-sky { height: clamp(120px, 23vh, 200px); }
+.home[data-density='compact'] .home-columns > section { padding: 12px; }
+@media (max-width: 799px) {
+  .home-tools { justify-content: flex-start; }
+  .home-priority { flex-wrap: wrap; }
+  .home-priority > div { flex-basis: calc(100% - 36px); }
+  .home-priority > button { margin-left: 32px; }
+  .home-start { min-height: 0; padding-bottom: 28px; }
+}
+.tasks article[data-review='true'] {
+  outline: 2px solid var(--action);
+  outline-offset: -2px;
+  border-radius: 8px;
+}
+
+/* Accessible appearance. Strengthen semantic tokens without changing chosen theme/accent. */
+:root[data-high-contrast='true'] {
+  --text: #ffffff;
+  --text-2: #e3e3e3;
+  --text-3: #cccccc;
+  --muted: #cccccc;
+  --line: #858585;
+  --line-strong: #a4a4a4;
+  --good: #86efac;
+  --bad: #ffb4b4;
+  --warn: #ffcf70;
+}
+:root[data-theme='light'][data-high-contrast='true'] {
+  --text: #080808;
+  --text-2: #282828;
+  --text-3: #3f3f3f;
+  --muted: #3f3f3f;
+  --line: #646464;
+  --line-strong: #424242;
+  --good: #065c34;
+  --bad: #95162c;
+  --warn: #704400;
+}
+:root[data-high-contrast='true'] :is(button, a, input, textarea, select, summary):focus-visible {
+  outline: 3px solid var(--text) !important;
+  outline-offset: 3px;
+}
+:root[data-high-contrast='true'] .aether-prose a { text-decoration-color: currentColor; }
+.orbit button:focus-visible { opacity: 1 !important; z-index: 5; }
+
+/* User and OS reduced motion. Keep status text and indeterminate progress legible. */
+:root[data-reduced-motion='true'] :is(.studio, .voice-screen, .widget, .dictation) *,
+:root[data-reduced-motion='true'] :is(.studio, .voice-screen, .widget, .dictation) *::before,
+:root[data-reduced-motion='true'] :is(.studio, .voice-screen, .widget, .dictation) *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+:root[data-reduced-motion='true'] .shimmer { color: var(--text-2); background: none; }
+:root[data-reduced-motion='true'] .bar[data-unknown='true'] i { width: 100%; opacity: 0.4; }
+:root[data-document-hidden='true'] #root *,
+:root[data-document-hidden='true'] #root *::before,
+:root[data-document-hidden='true'] #root *::after { animation-play-state: paused !important; }
+
+.alert-row { display: flex; align-items: center; gap: 2px; }
+.alerts-list .alert-row > button:first-child { flex: 1; min-width: 0; }
+.alerts-list .alert-row .alert-snooze { width: 34px; flex: 0 0 34px; padding: 6px; justify-content: center; }
+.alert-snooze svg { width: 15px; height: 15px; }
+.alert-pending { display: block; margin: 0 10px 8px; font-size: 12px; color: var(--warn); }
+.alerts-list li[data-seen='false'] { border-left: 2px solid var(--accent-a); }

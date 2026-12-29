@@ -9,18 +9,22 @@ import { createWorktree, runGit, gitProgram } from './git.js';
 import { sandboxAvailable } from './sandbox.js';
 import { DATA_DIR, store } from './store.js';
 import { executeCommand } from './workspace.js';
+import { evaluateAutoUpdate, isCanonicalUpdateOrigin, readAutoUpdateDiff } from './autoUpdatePolicy.js';
 
 /**
  * How U1 updates, repairs and improves itself.
  *
- * Every change is made in a separate copy of the project, and tested there. Only a person can
- * install one: nothing in this file calls `install` by itself.
+ * Every change is built and tested in a separate worktree. Only explicit installation or an
+ * opt-in cosmetic update on native quit can apply a candidate.
  */
 
 const FILE = path.join(DATA_DIR, 'upkeep.json');
 const RESULT = path.join(DATA_DIR, 'upkeep-result.txt');
 const LOG = path.join(DATA_DIR, 'upkeep.log');
 const DAY = 24 * 60 * 60 * 1000;
+const AUTO_INTERVAL = 15 * 60 * 1000;
+let idleCheck: () => boolean = () => false;
+export const setUpdateIdleCheck = (check: () => boolean) => { idleCheck = check; };
 const KEEP_LOG = 4000;
 // An app that is opened from the Dock does not get the PATH of a terminal.
 const TOOLS = 'unset PORT; export PATH="$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"; ';
@@ -34,6 +38,7 @@ const STEPS = [
 
 interface Saved {
   checkedAt?: number;
+  autoCheckedAt?: number;
   news: string[];
   packages: PackageProblem[];
   missed: string[];
@@ -242,7 +247,7 @@ const TITLES: Record<UpkeepKind, string> = {
 /** Makes a copy of the project for one change. An improvement waits there for a model to write it. */
 export function prepare(kind: UpkeepKind, goal?: string): UpkeepChange {
   const state = load();
-  if (job) throw new Error('U1 is already testing a change. Wait for it, or stop it.');
+  if (job || state.changes.some((item) => item.state === 'installing')) throw new Error('U1 is already testing or installing a change. Wait for it, or stop it.');
   const { folder } = sourceFolder();
   if (kind === 'update' && edited(folder)) {
     throw new Error('The project has changes that are not saved in Git. Commit them first, so that an update cannot lose them.');
@@ -356,11 +361,26 @@ export function stop(id: string): void {
   if (job?.id === id) job.stop.abort();
 }
 
-/** Installs a tested change. Only called when the person presses Install. */
-export function install(id: string): void {
+/** Native application destination and toolchain recorded at packaging. Never guess a Desktop or Applications path. */
+function nativeInstall() {
+  const root = store.getProjectRoot();
+  const app = path.resolve(root, '../../..');
+  if (process.platform !== 'darwin' || process.execPath !== path.join(app, 'Contents', 'MacOS', 'Electron') || !process.send || !process.connected) throw new Error('Open the installed desktop app to install this update.');
+  if (path.basename(app) !== 'U1 Ai.app' || fs.lstatSync(app).isSymbolicLink()) throw new Error('The installed app path is not recognised.');
+  if (process.env.HOME && fs.existsSync(path.join(process.env.HOME, 'Library', 'LaunchAgents', 'local.aether.autoupdate.plist'))) throw new Error('Remove the legacy watcher using the installer before applying updates.');
+  const nodeBin = fs.readFileSync(path.join(root, '..', 'node-bin-path.txt'), 'utf8').trim();
+  if (!path.isAbsolute(nodeBin) || !fs.existsSync(path.join(nodeBin, 'node')) || !fs.existsSync(path.join(nodeBin, 'npm'))) throw new Error('The original Node toolchain is missing. Run the installer in Terminal again.');
+  return { app, nodeBin };
+}
+
+/** Installs a tested change; native installations wait for a normal quit. */
+export function install(id: string, onQuit = false): void {
   const change = changeById(id);
   if (change.state !== 'ready' || !change.commit || change.kind === 'check') throw new Error('Only a change that passed every test can be installed.');
   const { folder, installed } = sourceFolder();
+  if (load().changes.some((item) => item.state === 'installing')) throw new Error('An installation is already running.');
+  const native = installed ? nativeInstall() : undefined;
+  if (native && !idleCheck()) throw new Error('Wait for active work, approvals and downloads before installing an update.');
   if (head(change.folder) !== change.commit || edited(change.folder)) {
     change.state = 'draft';
     save();
@@ -377,11 +397,13 @@ export function install(id: string): void {
   const log = fs.openSync(LOG, 'w', 0o600);
   const { HOME, USER, LOGNAME, LANG, TMPDIR, SHELL } = process.env;
   // The app closes during the installation, so this must not belong to it.
-  const child = spawn('/bin/bash', [path.join(folder, 'apply-update.sh'), folder, change.commit, RESULT, installed ? 'app' : 'project'], {
+  const args = [path.join(folder, 'apply-update.sh'), folder, change.commit, RESULT, installed ? 'app' : 'project'];
+  if (native) args.push(native.app, String(process.ppid), String(process.pid), onQuit ? 'quit' : 'reopen', change.base);
+  const child = spawn('/bin/bash', args, {
     cwd: folder,
     detached: true,
     stdio: ['ignore', log, log],
-    env: { HOME, USER, LOGNAME, LANG, TMPDIR, SHELL },
+    env: { HOME, USER, LOGNAME, LANG, TMPDIR, SHELL, U1_NODE_BIN: native?.nodeBin ?? path.dirname(process.execPath) },
   });
   child.on('error', (error) => {
     fail(change, `Installer could not start: ${error.message}`);
@@ -391,6 +413,7 @@ export function install(id: string): void {
   fs.closeSync(log);
   Object.assign(change, { state: 'installing', step: 'Installing', percent: 0 });
   save();
+  if (native && !onQuit && process.connected) process.send?.({ u1: 'upkeep-install' }, () => {});
 }
 
 /** Picks up what the installer wrote, also after U1 was closed and opened again. */
@@ -482,4 +505,67 @@ export async function dailyCheck(): Promise<void> {
   const urgent = state.packages.some((item) => item.fixable && ['high', 'critical'].includes(item.severity));
   if (state.news.length && !open('update')) prepare('update');
   else if (urgent && !open('patch')) prepare('patch');
+}
+
+/** Explicit canonical-main fetch, never a PR or branch selected by an agent. */
+async function fetchCanonicalMain(folder: string, timeout: number): Promise<boolean> {
+  if (store.getSettings().blockOutside) return false;
+  const remote = runGit(folder, ['remote', 'get-url', 'origin']).trim();
+  if (!isCanonicalUpdateOrigin(remote) || runGit(folder, ['symbolic-ref', '--quiet', '--short', 'HEAD']).trim() !== 'main') return false;
+  try {
+    await promisify(execFile)(gitProgram(), ['-c', 'core.hooksPath=/dev/null', 'fetch', '--quiet', 'origin', '+refs/heads/main:refs/remotes/origin/main'], {
+      cwd: folder, timeout, env: { ...process.env, GIT_TERMINAL_PROMPT: '0', GIT_SSH_COMMAND: 'ssh -oBatchMode=yes' },
+    });
+    return true;
+  } catch { return false; }
+}
+
+/** Discover and test main updates independently from the daily package audit. */
+export async function automaticCheck(): Promise<void> {
+  const settings = store.getSettings();
+  if (!settings.autoInstallUpdates || settings.blockOutside || job || !sandboxAvailable()) return;
+  const source = findSource();
+  if ('problem' in source || !source.installed || edited(source.folder)) return;
+  const state = load();
+  if (state.autoCheckedAt && Date.now() - state.autoCheckedAt < AUTO_INTERVAL) return;
+  state.autoCheckedAt = Date.now();
+  save();
+  if (!await fetchCanonicalMain(source.folder, 90_000)) return;
+  state.news = runGit(source.folder, ['log', '--no-merges', '--format=%s', '-n', '30', 'HEAD..refs/remotes/origin/main']).split('\n').filter(Boolean);
+  save();
+  if (state.news.length && !state.changes.some((item) => item.kind === 'update' && item.state !== 'installed') && !job) prepare('update');
+}
+
+/** Only trusted native quit IPC calls this. A fresh fetch and every policy gate must pass. */
+export async function installOnQuit(): Promise<boolean> {
+  try {
+    const settings = store.getSettings();
+    if (!settings.autoInstallUpdates || settings.blockOutside || job || !idleCheck()) return false;
+    const source = findSource();
+    if ('problem' in source || !source.installed || edited(source.folder)) return false;
+    nativeInstall();
+    const state = load();
+    if (state.changes.some((change) => change.state === 'installing')) return false;
+    const change = state.changes.find((item) => item.kind === 'update' && item.state === 'ready');
+    if (!change || !await fetchCanonicalMain(source.folder, 3500)) return false;
+    const folder = source.folder;
+    const sourceHead = head(folder);
+    const remoteHead = runGit(folder, ['rev-parse', 'refs/remotes/origin/main']).trim();
+    const candidateHead = head(change.folder);
+    let fastForward = false;
+    try { runGit(folder, ['merge-base', '--is-ancestor', sourceHead, remoteHead]); fastForward = true; } catch { /* fail closed */ }
+    const stamp = JSON.parse(fs.readFileSync(path.join(store.getProjectRoot(), 'build-stamp.json'), 'utf8')) as { sourceCommit?: string; sourceDirty?: boolean };
+    const decision = evaluateAutoUpdate({
+      optIn: store.getSettings().autoInstallUpdates, blockOutside: store.getSettings().blockOutside, installed: true,
+      idle: idleCheck() && !job, sourceClean: !edited(folder), candidateClean: !edited(change.folder),
+      originUrl: runGit(folder, ['remote', 'get-url', 'origin']).trim(),
+      sourceBranch: runGit(folder, ['symbolic-ref', '--quiet', '--short', 'HEAD']).trim(),
+      remoteRef: 'refs/remotes/origin/main', sourceHead, installedCommit: stamp.sourceDirty === false ? stamp.sourceCommit : undefined,
+      remoteHead, candidateHead, fastForward, freshRemote: true, change,
+      ...readAutoUpdateDiff(runGit(folder, ['diff', '--raw', '--no-abbrev', '--no-renames', '-z', sourceHead, remoteHead])),
+    });
+    if (!decision.allowed) return false;
+    install(change.id, true);
+    return true;
+  } catch { return false; }
 }

@@ -13,8 +13,37 @@ import { setupRoutes } from './routes/setup.js';
 import { systemRoutes } from './routes/system.js';
 import { analyticsRoutes } from './routes/analytics.js';
 import { upkeepRoutes } from './routes/upkeep.js';
-import { dailyCheck } from './upkeep.js';
+import { dailyCheck, automaticCheck, installOnQuit, setUpdateIdleCheck } from './upkeep.js';
+import { runningJobs } from './jobs.js';
+import { downloadManager } from './downloads.js';
+import { hasRunningCommands } from './workspace.js';
 import { workspaceRoutes } from './routes/workspace.js';
+import { routerRoutes } from './routes/router.js';
+import { collectiveRoutes } from './routes/collective.js';
+import { evidenceRoutes } from './routes/evidence.js';
+import { trustRoutes } from './routes/trust.js';
+import { intelligenceRoutes } from './routes/intelligence.js';
+import { opsRoutes } from './routes/ops.js';
+import { workspaceOpsRoutes } from './routes/workspaceOps.js';
+import { securitySuiteRoutes } from './routes/securitySuite.js';
+import { enterpriseRoutes } from './routes/enterprise.js';
+import { studioSuiteRoutes } from './routes/studioSuite.js';
+import { opsIntelligenceRoutes } from './routes/opsIntelligence.js';
+import { lifeSuiteRoutes } from './routes/lifeSuite.js';
+import { businessCreativeRoutes } from './routes/businessCreative.js';
+import { deviceWorkspaceRoutes } from './routes/deviceWorkspace.js';
+import { ecosystemResilienceRoutes } from './routes/ecosystemResilience.js';
+import { datasetPrivacyRoutes } from './routes/datasetPrivacy.js';
+import { securityGovernanceRoutes } from './routes/securityGovernance.js';
+import { mediaStudioRoutes } from './routes/mediaStudio.js';
+import { modelDiscoveryRoutes } from './routes/modelDiscovery.js';
+import { hardwareBridgesRoutes } from './routes/hardwareBridges.js';
+import { mediaMeshRoutes } from './routes/mediaMeshEngine.js';
+import { ecosystemAdaptersRoutes } from './routes/ecosystemAdapters.js';
+import { appOptimizerRoutes } from './routes/appOptimizer.js';
+import { codingAssistantRoutes } from './routes/codingAssistant.js';
+import { brainProfilesRoutes } from './routes/brainProfiles.js';
+import { createAutoUpdateRoutes, createDefaultGithubAutoUpdater } from './githubAutoUpdate.js';
 import { cardRoutes } from './cards.js';
 import { backupRoutes } from './backup.js';
 import { practiceRoutes } from './practice.js';
@@ -84,6 +113,14 @@ app.use((req, res, next) => {
 });
 app.use(guardDoor);
 const studio = studioRoutes(turns);
+setUpdateIdleCheck(() => !turns.size && !studio.tasks.list().some((task) => task.running)
+  && !runningJobs().length && !hasRunningCommands() && !downloadManager.hasActive() && !store.getPendingApprovals().length);
+// Only the owning native process can send this IPC message, not the browser or HTTP API.
+if (process.send) process.on('message', (message) => {
+  const request = message as { u1?: string; id?: string };
+  if (request?.u1 !== 'upkeep-quit' || typeof request.id !== 'string') return;
+  void installOnQuit().then((scheduled) => { if (process.connected) process.send?.({ u1: 'upkeep-quit-ready', id: request.id, scheduled }, () => {}); });
+});
 app.use('/api/studio', studio.router);
 app.use('/api/practice', practiceRoutes());
 app.use('/api/cards', cardRoutes());
@@ -98,6 +135,7 @@ const phone = createPhone({
 app.use('/api/phone', phone.router);
 app.use('/api/races', raceRoutes(turns));
 app.use('/api/terminal', terminalRoutes());
+const githubAutoUpdater = createDefaultGithubAutoUpdater(() => Boolean(turns.size));
 for (const routes of [
   botsRoutes,
   chatRoutes,
@@ -115,6 +153,32 @@ for (const routes of [
   upkeepRoutes,
   analyticsRoutes,
   workspaceRoutes,
+  routerRoutes,
+  collectiveRoutes,
+  evidenceRoutes,
+  trustRoutes,
+  intelligenceRoutes,
+  opsRoutes,
+  workspaceOpsRoutes,
+  securitySuiteRoutes,
+  enterpriseRoutes,
+  studioSuiteRoutes,
+  opsIntelligenceRoutes,
+  lifeSuiteRoutes,
+  businessCreativeRoutes,
+  deviceWorkspaceRoutes,
+  ecosystemResilienceRoutes,
+  datasetPrivacyRoutes(),
+  securityGovernanceRoutes(),
+  mediaStudioRoutes(),
+  modelDiscoveryRoutes(),
+  hardwareBridgesRoutes(),
+  mediaMeshRoutes(),
+  ecosystemAdaptersRoutes(),
+  appOptimizerRoutes(),
+  codingAssistantRoutes(),
+  brainProfilesRoutes(),
+  createAutoUpdateRoutes(githubAutoUpdater),
 ]) {
   app.use(routes);
 }
@@ -154,6 +218,14 @@ app.locals.server = app.listen(PORT, HOST, (error) => {
   const lookAfter = () => void dailyCheck().catch((error) => console.error('The daily check failed:', error));
   setTimeout(lookAfter, 120_000).unref();
   setInterval(lookAfter, 60 * 60 * 1000).unref();
+  const autoUpdate = () => void automaticCheck().catch(() => {});
+  setTimeout(autoUpdate, 125_000).unref();
+  setInterval(autoUpdate, 15 * 60 * 1000).unref();
+
+  // Live online GitHub update monitor (disabled in isolated test sandboxes)
+  if (!process.env.AETHER_DATA_DIR && process.env.NODE_ENV !== 'test') {
+    githubAutoUpdater.start();
+  }
 
   // Looks for new models every 6 hours, when the person turned that on.
   setTimeout(() => {

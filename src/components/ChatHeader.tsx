@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { Ellipsis, FolderOpen, Layers, PanelLeft } from 'lucide-react';
 
-export type DockTab = 'canvas' | 'inbox' | 'models' | 'apps' | 'plugins' | 'system' | 'analytics';
+export type DockTab = 'canvas' | 'inbox' | 'mission' | 'models' | 'apps' | 'plugins' | 'system' | 'analytics';
 export type StudioView = 'chat' | 'code';
 
 /** Opens the sidebar. It is only shown while the sidebar is closed. */

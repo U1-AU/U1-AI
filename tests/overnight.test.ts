@@ -136,6 +136,8 @@ for await (const line of createInterface({ input: process.stdin })) {
     assert.match(JSON.stringify(received.at(-1).messages), /short answers/);
     assert.doesNotMatch(JSON.stringify(received.at(-1).messages), /hidden plan/);
 
+    // Leave a change to describe, whether or not the first part kept a result in this folder.
+    writeFileSync(join(project, 'sum.txt'), '1 + 1\n');
     await send('PATCH', `conversations/${inside.id}`, { workspacePath: project });
     await send('PATCH', 'settings', { defaultModel: 'big:480b-cloud' });
     const refused = await send('POST', 'workspace/git/commit-message', { root: project });

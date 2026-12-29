@@ -282,19 +282,77 @@ export function ModelSourcesView({
         <>
           <div className="ext-bar">
             <p className="muted" style={{ margin: 0, flex: 1 }}>
-              Checks common local model servers running on this Mac only (loopback).
+              Checks common local model servers &amp; OmniRoute gateway running on this computer (loopback).
             </p>
             <button type="button" className="btn" disabled={scanning} onClick={() => void scanServers()}>
               {scanning ? <LoaderCircle className="animate-spin" /> : <RefreshCw />}
               Scan again
             </button>
           </div>
+          <div
+            style={{
+              border: '1px solid var(--line-strong)',
+              borderRadius: 12,
+              padding: '12px 14px',
+              marginBottom: 12,
+              background: 'var(--panel-raised)',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 8,
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
+              <b>OmniRoute Multi-Provider Gateway (`auto` routing)</b>
+              <span className="tag" data-kind={servers?.find((s) => s.id === 'omniroute')?.online ? 'can' : undefined}>
+                {servers?.find((s) => s.id === 'omniroute')?.online
+                  ? `Online · ${servers.find((s) => s.id === 'omniroute')?.modelCount ?? 0} models`
+                  : 'Install / Start locally'}
+              </span>
+            </div>
+            <p className="muted" style={{ margin: 0, fontSize: 12.5 }}>
+              Connect free &amp; paid providers once in OmniRoute’s local dashboard (<code>http://localhost:20128</code>), then click below to auto-configure U1 AI to <code>http://127.0.0.1:20128/v1</code> with <code>auto</code> model switching &amp; fallback.
+            </p>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+              <button
+                type="button"
+                className="btn primary"
+                onClick={() =>
+                  void onUseServer({
+                    provider: 'local_api',
+                    localApiUrl: 'http://127.0.0.1:20128/v1',
+                    defaultModel: 'auto',
+                    autoSwitchModels: true,
+                  }).then(() => onToast('Auto-configured U1 AI for OmniRoute (http://127.0.0.1:20128/v1 · model: auto)', 'success'))
+                }
+              >
+                Auto-Configure OmniRoute (auto)
+              </button>
+              <a
+                className="btn"
+                href="http://localhost:20128"
+                target="_blank"
+                rel="noreferrer"
+              >
+                <ExternalLink /> Open OmniRoute Dashboard
+              </a>
+              <button
+                type="button"
+                className="btn quiet"
+                onClick={() => {
+                  void navigator.clipboard?.writeText('npm install -g omniroute && omniroute');
+                  onToast('Copied: npm install -g omniroute && omniroute', 'info');
+                }}
+              >
+                Copy Install Command
+              </button>
+            </div>
+          </div>
           <ul className="connections">
             {(servers ?? []).map((srv) => {
               const current =
                 srv.provider === 'ollama'
                   ? settings.provider === 'ollama' && settings.ollamaUrl.replace(/\/+$/, '') === srv.url
-                  : settings.provider === 'local_api' && settings.localApiUrl.replace(/\/+$/, '') === srv.url;
+                  : settings.provider === 'local_api' && settings.localApiUrl.replace(/\/v1\/?$/, '').replace(/\/+$/, '') === srv.url;
               return (
                 <li key={srv.id} style={{ justifyContent: 'space-between', textAlign: 'left' }}>
                   <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 2 }}>
@@ -317,7 +375,9 @@ export function ModelSourcesView({
                         void onUseServer(
                           srv.provider === 'ollama'
                             ? { provider: 'ollama', ollamaUrl: srv.url }
-                            : { provider: 'local_api', localApiUrl: `${srv.url}/v1` },
+                            : srv.id === 'omniroute'
+                              ? { provider: 'local_api', localApiUrl: `${srv.url}/v1`, defaultModel: 'auto', autoSwitchModels: true }
+                              : { provider: 'local_api', localApiUrl: `${srv.url}/v1` },
                         ).then(() => onToast(`Switched to ${srv.name}`, 'success'))
                       }
                     >

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { createTwoFilesPatch } from 'diff';
 import { Pencil, X } from 'lucide-react';
 import { sure } from './Sure';
+import { approvedFileEdit, changeFileEdit, startFileEdit, type FileEditSession } from '../lib/fileEditSession';
 
 type FileData = { path: string; content: string; truncated: boolean; size: number };
 
@@ -14,12 +15,12 @@ export function FileEditor({
   file: FileData;
   onSaved: (value: FileData) => void;
 }) {
-  const [draft, setDraft] = useState<string | null>(null);
+  const [draft, setDraft] = useState<FileEditSession | null>(null);
   const [patch, review] = useState('');
   const [busy, working] = useState(false);
   const [error, report] = useState('');
   const close = async () => {
-    if (busy || (draft !== file.content && !(await sure('Discard your changes?', 'Discard')))) return;
+    if (busy || (draft && draft.content !== draft.original && !(await sure('Discard your changes?', 'Discard')))) return;
     setDraft(null);
     review('');
     report('');
@@ -31,13 +32,7 @@ export function FileEditor({
       const res = await fetch('/api/workspace/edit', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          root,
-          path: file.path,
-          original: file.content,
-          content: draft,
-          approved: true,
-        }),
+        body: JSON.stringify(approvedFileEdit(root, file.path, draft)),
       });
       const result = await res.json();
       if (!res.ok) throw new Error(result.error);
@@ -51,10 +46,10 @@ export function FileEditor({
       working(false);
     }
   }
-  if (file.truncated || file.content.includes('\uFFFD') || file.content.includes('\0')) return null;
+  if (draft === null && (file.truncated || file.content.includes('\uFFFD') || file.content.includes('\0'))) return null;
   return (
     <>
-      <button className="edit-trigger" onClick={() => setDraft(file.content)}>
+      <button className="edit-trigger" onClick={() => setDraft(startFileEdit(file.content))}>
         <Pencil size={13} />
         Edit
       </button>
@@ -94,17 +89,15 @@ export function FileEditor({
               spellCheck={false}
               wrap="off"
               aria-label="File contents"
-              value={draft}
+              value={draft.content}
               autoFocus
-              onChange={(event) =>
-                setDraft(
-                  file.content.includes('\r\n')
-                    ? event.target.value.replaceAll('\n', '\r\n')
-                    : event.target.value,
-                )
-              }
+              onChange={(event) => {
+                const content = event.target.value;
+                setDraft((session) => session ? changeFileEdit(session, content) : null);
+              }}
             />
           )}
+          {file.content !== draft.original && <p role="status">This file changed after you began editing. Your draft is preserved; saving will not replace the newer version.</p>}
           {error && <p role="alert">{error}</p>}
           <footer>
             {patch ? (
@@ -119,8 +112,8 @@ export function FileEditor({
             ) : (
               <button
                 className="save"
-                disabled={draft === file.content}
-                onClick={() => review(createTwoFilesPatch(file.path, file.path, file.content, draft))}
+                disabled={draft.content === draft.original}
+                onClick={() => review(createTwoFilesPatch(file.path, file.path, draft.original, draft.content))}
               >
                 Review changes
               </button>

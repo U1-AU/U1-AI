@@ -1,3 +1,4 @@
+import { workloadParallelLimit } from '../shared/workload.js';
 import crypto from 'node:crypto';
 import { type Response } from 'express';
 import type {
@@ -16,7 +17,7 @@ import { runAssistantTurn } from './agent.js';
 import { TurnManager } from './turns.js';
 
 
-export const turns = new TurnManager(() => store.getSettings().maxParallelTurns);
+export const turns = new TurnManager(() => workloadParallelLimit(store.getSettings()));
 
 export function setupSse(res: Response): (event: StreamEvent) => void {
   res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');

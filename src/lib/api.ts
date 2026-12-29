@@ -1,3 +1,4 @@
+import type { SuggestionIdentity } from '../../shared/suggestionPolicy';
 import type { FoundSkill, SuggestedConnector } from '../../shared/connectors';
 import type {
   CompareEvent,
@@ -234,8 +235,8 @@ export const api = {
   },
 
   /** A likely next message, or nothing */
-  async suggestNext(conversationId: string, signal: AbortSignal): Promise<string> {
-    const res = await fetch(`/api/conversations/${conversationId}/suggest`, { method: 'POST', signal });
+  async suggestNext(identity: SuggestionIdentity, signal: AbortSignal): Promise<string> {
+    const res = await fetch(`/api/conversations/${identity.conversationId}/suggest`, { method: 'POST', signal, headers: {'Content-Type':'application/json'}, body: JSON.stringify({messageId:identity.messageId,updatedAt:identity.updatedAt}) });
     return res.ok ? ((await res.json()) as { suggestion: string }).suggestion : '';
   },
 

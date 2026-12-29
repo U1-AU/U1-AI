@@ -1,3 +1,4 @@
+import { workloadProfile } from '../../shared/workload';
 import type { ComponentProps } from 'react';
 import type {
     AppSettings,
@@ -14,6 +15,7 @@ import { AssistantSettings } from './AssistantSettings';
 import { CanvasPanel } from './CanvasPanel';
 import { InboxPanel } from './InboxPanel';
 import { LibraryPanel, type LibraryTab } from './LibraryPanel';
+import { MissionControlPanel } from './MissionControlPanel';
 import type { StudySource } from './StudyPanel';
 import { ModelsPanel } from './ModelsPanel';
 import { PluginsPanel } from './PluginsPanel';
@@ -111,6 +113,7 @@ export function DockPanels({
         />
       )}
       {tab === 'inbox' && <InboxPanel {...inbox} />}
+      {tab === 'mission' && <MissionControlPanel onToast={onToast} />}
       {tab === 'models' && (
         <ModelsPanel
           library={library}
@@ -152,6 +155,10 @@ export function DockPanels({
           upkeep={
             <Upkeep
               daily={settings.dailyChecks}
+              automatic={Boolean(settings.autoInstallUpdates)}
+              onAutomatic={(on) => void onUpdateSettings({ autoInstallUpdates: on, ...(on ? { dailyChecks: true } : {}) })}
+              autoUpdateFromGithub={settings.autoUpdateFromGithub !== false}
+              onAutoUpdateFromGithub={(on) => void onUpdateSettings({ autoUpdateFromGithub: on })}
               blocked={settings.blockOutside}
               onDaily={(on) => void onUpdateSettings({ dailyChecks: on })}
               onWrite={onWriteTask}
@@ -163,33 +170,22 @@ export function DockPanels({
             telemetry={telemetry}
             cpuHistory={cpuHistory}
             speedSamples={speedSamples}
-            mode={
-              settings.contextLimit === 4096 && !settings.enableThinking
-                ? 'quiet'
-                : settings.contextLimit !== 0 || !settings.enableThinking
-                  ? undefined
-                  : settings.selfCritiqueEnabled
-                    ? 'peak'
-                    : 'balanced'
-            }
+            mode={workloadProfile(settings.workloadProfile)}
             onUnload={async (model) => {
-              await api.unloadModel(model).catch(() => {});
-              await library.refreshModels();
-              onToast(`${model} left memory`);
+              try {
+                await api.unloadModel(model);
+                await library.refreshModels();
+                onToast(`${model} left memory`, 'success');
+              } catch (error) {
+                onToast(error instanceof Error ? error.message : 'Could not unload the model', 'error');
+              }
             }}
             onApplyPerfMode={async (mode) => {
-              if (mode === 'quiet') {
-                await onUpdateSettings({ contextLimit: 4096, selfCritiqueEnabled: false, enableThinking: false });
-                for (const rm of telemetry?.runningModels ?? []) {
-                  void api.unloadModel(rm.name).catch(() => {});
-                }
-                onToast('Quiet: shorter memory, no thinking, idle models closed', 'success');
-              } else if (mode === 'balanced') {
-                await onUpdateSettings({ contextLimit: 0, selfCritiqueEnabled: false, enableThinking: true });
-                onToast('Balanced: thinking on, one pass', 'success');
-              } else {
-                await onUpdateSettings({ contextLimit: 0, selfCritiqueEnabled: true, enableThinking: true });
-                onToast('Best quality: thinking on, and each answer is checked twice', 'success');
+              try {
+                await onUpdateSettings({ workloadProfile: mode });
+                onToast('Workload settings saved for new chat turns', 'success');
+              } catch (error) {
+                onToast(error instanceof Error ? error.message : 'Could not save workload settings', 'error');
               }
             }}
           />

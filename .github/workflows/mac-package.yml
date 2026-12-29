@@ -1,0 +1,175 @@
+name: Package Standalone Mac App
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Release tag to publish standalone macOS DMG/ZIP bundles to"
+        required: false
+        default: "latest"
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: mac-package-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  package-macos:
+    runs-on: macos-15
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: arm64
+            electron_sha: 4b70082b29acbb746d1a0d4f20290ca7f988f2c07a29a2082b2b3b88bac79b1e
+          - arch: x64
+            electron_sha: 5f24b6b10fdc4c40ca1ff4927cc4f7f29a3743f63230a4970d10c282f5b8ab2f
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies and build production app
+        run: |
+          npm ci --no-audit --no-fund
+          npm run typecheck
+          npm run build
+
+      - name: Download and verify pinned Electron v45.8.2 (${{ matrix.arch }})
+        env:
+          ARCH: ${{ matrix.arch }}
+          ELECTRON_SHA: ${{ matrix.electron_sha }}
+        run: |
+          set -euo pipefail
+          ELECTRON_VER="v45.8.2"
+          ZIP_PATH="$RUNNER_TEMP/electron-${ELECTRON_VER}-darwin-${ARCH}.zip"
+          curl -fSL --retry 3 "https://github.com/electron/electron/releases/download/${ELECTRON_VER}/electron-${ELECTRON_VER}-darwin-${ARCH}.zip" -o "$ZIP_PATH"
+          ACTUAL_SHA="$(shasum -a 256 "$ZIP_PATH" | cut -d ' ' -f 1)"
+          if [[ "$ACTUAL_SHA" != "$ELECTRON_SHA" ]]; then
+            echo "Electron SHA-256 mismatch: expected $ELECTRON_SHA, got $ACTUAL_SHA" >&2
+            exit 1
+          fi
+          echo "Verified Electron ${ELECTRON_VER} (${ARCH}): ${ACTUAL_SHA}"
+
+      - name: Assemble signed standalone U1 Ai.app (${{ matrix.arch }})
+        env:
+          ARCH: ${{ matrix.arch }}
+        run: |
+          set -euo pipefail
+          ELECTRON_VER="v45.8.2"
+          VERSION="$(node -p "require('./package.json').version")"
+          SOURCE_COMMIT="$(git rev-parse --verify HEAD)"
+          STAGE_DIR="$RUNNER_TEMP/stage-${ARCH}"
+          APP_PATH="$STAGE_DIR/U1 Ai.app"
+          APP_FILES="$APP_PATH/Contents/Resources/app"
+          rm -rf "$STAGE_DIR"
+          mkdir -p "$STAGE_DIR"
+
+          unzip -q "$RUNNER_TEMP/electron-${ELECTRON_VER}-darwin-${ARCH}.zip" -d "$STAGE_DIR"
+          mv "$STAGE_DIR/Electron.app" "$APP_PATH"
+          python3 ./build-icon.py "$STAGE_DIR/AppIcon.icns"
+          cp "$STAGE_DIR/AppIcon.icns" "$APP_PATH/Contents/Resources/AppIcon.icns"
+          rm -f "$APP_PATH/Contents/Resources/electron.icns" "$APP_PATH/Contents/Resources/default_app.asar"
+
+          mkdir -p "$APP_FILES"
+          cp -R electron u1.mjs dist dist-server package.json package-lock.json node_modules "$APP_FILES/"
+          (cd "$APP_FILES" && npm prune --omit=dev --ignore-scripts --no-audit --no-fund --offline)
+
+          node - "$APP_FILES" "$SOURCE_COMMIT" <<'NODE'
+          const fs = require('node:fs');
+          const path = require('node:path');
+          const [appFiles, sourceCommit] = process.argv.slice(2);
+          const pkg = JSON.parse(fs.readFileSync(path.join(appFiles, 'package.json'), 'utf8'));
+          pkg.name = 'u1-ai';
+          pkg.productName = 'U1 Ai';
+          pkg.main = 'electron/main.cjs';
+          fs.writeFileSync(path.join(appFiles, 'package.json'), JSON.stringify(pkg, null, 2));
+          fs.writeFileSync(
+            path.join(appFiles, 'build-stamp.json'),
+            JSON.stringify({
+              buildId: String(Date.now()),
+              updatedAt: new Date().toISOString(),
+              kind: 'electron-release',
+              sourceCommit,
+              sourceDirty: false,
+            }, null, 2),
+          );
+          NODE
+
+          /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName 'U1 Ai'" "$APP_PATH/Contents/Info.plist" 2>/dev/null \
+            || /usr/libexec/PlistBuddy -c "Add :CFBundleDisplayName string 'U1 Ai'" "$APP_PATH/Contents/Info.plist"
+          /usr/libexec/PlistBuddy -c "Set :CFBundleName 'U1 Ai'" "$APP_PATH/Contents/Info.plist"
+          /usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier local.aether.studio" "$APP_PATH/Contents/Info.plist"
+          /usr/libexec/PlistBuddy -c "Set :CFBundleIconFile AppIcon" "$APP_PATH/Contents/Info.plist"
+          /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $VERSION" "$APP_PATH/Contents/Info.plist"
+          /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $VERSION" "$APP_PATH/Contents/Info.plist"
+          /usr/libexec/PlistBuddy -c "Set :NSMicrophoneUsageDescription 'U1 Ai uses the microphone for local voice chat dictation.'" "$APP_PATH/Contents/Info.plist" 2>/dev/null \
+            || /usr/libexec/PlistBuddy -c "Add :NSMicrophoneUsageDescription string 'U1 Ai uses the microphone for local voice chat dictation.'" "$APP_PATH/Contents/Info.plist"
+
+          codesign --force --deep --sign - "$APP_PATH"
+          codesign --verify --deep --strict "$APP_PATH"
+
+          OUT_DIR="$RUNNER_TEMP/out-${ARCH}"
+          DMG_SRC="$RUNNER_TEMP/dmg-src-${ARCH}"
+          mkdir -p "$OUT_DIR" "$DMG_SRC"
+
+          # Create ZIP preserving macOS resource forks & symlinks
+          ditto -c -k --sequesterRsrc --keepParent "$APP_PATH" "$OUT_DIR/U1-Ai-macos-${ARCH}.zip"
+
+          # Create drag-to-Applications DMG
+          cp -R "$APP_PATH" "$DMG_SRC/U1 Ai.app"
+          ln -s /Applications "$DMG_SRC/Applications"
+          hdiutil create -volname "U1 Ai" -srcfolder "$DMG_SRC" -ov -format UDZO "$OUT_DIR/U1-Ai-macos-${ARCH}.dmg"
+
+          (cd "$OUT_DIR" && shasum -a 256 "U1-Ai-macos-${ARCH}.dmg" "U1-Ai-macos-${ARCH}.zip" > "SHA256SUMS-${ARCH}.txt")
+          ls -lh "$OUT_DIR"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: u1-ai-macos-${{ matrix.arch }}
+          path: ${{ runner.temp }}/out-${{ matrix.arch }}/*
+          retention-days: 30
+          if-no-files-found: error
+
+  publish-release:
+    needs: package-macos
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: Publish standalone macOS DMG & ZIP to GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || inputs.release_tag || 'latest' }}
+        run: |
+          set -euo pipefail
+          ls -lh release-assets
+          NOTES="Standalone macOS desktop builds of **U1 AI** (drag **U1 Ai.app** into Applications — no code folder required).
+
+          - Apple Silicon (M1/M2/M3/M4): \`U1-Ai-macos-arm64.dmg\` / \`U1-Ai-macos-arm64.zip\`
+          - Intel Mac: \`U1-Ai-macos-x64.dmg\` / \`U1-Ai-macos-x64.zip\`
+          - Checksums: \`SHA256SUMS-arm64.txt\`, \`SHA256SUMS-x64.txt\`
+
+          Built from commit \`${GITHUB_SHA}\`."
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" release-assets/* --repo "$GITHUB_REPOSITORY" --clobber
+            gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --notes "$NOTES"
+          else
+            gh release create "$TAG" release-assets/* --repo "$GITHUB_REPOSITORY" --title "U1 AI Standalone Mac App ($TAG)" --notes "$NOTES"
+          fi

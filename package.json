@@ -13,6 +13,7 @@
     "start": "node dist-server/server/index.js",
     "typecheck": "tsc --noEmit && tsc -p tsconfig.server.json --noEmit",
     "test": "node --test --test-concurrency=3 --import tsx --import ./tests/key.ts tests/*.test.ts",
+    "verify": "npm run typecheck && npm run build && npm test && npm audit --audit-level=high",
     "u1": "node u1.mjs"
   },
   "dependencies": {
@@ -53,6 +54,9 @@
     "tsx": "^4.19.4",
     "typescript": "^5.8.3",
     "vite": "^6.3.5"
+  },
+  "overrides": {
+    "image-size": "^2.4.0"
   },
   "bin": {
     "u1": "./u1.mjs"

@@ -1,5 +1,6 @@
 import type { PulledFrom } from './pulls.js';
 import type { Computer } from './recommended.js';
+export type WorkloadProfile = 'custom' | 'quiet' | 'balanced' | 'focused';
 export type EngineProvider = 'ollama' | 'local_api';
 
 export type AssistantMode = 'chat' | 'agent' | 'plan';
@@ -114,6 +115,8 @@ export interface ToolCallRecord {
   /** The person may let this exact command run without asking in this project */
   canAlways?: boolean;
   cwd?: string;
+  connectorScopeDigest?: string;
+  connectorTarget?: string;
   result?: string;
   error?: string;
   exitCode?: number;
@@ -121,6 +124,8 @@ export interface ToolCallRecord {
   createdAt: number;
   resolvedAt?: number;
 }
+
+export type SpeedBasis = 'engine' | 'observed' | 'estimated' | 'unknown';
 
 export interface MessageMetrics {
   promptTokens?: number;
@@ -130,6 +135,7 @@ export interface MessageMetrics {
   promptDurationMs?: number;
   totalDurationMs?: number;
   tokensPerSecond?: number;
+  speedBasis?: SpeedBasis;
   model?: string;
   /** What a cloud model cost, in US dollars, from the list prices */
   cost?: number;
@@ -324,6 +330,19 @@ export interface ChatMessage {
   memories?: Array<Pick<MemoryItem, 'id' | 'text'>>;
   /** This question went to a stronger model on its own, without the rest of the chat */
   askedModel?: string;
+  /** Automatic chat-to-code mode/model switch metadata for transparency */
+  autoSwitch?: {
+    intent: 'chat' | 'code';
+    projectStack: string;
+    fromMode: AssistantMode;
+    toMode: AssistantMode;
+    modeSwitched: boolean;
+    fromModel: string;
+    toModel: string;
+    modelSwitched: boolean;
+    recommendedModel: string;
+    reason: string;
+  };
   statusNote?: string;
   plan?: PlanStep[];
   metrics?: MessageMetrics;
@@ -484,6 +503,8 @@ export interface AppSettings {
   commandTimeoutSec: number;
   /** How many answers may run at once when they use the same model */
   maxParallelTurns: number;
+  /** Reversible app-level limits, separate from the saved custom settings. */
+  workloadProfile?: WorkloadProfile;
   /** Limit approved commands to the project folder (macOS) */
   commandSandbox: boolean;
   /** Refuse every connection to another computer */
@@ -492,6 +513,10 @@ export interface AppSettings {
   monthlyLimit: number;
   accent: AccentTheme;
   theme: 'system' | 'light' | 'dark';
+  /** Reduce motion in addition to the operating system preference. */
+  reduceMotion?: boolean;
+  /** Increase contrast in addition to the operating system preference. */
+  highContrast?: boolean;
   systemPrompt: string;
   workspacePath: string | null;
   recentWorkspaces: string[];
@@ -518,6 +543,12 @@ export interface AppSettings {
   voiceAutoListen: boolean;
   /** Look for updates and problems once a day, and only tell the person */
   dailyChecks: boolean;
+  /** Install eligible, tested cosmetic changes from canonical main when the desktop app quits. */
+  autoInstallUpdates?: boolean;
+  /** Automatically check GitHub for live updates whenever connected to the internet. */
+  autoUpdateFromGithub?: boolean;
+  /** Automatically switch between general chat models and project-suited coding models + Code mode. */
+  autoSwitchModels?: boolean;
   /** Count answers, tokens and costs on this computer */
   analytics: boolean;
   /** The first start is finished */
@@ -891,8 +922,8 @@ export interface SystemTelemetry {
     expiresAt?: string;
   }>;
   thermal?: {
-    cpuSpeedLimit: number;
-    cpuSchedulerLimit: number;
+    cpuSpeedLimit?: number;
+    cpuSchedulerLimit?: number;
     powerSource: 'AC' | 'Battery' | 'Unknown';
     batteryPercent?: number;
     thermalWarning: string | null;
@@ -969,7 +1000,7 @@ export interface AnalyticsReport {
   steps: Array<{ start: number; local: AnalyticsTotals; cloud: AnalyticsTotals }>;
   /** Answers by weekday, Monday first, and hour */
   hours: number[][];
-  models: Array<{ model: string; cloud: boolean; answers: number; tokens: number; cost: number; speed?: number }>;
+  models: Array<{ model: string; cloud: boolean; answers: number; tokens: number; cost: number; speed?: number; engineSamples?: number; observedSpeed?: number; observedSamples?: number; unverifiedSamples?: number; firstOutputMs?: number; firstOutputSamples?: number }>;
   /** Cloud models whose price U1 does not know, so their cost is missing */
   unpriced: string[];
 }

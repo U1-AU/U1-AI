@@ -130,10 +130,8 @@ export function CodeScreen(props: Props) {
     };
   }, [refresh, finished, busy]);
 
-  // Bring the proposals into view as soon as they need a decision.
-  useEffect(() => {
-    if (pending.some(isEdit)) setTab('changes');
-  }, [pending]);
+  // Keep an open tool panel mounted across window resizing; narrow windows stack it
+  // under the composer, and file edits in progress must not be silently discarded.
 
   const totals = useMemo(() => {
     const sum = { added: 0, removed: 0 };
@@ -232,6 +230,7 @@ export function CodeScreen(props: Props) {
             type="button"
             className="btn quiet"
             aria-pressed={panelOpen}
+            aria-label={panelOpen ? 'Hide workspace tools' : 'Show workspace tools'}
             title={panelOpen ? 'Hide changes and files' : 'Show changes and files'}
             onClick={() => setPanelOpen(!panelOpen)}
           >
@@ -308,7 +307,7 @@ export function CodeScreen(props: Props) {
                 speakingId={props.speakingId}
                 resolvingIds={props.resolvingIds}
                 onDecide={props.onDecide}
-                diffsElsewhere={panelOpen}
+                diffsElsewhere={panelOpen && tab === 'changes'}
               />
             )}
           </div>
@@ -329,10 +328,21 @@ export function CodeScreen(props: Props) {
       {panelOpen && root && (
         <aside className="code-panel" aria-label="Changes and files" style={{ width }}>
           <div className="panel-resize" onPointerDown={resize} title="Drag to resize" />
-          <div role="tablist" className="panel-tabs">
+          <div role="tablist" aria-label="Workspace tools" className="panel-tabs">
             {tabs.map(([id, label]) => (
-              <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)}>
+              <button key={id} role="tab" aria-selected={tab === id} tabIndex={tab === id ? 0 : -1}
+                onKeyDown={(event) => {
+                  const index = tabs.findIndex(([key]) => key === id);
+                  const next = event.key === 'ArrowRight' ? (index + 1) % tabs.length
+                    : event.key === 'ArrowLeft' ? (index + tabs.length - 1) % tabs.length
+                    : event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1 : -1;
+                  if (next < 0) return;
+                  event.preventDefault();
+                  setTab(tabs[next][0]);
+                  event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>('[role="tab"]')[next]?.focus();
+                }} onClick={() => setTab(id)}>
                 {label}
+                {id === 'changes' && pending.some(isEdit) && <b aria-label="Pending file approvals">{pending.filter(isEdit).length} pending</b>}
                 {id === 'changes' && totals.added > 0 && <b data-kind="add">+{totals.added}</b>}
                 {id === 'changes' && totals.removed > 0 && <b data-kind="remove">−{totals.removed}</b>}
               </button>

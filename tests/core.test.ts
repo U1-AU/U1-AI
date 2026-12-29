@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { isSafeMcpUrl, isAllowedHostHeader } from '../server/security.js';
+import { applySecurityHeaders, assertSafeMcpUrl, isSafeMcpUrl, isAllowedHostHeader } from '../server/security.js';
 import { assessCommandRisk } from '../server/risk.js';
 import { isSensitiveFile } from '../server/workspace.js';
 import { isOpen, modelTags, searchesOnly } from '../shared/modelTags.js';
@@ -22,6 +22,48 @@ test('SSRF guard allows loopback + public HTTPS and blocks metadata/LAN', () => 
     assert.equal(isSafeMcpUrl(`https://${host}/`), false, host);
   }
   assert.equal(isSafeMcpUrl('https://[2606:4700::1111]/mcp'), true);
+});
+
+test('MCP DNS-rebinding guard rejects public hostnames resolving to private or metadata IPs', async () => {
+  await assert.rejects(
+    assertSafeMcpUrl('https://rebind.example.com/mcp', async () => [{ address: '169.254.169.254', family: 4 }]),
+    /private|local/i,
+  );
+  await assert.rejects(
+    assertSafeMcpUrl('https://rebind.example.com/mcp', async () => [
+      { address: '93.184.216.34', family: 4 },
+      { address: '10.0.0.5', family: 4 },
+    ]),
+    /private|local/i,
+  );
+  await assert.rejects(
+    assertSafeMcpUrl('https://rebind.example.com/mcp', async () => [{ address: '127.0.0.1', family: 4 }]),
+    /private|local/i,
+  );
+  const okPublic = await assertSafeMcpUrl('https://mcp.example.com/rpc', async () => [{ address: '93.184.216.34', family: 4 }]);
+  assert.equal(okPublic.hostname, 'mcp.example.com');
+  const okLocal = await assertSafeMcpUrl('http://127.0.0.1:3001/mcp', async () => {
+    throw new Error('should not DNS-lookup explicit loopback');
+  });
+  assert.equal(okLocal.hostname, '127.0.0.1');
+});
+
+test('Security headers enforce frame-ancestors none and form-action self without breaking Canvas srcDoc', () => {
+  const headers = new Map<string, string>();
+  const fakeRes = {
+    setHeader(name: string, value: string) {
+      headers.set(name.toLowerCase(), value);
+    },
+    removeHeader(name: string) {
+      headers.delete(name.toLowerCase());
+    },
+  } as unknown as Parameters<typeof applySecurityHeaders>[0];
+  applySecurityHeaders(fakeRes);
+  const csp = headers.get('content-security-policy') ?? '';
+  assert.match(csp, /frame-ancestors 'none'/);
+  assert.match(csp, /form-action 'self'/);
+  assert.match(csp, /object-src 'none'/);
+  assert.match(csp, /base-uri 'self'/);
 });
 
 test('DNS rebinding Host guard permits only local hosts', () => {

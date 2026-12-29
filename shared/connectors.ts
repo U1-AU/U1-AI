@@ -31,6 +31,13 @@ export interface FoundSkill {
 /** From each maker's own instructions, or its entry in the official MCP directory, on 22 December 2026. */
 export const SUGGESTED_CONNECTORS: SuggestedConnector[] = [
   // Everyday
+  {
+    group: 'Everyday',
+    name: 'OmniRoute',
+    about: 'Local multi-provider AI gateway (http://localhost:20128) with auto model switching, 4-tier fallback & MCP tools.',
+    target: 'http://127.0.0.1:20128/mcp',
+    page: 'https://omniroute.online/',
+  },
   { group: 'Everyday', name: 'Browser', about: 'Opens web pages, clicks, fills in forms and takes pictures, in its own browser window.', target: 'npx -y @playwright/mcp@latest' },
   { group: 'Everyday', name: 'Documents', about: 'Reads and changes files in your Documents folder, also from a normal chat.', target: 'npx -y @modelcontextprotocol/server-filesystem ~/Documents' },
   { group: 'Everyday', name: 'Notion', about: 'Searches, reads and writes your pages and databases.', target: 'https://mcp.notion.com/mcp', signIn: true },

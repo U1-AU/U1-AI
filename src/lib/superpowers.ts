@@ -26,7 +26,8 @@ export type SuperpowerId =
   | 'decide'
   | 'translate'
   | 'sheet'
-  | 'budget';
+  | 'budget'
+  | 'skill-architect';
 
 export type SuperpowerGroup = 'everyday' | 'core' | 'engineering' | 'creative' | 'research';
 
@@ -41,6 +42,21 @@ export interface SuperpowerDef {
 }
 
 export const SUPERPOWERS: SuperpowerDef[] = [
+  {
+    id: 'skill-architect',
+    label: 'Project Skill Scout & Creator',
+    group: 'engineering',
+    shortDesc: 'Inspects your project stack, finds matching skills online, and generates reusable custom skills.',
+    badgeClass: 'border-violet-400/40 bg-violet-500/15 text-violet-200',
+    iconBgClass: 'bg-violet-500/15 text-violet-300',
+    instruction: [
+      'You are the Project Skill Scout & Creator.',
+      '1. Inspect the active project workspace (languages, frameworks, scripts, test runner, and architecture).',
+      '2. Identify repetitive workflows, quality gates, or domain gaps where a reusable skill will save time and prevent mistakes.',
+      '3. Search for relevant community skills or best practices when online, and synthesize concise, verifiable SKILL instructions tailored to this exact project.',
+      '4. Never include secrets or unverified assumptions in generated skills.',
+    ].join('\n'),
+  },
   // Everyday
   {
     id: 'summary',

@@ -9,6 +9,7 @@ import { store } from '../store.js';
 import { validateWorkspaceRoot } from '../workspace.js';
 import { forPerson } from '../plugins.js';
 import { addConnector } from './extensions.js';
+import { sandboxAvailable } from '../sandbox.js';
 
 /** Plugins with all their files, the skills of a project, commands that need no question, and the search service. */
 export const pluginRoutes = express.Router();
@@ -52,6 +53,9 @@ router.post('/api/plugins/:id/update', async (req, res) => {
 
 router.patch('/api/plugins/:id', (req, res) => {
   const body = z.object({ enabled: z.boolean().optional(), hooksOn: z.boolean().optional() }).safeParse(req.body);
+  if (body.success && body.data.hooksOn === true && !sandboxAvailable()) {
+    return void fail(res, 'Executable plugin hooks require a supported command sandbox. Skills and connectors remain available.');
+  }
   const plugin = body.success && changePlugin(req.params.id, body.data);
   if (!plugin) return void fail(res, 'This plugin is no longer here.', 404);
   if (body.data!.enabled !== undefined) {

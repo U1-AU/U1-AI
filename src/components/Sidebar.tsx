@@ -21,6 +21,7 @@ import {
   Inbox,
   OctagonX,
   Settings2,
+  ShieldCheck,
   SquarePen,
 } from 'lucide-react';
 import { modelName, timeLeft, turnProgress } from '../../shared/progress';
@@ -46,6 +47,7 @@ interface Props extends ChatEdits {
   onSearch: () => void;
   alerts: ReactNode;
   engineOnline: boolean;
+  workspaceReady: boolean;
   models: number;
   /** Outside connections are blocked */
   blocked: boolean;
@@ -68,6 +70,7 @@ const IN_RECENT = 30;
 const CLOSED = 'u1:closed-folders';
 
 const NAV = [
+  ['mission', 'Mission', ShieldCheck],
   ['models', 'Models', Box],
   ['plugins', 'Plugins', Puzzle],
   ['apps', 'Library', LayoutGrid],
@@ -193,7 +196,7 @@ export function Sidebar(p: Props) {
           <motion.aside key="rail" className="rail" aria-label="Sidebar" initial={{ marginLeft: -268, opacity: 0 }} animate={{ marginLeft: 0, opacity: 1 }} exit={{ marginLeft: -268, opacity: 0 }} transition={{ duration: 0.28, ease: [0.2, 0.8, 0.2, 1] }}>
             <div className="brand">
               <button type="button" title="Home" aria-label="U1 AI, home" onClick={p.onHome}>
-                <U1Logo size={26} />
+                <U1Logo size={26} ready={p.workspaceReady} />
                 <span className="wordmark">U1 AI</span>
               </button>
               {p.alerts}

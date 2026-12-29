@@ -10,7 +10,10 @@ import type {
     StreamEvent,
     ToolCallRecord,
 } from '../../shared/types.js';
-import { allowCommand } from '../rules.js';
+import { allowCommand, mayAlwaysRun } from '../rules.js';
+import { approvalWorkspaceMatches, canRememberConnector, orderApprovalDecisions, successfulApproval } from '../../shared/approvalPolicy.js';
+import { connectorScopeMatches } from '../approvalScope.js';
+import { outsideReason } from '../outside.js';
 import { store } from '../store.js';
 import {
     validateWorkspaceRoot
@@ -18,6 +21,9 @@ import {
 import { executeToolRecord } from '../agent.js';
 import { isLocalOnly, settingsFor } from '../limits.js';
 import { answer, makeTitleFromPrompt, newAnswer, streamTurn, turns } from '../answers.js';
+import { decideAutoSwitch, summarizeBrainLearning } from '../autoSwitch.js';
+import { buildCustomBotFromPrompt, detectBotCreationIntent } from '../botBuilder.js';
+import { listInstalledModels } from '../providers.js';
 
 export const chatRoutes = express.Router();
 const router = chatRoutes;
@@ -39,6 +45,44 @@ router.get('/api/turns/:id/events', async (req, res) => {
 router.post('/api/chat/stop', (req, res) => {
   if (typeof req.body?.conversationId === 'string') void turns.stop(req.body.conversationId);
   res.json({ ok: true });
+});
+
+router.post('/api/chat/auto-switch/preview', async (req, res) => {
+  const settings = store.getSettings();
+  const content = typeof req.body?.content === 'string' ? req.body.content : '';
+  const currentModel = typeof req.body?.model === 'string' && req.body.model ? req.body.model : settings.defaultModel;
+  const currentMode = req.body?.mode === 'agent' || req.body?.mode === 'plan' ? req.body.mode : 'chat';
+  const workspacePath = typeof req.body?.workspacePath === 'string' ? req.body.workspacePath : settings.workspacePath;
+  const availableModels = Array.isArray(req.body?.availableModels)
+    ? req.body.availableModels
+    : await Promise.race([
+        listInstalledModels(settings).catch(() => []),
+        new Promise<Array<{ name: string }>>((resolve) => setTimeout(() => resolve([]), 1000)),
+      ]);
+  const decision = decideAutoSwitch({
+    content,
+    currentModel,
+    currentMode,
+    workspacePath,
+    availableModels,
+    modelStats: store.getModelStats(),
+    enabled: settings.autoSwitchModels !== false,
+  });
+  res.json(decision);
+});
+
+router.get('/api/chat/brain/insights', (_req, res) => {
+  const settings = store.getSettings();
+  const summary = summarizeBrainLearning(
+    store.getModelStats(),
+    settings.autoSwitchModels !== false && settings.dailyChecks !== false,
+  );
+  res.json({
+    ...summary,
+    autoSwitchModels: settings.autoSwitchModels !== false,
+    dailyChecks: settings.dailyChecks !== false,
+    autoUpdateFromGithub: settings.autoUpdateFromGithub !== false,
+  });
 });
 
 const chatStreamSchema = z.object({
@@ -147,6 +191,41 @@ router.post('/api/chat/stream', async (req: Request, res: Response) => {
 
   const { image, askModel: askedModel } = parsed.data;
   const research = parsed.data.research && !image ? true : undefined;
+
+  let autoSwitchDecision: ReturnType<typeof decideAutoSwitch> | undefined;
+  if (settings.autoSwitchModels !== false && !askedModel && !image && !parsed.data.retry) {
+    const availableModels = await Promise.race([
+      listInstalledModels(settings).catch(() => []),
+      new Promise<Array<{ name: string }>>((resolve) => setTimeout(() => resolve([]), 1200)),
+    ]);
+    autoSwitchDecision = decideAutoSwitch({
+      content: parsed.data.content,
+      currentModel: conv.model,
+      currentMode: conv.mode,
+      workspacePath: conv.workspacePath,
+      availableModels,
+      modelStats: store.getModelStats(),
+      enabled: true,
+      explicitModelOverride: Boolean(parsed.data.model && parsed.data.model !== settings.defaultModel && parsed.data.model !== conv.model),
+      explicitModeOverride: Boolean(parsed.data.mode && parsed.data.mode === 'plan'),
+    });
+    conv.mode = autoSwitchDecision.toMode;
+    conv.model = autoSwitchDecision.toModel;
+  }
+
+  let builtBotResult: Awaited<ReturnType<typeof buildCustomBotFromPrompt>> | undefined;
+  if (!askedModel && !image && !parsed.data.retry) {
+    const botIntent = detectBotCreationIntent(parsed.data.content);
+    if (botIntent.isBotRequest) {
+      builtBotResult = await buildCustomBotFromPrompt({
+        prompt: parsed.data.content,
+        blockOutside: Boolean(settings.blockOutside),
+        preferredModel: conv.model,
+      });
+      store.saveExtra('bots', builtBotResult.bot);
+    }
+  }
+
   let assistantMessage: ChatMessage;
   if (parsed.data.retry && last) {
     const earlier = last.versions ?? [versionOf(last)];
@@ -161,7 +240,22 @@ router.post('/api/chat/stream', async (req: Request, res: Response) => {
       createdAt: now,
       askedModel,
     };
-    assistantMessage = { ...newAnswer(), image, research, askedModel };
+    const statusParts: string[] = [];
+    if (builtBotResult) statusParts.push(builtBotResult.summary);
+    if (autoSwitchDecision && (autoSwitchDecision.modeSwitched || autoSwitchDecision.modelSwitched)) {
+      statusParts.push(autoSwitchDecision.reason);
+    }
+    assistantMessage = {
+      ...newAnswer(),
+      image,
+      research,
+      askedModel,
+      ...(builtBotResult?.sources.length ? { sources: builtBotResult.sources } : {}),
+      ...(autoSwitchDecision && (autoSwitchDecision.modeSwitched || autoSwitchDecision.modelSwitched)
+        ? { autoSwitch: autoSwitchDecision }
+        : {}),
+      ...(statusParts.length ? { statusNote: statusParts.join(' · ') } : {}),
+    };
     conv.messages.push(userMessage, assistantMessage);
   }
   if (conv.goal) conv.goal = { ...conv.goal, tries: 0, state: 'open' };
@@ -174,7 +268,7 @@ router.post('/api/chat/stream', async (req: Request, res: Response) => {
     await answer(conversation, assistantMessage, emit, signal, {
       titleUpdated,
       superpowerPrompt: parsed.data.superpowerPrompt,
-      webResearch: parsed.data.webResearch ?? settings.webResearchEnabled,
+      webResearch: parsed.data.webResearch ?? (builtBotResult ? !settings.blockOutside : settings.webResearchEnabled),
       selfCritique: parsed.data.selfCritique ?? settings.selfCritiqueEnabled,
     });
     if (assistantMessage.versions) {
@@ -221,8 +315,6 @@ async function applyDecisions(
   emit: (event: StreamEvent) => void,
   signal?: AbortSignal,
 ): Promise<ToolCallRecord[]> {
-  const settings = settingsFor(conv);
-  const localOnly = isLocalOnly(conv);
   const applied: ToolCallRecord[] = [];
   let failed = false;
   for (const decision of decisions) {
@@ -240,22 +332,26 @@ async function applyDecisions(
     let record: ToolCallRecord;
     if (!decision.approved) {
       record = { ...pending, status: 'rejected', resolvedAt: Date.now(), result: 'Action rejected by user.' };
-    } else if (localOnly && ['mcp_call', 'web_search', 'fetch_url', 'browser'].includes(pending.name)) {
+    } else if (isLocalOnly(conv) && ['mcp_call', 'web_search', 'fetch_url', 'browser'].includes(pending.name)) {
       record = { ...pending, status: 'failed', resolvedAt: Date.now(), error: 'This project stays on this computer, so nothing can be sent elsewhere.' };
-    } else if (!conv.workspacePath && !['mcp_call', 'browser', 'computer'].includes(pending.name)) {
+    } else if (!approvalWorkspaceMatches(pending, conv.workspacePath)) {
       record = {
         ...pending,
         status: 'failed',
         resolvedAt: Date.now(),
-        error: 'Workspace folder is no longer attached.',
+        error: 'The approved workspace changed or is no longer attached. Request a new action.',
       };
     } else {
-      if (decision.always && pending.name === 'mcp_call') allowTool(pending);
-      if (decision.always && pending.canAlways && pending.command && conv.workspacePath) allowCommand(conv.workspacePath, pending.command);
       update({ ...pending, status: 'running' });
       // Saved first, so a restart in the middle shows it as interrupted.
       store.saveConversation(conv);
-      record = await executeToolRecord(pending, conv.workspacePath ?? '', settings, signal);
+      record = await executeToolRecord(pending, conv.workspacePath ?? '', settingsFor(conv), signal);
+      if (decision.always && successfulApproval(record, signal?.aborted)) {
+        if (canRememberConnector(pending) && !outsideReason(conv, pending.name, pending.args)) allowTool(pending);
+        if (pending.name === 'run_command' && pending.canAlways && pending.command && conv.workspacePath && approvalWorkspaceMatches(pending, store.getConversation(conv.id)?.workspacePath) && mayAlwaysRun(pending.command, pending.network === true, settingsFor(conv))) {
+          allowCommand(conv.workspacePath, pending.command);
+        }
+      }
     }
     failed ||= record.status === 'failed';
     update(record);
@@ -278,9 +374,11 @@ async function applyDecisions(
   return applied;
 }
 
-function allowTool({ args }: ToolCallRecord): void {
-  const server = store.getMcpServers().find((item) => item.id === args.serverId);
-  if (server) store.updateMcpServer(server.id, { allowed: [...new Set([...(server.allowed ?? []), String(args.toolName)])] });
+function allowTool(call: ToolCallRecord): void {
+  const server = store.getMcpServers().find(item => item.id === call.args.serverId);
+  if (server && connectorScopeMatches(call, server) && server.tools?.some(tool => tool.name === call.args.toolName)) {
+    store.updateMcpServer(server.id, { allowed: [...new Set([...(server.allowed ?? []), String(call.args.toolName)])] });
+  }
 }
 
 const TEST_COMMAND = /\b(test|tests|vitest|jest|pytest|rspec|phpunit|tsc|typecheck|lint)\b/;
@@ -307,25 +405,30 @@ async function handleDecisions(
   /** The user's reply to the proposals, such as review comments */
   reply?: string,
 ): Promise<void> {
-  const pending = decisions.map((decision) => store.getPendingApproval(decision.id));
-  const first = pending[0];
+  const first = store.getPendingApproval(decisions[0].id);
   const conv = first && store.getConversation(first.conversationId);
-  if (!first || pending.some((item) => item?.messageId !== first.messageId)) {
-    res.status(404).json({ error: 'Pending approval not found or already resolved' });
+  const proposed = conv?.messages.find(m => m.id === first?.messageId)?.toolCalls ?? [];
+  if (reply && decisions.length !== store.getPendingApprovals().filter(p => p.conversationId === first?.conversationId && p.messageId === first?.messageId).length) {
+    res.status(400).json({ error: 'Decide on every waiting action before sending a reply.' });
     return;
   }
-  if (!conv) {
-    for (const decision of decisions) store.removePendingApproval(decision.id);
+  const ordered = orderApprovalDecisions(decisions, store.getPendingApprovals(), proposed);
+  if (!ordered.ok) {
+    res.status(ordered.status).json({ error: ordered.error });
+    return;
+  }
+  if (!first || !conv) {
     res.status(404).json({ error: 'Conversation no longer exists' });
     return;
   }
+  decisions = ordered.decisions;
   if (turns.has(conv.id)) {
     res.status(409).json({ error: 'This chat is still answering. Stop it or wait for it to finish.' });
     return;
   }
   if (
     conv.mode === 'plan' &&
-    decisions.some((decision, index) => decision.approved && !planAllows(pending[index]!.name))
+    decisions.some(decision => decision.approved && !planAllows(ordered.group.find(p => p.id === decision.id)!.name))
   ) {
     res.status(409).json({ error: 'Plan mode only allows file inspection.' });
     return;
@@ -333,7 +436,7 @@ async function handleDecisions(
   const stillPending = () =>
     store.getPendingApprovals().some((p) => p.conversationId === conv.id && p.messageId === first.messageId);
 
-  if (reply && decisions.length !== store.getPendingApprovals().filter((p) => p.messageId === first.messageId).length) {
+  if (reply && decisions.length !== ordered.group.length) {
     res.status(400).json({ error: 'Decide on every waiting action before sending a reply.' });
     return;
   }
@@ -355,7 +458,7 @@ async function handleDecisions(
     await answer(conv, followUp, emit, signal);
   });
 
-  if (continueTurn && decisions.length === store.getPendingApprovals().filter((p) => p.messageId === first.messageId).length) {
+  if (continueTurn && decisions.length === ordered.group.length) {
     await streamTurn(res, conv.id);
     return;
   }

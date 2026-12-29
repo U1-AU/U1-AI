@@ -34,8 +34,9 @@ test('A backup goes to another computer and back, and can be undone', async (t) 
   writeFileSync(join(first, 'images', `${ID}.image`), 'picture');
   writeFileSync(join(first, 'keys.json'), '{"openai":"sk-secret"}');
   writeFileSync(join(first, 'door.key'), 'secret');
-  await u1(first, `chat('Old chat'); store.updateSettings({ wakeWord: true, monthlyLimit: 7 }); writeFileSync('${file}', await makeBackup('pässword'));`);
+  await u1(first, `chat('Old chat'); store.updateSettings({ wakeWord: true, monthlyLimit: 7 }); writeFileSync('${file}', await makeBackup({ password: 'pässword' }));`);
   const locked = readFileSync(file);
+  assert.ok(locked.subarray(0, 'U1-BACKUP-LOCKED-1'.length).equals(Buffer.from('U1-BACKUP-LOCKED-1')));
   assert.ok(!locked.includes('Old chat'));
 
   await u1(second, `chat('Newer chat');`);
@@ -95,7 +96,7 @@ test('Only what belongs in a backup is taken from it', async (t) => {
   const root = mkdtempSync(join(tmpdir(), 'u1-odd-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const data = join(root, 'data');
-  await u1(data, `chat('Mine'); writeFileSync('${root}/good', await makeBackup());`);
+  await u1(data, `chat('Mine'); writeFileSync('${root}/good', await makeBackup({ allowUnencrypted: true }));`);
   const good = unzipSync(readFileSync(join(root, 'good')));
   assert.ok(strFromU8(good['state.json']).includes('settings'));
   const write = (name: string, files: Record<string, Uint8Array>) => writeFileSync(join(root, name), zipSync(files));
@@ -122,12 +123,27 @@ test('portable chat archives restore without the source Keychain', async (t) => 
   await u1(source, `
     Object.defineProperty(store, 'chatsEncrypted', { value: true });
     chat('Portable demo');
-    const passwordRequired = await makeBackup().then(() => false, () => true);
+    const passwordRequired = await makeBackup({ allowUnencrypted: true }).then(() => false, () => true);
     if (!passwordRequired) throw new Error('Portable chat export needs encryption');
-    writeFileSync('${file}', await makeBackup('portable test password'));
+    writeFileSync('${file}', await makeBackup({ password: 'portable test password' }));
   `);
   assert.ok(!readFileSync(file).includes('Portable demo'));
   await u1(destination, `await stageBackup(readFileSync('${file}'), 'portable test password');`);
   assert.equal(existsSync(join(destination, 'restore-next', 'chats.json')), false);
   assert.deepEqual(await u1(destination, 'return titles();'), ['Portable demo']);
+});
+
+test('Backup export rejects missing consent before producing a file', async (t) => {
+  const data = mkdtempSync(join(tmpdir(), 'u1-consent-'));
+  t.after(() => rmSync(data, { recursive: true, force: true }));
+  const results = await u1(data, `
+    chat('Preserve me');
+    const errors = [];
+    for (const options of [undefined, {}, {password: ''}, {allowUnencrypted: false}, {allowUnencrypted: 'true'}, {password: 'secret', allowUnencrypted: true}]) {
+      await makeBackup(options).catch(error => errors.push(error.name + ':' + error.message));
+    }
+    return {errors, titles: titles()};
+  `);
+  assert.equal(results.errors.length, 6);
+  assert.deepEqual(results.titles, ['Preserve me']);
 });

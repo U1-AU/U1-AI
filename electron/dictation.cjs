@@ -8,7 +8,7 @@ const { BrowserWindow, clipboard, globalShortcut, screen } = require('electron')
 const KEYS = 'Alt+Shift+Space';
 const LONGEST = 3 * 60_000;
 
-module.exports = function createDictation({ appUrl, hands, log = () => {} }) {
+module.exports = function createDictation({ appUrl, hands, log = () => {}, backendReady = () => false }) {
   let strip = null;
   let state = 'idle';
   let limit = null;
@@ -39,6 +39,7 @@ module.exports = function createDictation({ appUrl, hands, log = () => {} }) {
   }
 
   async function start() {
+    if (!backendReady()) return;
     close();
     state = 'opening';
     const { workArea } = screen.getDisplayNearestPoint(screen.getCursorScreenPoint());

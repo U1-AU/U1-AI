@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { CheckCircle2, TriangleAlert } from 'lucide-react';
-import type { FileCheckpointMeta, HardwareProfile, SpeedSample, SystemTelemetry, VoiceStatus } from '../../shared/types';
+import type { FileCheckpointMeta, HardwareProfile, SpeedSample, SystemTelemetry, VoiceStatus, WorkloadProfile } from '../../shared/types';
 import { formatBytes } from '../lib/utils';
 import { ProgressBar } from './ProgressBar';
 
@@ -11,7 +11,7 @@ interface SecurityReport {
   checks: Array<{ id: string; label: string; ok: boolean; detail: string }>;
 }
 
-export type CoolingPerfMode = 'quiet' | 'balanced' | 'peak';
+export type CoolingPerfMode = WorkloadProfile;
 
 interface SystemPanelProps {
   hardware: HardwareProfile | null;
@@ -24,9 +24,10 @@ interface SystemPanelProps {
 }
 
 const MODES: Array<[CoolingPerfMode, string, string]> = [
-  ['quiet', 'Quiet', 'Short memory, no thinking'],
-  ['balanced', 'Balanced', 'Thinks before it answers'],
-  ['peak', 'Best quality', 'Checks each answer twice'],
+  ['quiet', 'Quiet', 'One chat at a time; smaller Ollama context, less thinking'],
+  ['balanced', 'Balanced', 'Up to two chats; no automatic second pass'],
+  ['focused', 'Focused', 'One chat at a time; keep your selected context and thinking'],
+  ['custom', 'Custom', 'Restore your saved answer settings'],
 ];
 
 const get = <T,>(path: string): Promise<T | null> =>
@@ -129,7 +130,8 @@ export function SystemPanel({ hardware, telemetry, cpuHistory, speedSamples, mod
       </section>
 
       <section>
-        <h3>How hard to work</h3>
+        <h3>Workload profile</h3>
+        <p>Applies to new chat turns. Does not change fans, clocks, provider prices or stop loaded models.</p>
         <div className="modes">
           {MODES.map(([id, name, detail]) => (
             <button key={id} type="button" aria-pressed={mode === id} onClick={() => void onApplyPerfMode(id)}>
@@ -141,7 +143,7 @@ export function SystemPanel({ hardware, telemetry, cpuHistory, speedSamples, mod
         {thermal && (
           <p>
             {thermal.powerSource === 'Battery' ? `On battery${thermal.batteryPercent === undefined ? '' : ` (${thermal.batteryPercent}%)`}, which can slow answers. ` : ''}
-            {thermal.cpuSpeedLimit < 100 ? `The processor is limited to ${thermal.cpuSpeedLimit}% to stay cool.` : 'The processor is running at full speed.'}
+            {thermal.cpuSpeedLimit === undefined ? 'CPU speed limit is not reported by this device.' : thermal.cpuSpeedLimit < 100 ? `Reported CPU speed limit: ${thermal.cpuSpeedLimit}%.` : 'No CPU speed restriction reported.'}
           </p>
         )}
       </section>
