@@ -397,7 +397,7 @@ export function MediaDataGovernancePanel() {
             </label>
             <label className="mc-field">
               <span>DP ε</span>
-              <input className="mc-input" type="number" step="0.1" min="0.05" value={epsilon} onChange={(e) => setEpsilon(e.target.value)} />
+              <input className="mc-input" type="number" step="0.05" min="0.05" value={epsilon} onChange={(e) => setEpsilon(e.target.value)} />
             </label>
           </div>
           <div className="mc-actions">
