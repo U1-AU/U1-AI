@@ -205,6 +205,7 @@ const settingsPatchSchema = z.object({
   askBeforeRead: z.boolean().optional(),
   commandTimeoutSec: z.number().int().min(5).max(300).optional(),
   maxParallelTurns: z.number().int().min(1).max(4).optional(),
+  workloadProfile: z.enum(['custom', 'quiet', 'balanced', 'focused']).optional(),
   dailyChecks: z.boolean().optional(),
   autoInstallUpdates: z.boolean().optional(),
   analytics: z.boolean().optional(),

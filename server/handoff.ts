@@ -49,9 +49,10 @@ export async function askModel(params: {
     evalDurationMs: result.evalDurationMs,
     totalDurationMs: Date.now() - started,
     tokensPerSecond: result.tokensPerSecond,
+    speedBasis: result.speedBasis,
     cost: result.cost,
   };
-  store.recordModelTurn(model, result.tokensPerSecond);
+  store.recordModelTurn(model, result.speedBasis === 'engine' ? result.tokensPerSecond : undefined);
   recordAnswer(model, true);
   conversation.updatedAt = Date.now();
   if (store.getConversation(conversation.id)) store.saveConversation(conversation);

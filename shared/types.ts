@@ -1,5 +1,6 @@
 import type { PulledFrom } from './pulls.js';
 import type { Computer } from './recommended.js';
+export type WorkloadProfile = 'custom' | 'quiet' | 'balanced' | 'focused';
 export type EngineProvider = 'ollama' | 'local_api';
 
 export type AssistantMode = 'chat' | 'agent' | 'plan';
@@ -122,6 +123,8 @@ export interface ToolCallRecord {
   resolvedAt?: number;
 }
 
+export type SpeedBasis = 'engine' | 'observed' | 'estimated' | 'unknown';
+
 export interface MessageMetrics {
   promptTokens?: number;
   completionTokens?: number;
@@ -130,6 +133,7 @@ export interface MessageMetrics {
   promptDurationMs?: number;
   totalDurationMs?: number;
   tokensPerSecond?: number;
+  speedBasis?: SpeedBasis;
   model?: string;
   /** What a cloud model cost, in US dollars, from the list prices */
   cost?: number;
@@ -484,6 +488,8 @@ export interface AppSettings {
   commandTimeoutSec: number;
   /** How many answers may run at once when they use the same model */
   maxParallelTurns: number;
+  /** Reversible app-level limits, separate from the saved custom settings. */
+  workloadProfile?: WorkloadProfile;
   /** Limit approved commands to the project folder (macOS) */
   commandSandbox: boolean;
   /** Refuse every connection to another computer */
@@ -889,8 +895,8 @@ export interface SystemTelemetry {
     expiresAt?: string;
   }>;
   thermal?: {
-    cpuSpeedLimit: number;
-    cpuSchedulerLimit: number;
+    cpuSpeedLimit?: number;
+    cpuSchedulerLimit?: number;
     powerSource: 'AC' | 'Battery' | 'Unknown';
     batteryPercent?: number;
     thermalWarning: string | null;
@@ -967,7 +973,7 @@ export interface AnalyticsReport {
   steps: Array<{ start: number; local: AnalyticsTotals; cloud: AnalyticsTotals }>;
   /** Answers by weekday, Monday first, and hour */
   hours: number[][];
-  models: Array<{ model: string; cloud: boolean; answers: number; tokens: number; cost: number; speed?: number }>;
+  models: Array<{ model: string; cloud: boolean; answers: number; tokens: number; cost: number; speed?: number; engineSamples?: number; observedSpeed?: number; observedSamples?: number; unverifiedSamples?: number; firstOutputMs?: number; firstOutputSamples?: number }>;
   /** Cloud models whose price U1 does not know, so their cost is missing */
   unpriced: string[];
 }

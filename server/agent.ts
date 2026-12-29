@@ -1,3 +1,4 @@
+import { effectiveWorkload } from '../shared/workload.js';
 import { assessCommandRisk } from './risk.js';
 import { cloudProviderOf } from '../shared/models.js';
 import { leavesComputer } from './limits.js';
@@ -908,9 +909,10 @@ export async function runAssistantTurn(params: {
     unattended = false,
     localOnly = false,
   } = params;
+  const effective = effectiveWorkload(params.settings, conversation.model);
   const settings: AppSettings = {
-    ...params.settings,
-    contextLimit: (await contextFor(params.settings, conversation.model)) as AppSettings['contextLimit'],
+    ...effective,
+    contextLimit: (await contextFor(effective, conversation.model)) as AppSettings['contextLimit'],
   };
   const planning=conversation.mode==='plan';
   const isolated=settings.projects?.find(p=>p.id===conversation.projectId)?.isolated;
@@ -1016,6 +1018,7 @@ export async function runAssistantTurn(params: {
   let contextTokens: number | undefined;
   let totalCompletionTokens = 0;
   let totalEvalMs = 0;
+  const speedBases = new Set<string>();
   let totalCost: number | undefined;
   let totalDurationMs = 0;
   const ownTools = !inFolder
@@ -1089,8 +1092,8 @@ export async function runAssistantTurn(params: {
     });
     if (first.cost !== undefined) totalCost = (totalCost ?? 0) + first.cost;
     if (first.promptTokens) totalPromptTokens += first.promptTokens;
-    if (first.completionTokens) totalCompletionTokens += first.completionTokens;
-    if (first.evalDurationMs) totalEvalMs += first.evalDurationMs;
+    if (first.completionTokens) { totalCompletionTokens += first.completionTokens; speedBases.add(first.evalDurationMs ? first.speedBasis ?? 'unknown' : 'unknown'); }
+    if (first.evalDurationMs) { totalEvalMs += first.evalDurationMs; if (!first.completionTokens) speedBases.add('unknown'); }
     if (first.totalDurationMs) totalDurationMs += first.totalDurationMs;
 
     if (!signal.aborted && draft.trim()) {
@@ -1120,8 +1123,8 @@ export async function runAssistantTurn(params: {
       });
       if (second.cost !== undefined) totalCost = (totalCost ?? 0) + second.cost;
       if (second.promptTokens) totalPromptTokens += second.promptTokens;
-      if (second.completionTokens) totalCompletionTokens += second.completionTokens;
-      if (second.evalDurationMs) totalEvalMs += second.evalDurationMs;
+      if (second.completionTokens) { totalCompletionTokens += second.completionTokens; speedBases.add(second.evalDurationMs ? second.speedBasis ?? 'unknown' : 'unknown'); }
+      if (second.evalDurationMs) { totalEvalMs += second.evalDurationMs; if (!second.completionTokens) speedBases.add('unknown'); }
       if (second.totalDurationMs) totalDurationMs += second.totalDurationMs;
     }
     emit({ type: 'status', label: '' });
@@ -1169,8 +1172,8 @@ export async function runAssistantTurn(params: {
       totalPromptTokens += result.promptTokens;
       contextTokens = result.promptTokens + (result.completionTokens ?? 0);
     }
-    if (result.completionTokens) totalCompletionTokens += result.completionTokens;
-    if (result.evalDurationMs) totalEvalMs += result.evalDurationMs;
+    if (result.completionTokens) { totalCompletionTokens += result.completionTokens; speedBases.add(result.evalDurationMs ? result.speedBasis ?? 'unknown' : 'unknown'); }
+    if (result.evalDurationMs) { totalEvalMs += result.evalDurationMs; if (!result.completionTokens) speedBases.add('unknown'); }
     if (result.totalDurationMs) totalDurationMs += result.totalDurationMs;
 
     if (!result.toolCalls.length && activeTools && !cloudProviderOf(conversation.model)) {
@@ -1349,8 +1352,9 @@ export async function runAssistantTurn(params: {
 
   if (signal.aborted) throw new Error('Stopped');
 
+  const basis = speedBases.size === 1 ? [...speedBases][0] : 'unknown';
   const tokPerSec =
-    totalCompletionTokens > 0 && totalEvalMs > 0
+    (basis === 'engine' || basis === 'observed') && totalCompletionTokens > 0 && totalEvalMs > 0
       ? Number(((totalCompletionTokens / totalEvalMs) * 1000).toFixed(1))
       : undefined;
 
@@ -1362,13 +1366,14 @@ export async function runAssistantTurn(params: {
     evalDurationMs: totalEvalMs || undefined,
     totalDurationMs: totalDurationMs || undefined,
     tokensPerSecond: tokPerSec,
+    speedBasis: basis === 'engine' || basis === 'observed' || basis === 'estimated' ? basis : 'unknown',
     model: conversation.model,
     cost: totalCost,
     contextTokens,
     contextLimit: cloudProviderOf(conversation.model) ? undefined : settings.contextLimit,
   };
 
-  if (tokPerSec && totalCompletionTokens > 0) {
+  if (basis === 'engine' && tokPerSec && totalCompletionTokens > 0) {
     lastSpeedSample = {
       timestamp: Date.now(),
       tokPerSec,
@@ -1377,7 +1382,7 @@ export async function runAssistantTurn(params: {
     };
     store.addSpeedSample(lastSpeedSample);
   }
-  store.recordModelTurn(conversation.model, tokPerSec);
+  store.recordModelTurn(conversation.model, basis === 'engine' ? tokPerSec : undefined);
   recordAnswer(conversation.model, true);
 
   conversation.updatedAt = Date.now();

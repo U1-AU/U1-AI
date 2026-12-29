@@ -301,6 +301,7 @@ export function Analytics({
 
             <section>
               <h3>Models</h3>
+              <p>Engine rate uses reported generation time. Stream rate is client-observed and includes network delay. Unverified and legacy samples are not ranked as measured.</p>
               <div className="table-wrap custom-scroll">
                 <table>
                   <thead>
@@ -308,7 +309,10 @@ export function Analytics({
                       <th scope="col">Model</th>
                       <th scope="col">Answers</th>
                       <th scope="col">Tokens</th>
-                      <th scope="col">Per second</th>
+                      <th scope="col">Engine tok/s</th>
+                      <th scope="col">Stream tok/s</th>
+                      <th scope="col">First output</th>
+                      <th scope="col">Unverified requests</th>
                       {online && <th scope="col">Cost</th>}
                     </tr>
                   </thead>
@@ -323,7 +327,10 @@ export function Analytics({
                         </th>
                         <td>{count(model.answers)}</td>
                         <td>{count(model.tokens)}</td>
-                        <td>{model.speed ?? '–'}</td>
+                        <td>{model.speed === undefined ? 'Not measured' : `${model.speed} (${model.engineSamples ?? 0})`}</td>
+                        <td>{model.observedSpeed === undefined ? 'Not measured' : `${model.observedSpeed} (${model.observedSamples ?? 0})`}</td>
+                        <td>{model.firstOutputMs === undefined ? 'Not measured' : `${(model.firstOutputMs / 1000).toFixed(2)} s (${model.firstOutputSamples ?? 0})`}</td>
+                        <td>{model.unverifiedSamples ?? '–'}</td>
                         {online && <td>{!model.cloud ? 'Free' : report.unpriced.includes(model.model) ? 'Not known' : money(model.cost)}</td>}
                       </tr>
                     ))}

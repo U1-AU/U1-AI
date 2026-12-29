@@ -211,6 +211,7 @@ router.post('/api/models/unload', async (req, res) => {
     res.status(400).json({ error: 'Invalid model name' });
     return;
   }
+  if (turns.list().some(turn => turn.model === parsed.data.model)) { res.status(409).json({ error: 'This model has a running or queued chat. Stop or finish it first.' }); return; }
   try {
     await setOllamaModelKeepAlive(store.getSettings(), parsed.data.model, 0);
     res.json({ ok: true });

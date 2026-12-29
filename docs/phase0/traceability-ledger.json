@@ -9,8 +9,8 @@
     "total": 646,
     "byStatus": {
       "implemented": 197,
-      "missing": 423,
-      "partial": 26
+      "partial": 27,
+      "missing": 422
     },
     "byPhase": {
       "phase-0": 12,
@@ -327,14 +327,17 @@
       "status": "partial",
       "implementationFiles": [
         "server/analytics.ts",
-        "server/routes/analytics.ts"
+        "server/providers.ts",
+        "server/cloud.ts",
+        "src/components/Analytics.tsx"
       ],
       "testFiles": [
-        "tests/analytics.test.ts"
+        "tests/analytics.test.ts",
+        "tests/analytics-migration.test.ts"
       ],
-      "evidence": "Local speed and model performance stats are tracked.",
+      "evidence": "Engine and observed stream throughput separated; first-output latency is counted; legacy/unverified samples excluded from measured rates; SQLite migration tested.",
       "blockers": [],
-      "nextAction": "Add startup/memory/token latency profiling and hardware-separated benchmarks."
+      "nextAction": "Add real startup/memory/thermal benchmarks and visual acceptance."
     },
     {
       "id": "U1-0017",
@@ -3146,12 +3149,20 @@
       "section": "Operations and platforms",
       "phase": "phase-3",
       "priority": "P2",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
+      "status": "partial",
+      "implementationFiles": [
+        "src/components/Analytics.tsx",
+        "src/components/SystemPanel.tsx",
+        "server/analytics.ts",
+        "shared/workload.ts"
+      ],
+      "testFiles": [
+        "tests/analytics.test.ts",
+        "tests/workload.test.ts"
+      ],
+      "evidence": "Model rate, sample counts and first output are displayed separately; reversible workload profiles cap new chat concurrency. Local isolated fixtures passed.",
       "blockers": [],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-3."
+      "nextAction": "Verify dashboard on actual macOS and mobile, live workloads and hardware-specific measurements."
     },
     {
       "id": "U1-0184",
@@ -10065,7 +10076,7 @@
     },
     {
       "id": "U1-0646",
-      "title": "Maintain a machine-readable traceability ledger for every ID 0001\u20130646, mapping implementation files, acceptance tests, evidence, blockers and status",
+      "title": "Maintain a machine-readable traceability ledger for every ID 0001–0646, mapping implementation files, acceptance tests, evidence, blockers and status",
       "section": "Current repository baseline and additional mandatory audit gates",
       "phase": "phase-0",
       "priority": "P0",

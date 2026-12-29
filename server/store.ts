@@ -58,6 +58,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   askBeforeRead: false,
   commandTimeoutSec: 30,
   maxParallelTurns: 2,
+  workloadProfile: 'custom',
   commandSandbox: true,
   blockOutside: false,
   monthlyLimit: 0,
