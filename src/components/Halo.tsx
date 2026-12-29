@@ -1,4 +1,6 @@
 import { useEffect, useRef, type RefObject } from 'react';
+import { observeVisualActivity } from '../lib/visualActivity';
+import type { VisualMode } from '../lib/appearancePolicy';
 
 const { sin, cos, PI, exp } = Math;
 const circle = PI * 2;
@@ -20,12 +22,14 @@ const MOODS: Record<HaloMood, { speed: number; from: number[]; to: number[] }> =
 export function Halo({ mood = 'idle', level }: { mood?: HaloMood; level?: RefObject<number> }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const wanted = useRef(mood);
+  const redraw = useRef<() => void>(() => {});
+  useEffect(() => redraw.current(), [mood]);
   wanted.current = mood;
   useEffect(() => {
     const canvas = ref.current!;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
-    const motion = matchMedia('(prefers-reduced-motion: reduce)');
+    let mode: VisualMode = 'hidden';
     const scale = Math.min(2, Math.max(1.5, window.devicePixelRatio));
     canvas.width = 960 * scale;
     canvas.height = 240 * scale;
@@ -48,10 +52,12 @@ export function Halo({ mood = 'idle', level }: { mood?: HaloMood; level?: RefObj
     const shape = { ...MOODS[wanted.current], energy: 0, x: 0, y: 0 };
     const aim = { x: 0, y: 0, typing: 0 };
     const onMove = (event: PointerEvent) => {
+      if (mode !== 'animated') return;
       aim.x = event.clientX / window.innerWidth - 0.5;
       aim.y = event.clientY / window.innerHeight - 0.5;
     };
     const onInput = () => {
+      if (mode !== 'animated') return;
       aim.typing = Math.min(0.5, aim.typing + 0.12);
     };
     /** Glides towards the wanted mood, so that nothing jumps. */
@@ -138,33 +144,38 @@ export function Halo({ mood = 'idle', level }: { mood?: HaloMood; level?: RefObj
       last = -Infinity;
     let time = 0;
     const tick = (now: number) => {
-      if (document.hidden) return;
+      if (mode !== 'animated') return;
       // Slower on battery, and while a model on this computer needs the processor.
       if (now - last >= (document.documentElement.dataset.calm === 'true' ? 80 : 1000 / 30 - 1)) {
         // Added up rather than read from the clock, so that a change of speed never jumps.
-        if (!motion.matches) time += (Math.min(100, now - last) / 1000) * shape.speed;
+        time += (Math.min(100, now - last) / 1000) * shape.speed;
         settle();
         render(ctx, time);
         last = now;
       }
-      if (!motion.matches) frame = requestAnimationFrame(tick);
+      frame = requestAnimationFrame(tick);
     };
-    const restart = () => {
+    const renderStatic = () => {
+      if (mode !== 'static') return;
+      Object.assign(shape, MOODS[wanted.current], { energy: 0, x: 0, y: 0 });
+      render(ctx, 0);
+    };
+    redraw.current = renderStatic;
+    const stopObserver = observeVisualActivity(canvas, (next) => {
+      mode = next;
       cancelAnimationFrame(frame);
-      last = -Infinity;
-      tick(performance.now());
-    };
-    restart();
+      last = performance.now();
+      if (mode === 'static') renderStatic();
+      else if (mode === 'animated') frame = requestAnimationFrame(tick);
+    });
     window.addEventListener('pointermove', onMove, { passive: true });
     document.addEventListener('input', onInput);
-    motion.addEventListener('change', restart);
-    document.addEventListener('visibilitychange', restart);
     return () => {
       cancelAnimationFrame(frame);
       window.removeEventListener('pointermove', onMove);
       document.removeEventListener('input', onInput);
-      motion.removeEventListener('change', restart);
-      document.removeEventListener('visibilitychange', restart);
+      stopObserver();
+      redraw.current = () => {};
     };
   }, [level]);
   return <canvas className="halo" ref={ref} width="1920" height="480" aria-hidden="true" />;

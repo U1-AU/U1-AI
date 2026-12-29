@@ -214,7 +214,8 @@ export function collector(params: ChatParams) {
         completionTokens,
         evalDurationMs,
         totalDurationMs: Date.now() - started,
-        tokensPerSecond: Number(((completionTokens / evalDurationMs) * 1000).toFixed(1)),
+        tokensPerSecond: completionTokens > 0 && (thinkingAt !== undefined || writingAt !== undefined) ? Number(((completionTokens / evalDurationMs) * 1000).toFixed(1)) : undefined,
+        speedBasis: completionTokens > 0 && (thinkingAt !== undefined || writingAt !== undefined) ? 'observed' as const : 'unknown' as const,
       };
     },
   };

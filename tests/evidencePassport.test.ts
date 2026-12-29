@@ -256,7 +256,9 @@ test('EvidenceStore persists passports with 0o600 permissions, filters listings,
 test('evidenceRoutes exposes Zod-validated Express endpoints for indexing, search, passports, and verification', async () => {
   assert.equal(typeof evidenceRoutes, 'function');
 
-  const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'u1-evidence-ws-')));
+  // macOS resolves TMPDIR below /private/var, which the production workspace guard intentionally blocks.
+  // Use a disposable project beside the repository, as the other route tests do.
+  const root = fs.realpathSync(fs.mkdtempSync(path.join(process.cwd(), '.tmp-u1-evidence-ws-')));
   const passportDir = fs.mkdtempSync(path.join(os.tmpdir(), 'u1-evidence-api-'));
   fs.mkdirSync(path.join(root, 'src'), { recursive: true });
   fs.writeFileSync(
@@ -270,12 +272,14 @@ test('evidenceRoutes exposes Zod-validated Express endpoints for indexing, searc
   app.use(createEvidenceRouter({ passportDir }));
 
   const server = http.createServer(app);
-  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', () => resolve()));
-  const address = server.address();
-  assert.ok(address && typeof address === 'object');
-  const baseUrl = `http://127.0.0.1:${address.port}`;
-
   try {
+    await new Promise<void>((resolve, reject) => {
+      server.once('error', reject);
+      server.listen(0, '127.0.0.1', resolve);
+    });
+    const address = server.address();
+    assert.ok(address && typeof address === 'object');
+    const baseUrl = `http://127.0.0.1:${address.port}`;
     // 1. POST /api/evidence/index validation & success
     const badIndex = await fetch(`${baseUrl}/api/evidence/index`, {
       method: 'POST',
@@ -381,7 +385,7 @@ test('evidenceRoutes exposes Zod-validated Express endpoints for indexing, searc
     });
     assert.equal(verifyMissing.status, 404);
   } finally {
-    await new Promise<void>((resolve) => server.close(() => resolve()));
+    if (server.listening) await new Promise<void>((resolve) => server.close(() => resolve()));
     fs.rmSync(root, { recursive: true, force: true });
     fs.rmSync(passportDir, { recursive: true, force: true });
   }

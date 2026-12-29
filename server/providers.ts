@@ -1,3 +1,4 @@
+import { effectiveWorkload } from '../shared/workload.js';
 import { recordRequest } from './analytics.js';
 import type {
   AppSettings,
@@ -7,13 +8,14 @@ import type {
   InstalledModel,
   ModelDetailsInfo,
   SystemTelemetry,
+  SpeedBasis,
 } from '../shared/types.js';
 
 import { addSpending, assertWithinLimit } from './limits.js';
 import { resultForModel } from './outside.js';
 import { costOf } from '../shared/prices.js';
 import { contextFor } from './contextSize.js';
-import { cloudProviderOf, localEfforts, MISSING_MODEL } from '../shared/models.js';
+import { cloudProviderOf, localEfforts, MISSING_MODEL, runsOnline } from '../shared/models.js';
 import { streamCloudChat } from './cloud.js';
 import { patientPost } from './patient.js';
 import { getHardwareProfile } from './system.js';
@@ -65,6 +67,7 @@ export interface StreamTurnResult {
   promptDurationMs?: number;
   totalDurationMs?: number;
   tokensPerSecond?: number;
+  speedBasis?: SpeedBasis;
   /** Parts of promptTokens that cloud models charge at another price */
   cachedTokens?: number;
   cacheWriteTokens?: number;
@@ -693,7 +696,17 @@ async function countedCloudChat(params: ChatParams): Promise<StreamTurnResult> {
 }
 
 export async function streamProviderChat(params: ChatParams): Promise<StreamTurnResult> {
+  const effective = effectiveWorkload(params.settings, params.model);
+  const quietLocal = effective.workloadProfile === 'quiet' && effective.provider === 'ollama' && !runsOnline(params.model);
   const started = Date.now();
+  const monotonicStart = performance.now();
+  let firstOutputMs: number | undefined;
+  const original = params;
+  const note = (delta: string) => { if (delta && firstOutputMs === undefined) firstOutputMs = Math.round(performance.now() - monotonicStart); };
+  params = { ...params, settings: effective, enableThinking: quietLocal ? false : params.enableThinking,
+    onToken: delta => { note(delta); original.onToken(delta); },
+    onThinking: delta => { note(delta); original.onThinking(delta); },
+  };
   if (cloudProviderOf(params.model)) assertWithinLimit(params.model);
   const result = cloudProviderOf(params.model)
     ? await countedCloudChat(params)
@@ -709,7 +722,7 @@ export async function streamProviderChat(params: ChatParams): Promise<StreamTurn
     charged: result.cost,
   };
   if (cloudProviderOf(params.model)) result.cost = costOf(params.model, use);
-  if (!params.uncounted) recordRequest(params.model, { ...use, ms: result.totalDurationMs ?? Date.now() - started, writingMs: result.evalDurationMs });
+  if (!params.uncounted) recordRequest(params.model, { ...use, ms: result.totalDurationMs ?? Date.now() - started, writingMs: result.evalDurationMs, speedBasis: result.speedBasis, firstOutputMs });
   return result;
 }
 
@@ -888,6 +901,7 @@ async function streamOllamaChat(
     promptDurationMs,
     totalDurationMs,
     tokensPerSecond,
+    speedBasis: tokensPerSecond !== undefined ? 'engine' : 'unknown',
   };
 }
 
@@ -1044,6 +1058,7 @@ async function streamCompatibleChat(params: ChatParams): Promise<StreamTurnResul
     completionTokens: approxCompletion,
     evalDurationMs,
     totalDurationMs,
-    tokensPerSecond: Number(((approxCompletion / evalDurationMs) * 1000).toFixed(1)),
+    tokensPerSecond: completionTokens > 0 && firstTokenAt ? Number(((completionTokens / evalDurationMs) * 1000).toFixed(1)) : undefined,
+    speedBasis: completionTokens > 0 && firstTokenAt ? 'observed' : approxCompletion > 0 && !completionTokens ? 'estimated' : 'unknown',
   };
 }

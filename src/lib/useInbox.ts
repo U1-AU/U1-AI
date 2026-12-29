@@ -11,7 +11,10 @@ export const stopEverything = () => request<{ stopped: number }>('/api/stop-ever
 /** What finished and what waits. `working` makes it look again as soon as an answer starts or ends. */
 export function useInbox(working: number) {
   const [inbox, setInbox] = useState<Inbox>();
-  const [done, setDone] = useState<string[]>(() => JSON.parse(localStorage.getItem(DONE) ?? '[]') as string[]);
+  const [done, setDone] = useState<string[]>(() => {
+    try { const value = JSON.parse(localStorage.getItem(DONE) ?? '[]'); return Array.isArray(value) ? value.filter(item => typeof item === 'string').slice(-400) : []; }
+    catch { return []; }
+  });
   const load = useCallback(async () => {
     const next = await request<Inbox>('/api/inbox').catch(() => undefined);
     if (next) setInbox(next);
@@ -22,7 +25,7 @@ export function useInbox(working: number) {
   }, [load, working]);
   const finish = (ids: string[], undo = false) => {
     const next = undo ? done.filter((id) => !ids.includes(id)) : [...new Set([...done, ...ids])].slice(-400);
-    localStorage.setItem(DONE, JSON.stringify(next));
+    try { localStorage.setItem(DONE, JSON.stringify(next)); } catch { /* session only */ }
     setDone(next);
   };
   const fresh = inbox?.results.filter((item) => !done.includes(item.id)) ?? [];
@@ -32,10 +35,12 @@ export function useInbox(working: number) {
 /** The first look of the day, after 5 in the morning. */
 export function isNewMorning(now = new Date()): boolean {
   const today = now.toDateString();
-  const last = localStorage.getItem(MORNING);
-  if (now.getHours() < 5 || last === today) return false;
-  localStorage.setItem(MORNING, today);
-  return last !== null;
+  try {
+    const last = localStorage.getItem(MORNING);
+    if (now.getHours() < 5 || last === today) return false;
+    localStorage.setItem(MORNING, today);
+    return last !== null;
+  } catch { return false; }
 }
 
 const count = (amount: number, one: string, more: string) => `${amount} ${amount === 1 ? one : more}`;

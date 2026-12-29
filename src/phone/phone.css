@@ -375,3 +375,27 @@ pre {
     animation: none !important;
   }
 }
+
+:root[data-high-contrast='true'] {
+  --text: #fff;
+  --dim: #ddd;
+  --line: #999;
+}
+:root[data-theme='light'][data-high-contrast='true'] {
+  --text: #080808;
+  --dim: #333;
+  --line: #646464;
+}
+:root[data-high-contrast='true'] :is(button, a, input, textarea, select):focus-visible {
+  outline: 3px solid var(--text);
+  outline-offset: 3px;
+}
+:root[data-reduced-motion='true'] *, :root[data-reduced-motion='true'] *::before, :root[data-reduced-motion='true'] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+:root[data-document-hidden='true'] *, :root[data-document-hidden='true'] *::before, :root[data-document-hidden='true'] *::after {
+  animation-play-state: paused !important;
+}

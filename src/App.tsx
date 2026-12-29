@@ -1,3 +1,4 @@
+import { canRequestLocalSuggestion, mayPublishSuggestion, suggestionIdentity, suggestionKey, SuggestionAttempts, type SuggestionIdentity } from '../shared/suggestionPolicy';
 import { every } from './lib/every';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -20,11 +21,13 @@ import { notify, setBadge } from './lib/notify';
 import { pickSmartModel } from './lib/smartRouter';
 import { getSuperpower } from './lib/superpowers';
 import { applyStreamEvent } from './lib/streamEvents';
-import { applyTheme } from './lib/theme';
+import { applyTheme, useReducedMotionPreference } from './lib/theme';
 import { messageInHash, openWidget, widgetChannel, type WidgetMessage } from './lib/widget';
 import { Warnings } from './components/Warnings';
 import { useTurns } from './lib/useTurns';
-import { isSoundEnabled, setSoundEnabled, sounds } from './lib/sounds';
+import { classifyTurnOutcome } from './lib/turnOutcome';
+import { useAlertHistory, type AlertRecord } from './lib/alertHistory';
+import { isSoundEnabled, setSoundEnabled, setSpeechActive, sounds } from './lib/sounds';
 import { Halo } from './components/Halo';
 import { TemporaryChat } from './components/TemporaryChat';
 import { Tasks } from './components/Tasks';
@@ -77,6 +80,7 @@ interface Queued {
 }
 
 export default function App() {
+  const reduceMotion = useReducedMotionPreference();
   const [settings, setSettings] = useState<AppSettings | null>(null);
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [activeConvId, showConv] = useState<string | null>(null);
@@ -134,6 +138,7 @@ export default function App() {
   const [windowDragging, setWindowDragging] = useState(false);
   const [incomingAttachments, setIncomingAttachments] = useState<AttachmentItem[]>([]);
   const [speakingId, setSpeakingId] = useState<string | null>(null);
+  useEffect(() => { setSpeechActive(Boolean(speakingId) || voiceModalOpen); return () => setSpeechActive(false); }, [speakingId, voiceModalOpen]);
   const [compacting, setCompacting] = useState(false);
   const [activeSuperpower, setActiveSuperpower] = useState<string | null>(null);
   const [finding, setFinding] = useState(false);
@@ -152,14 +157,15 @@ export default function App() {
   const dragDepthRef = useRef(0);
 
   const [alerts, setAlerts] = useState<AlertItem[]>([]);
+  const recordAlert = useRef<(record: AlertRecord) => void>(() => {});
   /** Shows a short message. Problems, and what can be opened, also stay under the bell. */
-  const pushToast = useCallback((message: string, kind: ToastItem['kind'] = 'info', action?: ToastItem['open'] | ToastItem['action']) => {
+  const pushToast = useCallback((message: string, kind: ToastItem['kind'] = 'info', action?: ToastItem['open'] | ToastItem['action'], sessionHistory = true) => {
     const id = Date.now() + Math.random();
     const open = typeof action === 'function' ? action : undefined;
     const own = typeof action === 'object' ? action : undefined;
     const item = { id, message, kind, open, action: own };
     setToasts((prev) => [...prev.slice(-3), item]);
-    if (open || kind === 'error') setAlerts((prev) => [{ ...item, at: Date.now(), seen: false }, ...prev].slice(0, 40));
+    if (sessionHistory && (open || kind === 'error')) setAlerts((prev) => [{ ...item, at: Date.now(), seen: false }, ...prev].slice(0, 40));
     setTimeout(() => setToasts((prev) => prev.filter((t) => t.id !== id)), open || own ? 9000 : 3600);
   }, []);
 
@@ -250,25 +256,45 @@ export default function App() {
   const handleStreamEvent = (convId: string, event: StreamEvent) => {
     setConversations((prev) => applyStreamEvent(prev, convId, event));
     const visible = activeConvIdRef.current === convId;
+    const show = () => openChatRef.current(convId);
     if (event.type === 'error') {
       sounds.alert();
-      pushToast(event.error, 'error');
+      pushToast(event.error, 'error', show);
+      notify('U1 could not finish', 'Open the chat to review the problem.', show);
+      return;
     }
     if (event.type !== 'done') return;
+    const outcome = classifyTurnOutcome(event.message);
+    if (outcome !== 'approval') recordAlert.current({ id: `chat:${event.message.id}:${event.conversation.updatedAt}:${outcome}`, target: 'chat', targetId: convId, outcome, at: event.conversation.updatedAt, seen: false });
+    if (outcome !== 'finished' && lastFinished.current === event.message.id) lastFinished.current = '';
     if (!visible) setUnread((prev) => new Set(prev).add(convId));
-    const waiting = event.message.toolCalls?.some((call) => call.status === 'pending_approval');
     const title = event.conversation?.title ?? conversationsRef.current.find((item) => item.id === convId)?.title ?? 'A chat';
-    const show = () => openChatRef.current(convId);
-    notify(waiting ? 'U1 needs your approval' : 'U1 has finished', title, show);
-    if (!visible) pushToast(waiting ? `${title} needs your approval` : `${title} is ready`, waiting ? 'info' : 'success', show);
     if (event.speedSample) {
       setSpeedSamples((prev) => [...prev.slice(-39), event.speedSample!]);
     }
     if (event.message.toolCalls?.length) {
       void api.getAuditLog().then(setAuditLog, () => {});
     }
-    if (event.message.interrupted) return;
-    if (!waiting) lastFinished.current = event.message.id;
+    if (outcome === 'approval') {
+      notify('U1 needs your approval', title, show, 'urgent');
+      pushToast(`${title} needs your approval`, 'info', show, false);
+      if (!voiceOpenRef.current) sounds.notify();
+      return;
+    }
+    if (outcome === 'failed') {
+      notify('U1 could not finish', title, show);
+      pushToast(`${title} could not finish: ${event.message.error}`, 'error', show, false);
+      if (!voiceOpenRef.current) sounds.alert();
+      return;
+    }
+    if (outcome === 'stopped' || outcome === 'interrupted') {
+      pushToast(outcome === 'stopped' ? `${title} was stopped` : `${title} was interrupted`, 'info', show, false);
+      return;
+    }
+    notify('U1 has finished', title, show);
+    if (!visible) pushToast(`${title} is ready`, 'success', show, false);
+    lastFinished.current = event.message.id;
+    lastSuggestionCompletion.current = visible && !homeOpen ? suggestionIdentity(event.conversation) : undefined;
     // Only the chat on screen may open panels or speak.
     const preview = extractArtifactsFromMessages([event.message]).find(
       (item) => item.kind === 'html' || item.kind === 'svg',
@@ -281,8 +307,7 @@ export default function App() {
     if (visible && settings?.voiceAutoSpeak && !voiceOpenRef.current && event.message.content) {
       speakMessage(event.message.id, event.message.content);
     } else if (!voiceOpenRef.current) {
-      if (waiting) sounds.notify();
-      else sounds.complete();
+      sounds.complete();
     }
   };
   useEffect(() => setBadge(unread.size), [unread]);
@@ -293,19 +318,28 @@ export default function App() {
   const streamStartedAt = activeTurn?.startedAt ?? null;
 
   // When an answer is finished, think of what the person may want next.
-  const [suggestion, setSuggestion] = useState('');
-  const suggestFor = settings?.suggestNext && !streaming && !voiceModalOpen ? activeConvId : null;
+  const [suggestionState, setSuggestionState] = useState<{ key: string; text: string }>();
   const lastFinished = useRef('');
+  const lastSuggestionCompletion = useRef<SuggestionIdentity | undefined>(undefined);
+  const suggestionAttempts = useRef(new SuggestionAttempts());
+  const completion = lastSuggestionCompletion.current;
+  const suggestionChat = conversations.find(item => item.id === activeConvId);
+  const candidate = settings?.suggestNext && !anyTurn && !voiceModalOpen && !homeOpen && completion?.conversationId === activeConvId
+    && suggestionChat && canRequestLocalSuggestion(settings,suggestionChat.model)
+    ? suggestionIdentity(suggestionChat) : undefined;
+  const requestKey = candidate && completion && suggestionKey(candidate) === suggestionKey(completion) ? suggestionKey(candidate) : undefined;
+  const activeSuggestion = useRef(requestKey);
+  activeSuggestion.current = requestKey;
+  const suggestion = requestKey && suggestionState?.key === requestKey ? suggestionState.text : '';
   useEffect(() => {
-    setSuggestion('');
-    const conversation = conversationsRef.current.find((item) => item.id === suggestFor);
-    const last = conversation?.messages.at(-1);
-    // Only right after an answer, not each time an old chat is opened.
-    if (!conversation || last?.role !== 'assistant' || last.id !== lastFinished.current || last.image) return;
+    if (!candidate || !requestKey) { setSuggestionState(undefined); return; }
+    if (!suggestionAttempts.current.reserve(requestKey)) return;
     const stop = new AbortController();
-    api.suggestNext(conversation.id, stop.signal).then(setSuggestion, () => {});
+    api.suggestNext(candidate, stop.signal).then(text => {
+      if (mayPublishSuggestion(requestKey,activeSuggestion.current,stop.signal.aborted)) setSuggestionState({key:requestKey,text});
+    }, () => {});
     return () => stop.abort();
-  }, [suggestFor]);
+  }, [requestKey]);
 
   // Then see whether the message said something worth remembering.
   const learnFor = settings?.autoLearnMemory && !streaming ? activeConvId : null;
@@ -407,8 +441,8 @@ export default function App() {
   useEffect(() => {
     if (!settings) return;
     document.documentElement.dataset.accent = settings.accent;
-    return applyTheme(settings.theme);
-  }, [settings?.accent, settings?.theme]);
+    return applyTheme(settings.theme, settings);
+  }, [settings?.accent, settings?.theme, settings?.reduceMotion, settings?.highContrast]);
 
   // Keyboard shortcuts
   useEffect(() => {
@@ -558,6 +592,7 @@ export default function App() {
 
   const openTask = async (task: LocalTask) => {
     try {
+      if (task.error) { setReviewTaskId(task.id); setTasksOpen(true); return; }
       if (task.raceId && task.folder) {
         const chat =
           conversations.filter((item) => item.workspacePath === task.folder && viewOf(item) === 'code').sort((a, b) => b.updatedAt - a.updatedAt)[0] ??
@@ -587,13 +622,31 @@ export default function App() {
     }
   };
   const { tasks } = useTasks((task) => {
+    if (task.finishedAt) recordAlert.current({ id: `task:${task.id}:${task.finishedAt}`, target: 'task', targetId: task.id, outcome: task.error ? 'failed' : 'finished', at: task.finishedAt, seen: false });
     if (task.error) sounds.alert();
     else sounds.complete();
     notify(task.error ? 'A scheduled task did not finish' : 'A scheduled task has finished', task.name, () => void openTask(task));
-    pushToast(task.error ? `${task.name}: ${task.error}` : `${task.name} has finished`, task.error ? 'error' : 'success');
+    pushToast(task.error ? `${task.name}: ${task.error}` : `${task.name} has finished`, task.error ? 'error' : 'success', () => void openTask(task), false);
   });
 
   const inbox = useInbox(Object.keys(turns).length + tasks.filter((task) => task.running).length);
+  const alertHistory = useAlertHistory(inbox.inbox?.needs, inbox.inbox?.results);
+  recordAlert.current = alertHistory.add;
+  const durableAlerts: AlertItem[] = alertHistory.records.map(record => {
+    const chat = record.target === 'chat' ? conversations.find(item => item.id === record.targetId) : undefined;
+    const task = record.target === 'task' ? tasks.find(item => item.id === record.targetId) : undefined;
+    const title = chat?.title ?? task?.name ?? (record.target === 'chat' ? 'Chat' : 'Scheduled task');
+    const description = { finished: 'finished', failed: 'did not finish', stopped: 'was stopped', interrupted: 'was interrupted', approval: 'needs your approval' }[record.outcome];
+    return { id: record.id, message: `${title} ${description}`, kind: record.outcome === 'failed' ? 'error' : record.outcome === 'finished' ? 'success' : 'info',
+      at: record.at, seen: record.seen, pending: record.outcome === 'approval',
+      open: chat ? () => openChatRef.current(chat.id) : task ? () => {
+        if (task.finishedAt === record.at && !task.running) void openTask(task);
+        else { setReviewTaskId(task.id); setTasksOpen(true); }
+      } : undefined,
+      snooze: () => alertHistory.snooze(record.id),
+    };
+  });
+  const allAlerts = [...durableAlerts, ...alerts].sort((a, b) => b.at - a.at);
   const stopAll = () =>
     void stopEverything().then(
       ({ stopped }) => {
@@ -1215,6 +1268,7 @@ export default function App() {
         streaming={streaming}
         disabled={!models.length || (!telemetry?.engineOnline && !cloudProviderOf(activeModel))}
         suggestion={suggestion}
+        onDismissSuggestion={() => setSuggestionState(undefined)}
         options={{
           toggles: [
             {
@@ -1286,7 +1340,7 @@ export default function App() {
               : []),
             {
               label: 'Suggest the next step',
-              hint: 'Shows an idea after each answer. Press Tab to use it.',
+              hint: 'Offers a local-model next step after a finished answer. Tab to use, Escape to dismiss.',
               on: settings.suggestNext,
               onToggle: () => void applyUpdateSettings({ suggestNext: !settings.suggestNext }),
             },
@@ -1479,7 +1533,7 @@ export default function App() {
             return next;
           });
         }}
-        alerts={<Alerts items={alerts} onSeen={() => setAlerts((prev) => prev.map((item) => ({ ...item, seen: true })))} onClear={() => setAlerts([])} />}
+        alerts={<Alerts items={allAlerts} onSeen={() => { alertHistory.seen(new Set(durableAlerts.map(item => String(item.id)))); setAlerts(prev => prev.map(item => ({ ...item, seen: true }))); }} onClear={() => { alertHistory.clear(); setAlerts([]); }} />}
         engineOnline={Boolean(telemetry?.engineOnline)}
         blocked={Boolean(settings?.blockOutside)}
       />
@@ -1521,7 +1575,7 @@ export default function App() {
               {panels}
             </Page>
           ) : homeOpen && settings ? (
-            <motion.div key="view-home" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }} className="flex min-h-0 flex-1 flex-col overflow-hidden">
+            <motion.div key="view-home" initial={reduceMotion ? false : { opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: reduceMotion ? 0 : 0.2 }} className="flex min-h-0 flex-1 flex-col overflow-hidden">
               <Home
                 library={library}
                 conversations={conversations}
@@ -1565,7 +1619,7 @@ export default function App() {
               initial={{ opacity: 0, y: 6 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -4 }}
-              transition={{ duration: 0.18, ease: 'easeOut' }}
+              transition={{ duration: reduceMotion ? 0 : 0.18, ease: 'easeOut' }}
               className="flex min-h-0 flex-1 flex-col overflow-hidden"
             >
               <CodeScreen
@@ -1599,7 +1653,7 @@ export default function App() {
               initial={{ opacity: 0, y: 6 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -4 }}
-              transition={{ duration: 0.18, ease: 'easeOut' }}
+              transition={{ duration: reduceMotion ? 0 : 0.18, ease: 'easeOut' }}
               className="flex min-h-0 flex-1 flex-col overflow-hidden"
             >
         <div className={empty?'welcome':'thread'}>

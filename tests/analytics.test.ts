@@ -44,7 +44,9 @@ test('Answers from before counting began are taken from the chats, every version
   const report = analytics.analyticsReport('7');
   assert.equal(report.total.answers, 2);
   assert.deepEqual([report.total.read, report.total.written], [20, 50]);
-  assert.deepEqual(report.models, [{ model: 'qwen3.5:9b', cloud: false, answers: 2, tokens: 70, cost: 0, speed: 25 }]);
+  assert.equal(report.models[0].speed, undefined, 'legacy timings have no provenance');
+  assert.equal(report.models[0].unverifiedSamples, 2);
+  assert.equal(report.models[0].tokens, 70);
   assert.equal(report.hours.flat().reduce((sum, value) => sum + value), 2);
 });
 
@@ -70,6 +72,23 @@ test('Requests, answers and work are counted, and models with no known price are
     assert.equal(other.steps.length, length);
     assert.equal(other.steps.reduce((sum, step) => sum + step.local.answers + step.cloud.answers, 0), 4);
   }
+});
+
+test('Known engine and observed workloads remain separate; estimated and unknown rates do not rank', () => {
+  const model = 'fixture-model';
+  analytics.recordRequest(model, { read: 2, written: 100, writingMs: 1000, speedBasis: 'engine', firstOutputMs: 200 });
+  analytics.recordRequest(model, { read: 2, written: 100, writingMs: 3000, speedBasis: 'engine', firstOutputMs: 600 });
+  analytics.recordRequest(model, { read: 2, written: 20, writingMs: 2000, speedBasis: 'observed', firstOutputMs: 1000 });
+  analytics.recordRequest(model, { read: 0, written: 2000, writingMs: 10, speedBasis: 'estimated' });
+  analytics.recordRequest(model, { read: 0, written: 500, writingMs: 10 });
+  const report = analytics.analyticsReport('7').models.find(item => item.model === model)!;
+  assert.equal(report.speed, 50, 'engine rate is duration weighted');
+  assert.equal(report.engineSamples, 2);
+  assert.equal(report.observedSpeed, 10);
+  assert.equal(report.observedSamples, 1);
+  assert.equal(report.unverifiedSamples, 2);
+  assert.equal(report.firstOutputMs, 600);
+  assert.equal(report.firstOutputSamples, 3);
 });
 
 test('No text is kept, a spreadsheet can’t be tricked into running a name, and off means off', () => {

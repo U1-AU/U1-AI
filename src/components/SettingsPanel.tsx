@@ -1,6 +1,8 @@
 import { Backup } from './Backup';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { notificationsOn, setNotifications } from '../lib/notify';
+import { getNotificationPrefs, saveNotificationPrefs, SOUND_CATEGORIES, type NotificationPreferences } from '../lib/notificationPrefs';
+import { sounds, stopSoundEffects } from '../lib/sounds';
 import { openWidget } from '../lib/widget';
 import type { AccentTheme, AppSettings } from '../../shared/types';
 import { ConnectionLog } from './ConnectionLog';
@@ -96,6 +98,13 @@ export function SettingsPanel({
   };
   useEffect(() => onWantedPart(show), []);
   const [notifying, setNotifying] = useState(notificationsOn);
+  const [notificationPrefs, setNotificationPrefs] = useState(getNotificationPrefs);
+  const updateNotificationPrefs = (patch: Partial<NotificationPreferences>) => {
+    const next = saveNotificationPrefs(patch);
+    setNotificationPrefs(next);
+    if (next.soundVolume === 0) stopSoundEffects();
+  };
+  const soundLabels = { interaction: 'Interface clicks', completion: 'Completed work', approval: 'Approval requests', failure: 'Errors and warnings', voice: 'Voice start and end' };
   const toggle = (key: 'askBeforeRead' | 'commandSandbox' | 'enableThinking' | 'blockOutside' | 'wakeWord' | 'screenLook' | 'screenToCloud') => (
     <input
       type="checkbox"
@@ -135,6 +144,12 @@ export function SettingsPanel({
           ))}
         </select>
       </Row>
+      <Row label="Reduce motion" hint="Keep visual effects still. Always respects your Mac's reduced-motion setting.">
+        <input type="checkbox" role="switch" checked={Boolean(settings.reduceMotion)} onChange={(event) => void onUpdate({ reduceMotion: event.target.checked })} />
+      </Row>
+      <Row label="High contrast" hint="Sharper text, borders and keyboard focus in both light and dark themes.">
+        <input type="checkbox" role="switch" checked={Boolean(settings.highContrast)} onChange={(event) => void onUpdate({ highContrast: event.target.checked })} />
+      </Row>
       <Row label="Notifications" hint="Tells you when an answer is ready or needs your approval while you use another app.">
         <input
           type="checkbox"
@@ -154,6 +169,31 @@ export function SettingsPanel({
       <Row label="Interface sounds">
         <input type="checkbox" role="switch" checked={sound} onChange={onSound} />
       </Row>
+      <Row label="Sound volume" hint={`${Math.round(notificationPrefs.soundVolume * 100)}%`}>
+        <input type="range" min="0" max="100" step="5" aria-label="Sound volume" value={Math.round(notificationPrefs.soundVolume * 100)} onChange={event => updateNotificationPrefs({ soundVolume: Number(event.target.value) / 100 })} disabled={!sound} />
+      </Row>
+      {SOUND_CATEGORIES.map(category => (
+        <Row key={category} label={soundLabels[category]}>
+          <input type="checkbox" role="switch" checked={notificationPrefs.soundCategories[category] !== false} disabled={!sound} onChange={event => updateNotificationPrefs({ soundCategories: { [category]: event.target.checked } })} />
+        </Row>
+      ))}
+      <Row label="Preview sound" hint="Uses your current volume, quiet hours and completed-work sound setting.">
+        <button type="button" className="btn" disabled={!sound} onClick={() => sounds.complete()}>Play</button>
+      </Row>
+      <Row label="Quiet hours" hint="Mute ordinary notifications and sounds during this window, using local time.">
+        <input type="checkbox" role="switch" checked={notificationPrefs.quietHoursEnabled} onChange={event => updateNotificationPrefs({ quietHoursEnabled: event.target.checked })} />
+      </Row>
+      {notificationPrefs.quietHoursEnabled && <>
+        <Row label="Quiet hours start">
+          <input type="time" value={notificationPrefs.quietStart} onChange={event => updateNotificationPrefs({ quietStart: event.target.value })} />
+        </Row>
+        <Row label="Quiet hours end">
+          <input type="time" value={notificationPrefs.quietEnd} onChange={event => updateNotificationPrefs({ quietEnd: event.target.value })} />
+        </Row>
+        <Row label="Allow urgent approvals in quiet hours">
+          <input type="checkbox" role="switch" checked={notificationPrefs.allowUrgentInQuietHours} onChange={event => updateNotificationPrefs({ allowUrgentInQuietHours: event.target.checked })} />
+        </Row>
+      </>}
 
       </SettingsPart>
       <SettingsPart name="Permissions">
@@ -200,7 +240,7 @@ export function SettingsPanel({
       <Row label="Think before answering" hint="For models that can. At medium effort, a model on this Mac thinks only when a question needs it. On a Mac without an Apple chip, only when you ask it to think.">
         {toggle('enableThinking')}
       </Row>
-      <Row label="Answers at the same time" hint="For chats that use the same model. More needs more memory.">
+      <Row label="Answers at the same time" hint="Custom maximum for chats using the same model. A workload profile may cap it further.">
         <select
           value={settings.maxParallelTurns}
           onChange={(e) => void onUpdate({ maxParallelTurns: Number(e.target.value) })}

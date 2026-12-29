@@ -1,3 +1,4 @@
+import { effectiveWorkload } from '../shared/workload.js';
 import type { AppSettings, ChatMessage, Conversation, PlanStep, StreamEvent, WebSource } from '../shared/types.js';
 import { recordAnswer } from './analytics.js';
 import { cloudProviderOf } from '../shared/models.js';
@@ -118,7 +119,8 @@ export async function runResearch(params: {
   search?: typeof searchWeb;
   read?: typeof fetchPageText;
 }): Promise<void> {
-  const { conversation, message, settings, signal, emit, search = searchWeb, read = fetchPageText } = params;
+  const { conversation, message, signal, emit, search = searchWeb, read = fetchPageText } = params;
+  const settings = effectiveWorkload(params.settings, conversation.model);
   if (settings.blockOutside) throw new Error('Research needs the web, and outside connections are blocked for this chat.');
   const model = conversation.model;
   const started = Date.now();
@@ -268,8 +270,9 @@ export async function runResearch(params: {
     cost: totals.cost,
     totalDurationMs: Date.now() - started,
     tokensPerSecond: report.result.tokensPerSecond,
+    speedBasis: report.result.speedBasis,
   };
-  store.recordModelTurn(model, report.result.tokensPerSecond);
+  store.recordModelTurn(model, report.result.speedBasis === 'engine' ? report.result.tokensPerSecond : undefined);
   recordAnswer(model, true);
   conversation.updatedAt = Date.now();
   if (store.getConversation(conversation.id)) store.saveConversation(conversation);
