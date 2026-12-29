@@ -1,6 +1,7 @@
 import { motion } from 'framer-motion';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { AlertCircle, ArrowRight, CalendarClock, CodeXml, Download, Gauge, MessageSquare, PanelLeft, Puzzle } from 'lucide-react';
+import { AlertCircle, ArrowRight, BookOpen, CalendarClock, CodeXml, Download, Gauge, GraduationCap, Image, Lightbulb, MessageSquare, PanelLeft, PenLine, Puzzle } from 'lucide-react';
+import { U1Logo } from './U1Logo';
 import { searchesOnly, tagsOfInstalled } from '../../shared/modelTags';
 import { CLOUD, runsOnline } from '../../shared/models';
 import { RECOMMENDED, suits } from '../../shared/recommended';
@@ -113,6 +114,22 @@ export interface HomeProps {
   onPull: (model: string) => void;
 }
 
+/** Ways to begin. Each puts a first line in the message box; Code opens the Code screen. */
+const STARTS = [
+  ['Write', PenLine, 'Help me write '],
+  ['Learn', GraduationCap, 'Teach me about '],
+  ['Code', CodeXml, ''],
+  ['Picture', Image, 'Make a picture of '],
+  ['Research', BookOpen, 'Research and compare '],
+  ['Plan', Lightbulb, 'Help me plan '],
+] as const;
+
+/** A greeting for the time of day on this computer. */
+function greeting(now = new Date()) {
+  const hour = now.getHours();
+  return hour < 5 ? 'Working late' : hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
+}
+
 /** The first screen: what runs, what waits, every model, and how this computer is doing. */
 export function Home(p: HomeProps) {
   const reduceMotion = useReducedMotionPreference();
@@ -192,14 +209,34 @@ export function Home(p: HomeProps) {
             }}
           />
         </div>}
-        <motion.h1 initial={reduceMotion ? false : { opacity: 0, y: 10, filter: 'blur(8px)' }} animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }} transition={{ duration: reduceMotion ? 0 : 0.6, ease: [0.2, 0.8, 0.2, 1] }}>
-          What should we do next?
+        <motion.h1 className="greet" initial={reduceMotion ? false : 'hidden'} animate="shown" variants={{ shown: { transition: { staggerChildren: 0.045 } } }}>
+          <span className="greet-mark" aria-hidden="true"><U1Logo size={40} /></span>
+          {greeting().split(' ').map((word, index) => (
+            <motion.span key={index} className="greet-word" variants={{ hidden: { opacity: 0, y: 14, filter: 'blur(10px)' }, shown: { opacity: 1, y: 0, filter: 'blur(0px)', transition: { duration: 0.55, ease: [0.2, 0.8, 0.2, 1] } } }}>
+              {word}{' '}
+            </motion.span>
+          ))}
         </motion.h1>
         {bodies.length ? p.composer : (
           <button type="button" className="btn primary home-first" onClick={() => p.onModels('suggested')}>
             <Download /> Pull your first model
           </button>
         )}
+        <motion.div className="starts" role="group" aria-label="Start with" initial={reduceMotion ? false : 'hidden'} animate="shown" variants={{ shown: { transition: { staggerChildren: 0.05, delayChildren: 0.35 } } }}>
+          {STARTS.map(([label, Icon, text]) => (
+            <motion.button
+              key={label}
+              type="button"
+              className="start-chip"
+              variants={{ hidden: { opacity: 0, y: 8 }, shown: { opacity: 1, y: 0, transition: { type: 'spring', stiffness: 420, damping: 30 } } }}
+              whileHover={reduceMotion ? undefined : { y: -2 }}
+              whileTap={reduceMotion ? undefined : { scale: 0.97 }}
+              onClick={() => (label === 'Code' ? p.onCode() : window.dispatchEvent(new CustomEvent('u1:focus-composer', { detail: text })))}
+            >
+              <Icon aria-hidden="true" /> {label}
+            </motion.button>
+          ))}
+        </motion.div>
       </div>
 
       <h2 className="home-state">{headline(waiting.length, working.length + activeTasks.length, downloads.length, failed)}</h2>

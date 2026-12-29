@@ -397,6 +397,7 @@ export default function App() {
     onNewChat: () => startNew(),
     onStopAll: () => stopAllRef.current(),
     onSelectStudioView: (view) => handleSelectStudioView(view),
+    onSettings: () => openDockRef.current('system'),
   });
 
   const activeConv = useMemo(
@@ -477,6 +478,7 @@ export default function App() {
     setLibraryTab(tab);
     openDock('apps');
   };
+  const openDockRef = useRef<(tab: DockTab) => void>(() => {});
   const openDock = (tab:DockTab) => {
     setPluginsTab(undefined);
     setModelsTab(undefined);
@@ -484,6 +486,7 @@ export default function App() {
     setDockOpen(true);
     if(narrow()) setSidebarOpen(false);
   };
+  openDockRef.current = openDock;
   const project = settings?.projects?.find(item=>item.id===activeConv?.projectId);
   const localOnly = Boolean(project?.localOnly);
   const isOnline = (name: string) => isModelOnline(name, models);
@@ -1356,6 +1359,7 @@ export default function App() {
     >
 
       <DropOverlay visible={windowDragging} />
+      <div className="u1-field" aria-hidden="true"><i /><i /><i /></div>
 
       {/* Left Sidebar */}
       <Sidebar
@@ -1370,6 +1374,8 @@ export default function App() {
         onSelect={openChat}
         onNewChat={startNew}
         onSearch={() => setPaletteOpen(true)}
+        theme={settings?.theme}
+        onTheme={(theme) => void applyUpdateSettings({ theme })}
         models={models.length}
         workspaceReady={Boolean(settings)}
         projects={settings?.projects??[]}

@@ -1,4 +1,5 @@
 import "@fontsource-variable/inter/index.css";
+import "@fontsource-variable/space-grotesk/index.css";
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { MotionConfig } from 'framer-motion';
@@ -14,6 +15,7 @@ import './styles/panels.css';
 import './styles/workspace.css';
 import './styles/activities.css';
 import './shell.css';
+import './styles/next.css';
 
 restoreTheme();
 const page = new URLSearchParams(location.search);
