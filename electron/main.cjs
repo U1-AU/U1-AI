@@ -10,6 +10,7 @@ const createHands = require('./hands.cjs');
 const createDictation = require('./dictation.cjs');
 const { createPermissionPolicy } = require('./permissions.cjs');
 const { createStartupGate } = require('./startup.cjs');
+const mark = require('./brand.cjs');
 
 const PORT = Number(process.env.PORT || 4321);
 const APP_URL = `http://127.0.0.1:${PORT}`;
@@ -138,7 +139,7 @@ const startupPage = 'data:text/html;charset=utf-8,' + encodeURIComponent(`<!doct
 <meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
 <meta name="viewport" content="width=device-width, initial-scale=1"><title>Starting U1 AI</title>
 <style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#181818;color:#eee;font:16px -apple-system,BlinkMacSystemFont,system-ui}main{text-align:center;padding:32px}h1{font-size:28px;letter-spacing:-1px}p{color:#c1c4cb;line-height:1.6}</style>
-<main><h1>U1 AI</h1><p role="status">Connecting to your private workspace…<br>Local models may start separately.</p></main>`);
+<main><svg width="80" height="80" viewBox="0 0 64 64" aria-hidden="true"><path fill="#a998ff" d="${mark}"/></svg><h1>U1 AI</h1><p role="status">Connecting to your private workspace…<br>Local models may start separately.</p></main>`);
 
 function openWorkspace() {
   if (quitting) return Promise.resolve(false);
