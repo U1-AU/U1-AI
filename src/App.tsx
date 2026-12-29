@@ -25,7 +25,8 @@ import { messageInHash, openWidget, widgetChannel, type WidgetMessage } from './
 import { Warnings } from './components/Warnings';
 import { useTurns } from './lib/useTurns';
 import { classifyTurnOutcome } from './lib/turnOutcome';
-import { isSoundEnabled, setSoundEnabled, sounds } from './lib/sounds';
+import { useAlertHistory, type AlertRecord } from './lib/alertHistory';
+import { isSoundEnabled, setSoundEnabled, setSpeechActive, sounds } from './lib/sounds';
 import { Halo } from './components/Halo';
 import { TemporaryChat } from './components/TemporaryChat';
 import { Tasks } from './components/Tasks';
@@ -136,6 +137,7 @@ export default function App() {
   const [windowDragging, setWindowDragging] = useState(false);
   const [incomingAttachments, setIncomingAttachments] = useState<AttachmentItem[]>([]);
   const [speakingId, setSpeakingId] = useState<string | null>(null);
+  useEffect(() => { setSpeechActive(Boolean(speakingId) || voiceModalOpen); return () => setSpeechActive(false); }, [speakingId, voiceModalOpen]);
   const [compacting, setCompacting] = useState(false);
   const [activeSuperpower, setActiveSuperpower] = useState<string | null>(null);
   const [finding, setFinding] = useState(false);
@@ -154,14 +156,15 @@ export default function App() {
   const dragDepthRef = useRef(0);
 
   const [alerts, setAlerts] = useState<AlertItem[]>([]);
+  const recordAlert = useRef<(record: AlertRecord) => void>(() => {});
   /** Shows a short message. Problems, and what can be opened, also stay under the bell. */
-  const pushToast = useCallback((message: string, kind: ToastItem['kind'] = 'info', action?: ToastItem['open'] | ToastItem['action']) => {
+  const pushToast = useCallback((message: string, kind: ToastItem['kind'] = 'info', action?: ToastItem['open'] | ToastItem['action'], sessionHistory = true) => {
     const id = Date.now() + Math.random();
     const open = typeof action === 'function' ? action : undefined;
     const own = typeof action === 'object' ? action : undefined;
     const item = { id, message, kind, open, action: own };
     setToasts((prev) => [...prev.slice(-3), item]);
-    if (open || kind === 'error') setAlerts((prev) => [{ ...item, at: Date.now(), seen: false }, ...prev].slice(0, 40));
+    if (sessionHistory && (open || kind === 'error')) setAlerts((prev) => [{ ...item, at: Date.now(), seen: false }, ...prev].slice(0, 40));
     setTimeout(() => setToasts((prev) => prev.filter((t) => t.id !== id)), open || own ? 9000 : 3600);
   }, []);
 
@@ -261,6 +264,7 @@ export default function App() {
     }
     if (event.type !== 'done') return;
     const outcome = classifyTurnOutcome(event.message);
+    if (outcome !== 'approval') recordAlert.current({ id: `chat:${event.message.id}:${event.conversation.updatedAt}:${outcome}`, target: 'chat', targetId: convId, outcome, at: event.conversation.updatedAt, seen: false });
     if (outcome !== 'finished' && lastFinished.current === event.message.id) lastFinished.current = '';
     if (!visible) setUnread((prev) => new Set(prev).add(convId));
     const title = event.conversation?.title ?? conversationsRef.current.find((item) => item.id === convId)?.title ?? 'A chat';
@@ -272,22 +276,22 @@ export default function App() {
     }
     if (outcome === 'approval') {
       notify('U1 needs your approval', title, show, 'urgent');
-      pushToast(`${title} needs your approval`, 'info', show);
+      pushToast(`${title} needs your approval`, 'info', show, false);
       if (!voiceOpenRef.current) sounds.notify();
       return;
     }
     if (outcome === 'failed') {
       notify('U1 could not finish', title, show);
-      pushToast(`${title} could not finish: ${event.message.error}`, 'error', show);
+      pushToast(`${title} could not finish: ${event.message.error}`, 'error', show, false);
       if (!voiceOpenRef.current) sounds.alert();
       return;
     }
     if (outcome === 'stopped' || outcome === 'interrupted') {
-      pushToast(outcome === 'stopped' ? `${title} was stopped` : `${title} was interrupted`, 'info', show);
+      pushToast(outcome === 'stopped' ? `${title} was stopped` : `${title} was interrupted`, 'info', show, false);
       return;
     }
     notify('U1 has finished', title, show);
-    if (!visible) pushToast(`${title} is ready`, 'success', show);
+    if (!visible) pushToast(`${title} is ready`, 'success', show, false);
     lastFinished.current = event.message.id;
     // Only the chat on screen may open panels or speak.
     const preview = extractArtifactsFromMessages([event.message]).find(
@@ -577,6 +581,7 @@ export default function App() {
 
   const openTask = async (task: LocalTask) => {
     try {
+      if (task.error) { setReviewTaskId(task.id); setTasksOpen(true); return; }
       if (task.raceId && task.folder) {
         const chat =
           conversations.filter((item) => item.workspacePath === task.folder && viewOf(item) === 'code').sort((a, b) => b.updatedAt - a.updatedAt)[0] ??
@@ -606,13 +611,31 @@ export default function App() {
     }
   };
   const { tasks } = useTasks((task) => {
+    if (task.finishedAt) recordAlert.current({ id: `task:${task.id}:${task.finishedAt}`, target: 'task', targetId: task.id, outcome: task.error ? 'failed' : 'finished', at: task.finishedAt, seen: false });
     if (task.error) sounds.alert();
     else sounds.complete();
     notify(task.error ? 'A scheduled task did not finish' : 'A scheduled task has finished', task.name, () => void openTask(task));
-    pushToast(task.error ? `${task.name}: ${task.error}` : `${task.name} has finished`, task.error ? 'error' : 'success', () => void openTask(task));
+    pushToast(task.error ? `${task.name}: ${task.error}` : `${task.name} has finished`, task.error ? 'error' : 'success', () => void openTask(task), false);
   });
 
   const inbox = useInbox(Object.keys(turns).length + tasks.filter((task) => task.running).length);
+  const alertHistory = useAlertHistory(inbox.inbox?.needs, inbox.inbox?.results);
+  recordAlert.current = alertHistory.add;
+  const durableAlerts: AlertItem[] = alertHistory.records.map(record => {
+    const chat = record.target === 'chat' ? conversations.find(item => item.id === record.targetId) : undefined;
+    const task = record.target === 'task' ? tasks.find(item => item.id === record.targetId) : undefined;
+    const title = chat?.title ?? task?.name ?? (record.target === 'chat' ? 'Chat' : 'Scheduled task');
+    const description = { finished: 'finished', failed: 'did not finish', stopped: 'was stopped', interrupted: 'was interrupted', approval: 'needs your approval' }[record.outcome];
+    return { id: record.id, message: `${title} ${description}`, kind: record.outcome === 'failed' ? 'error' : record.outcome === 'finished' ? 'success' : 'info',
+      at: record.at, seen: record.seen, pending: record.outcome === 'approval',
+      open: chat ? () => openChatRef.current(chat.id) : task ? () => {
+        if (task.finishedAt === record.at && !task.running) void openTask(task);
+        else { setReviewTaskId(task.id); setTasksOpen(true); }
+      } : undefined,
+      snooze: () => alertHistory.snooze(record.id),
+    };
+  });
+  const allAlerts = [...durableAlerts, ...alerts].sort((a, b) => b.at - a.at);
   const stopAll = () =>
     void stopEverything().then(
       ({ stopped }) => {
@@ -1498,7 +1521,7 @@ export default function App() {
             return next;
           });
         }}
-        alerts={<Alerts items={alerts} onSeen={() => setAlerts((prev) => prev.map((item) => ({ ...item, seen: true })))} onClear={() => setAlerts([])} />}
+        alerts={<Alerts items={allAlerts} onSeen={() => { alertHistory.seen(new Set(durableAlerts.map(item => String(item.id)))); setAlerts(prev => prev.map(item => ({ ...item, seen: true }))); }} onClear={() => { alertHistory.clear(); setAlerts([]); }} />}
         engineOnline={Boolean(telemetry?.engineOnline)}
         blocked={Boolean(settings?.blockOutside)}
       />
