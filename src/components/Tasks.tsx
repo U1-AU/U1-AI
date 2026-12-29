@@ -84,6 +84,7 @@ export function Tasks({
   folders,
   onClose,
   onResult,
+  reviewId,
 }: {
   models: InstalledModel[];
   model: string;
@@ -91,6 +92,7 @@ export function Tasks({
   /** Folders that were used before */
   folders: string[];
   onResult: (task: LocalTask) => Promise<void>;
+  reviewId?: string;
 }) {
   const [tasks, setTasks] = useState<LocalTask[]>([]);
   const [draft, edit] = useState<LocalTask>();
@@ -254,11 +256,11 @@ export function Tasks({
       ) : (
         <>
           <p>U1 does these at the time you choose, or when something changes. It can answer a prompt, or work on a project overnight and show you the result in the morning.</p>
-          {tasks.map((t) => {
+          {[...tasks].sort((a, b) => Number(b.id === reviewId) - Number(a.id === reviewId)).map((t) => {
             const command = (name: string) => () =>
               void action(() => studio('tasks/' + t.id + '/' + name, {}));
             return (
-              <article key={t.id}>
+              <article key={t.id} data-review={t.id === reviewId ? true : undefined}>
                 <h3>{t.name}</h3>
                 <p>{t.prompt}</p>
                 <small>

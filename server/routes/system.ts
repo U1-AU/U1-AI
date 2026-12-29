@@ -206,6 +206,7 @@ const settingsPatchSchema = z.object({
   commandTimeoutSec: z.number().int().min(5).max(300).optional(),
   maxParallelTurns: z.number().int().min(1).max(4).optional(),
   dailyChecks: z.boolean().optional(),
+  autoInstallUpdates: z.boolean().optional(),
   analytics: z.boolean().optional(),
   setupDone: z.boolean().optional(),
   commandSandbox: z.boolean().optional(),

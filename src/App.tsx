@@ -52,6 +52,7 @@ import { Transcript, type TranscriptActions } from './components/Transcript';
 import { Composer } from './components/Composer';
 import { AskStronger } from './components/AskStronger';
 import { Home } from './components/Home';
+import { chooseResume, isProjectConversation, readPreference, writePreference } from './lib/homePolicy';
 import { useTasks } from './lib/useTasks';
 import { CommandPalette } from './components/CommandPalette';
 import { Page, SidePanel } from './components/Page';
@@ -81,6 +82,9 @@ export default function App() {
   const [activeConvId, showConv] = useState<string | null>(null);
   /** The dashboard is the first screen. Opening any chat leaves it. */
   const [homeOpen, setHomeOpen] = useState(true);
+  const [resumeOnLaunch, setResumeOnLaunch] = useState(() => readPreference('resume') === 'on');
+  const [lastProjectId, setLastProjectId] = useState(() => readPreference('last-project'));
+  const resumeChecked = useRef(false);
   const setActiveConvId = useCallback((id: string | null) => {
     showConv(id);
     setHomeOpen(false);
@@ -102,6 +106,7 @@ export default function App() {
   const [dockTab, setDockTab] = useState<DockTab>('models');
   const [temporary,setTemporary]=useState(false);
   const [tasksOpen,setTasksOpen]=useState(false);
+  const [reviewTaskId, setReviewTaskId] = useState<string>();
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [compareModalOpen, setCompareModalOpen] = useState(false);
   /** Messages that were written while an answer was still coming */
@@ -445,6 +450,14 @@ export default function App() {
     [conversations, activeConvId],
   );
 
+  useEffect(() => {
+    if (!homeOpen && activeConv && isProjectConversation(activeConv)) setLastProjectId(activeConv.id);
+  }, [homeOpen, activeConv]);
+  useEffect(() => {
+    writePreference('resume', resumeOnLaunch ? 'on' : 'off');
+    writePreference('last-project', resumeOnLaunch ? lastProjectId : null);
+  }, [resumeOnLaunch, lastProjectId]);
+
   // The list holds only the end of each chat, so opening one reads the rest.
   const missing = activeConv?.partial ? activeConv.id : undefined;
   useEffect(() => {
@@ -561,10 +574,12 @@ export default function App() {
         setStudioView('chat');
         setCustomArtifacts([]);
       } else {
+        setReviewTaskId(task.id);
         setTasksOpen(true);
         return;
       }
       setTasksOpen(false);
+      setReviewTaskId(undefined);
       setDockOpen(false);
       if (narrow()) setSidebarOpen(false);
     } catch (error) {
@@ -880,7 +895,17 @@ export default function App() {
       history.replaceState(null, '', location.pathname);
       fromWidget.current(message);
     };
-    read();
+    if (!resumeChecked.current) {
+      resumeChecked.current = true;
+      if (messageInHash(location.hash)) read();
+      else if (resumeOnLaunch) {
+        const project = chooseResume(conversations, lastProjectId);
+        if (project) {
+          setActiveConvId(project.id);
+          setStudioView(viewOf(project));
+        }
+      }
+    } else read();
     window.addEventListener('hashchange', read);
     return () => window.removeEventListener('hashchange', read);
   }, [ready]);
@@ -1506,10 +1531,14 @@ export default function App() {
                 cpuHistory={cpuHistory}
                 analytics={settings.analytics}
                 composer={composer}
+                resumeProject={chooseResume(conversations, lastProjectId)}
+                resumeOnLaunch={resumeOnLaunch}
+                onResumeOnLaunchChange={setResumeOnLaunch}
                 onOpenSidebar={sidebarOpen ? undefined : () => setSidebarOpen(true)}
                 onOpenChat={openChat}
                 onOpenTask={(task) => void openTask(task)}
                 onTasks={() => setTasksOpen(true)}
+                onReviewTask={(id) => { setReviewTaskId(id); setTasksOpen(true); }}
                 onUseModel={(name) => {
                   void handleSelectModel(name);
                   window.dispatchEvent(new Event('u1:focus-composer'));
@@ -1616,7 +1645,7 @@ export default function App() {
       )}
 
       {temporary&&<TemporaryChat models={models} model={activeModel} onClose={()=>setTemporary(false)}/>}
-      {tasksOpen&&<Tasks models={models} model={activeModel} onClose={()=>setTasksOpen(false)} folders={settings?.recentWorkspaces??[]} onResult={openTask}/>}
+      {tasksOpen&&<Tasks models={models} model={activeModel} onClose={()=>{setTasksOpen(false);setReviewTaskId(undefined);}} reviewId={reviewTaskId} folders={settings?.recentWorkspaces??[]} onResult={openTask}/>}
       {askingStronger && activeConv && otherModels.length > 0 && (
         <AskStronger
           conversation={activeConv}

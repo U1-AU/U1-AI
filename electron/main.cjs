@@ -1,5 +1,6 @@
 const { app, BrowserWindow, dialog, Menu, shell, session, nativeTheme, globalShortcut, desktopCapturer, screen } = require('electron');
 const { spawn } = require('node:child_process');
+const { randomUUID } = require('node:crypto');
 const fs = require('node:fs');
 const http = require('node:http');
 const os = require('node:os');
@@ -42,6 +43,8 @@ let servicesStarted = false;
 let wantedHash = "";
 let workspaceReady = false;
 let checkingBackend = false;
+let quitChecked = false;
+let quitRequest = false;
 
 function log(msg) {
   try {
@@ -98,13 +101,18 @@ async function startBackend() {
   log('Starting the server of U1 AI');
   fs.mkdirSync(path.dirname(LOG_FILE), { recursive: true });
   const outFd = fs.openSync(LOG_FILE, 'a', 0o600);
+  let toolPath = '';
+  try {
+    const stored = fs.readFileSync(path.join(__dirname, '..', '..', 'node-bin-path.txt'), 'utf8').trim();
+    if (path.isAbsolute(stored) && fs.existsSync(path.join(stored, 'node')) && fs.existsSync(path.join(stored, 'npm'))) toolPath = stored + ':';
+  } catch { /* legacy builds may not have a toolchain record */ }
   let child;
   try {
     child = spawn(process.execPath, [serverEntry], {
       cwd: path.join(__dirname, '..'),
       env: {
         ...process.env, ELECTRON_RUN_AS_NODE: '1', PORT: String(PORT), AETHER_DATA_DIR: DATA_DIR,
-        PATH: `${os.homedir()}/.local/bin:/usr/local/bin:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin`,
+        PATH: `${toolPath}${os.homedir()}/.local/bin:/usr/local/bin:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin`,
       },
       stdio: ['ignore', outFd, outFd, 'ipc'],
     });
@@ -127,6 +135,12 @@ async function startBackend() {
   child.once('error', ended);
   child.once('exit', ended);
   hands.connect(child);
+  child.on('message', (message) => {
+    if (message?.u1 === 'upkeep-install' && serverProc === child && !OTHER_DATA) {
+      quitChecked = true;
+      app.quit();
+    }
+  });
   return true;
 }
 
@@ -409,7 +423,31 @@ if (!gotLock) {
     try { globalShortcut.unregisterAll(); } catch { /* ignore */ }
   });
 
-  app.on('before-quit', () => {
+  app.on('before-quit', (event) => {
+    // Give the private backend a bounded chance to schedule an eligible cosmetic
+    // update. No wait for preview profiles or externally owned backends.
+    if (!quitChecked && !OTHER_DATA && ownsServer && serverProc?.connected) {
+      event.preventDefault();
+      if (quitRequest) return;
+      quitRequest = true;
+      const child = serverProc;
+      const id = randomUUID();
+      let timer;
+      const proceed = () => {
+        if (quitChecked) return;
+        quitChecked = true;
+        clearTimeout(timer);
+        child.removeListener('message', response);
+        app.quit();
+      };
+      const response = (message) => {
+        if (message?.u1 === 'upkeep-quit-ready' && message.id === id) proceed();
+      };
+      child.on('message', response);
+      timer = setTimeout(proceed, 6000);
+      child.send({ u1: 'upkeep-quit', id }, (error) => { if (error) proceed(); });
+      return;
+    }
     quitting = true;
     door.revoke();
     hands.close();

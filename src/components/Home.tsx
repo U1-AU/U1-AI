@@ -1,6 +1,6 @@
 import { motion } from 'framer-motion';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { CalendarClock, CodeXml, Download, Gauge, MessageSquare, PanelLeft, Puzzle } from 'lucide-react';
+import { AlertCircle, ArrowRight, CalendarClock, CodeXml, Download, Gauge, MessageSquare, PanelLeft, Puzzle } from 'lucide-react';
 import { searchesOnly, tagsOfInstalled } from '../../shared/modelTags';
 import { CLOUD, runsOnline } from '../../shared/models';
 import { RECOMMENDED, suits } from '../../shared/recommended';
@@ -9,6 +9,7 @@ import type { AnalyticsReport, Conversation, InstalledModel, LocalTask, Spending
 import { api } from '../lib/api';
 import { pullsApi } from '../lib/pulls';
 import { taskStatus } from '../lib/taskStatus';
+import { choosePriority, headline, homeChatActivity, isFailedTask, readPreference, writePreference } from '../lib/homePolicy';
 import type { Library } from '../lib/useLibrary';
 import { formatBytes, formatRelativeTime } from '../lib/utils';
 import { Halo } from './Halo';
@@ -53,18 +54,6 @@ function bodiesOf(library: Library, turns: TurnInfo[], telemetry: SystemTelemetr
   return [...local, ...online, ...coming];
 }
 
-/** One sentence that says how things are. */
-export function headline(waiting: number, running: number, downloading: number): string {
-  const parts = [
-    waiting && `${waiting} ${waiting === 1 ? 'thing needs' : 'things need'} you`,
-    running && `${running} ${running === 1 ? 'job is' : 'jobs are'} running`,
-    downloading && `${downloading} ${downloading === 1 ? 'model is' : 'models are'} on the way`,
-  ].filter(Boolean) as string[];
-  if (!parts.length) return 'All quiet.';
-  const text = parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}` : parts[0];
-  return `${text}.`;
-}
-
 /** The last two or three minutes of one measurement. */
 function Trace({ values, max, label, now }: { values: number[]; max: number; label: string; now: string }) {
   const points = values.map((value, index) => `${(index / Math.max(1, values.length - 1)) * 100},${30 - Math.min(1, value / max) * 28}`);
@@ -107,10 +96,14 @@ export interface HomeProps {
   cpuHistory: number[];
   analytics: boolean;
   composer: ReactNode;
+  resumeProject?: Conversation;
+  resumeOnLaunch: boolean;
+  onResumeOnLaunchChange: (enabled: boolean) => void;
   onOpenSidebar?: () => void;
   onOpenChat: (id: string) => void;
   onOpenTask: (task: LocalTask) => void;
   onTasks: () => void;
+  onReviewTask: (id: string) => void;
   onUseModel: (name: string) => void;
   onModels: (tab?: 'suggested' | 'cloud') => void;
   onPlugins: () => void;
@@ -124,6 +117,9 @@ export function Home(p: HomeProps) {
   const { library, telemetry } = p;
   const [report, setReport] = useState<AnalyticsReport>();
   const [spent, setSpent] = useState<Spending>();
+  const [orbit, setOrbit] = useState(() => readPreference('orbit') !== 'off');
+  const [compact, setCompact] = useState(() => readPreference('density') === 'compact');
+  const priority = choosePriority(p.conversations, p.turns, p.tasks);
   const running = Object.values(p.turns);
   const busy = running.length;
   // Read again when an answer has ended, because the numbers have changed then.
@@ -134,33 +130,56 @@ export function Home(p: HomeProps) {
 
   const bodies = useMemo(() => bodiesOf(library, Object.values(p.turns), telemetry), [library, p.turns, telemetry]);
   const chats = p.conversations.filter((chat) => chat.messages.length && !chat.archived).sort((a, b) => b.updatedAt - a.updatedAt);
-  const waiting = chats.filter((chat) => taskStatus(chat, p.turns[chat.id]).group === 'needs');
-  const working = running.flatMap((turn) => {
-    const chat = p.conversations.find((item) => item.id === turn.conversationId);
-    return chat ? [turnProgress(chat, turn)] : [];
-  });
+  const activity = homeChatActivity(p.conversations, p.turns);
+  const waiting = activity.waiting;
+  const working = activity.running.map((chat) => turnProgress(chat, p.turns[chat.id]));
   const downloads = library.downloads.filter((job) => job.state === 'downloading');
   const activeTasks = p.tasks.filter((task) => task.running);
+  const failedTasks = p.tasks.filter(isFailedTask);
+  const failed = activity.failed.length + failedTasks.length;
   const ready = p.tasks.filter((task) => !task.running && task.finishedAt && Date.now() - task.finishedAt < 24 * 3600_000 && (task.resultId || task.raceId) && !task.error).slice(0, 2);
-  const next = p.tasks.filter((task) => task.enabled && !task.running && !task.trigger && !ready.includes(task)).sort((a, b) => a.nextRun - b.nextRun).slice(0, 2);
-  const recent = chats.filter((chat) => !p.turns[chat.id] && !waiting.includes(chat)).slice(0, 4);
+  const next = p.tasks.filter((task) => task.enabled && !task.running && !task.trigger && !ready.includes(task) && !failedTasks.includes(task)).sort((a, b) => a.nextRun - b.nextRun).slice(0, 2);
+  const recent = chats.filter((chat) => !p.turns[chat.id] && !waiting.includes(chat) && !activity.failed.includes(chat)).slice(0, 4);
   const have = new Set(library.models.map((model) => model.name));
   const computer = library.hardware?.computer;
   const toPull = computer ? RECOMMENDED.filter((model) => model.use !== 'open' && suits(model, computer) && !have.has(model.id) && !downloads.some((job) => job.model === model.id)).slice(0, 3) : [];
   const thermal = telemetry?.thermal;
   const speed = report?.models.find((model) => !model.cloud && model.speed)?.speed;
   const written = (report?.total.read ?? 0) + (report?.total.written ?? 0);
-  const quiet = !waiting.length && !working.length && !activeTasks.length && !downloads.length && !ready.length && !next.length;
+  const quiet = !waiting.length && !working.length && !activeTasks.length && !downloads.length && !ready.length && !next.length && !failed;
 
   return (
-    <div className="home custom-scroll">
+    <div className="home custom-scroll" data-density={compact ? "compact" : "spacious"} data-orbit={orbit ? "on" : "off"}>
       {p.onOpenSidebar && (
         <button type="button" className="btn quiet home-open" aria-label="Open sidebar" title="Open sidebar (⌘B)" onClick={p.onOpenSidebar}>
           <PanelLeft />
         </button>
       )}
+      <div className="home-tools" aria-label="Home preferences">
+        <button type="button" aria-pressed={orbit} onClick={() => { setOrbit(!orbit); writePreference('orbit', orbit ? 'off' : 'on'); }}>Model orbit</button>
+        <button type="button" aria-pressed={compact} onClick={() => { setCompact(!compact); writePreference('density', compact ? 'spacious' : 'compact'); }}>Compact layout</button>
+        <label><input type="checkbox" checked={p.resumeOnLaunch} onChange={(event) => p.onResumeOnLaunchChange(event.target.checked)} /> Resume project on launch</label>
+      </div>
+      {priority && (
+        <section className="home-priority" aria-label="Needs attention" data-kind={priority.kind}>
+          <AlertCircle aria-hidden="true" />
+          <div>
+            <strong>{priority.kind === 'approval' ? 'Approval needed' : 'Needs attention'}</strong>
+            <p>{priority.kind === 'task-error' ? priority.task.name : priority.chat.title}</p>
+            <small>{priority.kind === 'approval' ? `${priority.count} pending action${priority.count === 1 ? '' : 's'}` : 'The last run failed. Review the result before retrying.'}</small>
+          </div>
+          <button type="button" className="btn" onClick={() => priority.kind === 'task-error' ? p.onReviewTask(priority.task.id) : p.onOpenChat(priority.chat.id)}>
+            {priority.kind === 'approval' ? 'Review approval' : 'Review failure'} <ArrowRight aria-hidden="true" />
+          </button>
+        </section>
+      )}
+      {p.resumeProject && (
+        <button type="button" className="home-resume" onClick={() => p.onOpenChat(p.resumeProject!.id)}>
+          <CodeXml aria-hidden="true" /><span>Continue project <strong>{p.resumeProject.title}</strong></span><ArrowRight aria-hidden="true" />
+        </button>
+      )}
       <div className="home-start">
-        <div className="home-sky">
+        {orbit && <div className="home-sky">
           <Halo mood={working.length || activeTasks.length ? 'thinking' : 'idle'} />
           <Orbit
             bodies={bodies}
@@ -170,7 +189,7 @@ export function Home(p: HomeProps) {
               else p.onUseModel(body.id);
             }}
           />
-        </div>
+        </div>}
         <motion.h1 initial={{ opacity: 0, y: 10, filter: 'blur(8px)' }} animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }} transition={{ duration: 0.6, ease: [0.2, 0.8, 0.2, 1] }}>
           What should we do next?
         </motion.h1>
@@ -181,21 +200,37 @@ export function Home(p: HomeProps) {
         )}
       </div>
 
-      <h2 className="home-state">{headline(waiting.length, working.length + activeTasks.length, downloads.length)}</h2>
+      <h2 className="home-state">{headline(waiting.length, working.length + activeTasks.length, downloads.length, failed)}</h2>
       <div className="home-columns">
         <section aria-labelledby="home-now">
           <h2 id="home-now">Now</h2>
           <ul>
             {waiting.map((chat) => (
-              <li key={chat.id} data-tone="wait">
+              <li key={`chat:${chat.id}`} data-tone="wait">
                 <button type="button" onClick={() => p.onOpenChat(chat.id)}>
                   <b>{chat.title}</b>
                   <small>{taskStatus(chat, undefined).detail}</small>
                 </button>
               </li>
             ))}
+            {activity.failed.map((chat) => (
+              <li key={`chat:${chat.id}`} data-tone="wait">
+                <button type="button" onClick={() => p.onOpenChat(chat.id)}>
+                  <b>{chat.title}</b>
+                  <small>{taskStatus(chat, undefined).detail} — review</small>
+                </button>
+              </li>
+            ))}
+            {failedTasks.map((task) => (
+              <li key={`task:${task.id}`} data-tone="wait">
+                <button type="button" onClick={() => p.onReviewTask(task.id)}>
+                  <b>{task.name}</b>
+                  <small>Scheduled task failed — review</small>
+                </button>
+              </li>
+            ))}
             {working.map((job) => (
-              <li key={job.id} data-tone="run">
+              <li key={`chat:${job.id}`} data-tone="run">
                 <button type="button" onClick={() => p.onOpenChat(job.id)}>
                   <b>{job.title}</b>
                   <small>
@@ -206,7 +241,7 @@ export function Home(p: HomeProps) {
               </li>
             ))}
             {activeTasks.map((task) => (
-              <li key={task.id} data-tone="run">
+              <li key={`task:${task.id}`} data-tone="run">
                 <button type="button" onClick={() => p.onOpenTask(task)}>
                   <b>{task.name}</b>
                   <small>
@@ -217,7 +252,7 @@ export function Home(p: HomeProps) {
               </li>
             ))}
             {downloads.map((job) => (
-              <li key={job.id} data-tone="run">
+              <li key={`download:${job.id}`} data-tone="run">
                 <button type="button" onClick={() => p.onModels()}>
                   <b>
                     {modelName(job.model)} {Math.round(job.percent)}%
@@ -228,7 +263,7 @@ export function Home(p: HomeProps) {
               </li>
             ))}
             {ready.map((task) => (
-              <li key={task.id} data-tone="done">
+              <li key={`task:${task.id}`} data-tone="done">
                 <button type="button" onClick={() => p.onOpenTask(task)}>
                   <b>{task.name}</b>
                   <small>Finished {formatRelativeTime(task.finishedAt!)}. See the result</small>
@@ -236,7 +271,7 @@ export function Home(p: HomeProps) {
               </li>
             ))}
             {next.map((task) => (
-              <li key={task.id}>
+              <li key={`task:${task.id}`}>
                 <button type="button" onClick={p.onTasks}>
                   <b>{task.name}</b>
                   <small>Starts {when(task.nextRun)}</small>

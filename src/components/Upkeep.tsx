@@ -138,14 +138,18 @@ function Change({
   );
 }
 
-/** Updates, security checks and improvements of U1 itself. Nothing is installed without a press on Install. */
+/** Updates, security checks and improvements of U1 itself. Automatic cosmetic updates are opt-in. */
 export function Upkeep({
   daily,
+  automatic,
+  onAutomatic,
   blocked,
   onDaily,
   onWrite,
 }: {
   daily: boolean;
+  automatic: boolean;
+  onAutomatic: (on: boolean) => void;
   blocked: boolean;
   onDaily: (on: boolean) => void;
   /** Starts a task in a folder with a model that writes the change */
@@ -291,9 +295,17 @@ export function Upkeep({
       <label className="setting">
         <span>
           Look after U1 every day
-          <small>It looks for updates and security problems, then prepares and tests a fix. Nothing is installed until you press Install.</small>
+          <small>It looks for updates and security problems, then prepares and tests a fix. Code and security changes need your review before installation.</small>
         </span>
         <input type="checkbox" role="switch" checked={daily} onChange={(event) => onDaily(event.target.checked)} />
+      </label>
+
+      <label className="setting">
+        <span>
+          Automatically install safe appearance updates
+          <small>Checks the official GitHub main branch every 15 minutes. Installs only tested documentation, styles and raster images when you quit the desktop app. Code, permissions and package changes still need review.</small>
+        </span>
+        <input type="checkbox" role="switch" checked={automatic} disabled={blocked && !automatic} onChange={(event) => onAutomatic(event.target.checked)} />
       </label>
 
       <form

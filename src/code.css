@@ -1042,3 +1042,23 @@
 .commit > label > :is(input, textarea):focus {
   border-color: var(--action);
 }
+
+/* In narrow windows, tools share the workspace instead of covering the composer. */
+@media (max-width: 1099px) {
+  .code-screen { flex-direction: column; }
+  .code-main { min-height: 0; overflow-y: auto; }
+  .code-panel {
+    position: relative;
+    inset: auto;
+    width: 100% !important;
+    height: 40%;
+    max-height: 40%;
+    max-width: none;
+    border-top: 1px solid var(--line);
+    border-left: 0;
+    z-index: auto;
+  }
+  .panel-tabs { overflow-x: auto; }
+  .panel-tabs > button { flex: none; white-space: nowrap; }
+  .panel-close { position: sticky; right: 0; background: var(--panel); }
+}

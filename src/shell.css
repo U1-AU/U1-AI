@@ -2322,3 +2322,65 @@
 :has(> .turn[data-step]) + div > .turn[data-step] .answer {
   margin-top: -8px;
 }
+
+/* Work before decoration: the home preferences and priority actions stay above the orbit. */
+.home-tools {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+  max-width: 1040px;
+  margin: 16px auto;
+  padding-left: 32px;
+  font-size: 12px;
+  color: var(--text-2);
+}
+.home-tools button, .home-tools label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 6px 10px;
+}
+.home-tools button[aria-pressed='true'] {
+  color: var(--text);
+  background: var(--hover);
+  border-color: var(--line-strong);
+}
+.home-priority, .home-resume {
+  max-width: 1040px;
+  width: 100%;
+  margin: 0 auto 10px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  text-align: left;
+  border: 1px solid var(--line-strong);
+  background: var(--panel);
+  border-radius: 12px;
+}
+.home-priority > svg, .home-resume > svg { flex: none; width: 20px; }
+.home-priority > div, .home-resume > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.home-priority p { margin: 3px 0; color: var(--text); }
+.home-priority small, .home-resume span { color: var(--text-2); }
+.home-resume strong { display: block; color: var(--text); }
+.home-priority button { flex: none; }
+.home[data-orbit='off'] .home-start,
+.home[data-density='compact'] .home-start { min-height: 0; padding: 22px 0 30px; }
+.home[data-density='compact'] .home-sky { height: clamp(120px, 23vh, 200px); }
+.home[data-density='compact'] .home-columns > section { padding: 12px; }
+@media (max-width: 799px) {
+  .home-tools { justify-content: flex-start; }
+  .home-priority { flex-wrap: wrap; }
+  .home-priority > div { flex-basis: calc(100% - 36px); }
+  .home-priority > button { margin-left: 32px; }
+  .home-start { min-height: 0; padding-bottom: 28px; }
+}
+.tasks article[data-review='true'] {
+  outline: 2px solid var(--action);
+  outline-offset: -2px;
+  border-radius: 8px;
+}
