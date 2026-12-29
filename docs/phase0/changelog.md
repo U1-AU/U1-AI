@@ -1,4 +1,14 @@
-# U1 AI — Phase 0 & Phase 1 Changelog & Verified Evidence Log
+# U1 AI — Phase 0, 1, 2 & 3 Changelog & Verified Evidence Log
+
+## 2026-12-29 — Mega Swarm Wave 2: Mission Control UI, Notifications, Intelligence, Platform Ops & Workspace Ops
+
+- **Branch:** `swarm/wave-2-mission-control-ui` (from `main` @ `fab04c5`)
+- **Mission Control UI (`U1-0257`, `U1-0641`):** Added `src/lib/missionApi.ts` and `src/components/MissionControlPanel.tsx` wired into `Sidebar.tsx`, `ChatHeader.tsx`, `Page.tsx`, and `DockPanels.tsx` (Overview & Safety, Privacy Lens & Cortex, Evidence Lab, Simulation Risk Lab; keyboard accessible, dark/light theme tokens, zero fabricated metrics).
+- **Notifications, Quiet Hours & Sound/A11y (`U1-0038`, `U1-0039`, `U1-0040`, `U1-0327`, `U1-0642`):** Added `src/lib/notificationPrefs.ts`, updated `src/lib/notify.ts` and `src/lib/sounds.ts`, verified by `tests/notifications.test.ts` (11/11 PASS).
+- **Intelligence Suite (`U1-0009`, `U1-0012`, `U1-0015`, `U1-0022`, `U1-0024`, `U1-0215`, `U1-0216`, `U1-0302`–`U1-0310`, `U1-0599`–`U1-0603`):** Added `server/modelVerification.ts`, `server/contextCache.ts`, `server/structuredOutput.ts`, `server/routes/intelligence.ts`, and `tests/intelligence.test.ts` (10/10 PASS).
+- **Platform Ops (`U1-0161`, `U1-0163`, `U1-0164`, `U1-0229`, `U1-0230`, `U1-0442`, `U1-0443`, `U1-0586`, `U1-0621`–`U1-0623`, `U1-0631`–`U1-0636`):** Added `server/platformOps.ts`, `server/routes/ops.ts`, and `tests/platformOps.test.ts` (10/10 PASS).
+- **Workspace Ops Suite (`U1-0081`, `U1-0084`, `U1-0085`, `U1-0095`, `U1-0099`, `U1-0101`, `U1-0258`, `U1-0267`, `U1-0268`, `U1-0372`–`U1-0381`, `U1-0400`–`U1-0409`, `U1-0553`, `U1-0557`–`U1-0564`, `U1-0572`–`U1-0575`, `U1-0578`):** Added `server/tradingLab.ts`, `server/knowledgeGraph.ts`, `server/workflowEngine.ts`, `server/personalOps.ts`, `server/routes/workspaceOps.ts`, and `tests/workspaceOps.test.ts` (12/12 PASS).
+- **Integration:** Mounted `intelligenceRoutes`, `opsRoutes`, and `workspaceOpsRoutes` behind `guardDoor` in `server/index.ts`.
 
 ## 2026-12-29 — Mega Swarm Wave 1: Core Engines
 

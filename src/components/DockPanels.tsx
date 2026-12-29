@@ -14,6 +14,7 @@ import { AssistantSettings } from './AssistantSettings';
 import { CanvasPanel } from './CanvasPanel';
 import { InboxPanel } from './InboxPanel';
 import { LibraryPanel, type LibraryTab } from './LibraryPanel';
+import { MissionControlPanel } from './MissionControlPanel';
 import type { StudySource } from './StudyPanel';
 import { ModelsPanel } from './ModelsPanel';
 import { PluginsPanel } from './PluginsPanel';
@@ -111,6 +112,7 @@ export function DockPanels({
         />
       )}
       {tab === 'inbox' && <InboxPanel {...inbox} />}
+      {tab === 'mission' && <MissionControlPanel onToast={onToast} />}
       {tab === 'models' && (
         <ModelsPanel
           library={library}

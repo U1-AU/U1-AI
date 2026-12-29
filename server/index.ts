@@ -19,6 +19,9 @@ import { routerRoutes } from './routes/router.js';
 import { collectiveRoutes } from './routes/collective.js';
 import { evidenceRoutes } from './routes/evidence.js';
 import { trustRoutes } from './routes/trust.js';
+import { intelligenceRoutes } from './routes/intelligence.js';
+import { opsRoutes } from './routes/ops.js';
+import { workspaceOpsRoutes } from './routes/workspaceOps.js';
 import { cardRoutes } from './cards.js';
 import { backupRoutes } from './backup.js';
 import { practiceRoutes } from './practice.js';
@@ -123,6 +126,9 @@ for (const routes of [
   collectiveRoutes,
   evidenceRoutes,
   trustRoutes,
+  intelligenceRoutes,
+  opsRoutes,
+  workspaceOpsRoutes,
 ]) {
   app.use(routes);
 }

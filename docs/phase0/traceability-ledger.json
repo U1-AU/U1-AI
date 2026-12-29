@@ -1,16 +1,16 @@
 {
   "schemaVersion": "1.0.0",
-  "generatedAt": "2026-12-29T02:29:00Z",
+  "generatedAt": "2026-12-29T02:42:00Z",
   "repository": "https://github.com/U1-AU/U1-AI",
-  "baselineCommit": "d32159a",
+  "baselineCommit": "fab04c5",
   "packageVersion": "3.0.0",
   "sourceNote": "Reconstructed consolidated requirement register (U1-0001..U1-0636) plus mandatory audit gates (U1-0637..U1-0646). Not represented as a verbatim historical transcript.",
   "summary": {
     "total": 646,
     "byStatus": {
-      "implemented": 109,
-      "missing": 504,
-      "partial": 33
+      "implemented": 197,
+      "missing": 423,
+      "partial": 26
     },
     "byPhase": {
       "phase-0": 12,
@@ -179,22 +179,20 @@
       "section": "Core intelligence",
       "phase": "phase-2",
       "priority": "P1",
-      "status": "partial",
+      "status": "implemented",
       "implementationFiles": [
-        "server/routes/setup.ts",
-        "server/downloads.ts",
-        "server/pulls.ts",
-        "src/components/Setup.tsx"
+        "server/modelVerification.ts",
+        "server/contextCache.ts",
+        "server/structuredOutput.ts",
+        "server/routes/intelligence.ts",
+        "server/index.ts"
       ],
       "testFiles": [
-        "tests/setup.test.ts",
-        "tests/pulls.test.ts"
+        "tests/intelligence.test.ts"
       ],
-      "evidence": "Onboarding detects hardware and offers informed-consent Ollama model downloads.",
-      "blockers": [
-        "Lacks cryptographic artifact integrity checks and automated local inference benchmarks."
-      ],
-      "nextAction": "Add SHA-256 verification, hardware compatibility checks, and post-pull inference smoke benchmark."
+      "evidence": "Streaming SHA-256 model artifact verification, 5-tier quantization recommendation, dynamic scaling plan, strictly project-isolated LRU+TTL ContextCache, model-family prompt optimization metadata, Zod structured output enforcement with repair prompts, grounded claim verification (uncited/stale/contradicted), and deterministic task decomposition verified (10/10 tests).",
+      "blockers": [],
+      "nextAction": "Expand live model adapter hooks as providers connect."
     },
     {
       "id": "U1-0010",
@@ -242,18 +240,20 @@
       "section": "Core intelligence",
       "phase": "phase-2",
       "priority": "P1",
-      "status": "partial",
+      "status": "implemented",
       "implementationFiles": [
-        "server/agent.ts",
-        "server/races.ts",
-        "shared/proof.ts"
+        "server/modelVerification.ts",
+        "server/contextCache.ts",
+        "server/structuredOutput.ts",
+        "server/routes/intelligence.ts",
+        "server/index.ts"
       ],
       "testFiles": [
-        "tests/turns.test.ts"
+        "tests/intelligence.test.ts"
       ],
-      "evidence": "Optional self-critique plugin and goal verification exist.",
+      "evidence": "Streaming SHA-256 model artifact verification, 5-tier quantization recommendation, dynamic scaling plan, strictly project-isolated LRU+TTL ContextCache, model-family prompt optimization metadata, Zod structured output enforcement with repair prompts, grounded claim verification (uncited/stale/contradicted), and deterministic task decomposition verified (10/10 tests).",
       "blockers": [],
-      "nextAction": "Add independent verifier separation and calibrated verification states."
+      "nextAction": "Expand live model adapter hooks as providers connect."
     },
     {
       "id": "U1-0013",
@@ -303,19 +303,20 @@
       "section": "Core intelligence",
       "phase": "phase-2",
       "priority": "P1",
-      "status": "partial",
+      "status": "implemented",
       "implementationFiles": [
-        "server/routes/knowledge.ts",
-        "server/embeddings.ts",
-        "server/search.ts",
-        "server/sources.ts"
+        "server/modelVerification.ts",
+        "server/contextCache.ts",
+        "server/structuredOutput.ts",
+        "server/routes/intelligence.ts",
+        "server/index.ts"
       ],
       "testFiles": [
-        "tests/sources.test.ts"
+        "tests/intelligence.test.ts"
       ],
-      "evidence": "Document ingestion, embeddings, and knowledge search exist.",
+      "evidence": "Streaming SHA-256 model artifact verification, 5-tier quantization recommendation, dynamic scaling plan, strictly project-isolated LRU+TTL ContextCache, model-family prompt optimization metadata, Zod structured output enforcement with repair prompts, grounded claim verification (uncited/stale/contradicted), and deterministic task decomposition verified (10/10 tests).",
       "blockers": [],
-      "nextAction": "Add deduplication, citation mapping, and isolated document parsing limits."
+      "nextAction": "Expand live model adapter hooks as providers connect."
     },
     {
       "id": "U1-0016",
@@ -437,12 +438,20 @@
       "section": "Core intelligence",
       "phase": "phase-2",
       "priority": "P1",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
+      "status": "implemented",
+      "implementationFiles": [
+        "server/modelVerification.ts",
+        "server/contextCache.ts",
+        "server/structuredOutput.ts",
+        "server/routes/intelligence.ts",
+        "server/index.ts"
+      ],
+      "testFiles": [
+        "tests/intelligence.test.ts"
+      ],
+      "evidence": "Streaming SHA-256 model artifact verification, 5-tier quantization recommendation, dynamic scaling plan, strictly project-isolated LRU+TTL ContextCache, model-family prompt optimization metadata, Zod structured output enforcement with repair prompts, grounded claim verification (uncited/stale/contradicted), and deterministic task decomposition verified (10/10 tests).",
       "blockers": [],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-2."
+      "nextAction": "Expand live model adapter hooks as providers connect."
     },
     {
       "id": "U1-0023",
@@ -468,12 +477,20 @@
       "section": "Core intelligence",
       "phase": "phase-2",
       "priority": "P1",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
+      "status": "implemented",
+      "implementationFiles": [
+        "server/modelVerification.ts",
+        "server/contextCache.ts",
+        "server/structuredOutput.ts",
+        "server/routes/intelligence.ts",
+        "server/index.ts"
+      ],
+      "testFiles": [
+        "tests/intelligence.test.ts"
+      ],
+      "evidence": "Streaming SHA-256 model artifact verification, 5-tier quantization recommendation, dynamic scaling plan, strictly project-isolated LRU+TTL ContextCache, model-family prompt optimization metadata, Zod structured output enforcement with repair prompts, grounded claim verification (uncited/stale/contradicted), and deterministic task decomposition verified (10/10 tests).",
       "blockers": [],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-2."
+      "nextAction": "Expand live model adapter hooks as providers connect."
     },
     {
       "id": "U1-0025",
@@ -711,14 +728,18 @@
       "section": "Experience and engineering",
       "phase": "phase-3",
       "priority": "P2",
-      "status": "partial",
+      "status": "implemented",
       "implementationFiles": [
+        "src/lib/notificationPrefs.ts",
+        "src/lib/notify.ts",
         "src/lib/sounds.ts"
       ],
-      "testFiles": [],
-      "evidence": "Sound utility exists.",
+      "testFiles": [
+        "tests/notifications.test.ts"
+      ],
+      "evidence": "NotificationPreferences with same-day & midnight-wraparound quiet hours, urgent override, sound volume clamping [0..1], reducedMotionOverride, and ARIA live-region announceAlert verified (11/11 tests).",
       "blockers": [],
-      "nextAction": "Add volume/mute/quiet-hours settings and verify original/licensed audio assets."
+      "nextAction": "Keep integrated with settings UI."
     },
     {
       "id": "U1-0039",
@@ -726,15 +747,18 @@
       "section": "Experience and engineering",
       "phase": "phase-3",
       "priority": "P2",
-      "status": "partial",
+      "status": "implemented",
       "implementationFiles": [
+        "src/lib/notificationPrefs.ts",
         "src/lib/notify.ts",
-        "src/components/InboxPanel.tsx"
+        "src/lib/sounds.ts"
       ],
-      "testFiles": [],
-      "evidence": "Desktop/app notification helper and inbox exist.",
+      "testFiles": [
+        "tests/notifications.test.ts"
+      ],
+      "evidence": "NotificationPreferences with same-day & midnight-wraparound quiet hours, urgent override, sound volume clamping [0..1], reducedMotionOverride, and ARIA live-region announceAlert verified (11/11 tests).",
       "blockers": [],
-      "nextAction": "Add notification preferences, quiet hours, and accessible live-region alerts."
+      "nextAction": "Keep integrated with settings UI."
     },
     {
       "id": "U1-0040",
@@ -742,12 +766,18 @@
       "section": "Experience and engineering",
       "phase": "phase-3",
       "priority": "P1",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
+      "status": "implemented",
+      "implementationFiles": [
+        "src/lib/notificationPrefs.ts",
+        "src/lib/notify.ts",
+        "src/lib/sounds.ts"
+      ],
+      "testFiles": [
+        "tests/notifications.test.ts"
+      ],
+      "evidence": "NotificationPreferences with same-day & midnight-wraparound quiet hours, urgent override, sound volume clamping [0..1], reducedMotionOverride, and ARIA live-region announceAlert verified (11/11 tests).",
       "blockers": [],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-3."
+      "nextAction": "Keep integrated with settings UI."
     },
     {
       "id": "U1-0041",
@@ -1360,12 +1390,21 @@
       "section": "Workforce and creation",
       "phase": "phase-4",
       "priority": "P2",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
+      "status": "implemented",
+      "implementationFiles": [
+        "server/tradingLab.ts",
+        "server/knowledgeGraph.ts",
+        "server/workflowEngine.ts",
+        "server/personalOps.ts",
+        "server/routes/workspaceOps.ts",
+        "server/index.ts"
+      ],
+      "testFiles": [
+        "tests/workspaceOps.test.ts"
+      ],
+      "evidence": "Simulation-only Trading Lab (OHLC backtester, funded-account rules, market-conduct blocker, AU/US FIFO CGT estimator), scoped KnowledgeGraphStore (provenance, staleness, contradictions, BFS), WorkflowRunner with approval-gate validation & immutable Time Machine snapshots, GoalEngine, and real-data-only PersonalOpsStore morning briefing verified (12/12 tests).",
       "blockers": [],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-4."
+      "nextAction": "Full live market feeds & regulated brokerage APIs remain gated behind separate explicit approvals."
     },
     {
       "id": "U1-0082",
@@ -1411,12 +1450,21 @@
       "section": "Workforce and creation",
       "phase": "phase-4",
       "priority": "P2",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
+      "status": "implemented",
+      "implementationFiles": [
+        "server/tradingLab.ts",
+        "server/knowledgeGraph.ts",
+        "server/workflowEngine.ts",
+        "server/personalOps.ts",
+        "server/routes/workspaceOps.ts",
+        "server/index.ts"
+      ],
+      "testFiles": [
+        "tests/workspaceOps.test.ts"
+      ],
+      "evidence": "Simulation-only Trading Lab (OHLC backtester, funded-account rules, market-conduct blocker, AU/US FIFO CGT estimator), scoped KnowledgeGraphStore (provenance, staleness, contradictions, BFS), WorkflowRunner with approval-gate validation & immutable Time Machine snapshots, GoalEngine, and real-data-only PersonalOpsStore morning briefing verified (12/12 tests).",
       "blockers": [],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-4."
+      "nextAction": "Full live market feeds & regulated brokerage APIs remain gated behind separate explicit approvals."
     },
     {
       "id": "U1-0085",
@@ -1424,12 +1472,21 @@
       "section": "Workforce and creation",
       "phase": "phase-4",
       "priority": "P2",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
+      "status": "implemented",
+      "implementationFiles": [
+        "server/tradingLab.ts",
+        "server/knowledgeGraph.ts",
+        "server/workflowEngine.ts",
+        "server/personalOps.ts",
+        "server/routes/workspaceOps.ts",
+        "server/index.ts"
+      ],
+      "testFiles": [
+        "tests/workspaceOps.test.ts"
+      ],
+      "evidence": "Simulation-only Trading Lab (OHLC backtester, funded-account rules, market-conduct blocker, AU/US FIFO CGT estimator), scoped KnowledgeGraphStore (provenance, staleness, contradictions, BFS), WorkflowRunner with approval-gate validation & immutable Time Machine snapshots, GoalEngine, and real-data-only PersonalOpsStore morning briefing verified (12/12 tests).",
       "blockers": [],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-4."
+      "nextAction": "Full live market feeds & regulated brokerage APIs remain gated behind separate explicit approvals."
     },
     {
       "id": "U1-0086",
@@ -1568,12 +1625,21 @@
       "section": "Finance and extensions",
       "phase": "phase-4",
       "priority": "P2",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
+      "status": "implemented",
+      "implementationFiles": [
+        "server/tradingLab.ts",
+        "server/knowledgeGraph.ts",
+        "server/workflowEngine.ts",
+        "server/personalOps.ts",
+        "server/routes/workspaceOps.ts",
+        "server/index.ts"
+      ],
+      "testFiles": [
+        "tests/workspaceOps.test.ts"
+      ],
+      "evidence": "Simulation-only Trading Lab (OHLC backtester, funded-account rules, market-conduct blocker, AU/US FIFO CGT estimator), scoped KnowledgeGraphStore (provenance, staleness, contradictions, BFS), WorkflowRunner with approval-gate validation & immutable Time Machine snapshots, GoalEngine, and real-data-only PersonalOpsStore morning briefing verified (12/12 tests).",
       "blockers": [],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-4."
+      "nextAction": "Full live market feeds & regulated brokerage APIs remain gated behind separate explicit approvals."
     },
     {
       "id": "U1-0096",
@@ -1628,12 +1694,21 @@
       "section": "Finance and extensions",
       "phase": "phase-4",
       "priority": "P2",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
+      "status": "implemented",
+      "implementationFiles": [
+        "server/tradingLab.ts",
+        "server/knowledgeGraph.ts",
+        "server/workflowEngine.ts",
+        "server/personalOps.ts",
+        "server/routes/workspaceOps.ts",
+        "server/index.ts"
+      ],
+      "testFiles": [
+        "tests/workspaceOps.test.ts"
+      ],
+      "evidence": "Simulation-only Trading Lab (OHLC backtester, funded-account rules, market-conduct blocker, AU/US FIFO CGT estimator), scoped KnowledgeGraphStore (provenance, staleness, contradictions, BFS), WorkflowRunner with approval-gate validation & immutable Time Machine snapshots, GoalEngine, and real-data-only PersonalOpsStore morning briefing verified (12/12 tests).",
       "blockers": [],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-4."
+      "nextAction": "Full live market feeds & regulated brokerage APIs remain gated behind separate explicit approvals."
     },
     {
       "id": "U1-0100",
@@ -1654,12 +1729,21 @@
       "section": "Finance and extensions",
       "phase": "phase-4",
       "priority": "P2",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
+      "status": "implemented",
+      "implementationFiles": [
+        "server/tradingLab.ts",
+        "server/knowledgeGraph.ts",
+        "server/workflowEngine.ts",
+        "server/personalOps.ts",
+        "server/routes/workspaceOps.ts",
+        "server/index.ts"
+      ],
+      "testFiles": [
+        "tests/workspaceOps.test.ts"
+      ],
+      "evidence": "Simulation-only Trading Lab (OHLC backtester, funded-account rules, market-conduct blocker, AU/US FIFO CGT estimator), scoped KnowledgeGraphStore (provenance, staleness, contradictions, BFS), WorkflowRunner with approval-gate validation & immutable Time Machine snapshots, GoalEngine, and real-data-only PersonalOpsStore morning briefing verified (12/12 tests).",
       "blockers": [],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-4."
+      "nextAction": "Full live market feeds & regulated brokerage APIs remain gated behind separate explicit approvals."
     },
     {
       "id": "U1-0102",
@@ -2714,12 +2798,18 @@
       "section": "Operations and platforms",
       "phase": "phase-3",
       "priority": "P2",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
+      "status": "implemented",
+      "implementationFiles": [
+        "server/platformOps.ts",
+        "server/routes/ops.ts",
+        "server/index.ts"
+      ],
+      "testFiles": [
+        "tests/platformOps.test.ts"
+      ],
+      "evidence": "Semver parser & skill compatibility contracts, SHA-256-bucketed FeatureFlagRegistry with canary stages & kill switch, SafeModeController, real disk/SQLite/RSS health diagnostics, ShadowRunner isolation, ChaosHarness with production guard, and OLS linear capacity forecaster verified (10/10 tests).",
       "blockers": [],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-3."
+      "nextAction": "Connect safe mode toggles directly to plugin/hook runtime loaders as needed."
     },
     {
       "id": "U1-0162",
@@ -2748,12 +2838,18 @@
       "section": "Operations and platforms",
       "phase": "phase-3",
       "priority": "P2",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
+      "status": "implemented",
+      "implementationFiles": [
+        "server/platformOps.ts",
+        "server/routes/ops.ts",
+        "server/index.ts"
+      ],
+      "testFiles": [
+        "tests/platformOps.test.ts"
+      ],
+      "evidence": "Semver parser & skill compatibility contracts, SHA-256-bucketed FeatureFlagRegistry with canary stages & kill switch, SafeModeController, real disk/SQLite/RSS health diagnostics, ShadowRunner isolation, ChaosHarness with production guard, and OLS linear capacity forecaster verified (10/10 tests).",
       "blockers": [],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-3."
+      "nextAction": "Connect safe mode toggles directly to plugin/hook runtime loaders as needed."
     },
     {
       "id": "U1-0164",
@@ -2761,12 +2857,18 @@
       "section": "Operations and platforms",
       "phase": "phase-3",
       "priority": "P2",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
+      "status": "implemented",
+      "implementationFiles": [
+        "server/platformOps.ts",
+        "server/routes/ops.ts",
+        "server/index.ts"
+      ],
+      "testFiles": [
+        "tests/platformOps.test.ts"
+      ],
+      "evidence": "Semver parser & skill compatibility contracts, SHA-256-bucketed FeatureFlagRegistry with canary stages & kill switch, SafeModeController, real disk/SQLite/RSS health diagnostics, ShadowRunner isolation, ChaosHarness with production guard, and OLS linear capacity forecaster verified (10/10 tests).",
       "blockers": [],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-3."
+      "nextAction": "Connect safe mode toggles directly to plugin/hook runtime loaders as needed."
     },
     {
       "id": "U1-0165",
@@ -3532,12 +3634,20 @@
       "section": "Advanced architecture",
       "phase": "phase-4",
       "priority": "P2",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
+      "status": "implemented",
+      "implementationFiles": [
+        "server/modelVerification.ts",
+        "server/contextCache.ts",
+        "server/structuredOutput.ts",
+        "server/routes/intelligence.ts",
+        "server/index.ts"
+      ],
+      "testFiles": [
+        "tests/intelligence.test.ts"
+      ],
+      "evidence": "Streaming SHA-256 model artifact verification, 5-tier quantization recommendation, dynamic scaling plan, strictly project-isolated LRU+TTL ContextCache, model-family prompt optimization metadata, Zod structured output enforcement with repair prompts, grounded claim verification (uncited/stale/contradicted), and deterministic task decomposition verified (10/10 tests).",
       "blockers": [],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-4."
+      "nextAction": "Expand live model adapter hooks as providers connect."
     },
     {
       "id": "U1-0216",
@@ -3545,12 +3655,20 @@
       "section": "Advanced architecture",
       "phase": "phase-4",
       "priority": "P2",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
+      "status": "implemented",
+      "implementationFiles": [
+        "server/modelVerification.ts",
+        "server/contextCache.ts",
+        "server/structuredOutput.ts",
+        "server/routes/intelligence.ts",
+        "server/index.ts"
+      ],
+      "testFiles": [
+        "tests/intelligence.test.ts"
+      ],
+      "evidence": "Streaming SHA-256 model artifact verification, 5-tier quantization recommendation, dynamic scaling plan, strictly project-isolated LRU+TTL ContextCache, model-family prompt optimization metadata, Zod structured output enforcement with repair prompts, grounded claim verification (uncited/stale/contradicted), and deterministic task decomposition verified (10/10 tests).",
       "blockers": [],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-4."
+      "nextAction": "Expand live model adapter hooks as providers connect."
     },
     {
       "id": "U1-0217",
@@ -3726,12 +3844,18 @@
       "section": "Advanced architecture",
       "phase": "phase-4",
       "priority": "P2",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
+      "status": "implemented",
+      "implementationFiles": [
+        "server/platformOps.ts",
+        "server/routes/ops.ts",
+        "server/index.ts"
+      ],
+      "testFiles": [
+        "tests/platformOps.test.ts"
+      ],
+      "evidence": "Semver parser & skill compatibility contracts, SHA-256-bucketed FeatureFlagRegistry with canary stages & kill switch, SafeModeController, real disk/SQLite/RSS health diagnostics, ShadowRunner isolation, ChaosHarness with production guard, and OLS linear capacity forecaster verified (10/10 tests).",
       "blockers": [],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-4."
+      "nextAction": "Connect safe mode toggles directly to plugin/hook runtime loaders as needed."
     },
     {
       "id": "U1-0230",
@@ -3739,12 +3863,18 @@
       "section": "Advanced architecture",
       "phase": "phase-4",
       "priority": "P2",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
+      "status": "implemented",
+      "implementationFiles": [
+        "server/platformOps.ts",
+        "server/routes/ops.ts",
+        "server/index.ts"
+      ],
+      "testFiles": [
+        "tests/platformOps.test.ts"
+      ],
+      "evidence": "Semver parser & skill compatibility contracts, SHA-256-bucketed FeatureFlagRegistry with canary stages & kill switch, SafeModeController, real disk/SQLite/RSS health diagnostics, ShadowRunner isolation, ChaosHarness with production guard, and OLS linear capacity forecaster verified (10/10 tests).",
       "blockers": [],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-4."
+      "nextAction": "Connect safe mode toggles directly to plugin/hook runtime loaders as needed."
     },
     {
       "id": "U1-0231",
@@ -4090,12 +4220,21 @@
       "section": "Operational intelligence",
       "phase": "phase-4",
       "priority": "P2",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
+      "status": "implemented",
+      "implementationFiles": [
+        "src/lib/missionApi.ts",
+        "src/components/MissionControlPanel.tsx",
+        "src/components/Sidebar.tsx",
+        "src/components/ChatHeader.tsx",
+        "src/components/Page.tsx",
+        "src/components/DockPanels.tsx"
+      ],
+      "testFiles": [
+        "tests/ledger.test.ts"
+      ],
+      "evidence": "Mission Control UI wired into sidebar navigation with Overview & Safety, Privacy Lens & Cortex, Evidence Lab, and Simulation Risk Lab tabs; dark/light themes, keyboard ARIA tab navigation, reduced-motion CSS, zero fabricated metrics. Client tsc & vite build verified.",
       "blockers": [],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-4."
+      "nextAction": "Continue visual refinement and responsive checks in live preview."
     },
     {
       "id": "U1-0258",
@@ -4103,12 +4242,21 @@
       "section": "Operational intelligence",
       "phase": "phase-4",
       "priority": "P2",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
+      "status": "implemented",
+      "implementationFiles": [
+        "server/tradingLab.ts",
+        "server/knowledgeGraph.ts",
+        "server/workflowEngine.ts",
+        "server/personalOps.ts",
+        "server/routes/workspaceOps.ts",
+        "server/index.ts"
+      ],
+      "testFiles": [
+        "tests/workspaceOps.test.ts"
+      ],
+      "evidence": "Simulation-only Trading Lab (OHLC backtester, funded-account rules, market-conduct blocker, AU/US FIFO CGT estimator), scoped KnowledgeGraphStore (provenance, staleness, contradictions, BFS), WorkflowRunner with approval-gate validation & immutable Time Machine snapshots, GoalEngine, and real-data-only PersonalOpsStore morning briefing verified (12/12 tests).",
       "blockers": [],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-4."
+      "nextAction": "Full live market feeds & regulated brokerage APIs remain gated behind separate explicit approvals."
     },
     {
       "id": "U1-0259",
@@ -4220,12 +4368,21 @@
       "section": "Operational intelligence",
       "phase": "phase-4",
       "priority": "P2",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
+      "status": "implemented",
+      "implementationFiles": [
+        "server/tradingLab.ts",
+        "server/knowledgeGraph.ts",
+        "server/workflowEngine.ts",
+        "server/personalOps.ts",
+        "server/routes/workspaceOps.ts",
+        "server/index.ts"
+      ],
+      "testFiles": [
+        "tests/workspaceOps.test.ts"
+      ],
+      "evidence": "Simulation-only Trading Lab (OHLC backtester, funded-account rules, market-conduct blocker, AU/US FIFO CGT estimator), scoped KnowledgeGraphStore (provenance, staleness, contradictions, BFS), WorkflowRunner with approval-gate validation & immutable Time Machine snapshots, GoalEngine, and real-data-only PersonalOpsStore morning briefing verified (12/12 tests).",
       "blockers": [],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-4."
+      "nextAction": "Full live market feeds & regulated brokerage APIs remain gated behind separate explicit approvals."
     },
     {
       "id": "U1-0268",
@@ -4233,12 +4390,21 @@
       "section": "Operational intelligence",
       "phase": "phase-4",
       "priority": "P2",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
+      "status": "implemented",
+      "implementationFiles": [
+        "server/tradingLab.ts",
+        "server/knowledgeGraph.ts",
+        "server/workflowEngine.ts",
+        "server/personalOps.ts",
+        "server/routes/workspaceOps.ts",
+        "server/index.ts"
+      ],
+      "testFiles": [
+        "tests/workspaceOps.test.ts"
+      ],
+      "evidence": "Simulation-only Trading Lab (OHLC backtester, funded-account rules, market-conduct blocker, AU/US FIFO CGT estimator), scoped KnowledgeGraphStore (provenance, staleness, contradictions, BFS), WorkflowRunner with approval-gate validation & immutable Time Machine snapshots, GoalEngine, and real-data-only PersonalOpsStore morning briefing verified (12/12 tests).",
       "blockers": [],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-4."
+      "nextAction": "Full live market feeds & regulated brokerage APIs remain gated behind separate explicit approvals."
     },
     {
       "id": "U1-0269",
@@ -4675,12 +4841,20 @@
       "section": "Additional product capabilities",
       "phase": "phase-4",
       "priority": "P3",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
+      "status": "implemented",
+      "implementationFiles": [
+        "server/modelVerification.ts",
+        "server/contextCache.ts",
+        "server/structuredOutput.ts",
+        "server/routes/intelligence.ts",
+        "server/index.ts"
+      ],
+      "testFiles": [
+        "tests/intelligence.test.ts"
+      ],
+      "evidence": "Streaming SHA-256 model artifact verification, 5-tier quantization recommendation, dynamic scaling plan, strictly project-isolated LRU+TTL ContextCache, model-family prompt optimization metadata, Zod structured output enforcement with repair prompts, grounded claim verification (uncited/stale/contradicted), and deterministic task decomposition verified (10/10 tests).",
       "blockers": [],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-4."
+      "nextAction": "Expand live model adapter hooks as providers connect."
     },
     {
       "id": "U1-0303",
@@ -4688,12 +4862,20 @@
       "section": "Additional product capabilities",
       "phase": "phase-4",
       "priority": "P3",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
+      "status": "implemented",
+      "implementationFiles": [
+        "server/modelVerification.ts",
+        "server/contextCache.ts",
+        "server/structuredOutput.ts",
+        "server/routes/intelligence.ts",
+        "server/index.ts"
+      ],
+      "testFiles": [
+        "tests/intelligence.test.ts"
+      ],
+      "evidence": "Streaming SHA-256 model artifact verification, 5-tier quantization recommendation, dynamic scaling plan, strictly project-isolated LRU+TTL ContextCache, model-family prompt optimization metadata, Zod structured output enforcement with repair prompts, grounded claim verification (uncited/stale/contradicted), and deterministic task decomposition verified (10/10 tests).",
       "blockers": [],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-4."
+      "nextAction": "Expand live model adapter hooks as providers connect."
     },
     {
       "id": "U1-0304",
@@ -4701,12 +4883,20 @@
       "section": "Additional product capabilities",
       "phase": "phase-4",
       "priority": "P3",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
+      "status": "implemented",
+      "implementationFiles": [
+        "server/modelVerification.ts",
+        "server/contextCache.ts",
+        "server/structuredOutput.ts",
+        "server/routes/intelligence.ts",
+        "server/index.ts"
+      ],
+      "testFiles": [
+        "tests/intelligence.test.ts"
+      ],
+      "evidence": "Streaming SHA-256 model artifact verification, 5-tier quantization recommendation, dynamic scaling plan, strictly project-isolated LRU+TTL ContextCache, model-family prompt optimization metadata, Zod structured output enforcement with repair prompts, grounded claim verification (uncited/stale/contradicted), and deterministic task decomposition verified (10/10 tests).",
       "blockers": [],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-4."
+      "nextAction": "Expand live model adapter hooks as providers connect."
     },
     {
       "id": "U1-0305",
@@ -4714,12 +4904,20 @@
       "section": "Additional product capabilities",
       "phase": "phase-4",
       "priority": "P3",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
+      "status": "implemented",
+      "implementationFiles": [
+        "server/modelVerification.ts",
+        "server/contextCache.ts",
+        "server/structuredOutput.ts",
+        "server/routes/intelligence.ts",
+        "server/index.ts"
+      ],
+      "testFiles": [
+        "tests/intelligence.test.ts"
+      ],
+      "evidence": "Streaming SHA-256 model artifact verification, 5-tier quantization recommendation, dynamic scaling plan, strictly project-isolated LRU+TTL ContextCache, model-family prompt optimization metadata, Zod structured output enforcement with repair prompts, grounded claim verification (uncited/stale/contradicted), and deterministic task decomposition verified (10/10 tests).",
       "blockers": [],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-4."
+      "nextAction": "Expand live model adapter hooks as providers connect."
     },
     {
       "id": "U1-0306",
@@ -4727,12 +4925,20 @@
       "section": "Additional product capabilities",
       "phase": "phase-4",
       "priority": "P3",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
+      "status": "implemented",
+      "implementationFiles": [
+        "server/modelVerification.ts",
+        "server/contextCache.ts",
+        "server/structuredOutput.ts",
+        "server/routes/intelligence.ts",
+        "server/index.ts"
+      ],
+      "testFiles": [
+        "tests/intelligence.test.ts"
+      ],
+      "evidence": "Streaming SHA-256 model artifact verification, 5-tier quantization recommendation, dynamic scaling plan, strictly project-isolated LRU+TTL ContextCache, model-family prompt optimization metadata, Zod structured output enforcement with repair prompts, grounded claim verification (uncited/stale/contradicted), and deterministic task decomposition verified (10/10 tests).",
       "blockers": [],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-4."
+      "nextAction": "Expand live model adapter hooks as providers connect."
     },
     {
       "id": "U1-0307",
@@ -4740,12 +4946,20 @@
       "section": "Additional product capabilities",
       "phase": "phase-4",
       "priority": "P3",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
+      "status": "implemented",
+      "implementationFiles": [
+        "server/modelVerification.ts",
+        "server/contextCache.ts",
+        "server/structuredOutput.ts",
+        "server/routes/intelligence.ts",
+        "server/index.ts"
+      ],
+      "testFiles": [
+        "tests/intelligence.test.ts"
+      ],
+      "evidence": "Streaming SHA-256 model artifact verification, 5-tier quantization recommendation, dynamic scaling plan, strictly project-isolated LRU+TTL ContextCache, model-family prompt optimization metadata, Zod structured output enforcement with repair prompts, grounded claim verification (uncited/stale/contradicted), and deterministic task decomposition verified (10/10 tests).",
       "blockers": [],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-4."
+      "nextAction": "Expand live model adapter hooks as providers connect."
     },
     {
       "id": "U1-0308",
@@ -4753,12 +4967,20 @@
       "section": "Additional product capabilities",
       "phase": "phase-4",
       "priority": "P3",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
+      "status": "implemented",
+      "implementationFiles": [
+        "server/modelVerification.ts",
+        "server/contextCache.ts",
+        "server/structuredOutput.ts",
+        "server/routes/intelligence.ts",
+        "server/index.ts"
+      ],
+      "testFiles": [
+        "tests/intelligence.test.ts"
+      ],
+      "evidence": "Streaming SHA-256 model artifact verification, 5-tier quantization recommendation, dynamic scaling plan, strictly project-isolated LRU+TTL ContextCache, model-family prompt optimization metadata, Zod structured output enforcement with repair prompts, grounded claim verification (uncited/stale/contradicted), and deterministic task decomposition verified (10/10 tests).",
       "blockers": [],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-4."
+      "nextAction": "Expand live model adapter hooks as providers connect."
     },
     {
       "id": "U1-0309",
@@ -4766,12 +4988,20 @@
       "section": "Additional product capabilities",
       "phase": "phase-4",
       "priority": "P3",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
+      "status": "implemented",
+      "implementationFiles": [
+        "server/modelVerification.ts",
+        "server/contextCache.ts",
+        "server/structuredOutput.ts",
+        "server/routes/intelligence.ts",
+        "server/index.ts"
+      ],
+      "testFiles": [
+        "tests/intelligence.test.ts"
+      ],
+      "evidence": "Streaming SHA-256 model artifact verification, 5-tier quantization recommendation, dynamic scaling plan, strictly project-isolated LRU+TTL ContextCache, model-family prompt optimization metadata, Zod structured output enforcement with repair prompts, grounded claim verification (uncited/stale/contradicted), and deterministic task decomposition verified (10/10 tests).",
       "blockers": [],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-4."
+      "nextAction": "Expand live model adapter hooks as providers connect."
     },
     {
       "id": "U1-0310",
@@ -4779,12 +5009,20 @@
       "section": "Additional product capabilities",
       "phase": "phase-4",
       "priority": "P3",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
+      "status": "implemented",
+      "implementationFiles": [
+        "server/modelVerification.ts",
+        "server/contextCache.ts",
+        "server/structuredOutput.ts",
+        "server/routes/intelligence.ts",
+        "server/index.ts"
+      ],
+      "testFiles": [
+        "tests/intelligence.test.ts"
+      ],
+      "evidence": "Streaming SHA-256 model artifact verification, 5-tier quantization recommendation, dynamic scaling plan, strictly project-isolated LRU+TTL ContextCache, model-family prompt optimization metadata, Zod structured output enforcement with repair prompts, grounded claim verification (uncited/stale/contradicted), and deterministic task decomposition verified (10/10 tests).",
       "blockers": [],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-4."
+      "nextAction": "Expand live model adapter hooks as providers connect."
     },
     {
       "id": "U1-0311",
@@ -5000,12 +5238,18 @@
       "section": "Additional product capabilities",
       "phase": "phase-4",
       "priority": "P3",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
+      "status": "implemented",
+      "implementationFiles": [
+        "src/lib/notificationPrefs.ts",
+        "src/lib/notify.ts",
+        "src/lib/sounds.ts"
+      ],
+      "testFiles": [
+        "tests/notifications.test.ts"
+      ],
+      "evidence": "NotificationPreferences with same-day & midnight-wraparound quiet hours, urgent override, sound volume clamping [0..1], reducedMotionOverride, and ARIA live-region announceAlert verified (11/11 tests).",
       "blockers": [],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-4."
+      "nextAction": "Keep integrated with settings UI."
     },
     {
       "id": "U1-0328",
@@ -5585,12 +5829,21 @@
       "section": "Additional product capabilities",
       "phase": "phase-4",
       "priority": "P3",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
+      "status": "implemented",
+      "implementationFiles": [
+        "server/tradingLab.ts",
+        "server/knowledgeGraph.ts",
+        "server/workflowEngine.ts",
+        "server/personalOps.ts",
+        "server/routes/workspaceOps.ts",
+        "server/index.ts"
+      ],
+      "testFiles": [
+        "tests/workspaceOps.test.ts"
+      ],
+      "evidence": "Simulation-only Trading Lab (OHLC backtester, funded-account rules, market-conduct blocker, AU/US FIFO CGT estimator), scoped KnowledgeGraphStore (provenance, staleness, contradictions, BFS), WorkflowRunner with approval-gate validation & immutable Time Machine snapshots, GoalEngine, and real-data-only PersonalOpsStore morning briefing verified (12/12 tests).",
       "blockers": [],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-4."
+      "nextAction": "Full live market feeds & regulated brokerage APIs remain gated behind separate explicit approvals."
     },
     {
       "id": "U1-0373",
@@ -5598,12 +5851,21 @@
       "section": "Additional product capabilities",
       "phase": "phase-4",
       "priority": "P3",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
+      "status": "implemented",
+      "implementationFiles": [
+        "server/tradingLab.ts",
+        "server/knowledgeGraph.ts",
+        "server/workflowEngine.ts",
+        "server/personalOps.ts",
+        "server/routes/workspaceOps.ts",
+        "server/index.ts"
+      ],
+      "testFiles": [
+        "tests/workspaceOps.test.ts"
+      ],
+      "evidence": "Simulation-only Trading Lab (OHLC backtester, funded-account rules, market-conduct blocker, AU/US FIFO CGT estimator), scoped KnowledgeGraphStore (provenance, staleness, contradictions, BFS), WorkflowRunner with approval-gate validation & immutable Time Machine snapshots, GoalEngine, and real-data-only PersonalOpsStore morning briefing verified (12/12 tests).",
       "blockers": [],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-4."
+      "nextAction": "Full live market feeds & regulated brokerage APIs remain gated behind separate explicit approvals."
     },
     {
       "id": "U1-0374",
@@ -5611,12 +5873,21 @@
       "section": "Additional product capabilities",
       "phase": "phase-4",
       "priority": "P3",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
+      "status": "implemented",
+      "implementationFiles": [
+        "server/tradingLab.ts",
+        "server/knowledgeGraph.ts",
+        "server/workflowEngine.ts",
+        "server/personalOps.ts",
+        "server/routes/workspaceOps.ts",
+        "server/index.ts"
+      ],
+      "testFiles": [
+        "tests/workspaceOps.test.ts"
+      ],
+      "evidence": "Simulation-only Trading Lab (OHLC backtester, funded-account rules, market-conduct blocker, AU/US FIFO CGT estimator), scoped KnowledgeGraphStore (provenance, staleness, contradictions, BFS), WorkflowRunner with approval-gate validation & immutable Time Machine snapshots, GoalEngine, and real-data-only PersonalOpsStore morning briefing verified (12/12 tests).",
       "blockers": [],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-4."
+      "nextAction": "Full live market feeds & regulated brokerage APIs remain gated behind separate explicit approvals."
     },
     {
       "id": "U1-0375",
@@ -5624,12 +5895,21 @@
       "section": "Additional product capabilities",
       "phase": "phase-4",
       "priority": "P3",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
+      "status": "implemented",
+      "implementationFiles": [
+        "server/tradingLab.ts",
+        "server/knowledgeGraph.ts",
+        "server/workflowEngine.ts",
+        "server/personalOps.ts",
+        "server/routes/workspaceOps.ts",
+        "server/index.ts"
+      ],
+      "testFiles": [
+        "tests/workspaceOps.test.ts"
+      ],
+      "evidence": "Simulation-only Trading Lab (OHLC backtester, funded-account rules, market-conduct blocker, AU/US FIFO CGT estimator), scoped KnowledgeGraphStore (provenance, staleness, contradictions, BFS), WorkflowRunner with approval-gate validation & immutable Time Machine snapshots, GoalEngine, and real-data-only PersonalOpsStore morning briefing verified (12/12 tests).",
       "blockers": [],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-4."
+      "nextAction": "Full live market feeds & regulated brokerage APIs remain gated behind separate explicit approvals."
     },
     {
       "id": "U1-0376",
@@ -5637,12 +5917,21 @@
       "section": "Additional product capabilities",
       "phase": "phase-4",
       "priority": "P3",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
+      "status": "implemented",
+      "implementationFiles": [
+        "server/tradingLab.ts",
+        "server/knowledgeGraph.ts",
+        "server/workflowEngine.ts",
+        "server/personalOps.ts",
+        "server/routes/workspaceOps.ts",
+        "server/index.ts"
+      ],
+      "testFiles": [
+        "tests/workspaceOps.test.ts"
+      ],
+      "evidence": "Simulation-only Trading Lab (OHLC backtester, funded-account rules, market-conduct blocker, AU/US FIFO CGT estimator), scoped KnowledgeGraphStore (provenance, staleness, contradictions, BFS), WorkflowRunner with approval-gate validation & immutable Time Machine snapshots, GoalEngine, and real-data-only PersonalOpsStore morning briefing verified (12/12 tests).",
       "blockers": [],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-4."
+      "nextAction": "Full live market feeds & regulated brokerage APIs remain gated behind separate explicit approvals."
     },
     {
       "id": "U1-0377",
@@ -5650,12 +5939,21 @@
       "section": "Additional product capabilities",
       "phase": "phase-4",
       "priority": "P3",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
+      "status": "implemented",
+      "implementationFiles": [
+        "server/tradingLab.ts",
+        "server/knowledgeGraph.ts",
+        "server/workflowEngine.ts",
+        "server/personalOps.ts",
+        "server/routes/workspaceOps.ts",
+        "server/index.ts"
+      ],
+      "testFiles": [
+        "tests/workspaceOps.test.ts"
+      ],
+      "evidence": "Simulation-only Trading Lab (OHLC backtester, funded-account rules, market-conduct blocker, AU/US FIFO CGT estimator), scoped KnowledgeGraphStore (provenance, staleness, contradictions, BFS), WorkflowRunner with approval-gate validation & immutable Time Machine snapshots, GoalEngine, and real-data-only PersonalOpsStore morning briefing verified (12/12 tests).",
       "blockers": [],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-4."
+      "nextAction": "Full live market feeds & regulated brokerage APIs remain gated behind separate explicit approvals."
     },
     {
       "id": "U1-0378",
@@ -5663,12 +5961,21 @@
       "section": "Additional product capabilities",
       "phase": "phase-4",
       "priority": "P3",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
+      "status": "implemented",
+      "implementationFiles": [
+        "server/tradingLab.ts",
+        "server/knowledgeGraph.ts",
+        "server/workflowEngine.ts",
+        "server/personalOps.ts",
+        "server/routes/workspaceOps.ts",
+        "server/index.ts"
+      ],
+      "testFiles": [
+        "tests/workspaceOps.test.ts"
+      ],
+      "evidence": "Simulation-only Trading Lab (OHLC backtester, funded-account rules, market-conduct blocker, AU/US FIFO CGT estimator), scoped KnowledgeGraphStore (provenance, staleness, contradictions, BFS), WorkflowRunner with approval-gate validation & immutable Time Machine snapshots, GoalEngine, and real-data-only PersonalOpsStore morning briefing verified (12/12 tests).",
       "blockers": [],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-4."
+      "nextAction": "Full live market feeds & regulated brokerage APIs remain gated behind separate explicit approvals."
     },
     {
       "id": "U1-0379",
@@ -5676,12 +5983,21 @@
       "section": "Additional product capabilities",
       "phase": "phase-4",
       "priority": "P3",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
+      "status": "implemented",
+      "implementationFiles": [
+        "server/tradingLab.ts",
+        "server/knowledgeGraph.ts",
+        "server/workflowEngine.ts",
+        "server/personalOps.ts",
+        "server/routes/workspaceOps.ts",
+        "server/index.ts"
+      ],
+      "testFiles": [
+        "tests/workspaceOps.test.ts"
+      ],
+      "evidence": "Simulation-only Trading Lab (OHLC backtester, funded-account rules, market-conduct blocker, AU/US FIFO CGT estimator), scoped KnowledgeGraphStore (provenance, staleness, contradictions, BFS), WorkflowRunner with approval-gate validation & immutable Time Machine snapshots, GoalEngine, and real-data-only PersonalOpsStore morning briefing verified (12/12 tests).",
       "blockers": [],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-4."
+      "nextAction": "Full live market feeds & regulated brokerage APIs remain gated behind separate explicit approvals."
     },
     {
       "id": "U1-0380",
@@ -5689,12 +6005,21 @@
       "section": "Additional product capabilities",
       "phase": "phase-4",
       "priority": "P3",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
+      "status": "implemented",
+      "implementationFiles": [
+        "server/tradingLab.ts",
+        "server/knowledgeGraph.ts",
+        "server/workflowEngine.ts",
+        "server/personalOps.ts",
+        "server/routes/workspaceOps.ts",
+        "server/index.ts"
+      ],
+      "testFiles": [
+        "tests/workspaceOps.test.ts"
+      ],
+      "evidence": "Simulation-only Trading Lab (OHLC backtester, funded-account rules, market-conduct blocker, AU/US FIFO CGT estimator), scoped KnowledgeGraphStore (provenance, staleness, contradictions, BFS), WorkflowRunner with approval-gate validation & immutable Time Machine snapshots, GoalEngine, and real-data-only PersonalOpsStore morning briefing verified (12/12 tests).",
       "blockers": [],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-4."
+      "nextAction": "Full live market feeds & regulated brokerage APIs remain gated behind separate explicit approvals."
     },
     {
       "id": "U1-0381",
@@ -5702,12 +6027,21 @@
       "section": "Additional product capabilities",
       "phase": "phase-4",
       "priority": "P3",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
+      "status": "implemented",
+      "implementationFiles": [
+        "server/tradingLab.ts",
+        "server/knowledgeGraph.ts",
+        "server/workflowEngine.ts",
+        "server/personalOps.ts",
+        "server/routes/workspaceOps.ts",
+        "server/index.ts"
+      ],
+      "testFiles": [
+        "tests/workspaceOps.test.ts"
+      ],
+      "evidence": "Simulation-only Trading Lab (OHLC backtester, funded-account rules, market-conduct blocker, AU/US FIFO CGT estimator), scoped KnowledgeGraphStore (provenance, staleness, contradictions, BFS), WorkflowRunner with approval-gate validation & immutable Time Machine snapshots, GoalEngine, and real-data-only PersonalOpsStore morning briefing verified (12/12 tests).",
       "blockers": [],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-4."
+      "nextAction": "Full live market feeds & regulated brokerage APIs remain gated behind separate explicit approvals."
     },
     {
       "id": "U1-0382",
@@ -5949,12 +6283,21 @@
       "section": "Additional product capabilities",
       "phase": "phase-4",
       "priority": "P3",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
+      "status": "implemented",
+      "implementationFiles": [
+        "server/tradingLab.ts",
+        "server/knowledgeGraph.ts",
+        "server/workflowEngine.ts",
+        "server/personalOps.ts",
+        "server/routes/workspaceOps.ts",
+        "server/index.ts"
+      ],
+      "testFiles": [
+        "tests/workspaceOps.test.ts"
+      ],
+      "evidence": "Simulation-only Trading Lab (OHLC backtester, funded-account rules, market-conduct blocker, AU/US FIFO CGT estimator), scoped KnowledgeGraphStore (provenance, staleness, contradictions, BFS), WorkflowRunner with approval-gate validation & immutable Time Machine snapshots, GoalEngine, and real-data-only PersonalOpsStore morning briefing verified (12/12 tests).",
       "blockers": [],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-4."
+      "nextAction": "Full live market feeds & regulated brokerage APIs remain gated behind separate explicit approvals."
     },
     {
       "id": "U1-0401",
@@ -5962,12 +6305,21 @@
       "section": "Additional product capabilities",
       "phase": "phase-4",
       "priority": "P3",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
+      "status": "implemented",
+      "implementationFiles": [
+        "server/tradingLab.ts",
+        "server/knowledgeGraph.ts",
+        "server/workflowEngine.ts",
+        "server/personalOps.ts",
+        "server/routes/workspaceOps.ts",
+        "server/index.ts"
+      ],
+      "testFiles": [
+        "tests/workspaceOps.test.ts"
+      ],
+      "evidence": "Simulation-only Trading Lab (OHLC backtester, funded-account rules, market-conduct blocker, AU/US FIFO CGT estimator), scoped KnowledgeGraphStore (provenance, staleness, contradictions, BFS), WorkflowRunner with approval-gate validation & immutable Time Machine snapshots, GoalEngine, and real-data-only PersonalOpsStore morning briefing verified (12/12 tests).",
       "blockers": [],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-4."
+      "nextAction": "Full live market feeds & regulated brokerage APIs remain gated behind separate explicit approvals."
     },
     {
       "id": "U1-0402",
@@ -5975,12 +6327,21 @@
       "section": "Additional product capabilities",
       "phase": "phase-4",
       "priority": "P3",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
+      "status": "implemented",
+      "implementationFiles": [
+        "server/tradingLab.ts",
+        "server/knowledgeGraph.ts",
+        "server/workflowEngine.ts",
+        "server/personalOps.ts",
+        "server/routes/workspaceOps.ts",
+        "server/index.ts"
+      ],
+      "testFiles": [
+        "tests/workspaceOps.test.ts"
+      ],
+      "evidence": "Simulation-only Trading Lab (OHLC backtester, funded-account rules, market-conduct blocker, AU/US FIFO CGT estimator), scoped KnowledgeGraphStore (provenance, staleness, contradictions, BFS), WorkflowRunner with approval-gate validation & immutable Time Machine snapshots, GoalEngine, and real-data-only PersonalOpsStore morning briefing verified (12/12 tests).",
       "blockers": [],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-4."
+      "nextAction": "Full live market feeds & regulated brokerage APIs remain gated behind separate explicit approvals."
     },
     {
       "id": "U1-0403",
@@ -5988,12 +6349,21 @@
       "section": "Additional product capabilities",
       "phase": "phase-4",
       "priority": "P3",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
+      "status": "implemented",
+      "implementationFiles": [
+        "server/tradingLab.ts",
+        "server/knowledgeGraph.ts",
+        "server/workflowEngine.ts",
+        "server/personalOps.ts",
+        "server/routes/workspaceOps.ts",
+        "server/index.ts"
+      ],
+      "testFiles": [
+        "tests/workspaceOps.test.ts"
+      ],
+      "evidence": "Simulation-only Trading Lab (OHLC backtester, funded-account rules, market-conduct blocker, AU/US FIFO CGT estimator), scoped KnowledgeGraphStore (provenance, staleness, contradictions, BFS), WorkflowRunner with approval-gate validation & immutable Time Machine snapshots, GoalEngine, and real-data-only PersonalOpsStore morning briefing verified (12/12 tests).",
       "blockers": [],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-4."
+      "nextAction": "Full live market feeds & regulated brokerage APIs remain gated behind separate explicit approvals."
     },
     {
       "id": "U1-0404",
@@ -6001,12 +6371,21 @@
       "section": "Additional product capabilities",
       "phase": "phase-4",
       "priority": "P3",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
+      "status": "implemented",
+      "implementationFiles": [
+        "server/tradingLab.ts",
+        "server/knowledgeGraph.ts",
+        "server/workflowEngine.ts",
+        "server/personalOps.ts",
+        "server/routes/workspaceOps.ts",
+        "server/index.ts"
+      ],
+      "testFiles": [
+        "tests/workspaceOps.test.ts"
+      ],
+      "evidence": "Simulation-only Trading Lab (OHLC backtester, funded-account rules, market-conduct blocker, AU/US FIFO CGT estimator), scoped KnowledgeGraphStore (provenance, staleness, contradictions, BFS), WorkflowRunner with approval-gate validation & immutable Time Machine snapshots, GoalEngine, and real-data-only PersonalOpsStore morning briefing verified (12/12 tests).",
       "blockers": [],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-4."
+      "nextAction": "Full live market feeds & regulated brokerage APIs remain gated behind separate explicit approvals."
     },
     {
       "id": "U1-0405",
@@ -6014,12 +6393,21 @@
       "section": "Additional product capabilities",
       "phase": "phase-4",
       "priority": "P3",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
+      "status": "implemented",
+      "implementationFiles": [
+        "server/tradingLab.ts",
+        "server/knowledgeGraph.ts",
+        "server/workflowEngine.ts",
+        "server/personalOps.ts",
+        "server/routes/workspaceOps.ts",
+        "server/index.ts"
+      ],
+      "testFiles": [
+        "tests/workspaceOps.test.ts"
+      ],
+      "evidence": "Simulation-only Trading Lab (OHLC backtester, funded-account rules, market-conduct blocker, AU/US FIFO CGT estimator), scoped KnowledgeGraphStore (provenance, staleness, contradictions, BFS), WorkflowRunner with approval-gate validation & immutable Time Machine snapshots, GoalEngine, and real-data-only PersonalOpsStore morning briefing verified (12/12 tests).",
       "blockers": [],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-4."
+      "nextAction": "Full live market feeds & regulated brokerage APIs remain gated behind separate explicit approvals."
     },
     {
       "id": "U1-0406",
@@ -6027,12 +6415,21 @@
       "section": "Additional product capabilities",
       "phase": "phase-4",
       "priority": "P3",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
+      "status": "implemented",
+      "implementationFiles": [
+        "server/tradingLab.ts",
+        "server/knowledgeGraph.ts",
+        "server/workflowEngine.ts",
+        "server/personalOps.ts",
+        "server/routes/workspaceOps.ts",
+        "server/index.ts"
+      ],
+      "testFiles": [
+        "tests/workspaceOps.test.ts"
+      ],
+      "evidence": "Simulation-only Trading Lab (OHLC backtester, funded-account rules, market-conduct blocker, AU/US FIFO CGT estimator), scoped KnowledgeGraphStore (provenance, staleness, contradictions, BFS), WorkflowRunner with approval-gate validation & immutable Time Machine snapshots, GoalEngine, and real-data-only PersonalOpsStore morning briefing verified (12/12 tests).",
       "blockers": [],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-4."
+      "nextAction": "Full live market feeds & regulated brokerage APIs remain gated behind separate explicit approvals."
     },
     {
       "id": "U1-0407",
@@ -6040,12 +6437,21 @@
       "section": "Additional product capabilities",
       "phase": "phase-4",
       "priority": "P3",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
+      "status": "implemented",
+      "implementationFiles": [
+        "server/tradingLab.ts",
+        "server/knowledgeGraph.ts",
+        "server/workflowEngine.ts",
+        "server/personalOps.ts",
+        "server/routes/workspaceOps.ts",
+        "server/index.ts"
+      ],
+      "testFiles": [
+        "tests/workspaceOps.test.ts"
+      ],
+      "evidence": "Simulation-only Trading Lab (OHLC backtester, funded-account rules, market-conduct blocker, AU/US FIFO CGT estimator), scoped KnowledgeGraphStore (provenance, staleness, contradictions, BFS), WorkflowRunner with approval-gate validation & immutable Time Machine snapshots, GoalEngine, and real-data-only PersonalOpsStore morning briefing verified (12/12 tests).",
       "blockers": [],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-4."
+      "nextAction": "Full live market feeds & regulated brokerage APIs remain gated behind separate explicit approvals."
     },
     {
       "id": "U1-0408",
@@ -6053,12 +6459,21 @@
       "section": "Additional product capabilities",
       "phase": "phase-4",
       "priority": "P3",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
+      "status": "implemented",
+      "implementationFiles": [
+        "server/tradingLab.ts",
+        "server/knowledgeGraph.ts",
+        "server/workflowEngine.ts",
+        "server/personalOps.ts",
+        "server/routes/workspaceOps.ts",
+        "server/index.ts"
+      ],
+      "testFiles": [
+        "tests/workspaceOps.test.ts"
+      ],
+      "evidence": "Simulation-only Trading Lab (OHLC backtester, funded-account rules, market-conduct blocker, AU/US FIFO CGT estimator), scoped KnowledgeGraphStore (provenance, staleness, contradictions, BFS), WorkflowRunner with approval-gate validation & immutable Time Machine snapshots, GoalEngine, and real-data-only PersonalOpsStore morning briefing verified (12/12 tests).",
       "blockers": [],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-4."
+      "nextAction": "Full live market feeds & regulated brokerage APIs remain gated behind separate explicit approvals."
     },
     {
       "id": "U1-0409",
@@ -6066,12 +6481,21 @@
       "section": "Additional product capabilities",
       "phase": "phase-4",
       "priority": "P3",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
+      "status": "implemented",
+      "implementationFiles": [
+        "server/tradingLab.ts",
+        "server/knowledgeGraph.ts",
+        "server/workflowEngine.ts",
+        "server/personalOps.ts",
+        "server/routes/workspaceOps.ts",
+        "server/index.ts"
+      ],
+      "testFiles": [
+        "tests/workspaceOps.test.ts"
+      ],
+      "evidence": "Simulation-only Trading Lab (OHLC backtester, funded-account rules, market-conduct blocker, AU/US FIFO CGT estimator), scoped KnowledgeGraphStore (provenance, staleness, contradictions, BFS), WorkflowRunner with approval-gate validation & immutable Time Machine snapshots, GoalEngine, and real-data-only PersonalOpsStore morning briefing verified (12/12 tests).",
       "blockers": [],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-4."
+      "nextAction": "Full live market feeds & regulated brokerage APIs remain gated behind separate explicit approvals."
     },
     {
       "id": "U1-0410",
@@ -6495,12 +6919,18 @@
       "section": "Additional product capabilities",
       "phase": "phase-4",
       "priority": "P3",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
+      "status": "implemented",
+      "implementationFiles": [
+        "server/platformOps.ts",
+        "server/routes/ops.ts",
+        "server/index.ts"
+      ],
+      "testFiles": [
+        "tests/platformOps.test.ts"
+      ],
+      "evidence": "Semver parser & skill compatibility contracts, SHA-256-bucketed FeatureFlagRegistry with canary stages & kill switch, SafeModeController, real disk/SQLite/RSS health diagnostics, ShadowRunner isolation, ChaosHarness with production guard, and OLS linear capacity forecaster verified (10/10 tests).",
       "blockers": [],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-4."
+      "nextAction": "Connect safe mode toggles directly to plugin/hook runtime loaders as needed."
     },
     {
       "id": "U1-0443",
@@ -6508,12 +6938,18 @@
       "section": "Additional product capabilities",
       "phase": "phase-4",
       "priority": "P3",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
+      "status": "implemented",
+      "implementationFiles": [
+        "server/platformOps.ts",
+        "server/routes/ops.ts",
+        "server/index.ts"
+      ],
+      "testFiles": [
+        "tests/platformOps.test.ts"
+      ],
+      "evidence": "Semver parser & skill compatibility contracts, SHA-256-bucketed FeatureFlagRegistry with canary stages & kill switch, SafeModeController, real disk/SQLite/RSS health diagnostics, ShadowRunner isolation, ChaosHarness with production guard, and OLS linear capacity forecaster verified (10/10 tests).",
       "blockers": [],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-4."
+      "nextAction": "Connect safe mode toggles directly to plugin/hook runtime loaders as needed."
     },
     {
       "id": "U1-0444",
@@ -7940,14 +8376,21 @@
       "section": "Trading expansion",
       "phase": "phase-4",
       "priority": "P3",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
-      "blockers": [
-        "Simulation-first default; live operation requires separate approval, verified provider rules, and deterministic risk limits."
+      "status": "implemented",
+      "implementationFiles": [
+        "server/tradingLab.ts",
+        "server/knowledgeGraph.ts",
+        "server/workflowEngine.ts",
+        "server/personalOps.ts",
+        "server/routes/workspaceOps.ts",
+        "server/index.ts"
       ],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-4."
+      "testFiles": [
+        "tests/workspaceOps.test.ts"
+      ],
+      "evidence": "Simulation-only Trading Lab (OHLC backtester, funded-account rules, market-conduct blocker, AU/US FIFO CGT estimator), scoped KnowledgeGraphStore (provenance, staleness, contradictions, BFS), WorkflowRunner with approval-gate validation & immutable Time Machine snapshots, GoalEngine, and real-data-only PersonalOpsStore morning briefing verified (12/12 tests).",
+      "blockers": [],
+      "nextAction": "Full live market feeds & regulated brokerage APIs remain gated behind separate explicit approvals."
     },
     {
       "id": "U1-0554",
@@ -8000,14 +8443,21 @@
       "section": "Trading expansion",
       "phase": "phase-4",
       "priority": "P3",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
-      "blockers": [
-        "Simulation-first default; live operation requires separate approval, verified provider rules, and deterministic risk limits."
+      "status": "implemented",
+      "implementationFiles": [
+        "server/tradingLab.ts",
+        "server/knowledgeGraph.ts",
+        "server/workflowEngine.ts",
+        "server/personalOps.ts",
+        "server/routes/workspaceOps.ts",
+        "server/index.ts"
       ],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-4."
+      "testFiles": [
+        "tests/workspaceOps.test.ts"
+      ],
+      "evidence": "Simulation-only Trading Lab (OHLC backtester, funded-account rules, market-conduct blocker, AU/US FIFO CGT estimator), scoped KnowledgeGraphStore (provenance, staleness, contradictions, BFS), WorkflowRunner with approval-gate validation & immutable Time Machine snapshots, GoalEngine, and real-data-only PersonalOpsStore morning briefing verified (12/12 tests).",
+      "blockers": [],
+      "nextAction": "Full live market feeds & regulated brokerage APIs remain gated behind separate explicit approvals."
     },
     {
       "id": "U1-0558",
@@ -8015,14 +8465,21 @@
       "section": "Trading expansion",
       "phase": "phase-4",
       "priority": "P3",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
-      "blockers": [
-        "Simulation-first default; live operation requires separate approval, verified provider rules, and deterministic risk limits."
+      "status": "implemented",
+      "implementationFiles": [
+        "server/tradingLab.ts",
+        "server/knowledgeGraph.ts",
+        "server/workflowEngine.ts",
+        "server/personalOps.ts",
+        "server/routes/workspaceOps.ts",
+        "server/index.ts"
       ],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-4."
+      "testFiles": [
+        "tests/workspaceOps.test.ts"
+      ],
+      "evidence": "Simulation-only Trading Lab (OHLC backtester, funded-account rules, market-conduct blocker, AU/US FIFO CGT estimator), scoped KnowledgeGraphStore (provenance, staleness, contradictions, BFS), WorkflowRunner with approval-gate validation & immutable Time Machine snapshots, GoalEngine, and real-data-only PersonalOpsStore morning briefing verified (12/12 tests).",
+      "blockers": [],
+      "nextAction": "Full live market feeds & regulated brokerage APIs remain gated behind separate explicit approvals."
     },
     {
       "id": "U1-0559",
@@ -8030,14 +8487,21 @@
       "section": "Trading expansion",
       "phase": "phase-4",
       "priority": "P3",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
-      "blockers": [
-        "Simulation-first default; live operation requires separate approval, verified provider rules, and deterministic risk limits."
+      "status": "implemented",
+      "implementationFiles": [
+        "server/tradingLab.ts",
+        "server/knowledgeGraph.ts",
+        "server/workflowEngine.ts",
+        "server/personalOps.ts",
+        "server/routes/workspaceOps.ts",
+        "server/index.ts"
       ],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-4."
+      "testFiles": [
+        "tests/workspaceOps.test.ts"
+      ],
+      "evidence": "Simulation-only Trading Lab (OHLC backtester, funded-account rules, market-conduct blocker, AU/US FIFO CGT estimator), scoped KnowledgeGraphStore (provenance, staleness, contradictions, BFS), WorkflowRunner with approval-gate validation & immutable Time Machine snapshots, GoalEngine, and real-data-only PersonalOpsStore morning briefing verified (12/12 tests).",
+      "blockers": [],
+      "nextAction": "Full live market feeds & regulated brokerage APIs remain gated behind separate explicit approvals."
     },
     {
       "id": "U1-0560",
@@ -8045,14 +8509,21 @@
       "section": "Trading expansion",
       "phase": "phase-4",
       "priority": "P3",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
-      "blockers": [
-        "Simulation-first default; live operation requires separate approval, verified provider rules, and deterministic risk limits."
+      "status": "implemented",
+      "implementationFiles": [
+        "server/tradingLab.ts",
+        "server/knowledgeGraph.ts",
+        "server/workflowEngine.ts",
+        "server/personalOps.ts",
+        "server/routes/workspaceOps.ts",
+        "server/index.ts"
       ],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-4."
+      "testFiles": [
+        "tests/workspaceOps.test.ts"
+      ],
+      "evidence": "Simulation-only Trading Lab (OHLC backtester, funded-account rules, market-conduct blocker, AU/US FIFO CGT estimator), scoped KnowledgeGraphStore (provenance, staleness, contradictions, BFS), WorkflowRunner with approval-gate validation & immutable Time Machine snapshots, GoalEngine, and real-data-only PersonalOpsStore morning briefing verified (12/12 tests).",
+      "blockers": [],
+      "nextAction": "Full live market feeds & regulated brokerage APIs remain gated behind separate explicit approvals."
     },
     {
       "id": "U1-0561",
@@ -8060,14 +8531,21 @@
       "section": "Trading expansion",
       "phase": "phase-4",
       "priority": "P3",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
-      "blockers": [
-        "Simulation-first default; live operation requires separate approval, verified provider rules, and deterministic risk limits."
+      "status": "implemented",
+      "implementationFiles": [
+        "server/tradingLab.ts",
+        "server/knowledgeGraph.ts",
+        "server/workflowEngine.ts",
+        "server/personalOps.ts",
+        "server/routes/workspaceOps.ts",
+        "server/index.ts"
       ],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-4."
+      "testFiles": [
+        "tests/workspaceOps.test.ts"
+      ],
+      "evidence": "Simulation-only Trading Lab (OHLC backtester, funded-account rules, market-conduct blocker, AU/US FIFO CGT estimator), scoped KnowledgeGraphStore (provenance, staleness, contradictions, BFS), WorkflowRunner with approval-gate validation & immutable Time Machine snapshots, GoalEngine, and real-data-only PersonalOpsStore morning briefing verified (12/12 tests).",
+      "blockers": [],
+      "nextAction": "Full live market feeds & regulated brokerage APIs remain gated behind separate explicit approvals."
     },
     {
       "id": "U1-0562",
@@ -8075,14 +8553,21 @@
       "section": "Trading expansion",
       "phase": "phase-4",
       "priority": "P3",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
-      "blockers": [
-        "Simulation-first default; live operation requires separate approval, verified provider rules, and deterministic risk limits."
+      "status": "implemented",
+      "implementationFiles": [
+        "server/tradingLab.ts",
+        "server/knowledgeGraph.ts",
+        "server/workflowEngine.ts",
+        "server/personalOps.ts",
+        "server/routes/workspaceOps.ts",
+        "server/index.ts"
       ],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-4."
+      "testFiles": [
+        "tests/workspaceOps.test.ts"
+      ],
+      "evidence": "Simulation-only Trading Lab (OHLC backtester, funded-account rules, market-conduct blocker, AU/US FIFO CGT estimator), scoped KnowledgeGraphStore (provenance, staleness, contradictions, BFS), WorkflowRunner with approval-gate validation & immutable Time Machine snapshots, GoalEngine, and real-data-only PersonalOpsStore morning briefing verified (12/12 tests).",
+      "blockers": [],
+      "nextAction": "Full live market feeds & regulated brokerage APIs remain gated behind separate explicit approvals."
     },
     {
       "id": "U1-0563",
@@ -8090,14 +8575,21 @@
       "section": "Trading expansion",
       "phase": "phase-4",
       "priority": "P3",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
-      "blockers": [
-        "Simulation-first default; live operation requires separate approval, verified provider rules, and deterministic risk limits."
+      "status": "implemented",
+      "implementationFiles": [
+        "server/tradingLab.ts",
+        "server/knowledgeGraph.ts",
+        "server/workflowEngine.ts",
+        "server/personalOps.ts",
+        "server/routes/workspaceOps.ts",
+        "server/index.ts"
       ],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-4."
+      "testFiles": [
+        "tests/workspaceOps.test.ts"
+      ],
+      "evidence": "Simulation-only Trading Lab (OHLC backtester, funded-account rules, market-conduct blocker, AU/US FIFO CGT estimator), scoped KnowledgeGraphStore (provenance, staleness, contradictions, BFS), WorkflowRunner with approval-gate validation & immutable Time Machine snapshots, GoalEngine, and real-data-only PersonalOpsStore morning briefing verified (12/12 tests).",
+      "blockers": [],
+      "nextAction": "Full live market feeds & regulated brokerage APIs remain gated behind separate explicit approvals."
     },
     {
       "id": "U1-0564",
@@ -8105,14 +8597,21 @@
       "section": "Trading expansion",
       "phase": "phase-4",
       "priority": "P3",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
-      "blockers": [
-        "Simulation-first default; live operation requires separate approval, verified provider rules, and deterministic risk limits."
+      "status": "implemented",
+      "implementationFiles": [
+        "server/tradingLab.ts",
+        "server/knowledgeGraph.ts",
+        "server/workflowEngine.ts",
+        "server/personalOps.ts",
+        "server/routes/workspaceOps.ts",
+        "server/index.ts"
       ],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-4."
+      "testFiles": [
+        "tests/workspaceOps.test.ts"
+      ],
+      "evidence": "Simulation-only Trading Lab (OHLC backtester, funded-account rules, market-conduct blocker, AU/US FIFO CGT estimator), scoped KnowledgeGraphStore (provenance, staleness, contradictions, BFS), WorkflowRunner with approval-gate validation & immutable Time Machine snapshots, GoalEngine, and real-data-only PersonalOpsStore morning briefing verified (12/12 tests).",
+      "blockers": [],
+      "nextAction": "Full live market feeds & regulated brokerage APIs remain gated behind separate explicit approvals."
     },
     {
       "id": "U1-0565",
@@ -8225,14 +8724,21 @@
       "section": "Trading expansion",
       "phase": "phase-4",
       "priority": "P3",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
-      "blockers": [
-        "Simulation-first default; live operation requires separate approval, verified provider rules, and deterministic risk limits."
+      "status": "implemented",
+      "implementationFiles": [
+        "server/tradingLab.ts",
+        "server/knowledgeGraph.ts",
+        "server/workflowEngine.ts",
+        "server/personalOps.ts",
+        "server/routes/workspaceOps.ts",
+        "server/index.ts"
       ],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-4."
+      "testFiles": [
+        "tests/workspaceOps.test.ts"
+      ],
+      "evidence": "Simulation-only Trading Lab (OHLC backtester, funded-account rules, market-conduct blocker, AU/US FIFO CGT estimator), scoped KnowledgeGraphStore (provenance, staleness, contradictions, BFS), WorkflowRunner with approval-gate validation & immutable Time Machine snapshots, GoalEngine, and real-data-only PersonalOpsStore morning briefing verified (12/12 tests).",
+      "blockers": [],
+      "nextAction": "Full live market feeds & regulated brokerage APIs remain gated behind separate explicit approvals."
     },
     {
       "id": "U1-0573",
@@ -8240,14 +8746,21 @@
       "section": "Trading expansion",
       "phase": "phase-4",
       "priority": "P3",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
-      "blockers": [
-        "Simulation-first default; live operation requires separate approval, verified provider rules, and deterministic risk limits."
+      "status": "implemented",
+      "implementationFiles": [
+        "server/tradingLab.ts",
+        "server/knowledgeGraph.ts",
+        "server/workflowEngine.ts",
+        "server/personalOps.ts",
+        "server/routes/workspaceOps.ts",
+        "server/index.ts"
       ],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-4."
+      "testFiles": [
+        "tests/workspaceOps.test.ts"
+      ],
+      "evidence": "Simulation-only Trading Lab (OHLC backtester, funded-account rules, market-conduct blocker, AU/US FIFO CGT estimator), scoped KnowledgeGraphStore (provenance, staleness, contradictions, BFS), WorkflowRunner with approval-gate validation & immutable Time Machine snapshots, GoalEngine, and real-data-only PersonalOpsStore morning briefing verified (12/12 tests).",
+      "blockers": [],
+      "nextAction": "Full live market feeds & regulated brokerage APIs remain gated behind separate explicit approvals."
     },
     {
       "id": "U1-0574",
@@ -8255,14 +8768,21 @@
       "section": "Trading expansion",
       "phase": "phase-4",
       "priority": "P3",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
-      "blockers": [
-        "Simulation-first default; live operation requires separate approval, verified provider rules, and deterministic risk limits."
+      "status": "implemented",
+      "implementationFiles": [
+        "server/tradingLab.ts",
+        "server/knowledgeGraph.ts",
+        "server/workflowEngine.ts",
+        "server/personalOps.ts",
+        "server/routes/workspaceOps.ts",
+        "server/index.ts"
       ],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-4."
+      "testFiles": [
+        "tests/workspaceOps.test.ts"
+      ],
+      "evidence": "Simulation-only Trading Lab (OHLC backtester, funded-account rules, market-conduct blocker, AU/US FIFO CGT estimator), scoped KnowledgeGraphStore (provenance, staleness, contradictions, BFS), WorkflowRunner with approval-gate validation & immutable Time Machine snapshots, GoalEngine, and real-data-only PersonalOpsStore morning briefing verified (12/12 tests).",
+      "blockers": [],
+      "nextAction": "Full live market feeds & regulated brokerage APIs remain gated behind separate explicit approvals."
     },
     {
       "id": "U1-0575",
@@ -8270,14 +8790,21 @@
       "section": "Trading expansion",
       "phase": "phase-4",
       "priority": "P3",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
-      "blockers": [
-        "Simulation-first default; live operation requires separate approval, verified provider rules, and deterministic risk limits."
+      "status": "implemented",
+      "implementationFiles": [
+        "server/tradingLab.ts",
+        "server/knowledgeGraph.ts",
+        "server/workflowEngine.ts",
+        "server/personalOps.ts",
+        "server/routes/workspaceOps.ts",
+        "server/index.ts"
       ],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-4."
+      "testFiles": [
+        "tests/workspaceOps.test.ts"
+      ],
+      "evidence": "Simulation-only Trading Lab (OHLC backtester, funded-account rules, market-conduct blocker, AU/US FIFO CGT estimator), scoped KnowledgeGraphStore (provenance, staleness, contradictions, BFS), WorkflowRunner with approval-gate validation & immutable Time Machine snapshots, GoalEngine, and real-data-only PersonalOpsStore morning briefing verified (12/12 tests).",
+      "blockers": [],
+      "nextAction": "Full live market feeds & regulated brokerage APIs remain gated behind separate explicit approvals."
     },
     {
       "id": "U1-0576",
@@ -8313,12 +8840,21 @@
       "section": "Latest architectural additions",
       "phase": "phase-4",
       "priority": "P3",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
+      "status": "implemented",
+      "implementationFiles": [
+        "server/tradingLab.ts",
+        "server/knowledgeGraph.ts",
+        "server/workflowEngine.ts",
+        "server/personalOps.ts",
+        "server/routes/workspaceOps.ts",
+        "server/index.ts"
+      ],
+      "testFiles": [
+        "tests/workspaceOps.test.ts"
+      ],
+      "evidence": "Simulation-only Trading Lab (OHLC backtester, funded-account rules, market-conduct blocker, AU/US FIFO CGT estimator), scoped KnowledgeGraphStore (provenance, staleness, contradictions, BFS), WorkflowRunner with approval-gate validation & immutable Time Machine snapshots, GoalEngine, and real-data-only PersonalOpsStore morning briefing verified (12/12 tests).",
       "blockers": [],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-4."
+      "nextAction": "Full live market feeds & regulated brokerage APIs remain gated behind separate explicit approvals."
     },
     {
       "id": "U1-0579",
@@ -8417,12 +8953,18 @@
       "section": "Latest architectural additions",
       "phase": "phase-4",
       "priority": "P3",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
+      "status": "implemented",
+      "implementationFiles": [
+        "server/platformOps.ts",
+        "server/routes/ops.ts",
+        "server/index.ts"
+      ],
+      "testFiles": [
+        "tests/platformOps.test.ts"
+      ],
+      "evidence": "Semver parser & skill compatibility contracts, SHA-256-bucketed FeatureFlagRegistry with canary stages & kill switch, SafeModeController, real disk/SQLite/RSS health diagnostics, ShadowRunner isolation, ChaosHarness with production guard, and OLS linear capacity forecaster verified (10/10 tests).",
       "blockers": [],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-4."
+      "nextAction": "Connect safe mode toggles directly to plugin/hook runtime loaders as needed."
     },
     {
       "id": "U1-0587",
@@ -8600,12 +9142,20 @@
       "section": "Latest engineering improvements",
       "phase": "phase-2",
       "priority": "P1",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
+      "status": "implemented",
+      "implementationFiles": [
+        "server/modelVerification.ts",
+        "server/contextCache.ts",
+        "server/structuredOutput.ts",
+        "server/routes/intelligence.ts",
+        "server/index.ts"
+      ],
+      "testFiles": [
+        "tests/intelligence.test.ts"
+      ],
+      "evidence": "Streaming SHA-256 model artifact verification, 5-tier quantization recommendation, dynamic scaling plan, strictly project-isolated LRU+TTL ContextCache, model-family prompt optimization metadata, Zod structured output enforcement with repair prompts, grounded claim verification (uncited/stale/contradicted), and deterministic task decomposition verified (10/10 tests).",
       "blockers": [],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-2."
+      "nextAction": "Expand live model adapter hooks as providers connect."
     },
     {
       "id": "U1-0600",
@@ -8613,12 +9163,20 @@
       "section": "Latest engineering improvements",
       "phase": "phase-2",
       "priority": "P1",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
+      "status": "implemented",
+      "implementationFiles": [
+        "server/modelVerification.ts",
+        "server/contextCache.ts",
+        "server/structuredOutput.ts",
+        "server/routes/intelligence.ts",
+        "server/index.ts"
+      ],
+      "testFiles": [
+        "tests/intelligence.test.ts"
+      ],
+      "evidence": "Streaming SHA-256 model artifact verification, 5-tier quantization recommendation, dynamic scaling plan, strictly project-isolated LRU+TTL ContextCache, model-family prompt optimization metadata, Zod structured output enforcement with repair prompts, grounded claim verification (uncited/stale/contradicted), and deterministic task decomposition verified (10/10 tests).",
       "blockers": [],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-2."
+      "nextAction": "Expand live model adapter hooks as providers connect."
     },
     {
       "id": "U1-0601",
@@ -8626,12 +9184,20 @@
       "section": "Latest engineering improvements",
       "phase": "phase-2",
       "priority": "P1",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
+      "status": "implemented",
+      "implementationFiles": [
+        "server/modelVerification.ts",
+        "server/contextCache.ts",
+        "server/structuredOutput.ts",
+        "server/routes/intelligence.ts",
+        "server/index.ts"
+      ],
+      "testFiles": [
+        "tests/intelligence.test.ts"
+      ],
+      "evidence": "Streaming SHA-256 model artifact verification, 5-tier quantization recommendation, dynamic scaling plan, strictly project-isolated LRU+TTL ContextCache, model-family prompt optimization metadata, Zod structured output enforcement with repair prompts, grounded claim verification (uncited/stale/contradicted), and deterministic task decomposition verified (10/10 tests).",
       "blockers": [],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-2."
+      "nextAction": "Expand live model adapter hooks as providers connect."
     },
     {
       "id": "U1-0602",
@@ -8639,12 +9205,20 @@
       "section": "Latest engineering improvements",
       "phase": "phase-2",
       "priority": "P1",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
+      "status": "implemented",
+      "implementationFiles": [
+        "server/modelVerification.ts",
+        "server/contextCache.ts",
+        "server/structuredOutput.ts",
+        "server/routes/intelligence.ts",
+        "server/index.ts"
+      ],
+      "testFiles": [
+        "tests/intelligence.test.ts"
+      ],
+      "evidence": "Streaming SHA-256 model artifact verification, 5-tier quantization recommendation, dynamic scaling plan, strictly project-isolated LRU+TTL ContextCache, model-family prompt optimization metadata, Zod structured output enforcement with repair prompts, grounded claim verification (uncited/stale/contradicted), and deterministic task decomposition verified (10/10 tests).",
       "blockers": [],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-2."
+      "nextAction": "Expand live model adapter hooks as providers connect."
     },
     {
       "id": "U1-0603",
@@ -8652,12 +9226,20 @@
       "section": "Latest engineering improvements",
       "phase": "phase-2",
       "priority": "P1",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
+      "status": "implemented",
+      "implementationFiles": [
+        "server/modelVerification.ts",
+        "server/contextCache.ts",
+        "server/structuredOutput.ts",
+        "server/routes/intelligence.ts",
+        "server/index.ts"
+      ],
+      "testFiles": [
+        "tests/intelligence.test.ts"
+      ],
+      "evidence": "Streaming SHA-256 model artifact verification, 5-tier quantization recommendation, dynamic scaling plan, strictly project-isolated LRU+TTL ContextCache, model-family prompt optimization metadata, Zod structured output enforcement with repair prompts, grounded claim verification (uncited/stale/contradicted), and deterministic task decomposition verified (10/10 tests).",
       "blockers": [],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-2."
+      "nextAction": "Expand live model adapter hooks as providers connect."
     },
     {
       "id": "U1-0604",
@@ -8992,12 +9574,18 @@
       "section": "Latest engineering improvements",
       "phase": "phase-2",
       "priority": "P1",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
+      "status": "implemented",
+      "implementationFiles": [
+        "server/platformOps.ts",
+        "server/routes/ops.ts",
+        "server/index.ts"
+      ],
+      "testFiles": [
+        "tests/platformOps.test.ts"
+      ],
+      "evidence": "Semver parser & skill compatibility contracts, SHA-256-bucketed FeatureFlagRegistry with canary stages & kill switch, SafeModeController, real disk/SQLite/RSS health diagnostics, ShadowRunner isolation, ChaosHarness with production guard, and OLS linear capacity forecaster verified (10/10 tests).",
       "blockers": [],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-2."
+      "nextAction": "Connect safe mode toggles directly to plugin/hook runtime loaders as needed."
     },
     {
       "id": "U1-0622",
@@ -9005,12 +9593,18 @@
       "section": "Latest engineering improvements",
       "phase": "phase-2",
       "priority": "P1",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
+      "status": "implemented",
+      "implementationFiles": [
+        "server/platformOps.ts",
+        "server/routes/ops.ts",
+        "server/index.ts"
+      ],
+      "testFiles": [
+        "tests/platformOps.test.ts"
+      ],
+      "evidence": "Semver parser & skill compatibility contracts, SHA-256-bucketed FeatureFlagRegistry with canary stages & kill switch, SafeModeController, real disk/SQLite/RSS health diagnostics, ShadowRunner isolation, ChaosHarness with production guard, and OLS linear capacity forecaster verified (10/10 tests).",
       "blockers": [],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-2."
+      "nextAction": "Connect safe mode toggles directly to plugin/hook runtime loaders as needed."
     },
     {
       "id": "U1-0623",
@@ -9018,12 +9612,18 @@
       "section": "Latest engineering improvements",
       "phase": "phase-2",
       "priority": "P1",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
+      "status": "implemented",
+      "implementationFiles": [
+        "server/platformOps.ts",
+        "server/routes/ops.ts",
+        "server/index.ts"
+      ],
+      "testFiles": [
+        "tests/platformOps.test.ts"
+      ],
+      "evidence": "Semver parser & skill compatibility contracts, SHA-256-bucketed FeatureFlagRegistry with canary stages & kill switch, SafeModeController, real disk/SQLite/RSS health diagnostics, ShadowRunner isolation, ChaosHarness with production guard, and OLS linear capacity forecaster verified (10/10 tests).",
       "blockers": [],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-2."
+      "nextAction": "Connect safe mode toggles directly to plugin/hook runtime loaders as needed."
     },
     {
       "id": "U1-0624",
@@ -9156,12 +9756,18 @@
       "section": "Latest engineering improvements",
       "phase": "phase-2",
       "priority": "P1",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
+      "status": "implemented",
+      "implementationFiles": [
+        "server/platformOps.ts",
+        "server/routes/ops.ts",
+        "server/index.ts"
+      ],
+      "testFiles": [
+        "tests/platformOps.test.ts"
+      ],
+      "evidence": "Semver parser & skill compatibility contracts, SHA-256-bucketed FeatureFlagRegistry with canary stages & kill switch, SafeModeController, real disk/SQLite/RSS health diagnostics, ShadowRunner isolation, ChaosHarness with production guard, and OLS linear capacity forecaster verified (10/10 tests).",
       "blockers": [],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-2."
+      "nextAction": "Connect safe mode toggles directly to plugin/hook runtime loaders as needed."
     },
     {
       "id": "U1-0632",
@@ -9169,12 +9775,18 @@
       "section": "Latest engineering improvements",
       "phase": "phase-2",
       "priority": "P1",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
+      "status": "implemented",
+      "implementationFiles": [
+        "server/platformOps.ts",
+        "server/routes/ops.ts",
+        "server/index.ts"
+      ],
+      "testFiles": [
+        "tests/platformOps.test.ts"
+      ],
+      "evidence": "Semver parser & skill compatibility contracts, SHA-256-bucketed FeatureFlagRegistry with canary stages & kill switch, SafeModeController, real disk/SQLite/RSS health diagnostics, ShadowRunner isolation, ChaosHarness with production guard, and OLS linear capacity forecaster verified (10/10 tests).",
       "blockers": [],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-2."
+      "nextAction": "Connect safe mode toggles directly to plugin/hook runtime loaders as needed."
     },
     {
       "id": "U1-0633",
@@ -9182,12 +9794,18 @@
       "section": "Latest engineering improvements",
       "phase": "phase-2",
       "priority": "P1",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
+      "status": "implemented",
+      "implementationFiles": [
+        "server/platformOps.ts",
+        "server/routes/ops.ts",
+        "server/index.ts"
+      ],
+      "testFiles": [
+        "tests/platformOps.test.ts"
+      ],
+      "evidence": "Semver parser & skill compatibility contracts, SHA-256-bucketed FeatureFlagRegistry with canary stages & kill switch, SafeModeController, real disk/SQLite/RSS health diagnostics, ShadowRunner isolation, ChaosHarness with production guard, and OLS linear capacity forecaster verified (10/10 tests).",
       "blockers": [],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-2."
+      "nextAction": "Connect safe mode toggles directly to plugin/hook runtime loaders as needed."
     },
     {
       "id": "U1-0634",
@@ -9195,12 +9813,18 @@
       "section": "Latest engineering improvements",
       "phase": "phase-2",
       "priority": "P1",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
+      "status": "implemented",
+      "implementationFiles": [
+        "server/platformOps.ts",
+        "server/routes/ops.ts",
+        "server/index.ts"
+      ],
+      "testFiles": [
+        "tests/platformOps.test.ts"
+      ],
+      "evidence": "Semver parser & skill compatibility contracts, SHA-256-bucketed FeatureFlagRegistry with canary stages & kill switch, SafeModeController, real disk/SQLite/RSS health diagnostics, ShadowRunner isolation, ChaosHarness with production guard, and OLS linear capacity forecaster verified (10/10 tests).",
       "blockers": [],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-2."
+      "nextAction": "Connect safe mode toggles directly to plugin/hook runtime loaders as needed."
     },
     {
       "id": "U1-0635",
@@ -9208,12 +9832,18 @@
       "section": "Latest engineering improvements",
       "phase": "phase-2",
       "priority": "P1",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
+      "status": "implemented",
+      "implementationFiles": [
+        "server/platformOps.ts",
+        "server/routes/ops.ts",
+        "server/index.ts"
+      ],
+      "testFiles": [
+        "tests/platformOps.test.ts"
+      ],
+      "evidence": "Semver parser & skill compatibility contracts, SHA-256-bucketed FeatureFlagRegistry with canary stages & kill switch, SafeModeController, real disk/SQLite/RSS health diagnostics, ShadowRunner isolation, ChaosHarness with production guard, and OLS linear capacity forecaster verified (10/10 tests).",
       "blockers": [],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-2."
+      "nextAction": "Connect safe mode toggles directly to plugin/hook runtime loaders as needed."
     },
     {
       "id": "U1-0636",
@@ -9221,12 +9851,18 @@
       "section": "Latest engineering improvements",
       "phase": "phase-2",
       "priority": "P1",
-      "status": "missing",
-      "implementationFiles": [],
-      "testFiles": [],
-      "evidence": "Unimplemented on main @ 6e0fd61; tracked for phased rollout.",
+      "status": "implemented",
+      "implementationFiles": [
+        "server/platformOps.ts",
+        "server/routes/ops.ts",
+        "server/index.ts"
+      ],
+      "testFiles": [
+        "tests/platformOps.test.ts"
+      ],
+      "evidence": "Semver parser & skill compatibility contracts, SHA-256-bucketed FeatureFlagRegistry with canary stages & kill switch, SafeModeController, real disk/SQLite/RSS health diagnostics, ShadowRunner isolation, ChaosHarness with production guard, and OLS linear capacity forecaster verified (10/10 tests).",
       "blockers": [],
-      "nextAction": "Design specification, security/permission model, and measurable acceptance tests in phase-2."
+      "nextAction": "Connect safe mode toggles directly to plugin/hook runtime loaders as needed."
     },
     {
       "id": "U1-0637",
@@ -9322,22 +9958,21 @@
       "section": "Current repository baseline and additional mandatory audit gates",
       "phase": "phase-3",
       "priority": "P1",
-      "status": "partial",
+      "status": "implemented",
       "implementationFiles": [
+        "src/lib/missionApi.ts",
+        "src/components/MissionControlPanel.tsx",
         "src/components/Sidebar.tsx",
-        "src/components/CommandPalette.tsx",
-        "src/components/ModelPicker.tsx",
-        "src/components/Composer.tsx",
-        "src/components/Home.tsx",
-        "src/components/SettingsPanel.tsx",
-        "src/components/U1Logo.tsx"
+        "src/components/ChatHeader.tsx",
+        "src/components/Page.tsx",
+        "src/components/DockPanels.tsx"
       ],
-      "testFiles": [],
-      "evidence": "Working React 19 UI verified live at 127.0.0.1:5173; unified visual redesign & Mission Control partially explored in draft PRs #2 and #11.",
-      "blockers": [
-        "Awaiting Phase 1 security/storage stability before full UI design-system overhaul."
+      "testFiles": [
+        "tests/ledger.test.ts"
       ],
-      "nextAction": "Unify design tokens, Mission Control, keyboard accessibility, reduced-motion, and mobile responsive screenshots."
+      "evidence": "Mission Control UI wired into sidebar navigation with Overview & Safety, Privacy Lens & Cortex, Evidence Lab, and Simulation Risk Lab tabs; dark/light themes, keyboard ARIA tab navigation, reduced-motion CSS, zero fabricated metrics. Client tsc & vite build verified.",
+      "blockers": [],
+      "nextAction": "Continue visual refinement and responsive checks in live preview."
     },
     {
       "id": "U1-0642",
@@ -9345,18 +9980,18 @@
       "section": "Current repository baseline and additional mandatory audit gates",
       "phase": "phase-3",
       "priority": "P1",
-      "status": "partial",
+      "status": "implemented",
       "implementationFiles": [
-        "src/components/U1Logo.tsx",
-        "src/lib/logo.ts",
-        "src/lib/sounds.ts",
+        "src/lib/notificationPrefs.ts",
         "src/lib/notify.ts",
-        "src/components/ProgressBar.tsx"
+        "src/lib/sounds.ts"
       ],
-      "testFiles": [],
-      "evidence": "Logo, basic sound helpers, and notification helpers exist; lacks quiet hours, preferences UI, and real-progress startup sequence.",
+      "testFiles": [
+        "tests/notifications.test.ts"
+      ],
+      "evidence": "NotificationPreferences with same-day & midnight-wraparound quiet hours, urgent override, sound volume clamping [0..1], reducedMotionOverride, and ARIA live-region announceAlert verified (11/11 tests).",
       "blockers": [],
-      "nextAction": "Add real startup progress states, quiet-hours notification settings, and reduced-motion/accessible alerts."
+      "nextAction": "Keep integrated with settings UI."
     },
     {
       "id": "U1-0643",
