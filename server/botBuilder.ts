@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
-import type { Bot, WebSource } from '../shared/types.js';
+import type { Bot, Skill, WebSource } from '../shared/types.js';
+import { inspectCodingWorkspace } from './codingAssistant.js';
 import { searchWeb } from './web.js';
 
 export interface BotCreationIntent {
@@ -167,6 +168,121 @@ export async function buildCustomBotFromPrompt(opts: {
     researched,
     sources,
     searchQuery,
+    summary,
+  };
+}
+
+export interface ProjectSkillDiscoveryResult {
+  workspacePath: string;
+  stack: string;
+  createdSkills: Skill[];
+  discoveredSources: WebSource[];
+  researched: boolean;
+  summary: string;
+}
+
+export async function discoverAndCreateProjectSkills(opts: {
+  workspacePath: string;
+  focus?: string;
+  blockOutside?: boolean;
+  searchFn?: typeof searchWeb;
+}): Promise<ProjectSkillDiscoveryResult> {
+  const inspection = inspectCodingWorkspace(opts.workspacePath);
+  const stack = inspection.projectStack;
+  const focus = (opts.focus ?? '').trim();
+  const verifyCmds = Object.values(inspection.recommendedCommands)
+    .filter((cmd): cmd is string => Boolean(cmd))
+    .slice(0, 4);
+  const configSummary = inspection.configFiles.slice(0, 6).join(', ') || 'standard project files';
+
+  let discoveredSources: WebSource[] = [];
+  let researched = false;
+
+  if (!opts.blockOutside) {
+    const searchFn = opts.searchFn ?? searchWeb;
+    const query = `${stack} ${focus || 'engineering testing'} SKILL.md agent skills best practices github`.trim();
+    try {
+      const res = await Promise.race([
+        searchFn(query, 5),
+        new Promise<{ sources: WebSource[]; provider: string }>((resolve) =>
+          setTimeout(() => resolve({ sources: [], provider: 'timeout' }), 4000),
+        ),
+      ]);
+      if (res.sources.length > 0) {
+        discoveredSources = res.sources.slice(0, 5);
+        researched = true;
+      }
+    } catch {
+      // Offline or rate-limited — continue cleanly
+    }
+  }
+
+  const sourcesSection =
+    discoveredSources.length > 0
+      ? [
+          '',
+          '## Discovered Reference Skills & Guides',
+          ...discoveredSources.map((s, i) => `${i + 1}. ${s.title} (${s.url})`),
+        ].join('\n')
+      : '';
+
+  const stackDisplay = stack === 'general' ? 'Project' : stack.replace(/-/g, ' ').replace(/\b\w/g, (c: string) => c.toUpperCase());
+  const verifyBlock =
+    verifyCmds.length > 0
+      ? verifyCmds.map((c: string) => `- \`${c}\``).join('\n')
+      : '- Run the repository test suite and build check before finishing.';
+
+  const primarySkill: Skill = {
+    id: crypto.randomUUID(),
+    name: `${stackDisplay} Project Specialist`.slice(0, 60),
+    description: `Auto-generated skill tailored to ${stack} (${inspection.sourceFileCount} source files, ${inspection.testFileCount} tests).`.slice(0, 200),
+    instructions: [
+      `You are working inside a **${stack}** project (${configSummary}).`,
+      focus ? `Primary focus: ${focus}.` : '',
+      '',
+      '## Project Conventions & Verification',
+      '1. Inspect existing modules and types before proposing edits.',
+      '2. Keep changes minimal, strictly typed, and free of hardcoded secrets or unused dependencies.',
+      '3. Run the project verification commands before reporting completion:',
+      verifyBlock,
+      sourcesSection,
+    ]
+      .filter(Boolean)
+      .join('\n')
+      .slice(0, 12_000),
+  };
+
+  const createdSkills: Skill[] = [primarySkill];
+
+  if (focus) {
+    createdSkills.push({
+      id: crypto.randomUUID(),
+      name: `${focus.slice(0, 40)} Skill`.trim().slice(0, 60),
+      description: `Focused workflow skill created for "${focus}" in this ${stack} project.`.slice(0, 200),
+      instructions: [
+        `Execute the **${focus}** workflow for this ${stack} project.`,
+        '1. Read relevant files and tests first.',
+        '2. Plan concrete steps and call out any external/hardware blockers honestly.',
+        '3. Verify every change with:',
+        verifyBlock,
+        sourcesSection,
+      ]
+        .filter(Boolean)
+        .join('\n')
+        .slice(0, 12_000),
+    });
+  }
+
+  const summary = researched
+    ? `Scanned ${stack} project, found ${discoveredSources.length} online references, and created ${createdSkills.length} tailored skill${createdSkills.length === 1 ? '' : 's'}.`
+    : `Scanned ${stack} project and created ${createdSkills.length} tailored skill${createdSkills.length === 1 ? '' : 's'} (offline mode).`;
+
+  return {
+    workspacePath: opts.workspacePath,
+    stack,
+    createdSkills,
+    discoveredSources,
+    researched,
     summary,
   };
 }

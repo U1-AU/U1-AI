@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
+import path from 'node:path';
 import { test } from 'node:test';
-import { buildCustomBotFromPrompt, detectBotCreationIntent } from '../server/botBuilder.js';
+import { buildCustomBotFromPrompt, detectBotCreationIntent, discoverAndCreateProjectSkills } from '../server/botBuilder.js';
 
 test('detectBotCreationIntent detects natural chat bot-building requests and ignores ordinary questions', () => {
   const trade = detectBotCreationIntent('build a bot to autonomously trade my funded accounts or crypto');
@@ -62,4 +63,22 @@ test('buildCustomBotFromPrompt respects blockOutside=true without fabricating we
   assert.equal(built.researched, false);
   assert.equal(built.sources.length, 0);
   assert.match(built.bot.instructions, /organize my music production samples/i);
+});
+
+test('discoverAndCreateProjectSkills inspects project stack, discovers references, and creates tailored skills', async () => {
+  const repoRoot = path.resolve(import.meta.dirname, '..');
+  const result = await discoverAndCreateProjectSkills({
+    workspacePath: repoRoot,
+    focus: 'API testing',
+    blockOutside: false,
+    searchFn: async () => ({
+      provider: 'mock',
+      sources: [{ title: 'TypeScript API Testing Skill', url: 'https://github.com/example/ts-skill', snippet: 'Verify Express routes.' }],
+    }),
+  });
+  assert.equal(result.stack, 'typescript-react');
+  assert.equal(result.researched, true);
+  assert.equal(result.createdSkills.length, 2);
+  assert.match(result.createdSkills[0].name, /Typescript React Project Specialist/i);
+  assert.match(result.createdSkills[1].name, /API testing Skill/i);
 });

@@ -40,6 +40,9 @@ import { modelDiscoveryRoutes } from './routes/modelDiscovery.js';
 import { hardwareBridgesRoutes } from './routes/hardwareBridges.js';
 import { mediaMeshRoutes } from './routes/mediaMeshEngine.js';
 import { ecosystemAdaptersRoutes } from './routes/ecosystemAdapters.js';
+import { appOptimizerRoutes } from './routes/appOptimizer.js';
+import { codingAssistantRoutes } from './routes/codingAssistant.js';
+import { brainProfilesRoutes } from './routes/brainProfiles.js';
 import { createAutoUpdateRoutes, createDefaultGithubAutoUpdater } from './githubAutoUpdate.js';
 import { cardRoutes } from './cards.js';
 import { backupRoutes } from './backup.js';
@@ -172,6 +175,9 @@ for (const routes of [
   hardwareBridgesRoutes(),
   mediaMeshRoutes(),
   ecosystemAdaptersRoutes(),
+  appOptimizerRoutes(),
+  codingAssistantRoutes(),
+  brainProfilesRoutes(),
   createAutoUpdateRoutes(githubAutoUpdater),
 ]) {
   app.use(routes);

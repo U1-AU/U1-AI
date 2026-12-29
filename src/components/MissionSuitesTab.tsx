@@ -6,6 +6,7 @@ import {
   CheckCircle2,
   FileCode2,
   FlaskConical,
+  Gauge,
   HardDrive,
   HeartPulse,
   Layers,
@@ -13,6 +14,7 @@ import {
   ShieldAlert,
   ShieldCheck,
   Sparkles,
+  Terminal,
   XCircle,
 } from 'lucide-react';
 import { StudioResearchSuitePanel } from './suites/StudioResearchSuitePanel';
@@ -22,8 +24,12 @@ import { BusinessStatsSuitePanel } from './suites/BusinessStatsSuitePanel';
 import { EnterpriseEcosystemSuitePanel } from './suites/EnterpriseEcosystemSuitePanel';
 import { FloatingWorkspacePanel } from './suites/FloatingWorkspaceOverlay';
 import { MediaDataGovernancePanel } from './suites/MediaDataGovernancePanel';
+import { AppOptimizerPanel } from './suites/AppOptimizerPanel';
+import { CodingAssistantPanel } from './suites/CodingAssistantPanel';
 
 type SuiteSection =
+  | 'optimizer'
+  | 'coding'
   | 'security'
   | 'studio'
   | 'ops'
@@ -34,6 +40,8 @@ type SuiteSection =
   | 'media';
 
 const SUITE_SECTIONS: Array<{ id: SuiteSection; label: string; icon: typeof ShieldCheck }> = [
+  { id: 'optimizer', label: 'App Optimizer', icon: Gauge },
+  { id: 'coding', label: 'Coding Assistant', icon: Terminal },
   { id: 'security', label: 'Security & Storage', icon: ShieldCheck },
   { id: 'studio', label: 'Studio & Research', icon: FlaskConical },
   { id: 'ops', label: 'Ops & Workflows', icon: Activity },
@@ -205,6 +213,8 @@ export function MissionSuitesTab() {
         ))}
       </div>
 
+      {section === 'optimizer' && <AppOptimizerPanel />}
+      {section === 'coding' && <CodingAssistantPanel />}
       {section === 'studio' && <StudioResearchSuitePanel />}
       {section === 'ops' && <OpsIntelSuitePanel />}
       {section === 'life' && <LifeLearningSuitePanel />}
