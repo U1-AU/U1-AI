@@ -13,6 +13,7 @@ import './live.css';
 import './styles/panels.css';
 import './styles/workspace.css';
 import './styles/activities.css';
+import './styles/flagship.css';
 import './shell.css';
 
 restoreTheme();

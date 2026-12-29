@@ -8,6 +8,7 @@ import { ONLINE_SKILLS, parseSkill } from '../lib/starters';
 import { SUPERPOWERS } from '../lib/superpowers';
 import type { Library } from '../lib/useLibrary';
 import { Connectors } from './Connectors';
+import { BrandLogo } from './BrandLogo';
 import type { InstalledPlugin, PluginOnDisk } from '../../shared/plugins';
 import { pluginsApi } from '../lib/plugins';
 import { InstalledPlugins, type RunPlugin } from './InstalledPlugins';
@@ -108,7 +109,7 @@ function Editor({
   );
 }
 
-/** Everything that adds to what U1 can do: plugins, skills, bots and connectors. */
+/** Extensions and integrations: plugins, skills, bots, and connectors. */
 export function PluginsPanel({
   library,
   firstTab = 'plugins',
@@ -307,7 +308,7 @@ export function PluginsPanel({
             {tab === 'plugins' && (
               <>
                 <p className="muted">
-                  Plugins made for Claude and Codex work here too.{' '}
+                  Drop in any SKILL.md, MCP, or external agent plugin — U1 AI adapts and runs it natively.{' '}
                   <button type="button" className="link" onClick={() => open('store')}>
                     Find more
                   </button>
@@ -320,7 +321,7 @@ export function PluginsPanel({
                     .map((plugin, index) => (
                       <li key={plugin.id} data-on={plugin.enabled} data-kind={plugin.category} style={{ '--i': index } as React.CSSProperties}>
                         <label>
-                          <Puzzle />
+                          <BrandLogo id={plugin.id} name={plugin.name} size={24} />
                           <b>{plugin.name}</b>
                           <input type="checkbox" role="switch" checked={plugin.enabled} onChange={() => void toggle(plugin)} />
                         </label>
@@ -342,7 +343,7 @@ export function PluginsPanel({
                   {morePlugins.map((plugin, index) => (
                     <li key={plugin.name} data-kind={plugin.category} style={{ '--i': index } as React.CSSProperties}>
                       <label>
-                        <Puzzle />
+                        <BrandLogo id={plugin.name} name={plugin.name} size={24} />
                         <b>{plugin.name}</b>
                       </label>
                       <p>{plugin.description}</p>
@@ -360,7 +361,7 @@ export function PluginsPanel({
                 <p className="muted">A skill is a way of working for one chat. Pick one here, or under Options in the message box.</p>
                 <div className="chips" role="group" aria-label="Where skills come from">
                   <button type="button" aria-pressed={!online} onClick={() => setOnline(false)}>
-                    On this computer
+                    On this device
                   </button>
                   <button type="button" aria-pressed={online} onClick={() => setOnline(true)}>
                     Download from GitHub
@@ -387,7 +388,7 @@ export function PluginsPanel({
                       .map((skill) => (
                         <li key={skill.id} data-on="true">
                           <label>
-                            <Wand2 />
+                            <BrandLogo id={skill.id} name={skill.name} size={24} />
                             <b>{skill.name}</b>
                           </label>
                           <p>{skill.description}</p>
@@ -412,7 +413,7 @@ export function PluginsPanel({
                     {SUPERPOWERS.filter((skill) => matches(skill.label, skill.shortDesc)).map((skill, index) => (
                       <li key={skill.id} style={{ '--i': index } as React.CSSProperties}>
                         <label>
-                          <Wand2 />
+                          <BrandLogo id={skill.id} name={skill.label} size={24} />
                           <b>{skill.label}</b>
                         </label>
                         <p>{skill.shortDesc}</p>

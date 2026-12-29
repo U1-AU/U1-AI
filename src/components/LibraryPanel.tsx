@@ -1,27 +1,20 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AppWindow, Blocks, BriefcaseBusiness, CandlestickChart, Database, ExternalLink, Focus, Github, GraduationCap, Heart, Image, LoaderCircle, Monitor, PenLine, Search, SquareCode, Star, type LucideIcon } from 'lucide-react';
+import { Blocks, BriefcaseBusiness, ExternalLink, Focus, Github, GraduationCap, Image, LoaderCircle, Monitor, PenLine, Search, SquareCode, Star, type LucideIcon } from 'lucide-react';
 import type { ArtifactItem, MadeImage } from '../../shared/types';
 import { api } from '../lib/api';
-import { GitCloneBar, HfDatasetsView, MacCompanionAppsView } from './AppSourcesExtra';
-import { PictureLibrary } from './Pictures';
-import { PracticePanel } from './PracticePanel';
+import { GitCloneBar, MacCompanionAppsView } from './AppSourcesExtra';
 import { StudyPanel, type StudySource } from './StudyPanel';
 import { STARTERS, TOOLS, type Tool } from '../lib/tools';
 
 const TABS = [
   ['tools', 'Tools', Blocks],
   ['study', 'Study', GraduationCap],
-  ['practice', 'Practice trading', CandlestickChart],
-  ['pictures', 'Pictures', Image],
-  ['spaces', 'Apps', AppWindow],
-  ['datasets', 'Datasets', Database],
   ['code', 'GitHub', Github],
   ['mac', 'Mac apps', Monitor],
 ] as const;
-export type LibraryTab = (typeof TABS)[number][0];
+export type LibraryTab = 'tools' | 'study' | 'code' | 'mac' | 'practice' | 'pictures' | 'spaces' | 'datasets';
 
 const ICONS: Record<Tool['group'], LucideIcon> = { Business: BriefcaseBusiness, 'Text and code': SquareCode, Pictures: Image, 'Sound, 3D and focus': Focus };
-const SPACES = ['image', 'video', 'music', 'voice', '3D', 'translate'];
 const CODE = [
   ['trending-ai', 'New in AI'],
   ['local-ai', 'Runs on your computer'],
@@ -41,50 +34,40 @@ interface Found {
 }
 const compact = new Intl.NumberFormat(undefined, { notation: 'compact', maximumFractionDigits: 1 });
 
-/** Apps on Hugging Face or projects on GitHub. */
-function Online({ from, onAsk }: { from: 'spaces' | 'code'; onAsk: (text: string) => void }) {
-  const spaces = from === 'spaces';
+/** Open-source repositories on GitHub. */
+function Online({ onAsk }: { onAsk: (text: string) => void }) {
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<(typeof CODE)[number][0]>('trending-ai');
   const [items, setItems] = useState<Found[]>();
   const [error, setError] = useState('');
   const latest = useRef(0);
 
-  const load = useCallback(
-    async (text: string, kind: typeof filter) => {
-      const request = ++latest.current;
-      setItems(undefined);
-      setError('');
-      let found: Found[] = [];
-      let failure = '';
-      try {
-        if (spaces) {
-          const data = await api.getHfSpaces(text);
-          failure = data.error ?? '';
-          found = data.spaces.map((space) => ({ ...space, owner: space.author, about: space.description, kind: '' }));
-        } else {
-          const data = await api.getGitHubTrending(text, kind);
-          failure = data.error ?? '';
-          found = data.repos.map((repo) => ({
-            id: repo.fullName,
-            title: repo.fullName.split('/')[1] ?? repo.fullName,
-            owner: repo.fullName.split('/')[0],
-            about: repo.description,
-            kind: repo.language,
-            likes: repo.stars,
-            url: repo.url,
-          }));
-        }
-      } catch (caught) {
-        failure = caught instanceof Error ? caught.message : String(caught);
-      }
-      // A slow answer to an earlier search must not replace a newer one.
-      if (request !== latest.current) return;
-      setItems(found);
-      setError(failure && `${spaces ? 'Hugging Face' : 'GitHub'} could not be reached. Check your internet connection, and that Settings allows outside connections.`);
-    },
-    [spaces],
-  );
+  const load = useCallback(async (text: string, kind: typeof filter) => {
+    const request = ++latest.current;
+    setItems(undefined);
+    setError('');
+    let found: Found[] = [];
+    let failure = '';
+    try {
+      const data = await api.getGitHubTrending(text, kind);
+      failure = data.error ?? '';
+      found = data.repos.map((repo) => ({
+        id: repo.fullName,
+        title: repo.fullName.split('/')[1] ?? repo.fullName,
+        owner: repo.fullName.split('/')[0],
+        about: repo.description,
+        kind: repo.language,
+        likes: repo.stars,
+        url: repo.url,
+      }));
+    } catch (caught) {
+      failure = caught instanceof Error ? caught.message : String(caught);
+    }
+    // A slow answer to an earlier search must not replace a newer one.
+    if (request !== latest.current) return;
+    setItems(found);
+    setError(failure && 'GitHub could not be reached. Check your internet connection, and that Settings allows outside connections.');
+  }, []);
   useEffect(() => {
     const timer = setTimeout(() => void load(query.trim(), filter), query ? 350 : 0);
     return () => clearTimeout(timer);
@@ -92,28 +75,18 @@ function Online({ from, onAsk }: { from: 'spaces' | 'code'; onAsk: (text: string
 
   return (
     <>
-      <p className="muted">
-        {spaces
-          ? 'These apps run on Hugging Face, not on this computer. What you type into one goes to the people who made it.'
-          : 'Open projects by other people. U1 does not check, download or run them.'}
-      </p>
+      <p className="muted">Community open-source repositories. Review before cloning or running.</p>
       <label className="hub-search">
         <Search />
-        <input aria-label="Search" spellCheck={false} placeholder={spaces ? 'Search apps' : 'Search projects'} value={query} onChange={(event) => setQuery(event.target.value)} />
+        <input aria-label="Search" spellCheck={false} placeholder="Search projects" value={query} onChange={(event) => setQuery(event.target.value)} />
         {!items && <LoaderCircle className="animate-spin" />}
       </label>
       <div className="chips" role="group" aria-label="Kind">
-        {spaces
-          ? SPACES.map((word) => (
-              <button key={word} type="button" aria-pressed={query === word} onClick={() => setQuery(query === word ? '' : word)}>
-                {word}
-              </button>
-            ))
-          : CODE.map(([id, label]) => (
-              <button key={id} type="button" aria-pressed={filter === id} onClick={() => setFilter(id)}>
-                {label}
-              </button>
-            ))}
+        {CODE.map(([id, label]) => (
+          <button key={id} type="button" aria-pressed={filter === id} onClick={() => setFilter(id)}>
+            {label}
+          </button>
+        ))}
       </div>
       {error && (
         <p role="alert" className="muted">
@@ -132,15 +105,15 @@ function Online({ from, onAsk }: { from: 'spaces' | 'code'; onAsk: (text: string
                 {item.about && <p>{item.about}</p>}
                 <p>
                   <span>
-                    {spaces ? <Heart /> : <Star />} {compact.format(item.likes)}
+                    <Star /> {compact.format(item.likes)}
                   </span>
                   {item.kind && <span>{item.kind}</span>}
                   <button
                     type="button"
                     className="link"
-                    onClick={() => onAsk(spaces ? `Explain what the Hugging Face app ${item.id} does, and whether I could do the same on this computer: ${item.url}` : `Explain what the GitHub project ${item.id} is for, and how to try it safely on this computer: ${item.url}`)}
+                    onClick={() => onAsk(`Explain what the GitHub project ${item.id} is for, and how to try it safely on this computer: ${item.url}`)}
                   >
-                    Ask U1 about it
+                    Ask about this
                   </button>
                   <a href={item.url} target="_blank" rel="noreferrer" aria-label={`Open ${item.title}`}>
                     <ExternalLink />
@@ -155,16 +128,16 @@ function Online({ from, onAsk }: { from: 'spaces' | 'code'; onAsk: (text: string
   );
 }
 
-/** Things to open, start from or look at: small tools, beginnings for a message, and what others have made. */
+/** Built-in tools, study decks, GitHub repositories, and Mac companion apps. */
 export function LibraryPanel({
   tab,
   onTab,
   source,
   onSourceUsed,
-  blocked,
+  blocked: _blocked,
   onOpen,
   onWrite,
-  onMakePicture,
+  onMakePicture: _onMakePicture,
   onOpenFolder,
   onToast,
 }: {
@@ -183,6 +156,7 @@ export function LibraryPanel({
   onToast?: (message: string, kind?: 'info' | 'success' | 'error') => void;
 }) {
   const [query, setQuery] = useState('');
+  const activeTab = tab === 'study' || tab === 'code' || tab === 'mac' ? tab : 'tools';
   const has = (item: { title: string; about: string }) => `${item.title} ${item.about}`.toLowerCase().includes(query.trim().toLowerCase());
   const tools = TOOLS.filter(has);
   const starters = STARTERS.filter(has);
@@ -191,30 +165,22 @@ export function LibraryPanel({
     <div className="models extensions">
       <div role="tablist" className="panel-tabs">
         {TABS.map(([id, label, Icon]) => (
-          <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => onTab(id)}>
+          <button key={id} type="button" role="tab" aria-selected={activeTab === id} onClick={() => onTab(id)}>
             <Icon /> {label}
           </button>
         ))}
       </div>
       <div className="panel-scroll custom-scroll">
         <div className="ext">
-          {tab === 'pictures' ? (
-            <PictureLibrary onMake={onMakePicture} />
-          ) : tab === 'study' ? (
+          {activeTab === 'study' ? (
             <StudyPanel source={source} onUsed={onSourceUsed} />
-          ) : tab === 'practice' ? (
-            <PracticePanel blocked={blocked} onAsk={onWrite} />
-          ) : tab === 'datasets' ? (
-            <HfDatasetsView onAsk={onWrite} />
-          ) : tab === 'mac' ? (
+          ) : activeTab === 'mac' ? (
             <MacCompanionAppsView onToast={onToast} />
-          ) : tab === 'code' ? (
+          ) : activeTab === 'code' ? (
             <>
               <GitCloneBar onOpenFolder={onOpenFolder} onToast={onToast} />
-              <Online key={tab} from={tab} onAsk={onWrite} />
+              <Online onAsk={onWrite} />
             </>
-          ) : tab !== 'tools' ? (
-            <Online key={tab} from={tab} onAsk={onWrite} />
           ) : (
             <>
               <div className="ext-bar">

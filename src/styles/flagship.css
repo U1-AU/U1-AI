@@ -1,0 +1,816 @@
+/* ==========================================================================
+   U1 AI — Flagship Design System (Futuristic Executive Claude + Codex Layer)
+   Supports dark (:root, [data-theme='dark']) and light ([data-theme='light'])
+   ========================================================================== */
+
+:root,
+:root[data-theme='dark'],
+[data-theme='dark'] {
+  --flagship-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --flagship-spring: cubic-bezier(0.2, 0.9, 0.3, 1.25);
+  --flagship-radius: var(--radius, 16px);
+
+  /* Surfaces & glass elevation */
+  --flagship-glass: color-mix(in srgb, var(--panel-raised) 82%, transparent);
+  --flagship-glass-strong: color-mix(in srgb, var(--panel-raised) 92%, transparent);
+  --flagship-glass-rail: color-mix(in srgb, var(--panel) 88%, var(--bg, var(--bg-void)));
+  --flagship-border: color-mix(in srgb, var(--line-strong) 82%, #ffffff0d);
+  --flagship-border-hover: color-mix(in srgb, var(--accent-a) 52%, var(--line-strong));
+  --flagship-specular: rgba(255, 255, 255, 0.08);
+  --flagship-ring: color-mix(in srgb, var(--accent-a) 22%, transparent);
+  --flagship-ring-strong: color-mix(in srgb, var(--accent-a) 72%, transparent);
+  --flagship-shadow: 0 12px 32px -18px rgba(0, 0, 0, 0.72), 0 1px 2px rgba(0, 0, 0, 0.36);
+  --flagship-shadow-hover: 0 20px 44px -20px rgba(0, 0, 0, 0.8), 0 0 28px -14px var(--accent-a);
+  --flagship-dialog-shadow: 0 28px 72px -18px rgba(0, 0, 0, 0.82), 0 0 0 1px rgba(255, 255, 255, 0.08);
+  --flagship-backdrop: rgba(8, 10, 16, 0.62);
+
+  /* Subtle ambient workspace depth */
+  --flagship-ambient-1: rgba(99, 102, 241, 0.075);
+  --flagship-ambient-2: rgba(52, 211, 153, 0.048);
+  --flagship-ambient-3: rgba(92, 177, 255, 0.055);
+
+  /* Contribution heatmap — 5 emerald/indigo steps (dark mode) */
+  --cal-cell-size: 13px;
+  --cal-cell-gap: 3px;
+  --cal-0: rgba(255, 255, 255, 0.055);
+  --cal-1: #133c39;
+  --cal-2: #146c5c;
+  --cal-3: #10b981;
+  --cal-4: linear-gradient(135deg, #34d399 0%, #6366f1 100%);
+  --cal-border-0: rgba(255, 255, 255, 0.06);
+  --cal-border-1: rgba(52, 211, 153, 0.22);
+  --cal-border-2: rgba(52, 211, 153, 0.36);
+  --cal-border-3: rgba(110, 231, 183, 0.55);
+  --cal-border-4: rgba(165, 180, 252, 0.72);
+  --cal-glow-3: rgba(16, 185, 129, 0.32);
+  --cal-glow-4: rgba(99, 102, 241, 0.44);
+
+  /* BrandLogo badge tokens (dark mode) */
+  --brand-surface: linear-gradient(145deg, rgba(255, 255, 255, 0.085) 0%, rgba(255, 255, 255, 0.025) 100%);
+  --brand-border: rgba(255, 255, 255, 0.13);
+  --brand-border-hover: color-mix(in srgb, var(--accent-a) 55%, rgba(255, 255, 255, 0.24));
+  --brand-sheen: rgba(255, 255, 255, 0.34);
+  --brand-shadow: 0 4px 14px -6px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+:root[data-theme='light'],
+[data-theme='light'] {
+  --flagship-glass: color-mix(in srgb, var(--panel-raised) 86%, transparent);
+  --flagship-glass-strong: color-mix(in srgb, var(--panel-raised) 95%, transparent);
+  --flagship-glass-rail: color-mix(in srgb, var(--panel) 92%, #ffffff);
+  --flagship-border: color-mix(in srgb, var(--line-strong) 78%, rgba(15, 23, 42, 0.08));
+  --flagship-border-hover: color-mix(in srgb, var(--accent-a) 48%, rgba(15, 23, 42, 0.14));
+  --flagship-specular: rgba(255, 255, 255, 0.85);
+  --flagship-ring: color-mix(in srgb, var(--accent-a) 16%, transparent);
+  --flagship-ring-strong: color-mix(in srgb, var(--accent-a) 64%, transparent);
+  --flagship-shadow: 0 10px 28px -18px rgba(15, 23, 42, 0.18), 0 1px 2px rgba(15, 23, 42, 0.06);
+  --flagship-shadow-hover: 0 18px 38px -20px rgba(15, 23, 42, 0.22), 0 0 22px -14px var(--accent-a);
+  --flagship-dialog-shadow: 0 24px 64px -18px rgba(15, 23, 42, 0.24), 0 0 0 1px rgba(15, 23, 42, 0.08);
+  --flagship-backdrop: rgba(15, 23, 42, 0.28);
+
+  /* Crisp editorial ambient light depth */
+  --flagship-ambient-1: rgba(79, 70, 229, 0.055);
+  --flagship-ambient-2: rgba(16, 185, 129, 0.045);
+  --flagship-ambient-3: rgba(2, 133, 255, 0.045);
+
+  /* Contribution heatmap — 5 emerald/indigo steps (light mode) */
+  --cal-0: #ebedf3;
+  --cal-1: #c2f0df;
+  --cal-2: #68dab4;
+  --cal-3: #10b981;
+  --cal-4: linear-gradient(135deg, #059669 0%, #4f46e5 100%);
+  --cal-border-0: rgba(15, 23, 42, 0.07);
+  --cal-border-1: rgba(16, 185, 129, 0.26);
+  --cal-border-2: rgba(5, 150, 105, 0.34);
+  --cal-border-3: rgba(4, 120, 87, 0.44);
+  --cal-border-4: rgba(79, 70, 229, 0.56);
+  --cal-glow-3: rgba(16, 185, 129, 0.22);
+  --cal-glow-4: rgba(79, 70, 229, 0.28);
+
+  /* BrandLogo badge tokens (light mode) */
+  --brand-surface: linear-gradient(145deg, #ffffff 0%, #f3f5f9 100%);
+  --brand-border: rgba(15, 23, 42, 0.11);
+  --brand-border-hover: color-mix(in srgb, var(--accent-a) 45%, rgba(15, 23, 42, 0.18));
+  --brand-sheen: rgba(255, 255, 255, 0.78);
+  --brand-shadow: 0 4px 12px -6px rgba(15, 23, 42, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+@keyframes flagshipDialogIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes flagshipTooltipIn {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes flagshipSheen {
+  from {
+    transform: translateX(-140%) skewX(-22deg);
+  }
+  to {
+    transform: translateX(220%) skewX(-22deg);
+  }
+}
+
+/* ==========================================================================
+   1. Subtle Ambient Radial Depth on .home and .chat Workspaces
+   ========================================================================== */
+
+.home,
+.chat {
+  background-color: var(--bg, var(--bg-void));
+  background-image:
+    radial-gradient(ellipse 68% 42% at 50% -6%, var(--flagship-ambient-1), transparent 72%),
+    radial-gradient(ellipse 46% 36% at 88% 12%, var(--flagship-ambient-3), transparent 74%),
+    radial-gradient(ellipse 44% 38% at 12% 96%, var(--flagship-ambient-2), transparent 76%);
+  background-repeat: no-repeat;
+  background-attachment: local;
+}
+
+.chat {
+  background-image:
+    radial-gradient(ellipse 58% 34% at 50% -8%, var(--flagship-ambient-1), transparent 70%),
+    radial-gradient(ellipse 38% 32% at 92% 94%, var(--flagship-ambient-2), transparent 76%);
+}
+
+/* ==========================================================================
+   2. Frosted Glass Elevation & Luminous Hairline Focus Rings
+   ========================================================================== */
+
+.composer,
+.studio .composer-ring {
+  border-radius: 25px;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--flagship-border) 100%, transparent),
+    var(--line)
+  );
+  box-shadow: var(--flagship-shadow);
+  transition:
+    box-shadow 0.28s var(--flagship-ease),
+    border-color 0.24s var(--flagship-ease),
+    transform 0.24s var(--flagship-spring);
+}
+
+.composer {
+  border: 1px solid var(--flagship-border);
+  background: var(--flagship-glass-strong);
+  backdrop-filter: blur(22px) saturate(160%);
+  -webkit-backdrop-filter: blur(22px) saturate(160%);
+  box-shadow:
+    inset 0 1px 0 var(--flagship-specular),
+    var(--flagship-shadow);
+}
+
+.studio .composer-inner {
+  background: var(--flagship-glass-strong);
+  backdrop-filter: blur(22px) saturate(160%);
+  -webkit-backdrop-filter: blur(22px) saturate(160%);
+  box-shadow: inset 0 1px 0 var(--flagship-specular);
+  transition: background-color 0.22s var(--flagship-ease), box-shadow 0.24s var(--flagship-ease);
+}
+
+.composer:focus-within,
+.studio .composer-ring:focus-within {
+  box-shadow:
+    0 0 0 1px var(--flagship-ring-strong),
+    0 0 0 4px var(--flagship-ring),
+    var(--flagship-shadow-hover);
+}
+
+.mc-card,
+.hub-card,
+.ext-grid li {
+  border: 1px solid var(--flagship-border);
+  background:
+    linear-gradient(
+      160deg,
+      color-mix(in srgb, var(--panel-raised) 92%, var(--accent-soft)) 0%,
+      var(--flagship-glass) 100%
+    );
+  backdrop-filter: blur(18px) saturate(150%);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  box-shadow:
+    inset 0 1px 0 var(--flagship-specular),
+    var(--flagship-shadow);
+  transition:
+    transform 0.26s var(--flagship-spring),
+    border-color 0.22s var(--flagship-ease),
+    box-shadow 0.28s var(--flagship-ease),
+    background-color 0.22s var(--flagship-ease);
+}
+
+.mc-card:hover,
+.hub-card:not(.skeleton):hover,
+.ext-grid li:hover {
+  transform: translateY(-2px);
+  border-color: var(--flagship-border-hover);
+  box-shadow:
+    inset 0 1px 0 var(--flagship-specular),
+    var(--flagship-shadow-hover);
+}
+
+.mc-card:focus-within,
+.hub-card:focus-within,
+.ext-grid li:focus-within {
+  border-color: var(--flagship-ring-strong);
+  box-shadow:
+    0 0 0 1px var(--flagship-ring-strong),
+    0 0 0 3px var(--flagship-ring),
+    var(--flagship-shadow);
+}
+
+/* Modal dialogs */
+dialog,
+[role='dialog']:not(.voice-screen):not(.first-start) {
+  border: 1px solid var(--flagship-border);
+  background: var(--flagship-glass-strong);
+  backdrop-filter: blur(26px) saturate(165%);
+  -webkit-backdrop-filter: blur(26px) saturate(165%);
+  box-shadow:
+    inset 0 1px 0 var(--flagship-specular),
+    var(--flagship-dialog-shadow);
+}
+
+dialog[open] {
+  animation: flagshipDialogIn 0.22s var(--flagship-ease) both;
+}
+
+dialog::backdrop {
+  background: var(--flagship-backdrop);
+  backdrop-filter: blur(10px) saturate(135%);
+  -webkit-backdrop-filter: blur(10px) saturate(135%);
+}
+
+dialog:focus-visible,
+[role='dialog']:focus-visible {
+  outline: none;
+  box-shadow:
+    0 0 0 1px var(--flagship-ring-strong),
+    0 0 0 4px var(--flagship-ring),
+    var(--flagship-dialog-shadow);
+}
+
+/* ==========================================================================
+   3. Futuristic Pill & Segment Controls + Executive Sidebar Navigation
+   ========================================================================== */
+
+.studio .view-switch,
+.view-switch {
+  padding: 3px;
+  border: 1px solid var(--flagship-border);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--well) 86%, transparent);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.14);
+}
+
+.studio .view-switch button,
+.view-switch button {
+  border-radius: 9px;
+  transition:
+    color 0.2s var(--flagship-ease),
+    transform 0.2s var(--flagship-spring),
+    background-color 0.2s var(--flagship-ease);
+}
+
+.studio .view-switch button:hover:not([aria-pressed='true']),
+.view-switch button:hover:not([aria-pressed='true']) {
+  color: var(--text);
+}
+
+.studio .view-switch button > i,
+.view-switch button > i {
+  border: 1px solid var(--flagship-border);
+  border-radius: 9px;
+  background: var(--flagship-glass-strong);
+  box-shadow:
+    inset 0 1px 0 var(--flagship-specular),
+    0 4px 12px -6px var(--shadow);
+  transition: transform 0.26s var(--flagship-spring), background-color 0.2s var(--flagship-ease);
+}
+
+.studio .panel-tabs,
+.panel-tabs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--well) 82%, transparent);
+}
+
+.studio .panel-tabs button,
+.panel-tabs button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  font-size: 12.5px;
+  font-weight: 520;
+  color: var(--text-2);
+  white-space: nowrap;
+  transition:
+    color 0.2s var(--flagship-ease),
+    background-color 0.2s var(--flagship-ease),
+    border-color 0.2s var(--flagship-ease),
+    box-shadow 0.24s var(--flagship-ease),
+    transform 0.2s var(--flagship-spring);
+}
+
+.studio .panel-tabs button:hover,
+.panel-tabs button:hover {
+  color: var(--text);
+  background: var(--hover);
+}
+
+.studio .panel-tabs button:active,
+.panel-tabs button:active {
+  transform: scale(0.97);
+}
+
+.studio .panel-tabs button:is([aria-selected='true'], [aria-pressed='true'], .active),
+.panel-tabs button:is([aria-selected='true'], [aria-pressed='true'], .active) {
+  color: var(--text);
+  font-weight: 580;
+  border-color: var(--flagship-border);
+  background: var(--flagship-glass-strong);
+  box-shadow:
+    inset 0 1px 0 var(--flagship-specular),
+    0 4px 12px -6px var(--shadow);
+}
+
+.chips button {
+  border: 1px solid var(--flagship-border);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--panel-raised) 72%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: inset 0 1px 0 var(--flagship-specular);
+  transition:
+    background-color 0.2s var(--flagship-ease),
+    border-color 0.2s var(--flagship-ease),
+    color 0.2s var(--flagship-ease),
+    box-shadow 0.24s var(--flagship-ease),
+    transform 0.22s var(--flagship-spring);
+}
+
+.chips button:hover {
+  transform: translateY(-1px);
+  border-color: var(--flagship-border-hover);
+  background: color-mix(in srgb, var(--panel-raised) 92%, var(--accent-soft));
+  color: var(--text);
+  box-shadow:
+    inset 0 1px 0 var(--flagship-specular),
+    0 6px 16px -10px var(--accent-a);
+}
+
+.chips button:active {
+  transform: scale(0.96);
+}
+
+.chips button[aria-pressed='true'] {
+  border-color: color-mix(in srgb, var(--accent-a) 68%, transparent);
+  background: color-mix(in srgb, var(--accent-soft) 100%, var(--panel-raised));
+  color: var(--accent-a);
+  box-shadow:
+    inset 0 1px 0 var(--flagship-specular),
+    0 0 0 1px color-mix(in srgb, var(--accent-a) 22%, transparent),
+    0 6px 18px -10px var(--accent-a);
+}
+
+.studio > .rail,
+.rail {
+  background: var(--flagship-glass-rail);
+  backdrop-filter: blur(20px) saturate(145%);
+  -webkit-backdrop-filter: blur(20px) saturate(145%);
+  border-right: 1px solid var(--line);
+}
+
+.rail .rail-nav button,
+.rail .rail-foot button,
+.rail .side-row {
+  position: relative;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  transition:
+    background-color 0.2s var(--flagship-ease),
+    border-color 0.2s var(--flagship-ease),
+    color 0.2s var(--flagship-ease),
+    box-shadow 0.24s var(--flagship-ease),
+    transform 0.22s var(--flagship-spring);
+}
+
+.rail .rail-nav button:hover,
+.rail .rail-foot button:hover,
+.rail .side-row:hover {
+  background: var(--hover);
+  transform: translateX(1px);
+}
+
+.rail .rail-nav button:is([aria-pressed='true'], [aria-current='page']),
+.rail .rail-foot button:is([aria-pressed='true'], [aria-current='page']) {
+  border-color: var(--flagship-border);
+  background: color-mix(in srgb, var(--panel-raised) 88%, var(--accent-soft));
+  color: var(--text);
+  box-shadow:
+    inset 0 1px 0 var(--flagship-specular),
+    0 4px 14px -8px var(--shadow);
+}
+
+.rail .rail-nav button:is([aria-pressed='true'], [aria-current='page'])::before {
+  content: '';
+  position: absolute;
+  left: -2px;
+  top: 7px;
+  bottom: 7px;
+  width: 3px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, var(--accent-a), #6366f1);
+  box-shadow: 0 0 10px var(--accent-a);
+}
+
+/* ==========================================================================
+   4. Codex / Claude Contribution Square Heatmap (.cal-*)
+   ========================================================================== */
+
+.cal-heatmap {
+  position: relative;
+  display: grid;
+  gap: 14px;
+  padding: 18px;
+  border: 1px solid var(--flagship-border);
+  border-radius: var(--flagship-radius);
+  background: var(--flagship-glass);
+  backdrop-filter: blur(18px) saturate(150%);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  box-shadow:
+    inset 0 1px 0 var(--flagship-specular),
+    var(--flagship-shadow);
+}
+
+.cal-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(132px, 1fr));
+  gap: 10px;
+}
+
+.cal-summary-card {
+  display: grid;
+  gap: 3px;
+  padding: 11px 13px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--panel-raised) 76%, transparent);
+  box-shadow: inset 0 1px 0 var(--flagship-specular);
+  transition:
+    border-color 0.2s var(--flagship-ease),
+    transform 0.22s var(--flagship-spring),
+    box-shadow 0.22s var(--flagship-ease);
+}
+
+.cal-summary-card:hover {
+  transform: translateY(-1px);
+  border-color: var(--flagship-border-hover);
+  box-shadow:
+    inset 0 1px 0 var(--flagship-specular),
+    0 10px 24px -16px var(--accent-a);
+}
+
+.cal-summary-card :is(strong, b, .cal-summary-value) {
+  font-size: 19px;
+  font-weight: 640;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
+.cal-summary-card :is(small, span, .cal-summary-label) {
+  font-size: 11.5px;
+  line-height: 1.35;
+  color: var(--text-3);
+}
+
+.cal-grid-wrap {
+  position: relative;
+  overflow-x: auto;
+  overflow-y: visible;
+  padding: 6px 4px 8px;
+  scrollbar-width: thin;
+}
+
+.cal-months {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  min-width: max-content;
+  margin-bottom: 6px;
+  padding-left: 34px;
+  font-size: 11px;
+  font-weight: 520;
+  letter-spacing: 0.01em;
+  color: var(--text-3);
+  user-select: none;
+}
+
+.cal-body {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: max-content;
+}
+
+.cal-weekdays {
+  display: grid;
+  grid-template-rows: repeat(7, var(--cal-cell-size));
+  gap: var(--cal-cell-gap);
+  width: 26px;
+  flex: none;
+  font-size: 10.5px;
+  font-weight: 500;
+  line-height: var(--cal-cell-size);
+  color: var(--text-3);
+  text-align: right;
+  user-select: none;
+}
+
+.cal-grid {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--cal-cell-gap);
+  padding: 2px;
+}
+
+.cal-week {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cal-cell-gap);
+  flex: none;
+}
+
+.cal-cell {
+  position: relative;
+  display: block;
+  width: var(--cal-cell-size);
+  height: var(--cal-cell-size);
+  padding: 0;
+  margin: 0;
+  appearance: none;
+  border: 1px solid var(--cal-border-0);
+  border-radius: 3.5px;
+  background: var(--cal-0);
+  cursor: pointer;
+  transform-origin: center;
+  transition:
+    transform 0.16s var(--flagship-spring),
+    box-shadow 0.18s var(--flagship-ease),
+    border-color 0.18s var(--flagship-ease),
+    filter 0.18s var(--flagship-ease);
+}
+
+.cal-cell[data-level='0'] {
+  background: var(--cal-0);
+  border-color: var(--cal-border-0);
+}
+
+.cal-cell[data-level='1'] {
+  background: var(--cal-1);
+  border-color: var(--cal-border-1);
+}
+
+.cal-cell[data-level='2'] {
+  background: var(--cal-2);
+  border-color: var(--cal-border-2);
+}
+
+.cal-cell[data-level='3'] {
+  background: var(--cal-3);
+  border-color: var(--cal-border-3);
+  box-shadow: 0 0 8px -2px var(--cal-glow-3);
+}
+
+.cal-cell[data-level='4'] {
+  background: var(--cal-4);
+  border-color: var(--cal-border-4);
+  box-shadow: 0 0 11px -2px var(--cal-glow-4);
+}
+
+.cal-cell:hover,
+.cal-cell:focus-visible {
+  z-index: 4;
+  transform: scale(1.24);
+  filter: brightness(1.12);
+  outline: none;
+  border-color: var(--text);
+  box-shadow:
+    0 0 0 2px var(--flagship-ring),
+    0 4px 12px -4px var(--shadow);
+}
+
+.cal-tooltip {
+  position: absolute;
+  z-index: 30;
+  display: grid;
+  gap: 2px;
+  min-width: 148px;
+  max-width: 240px;
+  padding: 8px 11px;
+  border: 1px solid var(--flagship-border);
+  border-radius: 10px;
+  background: var(--flagship-glass-strong);
+  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  box-shadow:
+    inset 0 1px 0 var(--flagship-specular),
+    0 14px 34px -10px var(--shadow);
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+  animation: flagshipTooltipIn 0.14s var(--flagship-ease) both;
+}
+
+.cal-tooltip :is(strong, b) {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.cal-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px;
+  font-size: 11.5px;
+  color: var(--text-3);
+  user-select: none;
+}
+
+.cal-legend .cal-cell {
+  width: 12px;
+  height: 12px;
+  cursor: default;
+  pointer-events: none;
+}
+
+@media (max-width: 640px) {
+  .cal-heatmap {
+    --cal-cell-size: 12px;
+    padding: 14px;
+  }
+}
+
+/* ==========================================================================
+   5. BrandLogo Badge Styling (.brand-logo)
+   ========================================================================== */
+
+:where(.brand-logo) {
+  width: 32px;
+  height: 32px;
+}
+
+.brand-logo {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  overflow: hidden;
+  border: 1px solid var(--brand-border);
+  border-radius: 10px;
+  background: var(--brand-surface);
+  box-shadow: var(--brand-shadow);
+  color: var(--text);
+  isolation: isolate;
+  transition:
+    transform 0.24s var(--flagship-spring),
+    border-color 0.22s var(--flagship-ease),
+    box-shadow 0.24s var(--flagship-ease);
+}
+
+.brand-logo::after {
+  content: '';
+  position: absolute;
+  inset: -20% 0;
+  width: 55%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    var(--brand-sheen) 50%,
+    transparent 100%
+  );
+  transform: translateX(-160%) skewX(-22deg);
+  pointer-events: none;
+  opacity: 0;
+}
+
+.brand-logo svg {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 64%;
+  height: 64%;
+  flex: none;
+  shape-rendering: geometricPrecision;
+  transition: transform 0.24s var(--flagship-spring), filter 0.22s var(--flagship-ease);
+}
+
+.brand-logo:hover,
+:is(.hub-card, .mc-card, .ext-grid li, button, a):hover > .brand-logo,
+:is(.hub-card, .mc-card, .ext-grid li, button, a):hover .brand-logo {
+  transform: translateY(-1px) scale(1.03);
+  border-color: var(--brand-border-hover);
+  box-shadow:
+    0 8px 20px -10px var(--accent-a),
+    var(--brand-shadow);
+}
+
+.brand-logo:hover svg,
+:is(.hub-card, .mc-card, .ext-grid li, button, a):hover .brand-logo svg {
+  transform: scale(1.06);
+}
+
+.brand-logo:hover::after,
+:is(.hub-card, .mc-card, .ext-grid li, button, a):hover .brand-logo::after {
+  opacity: 1;
+  animation: flagshipSheen 0.68s var(--flagship-ease) forwards;
+}
+
+/* ==========================================================================
+   6. Reduced Motion Accessibility
+   ========================================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  .composer,
+  .studio .composer-ring,
+  .studio .composer-inner,
+  .mc-card,
+  .hub-card,
+  .ext-grid li,
+  dialog,
+  dialog[open],
+  [role='dialog'],
+  .studio .view-switch button,
+  .view-switch button,
+  .studio .view-switch button > i,
+  .view-switch button > i,
+  .studio .panel-tabs button,
+  .panel-tabs button,
+  .chips button,
+  .rail .rail-nav button,
+  .rail .rail-foot button,
+  .rail .side-row,
+  .cal-summary-card,
+  .cal-cell,
+  .cal-tooltip,
+  .brand-logo,
+  .brand-logo::after,
+  .brand-logo svg {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .mc-card:hover,
+  .hub-card:not(.skeleton):hover,
+  .ext-grid li:hover,
+  .chips button:hover,
+  .chips button:active,
+  .studio .panel-tabs button:active,
+  .panel-tabs button:active,
+  .rail .rail-nav button:hover,
+  .rail .rail-foot button:hover,
+  .rail .side-row:hover,
+  .cal-summary-card:hover,
+  .cal-cell:hover,
+  .cal-cell:focus-visible,
+  .brand-logo:hover,
+  .brand-logo:hover svg,
+  :is(.hub-card, .mc-card, .ext-grid li, button, a):hover .brand-logo,
+  :is(.hub-card, .mc-card, .ext-grid li, button, a):hover .brand-logo svg {
+    transform: none !important;
+  }
+
+  .brand-logo::after {
+    display: none !important;
+  }
+}

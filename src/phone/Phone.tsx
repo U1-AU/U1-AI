@@ -275,7 +275,7 @@ export function Phone() {
         </AnimatePresence>
       </main>
       <form className="ask" onSubmit={send}>
-        <textarea aria-label="Message" rows={1} placeholder={chat ? 'Reply' : 'Ask U1'} value={text} onChange={(event) => setText(event.target.value)} />
+        <textarea aria-label="Message" rows={1} placeholder={chat ? 'Reply' : 'Ask anything...'} value={text} onChange={(event) => setText(event.target.value)} />
         <button className="main" aria-label="Send" disabled={!text.trim() || sending || Boolean(shown?.working) || waiting.length > 0}>
           <ArrowUp />
         </button>

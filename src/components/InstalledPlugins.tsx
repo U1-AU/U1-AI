@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { ExternalLink, FolderInput, LoaderCircle, Plug, Puzzle, ShieldAlert } from 'lucide-react';
+import { ExternalLink, LoaderCircle, Plug, ShieldAlert } from 'lucide-react';
 import type { InstalledPlugin, PluginConnector, PluginOnDisk } from '../../shared/plugins';
 import { pluginsApi, type PluginState } from '../lib/plugins';
 import { pluginScopeSummary, pluginSearchFields } from '../../shared/pluginScopes';
+import { BrandLogo } from './BrandLogo';
 import { sure } from './Sure';
 
 export type RunPlugin = (work: () => Promise<PluginState>, done?: string) => Promise<boolean>;
@@ -11,11 +12,11 @@ export type RunPlugin = (work: () => Promise<PluginState>, done?: string) => Pro
 const MOMENTS: Record<string, string> = {
   SessionStart: 'When a chat begins',
   UserPromptSubmit: 'When you send a message',
-  PreToolUse: 'Before U1 uses a tool',
-  PostToolUse: 'After U1 used a tool',
-  Stop: 'When U1 says it is done',
+  PreToolUse: 'Before a tool runs',
+  PostToolUse: 'After a tool finishes',
+  Stop: 'When a response completes',
 };
-const MADE_FOR = { Claude: 'Made for Claude', Codex: 'Made for Codex', both: 'Made for Claude and Codex' } as const;
+const MADE_FOR = { Claude: 'Compatible plugin', Codex: 'Compatible plugin', both: 'Compatible plugin' } as const;
 
 export const count = (number: number, word: string) => `${number} ${word}${number === 1 ? '' : 's'}`;
 
@@ -28,7 +29,7 @@ export function holds(plugin: InstalledPlugin): string {
     [plugin.connectors.length, 'connector'],
   ] as const;
   const list = parts.filter(([number]) => number).map(([number, word]) => count(number, word));
-  return list.length > 1 ? `${list.slice(0, -1).join(', ')} and ${list.at(-1)}` : (list[0] ?? 'Nothing that U1 can use');
+  return list.length > 1 ? `${list.slice(0, -1).join(', ')} and ${list.at(-1)}` : (list[0] ?? 'No compatible tools detected');
 }
 
 /** The command as people read it, without the name of the plugin's own folder */
@@ -40,7 +41,7 @@ function Connector({ plugin, connector, run }: { plugin: InstalledPlugin; connec
   const [busy, setBusy] = useState(false);
   const program = !connector.target.startsWith('https://');
   const add = async () => {
-    if (program && !(await sure(`Let U1 run ${connector.name} on your computer?`, 'Add', `${connector.target}\n\nIt is a program from this plugin, and it can do what you can do on this computer.`))) return;
+    if (program && !(await sure(`Run ${connector.name} locally on this device?`, 'Add', `${connector.target}\n\nThis connector runs a local program from the plugin with your account permissions.`))) return;
     setBusy(true);
     const keys = Object.fromEntries((connector.keys ?? []).map(({ name, prefix = '' }) => [name, given[name]?.trim().startsWith(prefix) ? given[name].trim() : prefix + (given[name] ?? '').trim()]));
     if (await run(() => pluginsApi.connect(plugin.id, connector.name, keys), `Added ${connector.name}. Test it or sign in under Connectors.`)) setAsking(false);
@@ -153,7 +154,7 @@ export function PluginDetails({ plugin, run }: { plugin: InstalledPlugin; run: R
                   : void sure(
                       `Let ${plugin.title} run these by itself?`,
                       'Switch on',
-                      `${hooks.map((hook) => readable(hook.command)).join('\n')}\n\nThey can read your files, but have no internet and can only change their own folder and your project. They can stop U1 or tell it something. They can’t approve anything for you.`,
+                      `${hooks.map((hook) => readable(hook.command)).join('\n')}\n\nThese hooks can read files and modify their own folder or your project without network access. They can interrupt or send context to the assistant, but cannot approve actions on your behalf.`,
                     ).then((yes) => (yes ? work('hooks', () => pluginsApi.change(plugin.id, { hooksOn: true })) : undefined))
               }
             />
@@ -171,7 +172,7 @@ export function PluginDetails({ plugin, run }: { plugin: InstalledPlugin; run: R
       )}
       {(plugin.unused.length > 0 || hooks.length < plugin.hooks.length) && (
         <p className="muted">
-          U1 has no use for {[...plugin.unused, ...(hooks.length < plugin.hooks.length ? [count(plugin.hooks.length - hooks.length, 'other hook')] : [])].join(', ')}, so parts of it may work differently here.
+          Some entries are not used by this runtime ({[...plugin.unused, ...(hooks.length < plugin.hooks.length ? [count(plugin.hooks.length - hooks.length, 'other hook')] : [])].join(', ')}), so parts of this plugin may behave differently.
         </p>
       )}
       <span className="item-actions">
@@ -197,7 +198,7 @@ export function PluginDetails({ plugin, run }: { plugin: InstalledPlugin; run: R
   );
 }
 
-/** The plugins with all their files, and those of Claude Code and Codex that U1 can copy. */
+/** Installed plugins with their files, plus compatible plugins detected on disk. */
 export function InstalledPlugins({ installed, onDisk, matches, run }: { installed: InstalledPlugin[]; onDisk: PluginOnDisk[]; matches: (...texts: string[]) => boolean; run: RunPlugin }) {
   const [open, setOpen] = useState<string>();
   const [copying, setCopying] = useState('');
@@ -210,7 +211,7 @@ export function InstalledPlugins({ installed, onDisk, matches, run }: { installe
           {shown.map((plugin) => (
             <li key={plugin.id} data-on={plugin.enabled} data-open={open === plugin.id}>
               <label>
-                <Puzzle />
+                <BrandLogo id={plugin.id} name={plugin.title} size={24} />
                 <b>{plugin.title}</b>
                 <input
                   type="checkbox"
@@ -241,16 +242,16 @@ export function InstalledPlugins({ installed, onDisk, matches, run }: { installe
       {others.length > 0 && (
         <details className="on-disk">
           <summary>
-            {count(others.length, 'plugin')} from Claude and Codex on this computer
+            {count(others.length, 'compatible plugin')} detected on this device
           </summary>
           <ul className="pack-list">
             {others.map((item) => (
               <li key={item.path}>
                 <label>
-                  <FolderInput />
+                  <BrandLogo id={item.name} name={item.name} size={22} />
                   <span>
                     {item.name}
-                    <small>From {item.app}</small>
+                    <small>Detected locally</small>
                   </span>
                 </label>
                 <button
@@ -263,7 +264,7 @@ export function InstalledPlugins({ installed, onDisk, matches, run }: { installe
                     setCopying('');
                   }}
                 >
-                  {copying === item.path ? 'Copying…' : 'Use in U1'}
+                  {copying === item.path ? 'Importing…' : 'Import'}
                 </button>
               </li>
             ))}

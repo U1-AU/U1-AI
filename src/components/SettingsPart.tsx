@@ -1,6 +1,6 @@
 import { createContext, useContext, type ReactNode } from 'react';
 
-export const PARTS = ['Appearance', 'Brain', 'Permissions', 'Outside connections', 'Phone', 'Answers', 'What U1 knows', 'Models and news', 'Updates and improvements', 'Backup', 'This computer'] as const;
+export const PARTS = ['Appearance', 'Brain', 'Permissions', 'Outside connections', 'Phone', 'Answers', 'Memory & Context', 'Models and news', 'Updates and improvements', 'Backup', 'System'] as const;
 export type Part = (typeof PARTS)[number];
 
 let wanted: Part | undefined;

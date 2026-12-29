@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Blocks,
-  CandlestickChart,
   GraduationCap,
   Bot,
   Brain,
@@ -52,7 +51,7 @@ interface Command {
   run: () => void;
 }
 
-/** Everything U1 can do, found by typing. */
+/** Quick command palette for navigating screens, models, and actions. */
 export function CommandPalette({
   models,
   onClose,
@@ -176,9 +175,8 @@ export function CommandPalette({
     },
     { id: 'hugging-face', group: 'Go to', label: 'Find models on Hugging Face', words: 'download pull uncensored', icon: Search, run: onHuggingFace },
     { id: 'plugins', group: 'Go to', label: 'Plugins, skills, bots and connectors', words: 'mcp', icon: Bot, run: () => onOpenDock('plugins') },
-    { id: 'library', group: 'Go to', label: 'Library', words: 'tools pictures apps github', icon: Blocks, run: () => onLibrary('tools') },
+    { id: 'library', group: 'Go to', label: 'Library', words: 'tools study mac github', icon: Blocks, run: () => onLibrary('tools') },
     { id: 'study', group: 'Go to', label: 'Study cards', words: 'learn flashcards quiz', icon: GraduationCap, run: () => onLibrary('study') },
-    { id: 'practice', group: 'Go to', label: 'Practice trading', words: 'markets stocks coins backtest', icon: CandlestickChart, run: () => onLibrary('practice') },
     { id: 'canvas', group: 'Go to', label: 'Canvas', words: 'preview artifact', icon: Layers, run: () => onOpenDock('canvas') },
     { id: 'tasks', group: 'Go to', label: 'Scheduled tasks', words: 'prompts daily overnight', icon: CalendarClock, run: onTasks },
     { id: 'analytics', group: 'Go to', label: 'Analytics', words: 'tokens speed cost usage', icon: ChartNoAxesColumn, run: () => onOpenDock('analytics') },
@@ -190,6 +188,14 @@ export function CommandPalette({
       words: 'settings brain build download sync knowledge memory graph export import',
       icon: Brain,
       run: () => openSettingsPart('Brain'),
+    },
+    {
+      id: 'settings-memory',
+      group: 'Go to',
+      label: 'Settings → Memory & Context',
+      words: 'settings memory context instructions documents prompts knowledge',
+      icon: Brain,
+      run: () => openSettingsPart('Memory & Context'),
     },
     {
       id: 'settings-updates',
@@ -206,6 +212,14 @@ export function CommandPalette({
       words: 'settings backup vault encrypt restore export recovery snapshot',
       icon: ShieldCheck,
       run: () => openSettingsPart('Backup'),
+    },
+    {
+      id: 'settings-system',
+      group: 'Go to',
+      label: 'Settings → System',
+      words: 'settings system hardware device diagnostics telemetry computer',
+      icon: Cpu,
+      run: () => openSettingsPart('System'),
     },
     ...models.map((model) => ({
       id: 'model ' + model.name,

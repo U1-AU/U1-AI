@@ -15,6 +15,7 @@ import {
   X,
   Zap,
 } from 'lucide-react';
+import { BrandLogo } from './BrandLogo';
 
 export interface ModelComparisonViewProps {
   initialIds?: string[];
@@ -833,7 +834,8 @@ export function ModelComparisonView({
                     const src = SOURCE_META[model.source];
                     return (
                       <th key={model.id} style={{ textAlign: 'left', padding: '11px 14px', verticalAlign: 'top', minWidth: 150 }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 7, flexWrap: 'wrap' }}>
+                          <BrandLogo id={model.provider || model.source} name={model.name} size={22} />
                           <span style={{ fontWeight: 620, color: 'var(--text)' }}>{model.name}</span>
                         </div>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 4 }}>
@@ -1105,7 +1107,8 @@ export function ModelComparisonView({
                 >
                   <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}>
                     <div style={{ minWidth: 0, flex: 1 }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 7, flexWrap: 'wrap' }}>
+                        <BrandLogo id={item.provider || item.source} name={item.name} size={22} />
                         <b style={{ fontSize: 13.5, color: 'var(--text)' }}>{item.name}</b>
                         <span
                           className="pill"

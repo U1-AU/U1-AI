@@ -63,11 +63,11 @@ function Change({
   const working = state === 'testing' || state === 'installing';
   const size = change.files ? `${plural(change.files, 'file')}, ${change.added} lines added, ${change.removed} removed` : '';
   const words = {
-    draft: 'Being written in its own copy of U1. Test it when the model is done.',
+    draft: 'Being written in an isolated workspace copy. Run tests when ready.',
     testing: `${change.step ?? 'Testing'}…`,
     ready: kind === 'check' ? 'Everything passed: the code check, every test and the build.' : `Every test passed. ${size}.`,
     failed: change.problem,
-    installing: `${change.step ?? 'Installing'}… U1 closes and opens again by itself.`,
+    installing: `${change.step ?? 'Installing'}… The app will restart automatically.`,
     installed: 'Installed.',
   }[state];
   return (
@@ -84,7 +84,7 @@ function Change({
       {state === 'ready' && Boolean(change.sensitive?.length) && (
         <p className="upkeep-care">
           <ShieldAlert />
-          <span>This changes how U1 protects, tests or installs itself: {change.sensitive!.join(', ')}. Read it before you install it.</span>
+          <span>This modifies security, testing, or installer files: {change.sensitive!.join(', ')}. Review before installing.</span>
         </p>
       )}
       {state === 'failed' && change.log && (
@@ -106,7 +106,7 @@ function Change({
         )}
         {state === 'failed' && change.log && (
           <button type="button" className="btn" disabled={busy} onClick={() => onFix(change)}>
-            Ask U1 to fix it
+            Fix with AI
           </button>
         )}
         {kind !== 'check' && state !== 'testing' && state !== 'installed' && (
@@ -233,7 +233,7 @@ export function Upkeep({
     await onWrite({ folder: change.folder, title: change.title, prompt: taskFor(change) }).catch((failure: Error) => setError(failure.message));
   };
 
-  if (!report) return <ProgressBar label="Looking at U1" />;
+  if (!report) return <ProgressBar label="Checking update status" />;
   if (!report.source) return <p className="connections-empty">{report.problem}</p>;
   const { source, news, packages, missed, changes, checkedAt } = report;
   const has = (kind: UpkeepChange['kind']) => changes.some((change) => change.kind === kind && change.state !== 'installed');
@@ -248,7 +248,7 @@ export function Upkeep({
             {!checkedAt
               ? 'Not checked yet'
               : fine
-                ? 'U1 is up to date, and its packages have no known problems'
+                ? 'Up to date — no known package issues'
                 : [news.length && plural(news.length, 'new change', 'new changes'), packages.length && plural(packages.length, 'package problem')].filter(Boolean).join(' and ') || 'Part of the check could not be done'}
           </b>
           <small>
@@ -261,7 +261,7 @@ export function Upkeep({
           {busy === 'look' ? 'Checking…' : 'Check now'}
         </button>
       </div>
-      {blocked && <p className="connections-empty">Outside connections are blocked, so U1 can’t look for updates.</p>}
+      {blocked && <p className="connections-empty">Outside connections are blocked, so update checks are paused.</p>}
       {!blocked && missed.map((item) => <p key={item} className="connections-empty">{item}</p>)}
       {error && <p role="alert">{error}</p>}
 
@@ -306,7 +306,7 @@ export function Upkeep({
                     Details
                   </a>
                 )}
-                {!item.fixable && <small>There is no safer version yet that is sure to work with U1.</small>}
+                {!item.fixable && <small>No compatible patched version is available yet.</small>}
               </li>
             ))}
           </ul>
@@ -331,8 +331,8 @@ export function Upkeep({
 
       <label className="setting">
         <span>
-          Look after U1 every day
-          <small>It looks for updates and security problems, then prepares and tests a fix. Code and security changes need your review before installation.</small>
+          Daily update and security check
+          <small>Checks for updates and security issues, then prepares and tests fixes. Code and security changes require your review before installation.</small>
         </span>
         <input type="checkbox" role="switch" checked={daily} onChange={(event) => onDaily(event.target.checked)} />
       </label>
@@ -370,9 +370,9 @@ export function Upkeep({
         }}
       >
         <label>
-          Improve U1
-          <textarea rows={2} value={goal} placeholder="What should U1 do better?" onChange={(event) => setGoal(event.target.value)} />
-          <small>A model writes the change in a separate copy of U1. You see each edit, U1 tests it, and you decide.</small>
+          Improve U1 AI
+          <textarea rows={2} value={goal} placeholder="Describe an improvement or fix..." onChange={(event) => setGoal(event.target.value)} />
+          <small>Changes are drafted in an isolated copy, verified with automated tests, and require your approval before installing.</small>
         </label>
         <div className="chips">
           {IDEAS.map((idea) => (
@@ -386,7 +386,7 @@ export function Upkeep({
             Start
           </button>
           <button type="button" className="btn" disabled={Boolean(busy) || working} onClick={() => void act({ action: 'prepare', kind: 'check' })}>
-            Test all of U1
+            Run full test suite
           </button>
         </div>
       </form>
