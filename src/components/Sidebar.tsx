@@ -21,6 +21,7 @@ import {
   Inbox,
   OctagonX,
   Settings2,
+  ShieldCheck,
   SquarePen,
 } from 'lucide-react';
 import { modelName, timeLeft, turnProgress } from '../../shared/progress';
@@ -69,6 +70,7 @@ const IN_RECENT = 30;
 const CLOSED = 'u1:closed-folders';
 
 const NAV = [
+  ['mission', 'Mission', ShieldCheck],
   ['models', 'Models', Box],
   ['plugins', 'Plugins', Puzzle],
   ['apps', 'Library', LayoutGrid],

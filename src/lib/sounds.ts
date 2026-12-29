@@ -1,17 +1,18 @@
-const SOUND_KEY = 'u1-ui-sounds-enabled';
+import { getNotificationPrefs, saveNotificationPrefs, shouldPlaySound } from './notificationPrefs';
 
 let audioCtx: AudioContext | null = null;
-let enabledCache: boolean | null = null;
+let audioCtxCtor: unknown = null;
 
 function getCtx(): AudioContext | null {
   if (typeof window === 'undefined') return null;
-  if (!audioCtx) {
-    const Ctor =
-      window.AudioContext ||
-      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-    if (!Ctor) return null;
+  const Ctor =
+    window.AudioContext ||
+    (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+  if (!Ctor) return null;
+  if (!audioCtx || audioCtxCtor !== Ctor) {
     try {
       audioCtx = new Ctor();
+      audioCtxCtor = Ctor;
     } catch {
       return null;
     }
@@ -23,23 +24,11 @@ function getCtx(): AudioContext | null {
 }
 
 export function isSoundEnabled(): boolean {
-  if (enabledCache !== null) return enabledCache;
-  try {
-    const raw = localStorage.getItem(SOUND_KEY);
-    enabledCache = raw === null ? true : raw === '1';
-  } catch {
-    enabledCache = true;
-  }
-  return enabledCache;
+  return getNotificationPrefs().soundEnabled;
 }
 
 export function setSoundEnabled(next: boolean): void {
-  enabledCache = next;
-  try {
-    localStorage.setItem(SOUND_KEY, next ? '1' : '0');
-  } catch {
-    // ignore storage errors
-  }
+  saveNotificationPrefs({ soundEnabled: next });
 }
 
 function playTone(
@@ -50,7 +39,12 @@ function playTone(
   type: OscillatorType = 'sine',
   delaySec = 0,
 ): void {
-  if (!isSoundEnabled()) return;
+  const prefs = getNotificationPrefs();
+  if (!shouldPlaySound(prefs)) return;
+  const volume = Math.min(1, Math.max(0, Number.isFinite(prefs.soundVolume) ? prefs.soundVolume : 1));
+  const scaledPeak = gainPeak * volume;
+  if (scaledPeak <= 0) return;
+
   const ctx = getCtx();
   if (!ctx) return;
   const now = ctx.currentTime + delaySec;
@@ -62,7 +56,7 @@ function playTone(
     osc.frequency.exponentialRampToValueAtTime(Math.max(40, endFreq), now + durationSec);
   }
   gain.gain.setValueAtTime(0.0001, now);
-  gain.gain.exponentialRampToValueAtTime(gainPeak, now + 0.012);
+  gain.gain.exponentialRampToValueAtTime(scaledPeak, now + 0.012);
   gain.gain.exponentialRampToValueAtTime(0.0001, now + durationSec);
   osc.connect(gain);
   gain.connect(ctx.destination);
