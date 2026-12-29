@@ -1,0 +1,9 @@
+{
+  "install": "if [ \"$(uname -s)\" = \"Linux\" ] && ! command -v zsh >/dev/null 2>&1 && command -v apt-get >/dev/null 2>&1; then DEBIAN_FRONTEND=noninteractive sudo apt-get update -qq && DEBIAN_FRONTEND=noninteractive sudo apt-get install -y -qq zsh; fi && mkdir -p \"$HOME/.local/bin\" && clean_path=\"$(printf '%s' \"$PATH\" | tr ':' '\\n' | grep -vxF \"$HOME/.local/bin\" | paste -sd: -)\" && for bin in node npm npx; do p=\"$(PATH=\"$clean_path\" command -v \"$bin\" || true)\"; if [ -n \"$p\" ] && [ \"$p\" != \"$HOME/.local/bin/$bin\" ]; then ln -sfn \"$p\" \"$HOME/.local/bin/$bin\"; fi; done && npm ci --no-audit --no-fund",
+  "terminals": [
+    {
+      "name": "U1 AI Dev Server",
+      "command": "npm run dev:all"
+    }
+  ]
+}
