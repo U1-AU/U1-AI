@@ -61,7 +61,7 @@ export function Widget() {
           setText('');
         }}
       >
-        <input aria-label="Ask U1" placeholder="Ask U1" value={text} onChange={(event) => setText(event.target.value)} />
+        <input aria-label="Ask anything" placeholder="Ask anything..." value={text} onChange={(event) => setText(event.target.value)} />
       </form>
     </div>
   );

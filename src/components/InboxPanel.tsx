@@ -28,7 +28,7 @@ function Entry({ item, onOpen, onDone }: { item: InboxItem; onOpen: () => void; 
   );
 }
 
-/** One place for everything that U1 finished or waits for, so that nothing has to be looked for in the chats. */
+/** Unified inbox for completed results, pending approvals, and scheduled runs. */
 export function InboxPanel({
   state: { inbox, fresh, finish },
   onOpen,
@@ -124,7 +124,7 @@ export function InboxPanel({
             ))}
           </ul>
         ) : (
-          <p className="muted">U1 can work while you sleep. Give it something for tonight.</p>
+          <p className="muted">Schedule autonomous background runs and review results anytime.</p>
         )}
       </section>
       <p className="muted inbox-cost">

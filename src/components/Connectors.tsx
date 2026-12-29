@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { Loader2, Plug, Search } from 'lucide-react';
+import { Loader2, Search } from 'lucide-react';
 import { CONNECTOR_GROUPS, startsProgram, SUGGESTED_CONNECTORS, type SuggestedConnector } from '../../shared/connectors';
 import type { FoundConnector, McpServerConfig } from '../../shared/types';
 import { api } from '../lib/api';
+import { BrandLogo } from './BrandLogo';
 import { sure } from './Sure';
 
 interface Draft {
@@ -230,7 +231,7 @@ export function Connectors({
       {list.map((item, index) => (
         <li key={item.target} style={{ '--i': Math.min(index, 12) } as React.CSSProperties}>
           <label>
-            <Plug />
+            <BrandLogo id={item.name} name={item.name} size={26} />
             <b>{item.name}</b>
           </label>
           <p>{item.about}</p>
@@ -262,7 +263,7 @@ export function Connectors({
           {servers.map((server) => (
             <li key={server.id} data-state={!server.enabled ? 'off' : (server.status ?? 'untested')}>
               <div>
-                <Plug />
+                <BrandLogo id={server.name} name={server.name} size={26} />
                 <span>
                   <b>{server.name}</b>
                   <small role="status">{busy === server.id ? 'Connecting. The first time can take a minute.' : stateOf(server)}</small>
@@ -344,7 +345,7 @@ export function Connectors({
       <h3>From your other apps</h3>
       {found === null ? (
         <p className="muted found">
-          U1 can use the connectors you already have in Claude, Claude Code, Codex, Cursor and VS Code.
+          Import existing MCP connectors already configured on this device.
           <button type="button" className="btn" disabled={busy === 'find'} onClick={() => void run('find', async () => setFound(await api.findConnectors()))}>
             Look for them
           </button>
@@ -400,7 +401,7 @@ export function Connectors({
           <p className="muted">
             {online.list.length
               ? 'Anyone can publish here, and U1 has not checked these. Look at who made one before you add it.'
-              : `The directory has nothing for “${online.query}” that U1 can add.`}
+              : `No matching connectors found for “${online.query}”.`}
           </p>
           {cards(online.list.filter((item) => !SUGGESTED_CONNECTORS.some((known) => known.target === item.target)))}
         </>

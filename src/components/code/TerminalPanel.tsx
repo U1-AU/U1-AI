@@ -70,7 +70,7 @@ export function TerminalPanel({
             <section key={item.id}>
               <header>
                 <code>{item.command}</code>
-                {item.by === 'Agent' && <small>Started by U1</small>}
+                {item.by === 'Agent' && <small>Started by AI</small>}
                 {item.offline && <small>Offline</small>}
                 {item.exitCode === undefined ? (
                   <button type="button" className="link" onClick={() => void terminalApi.stop(item.id).catch(report)}>
@@ -90,7 +90,7 @@ export function TerminalPanel({
                       onAsk(`This command failed with exit code ${item.exitCode}. Find the cause and fix it.\n\n\`\`\`\n$ ${item.command}\n${output.slice(-6000)}\n\`\`\``)
                     }
                   >
-                    Ask U1 to fix it
+                    Fix with AI
                   </button>
                 )}
               </header>

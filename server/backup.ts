@@ -195,8 +195,137 @@ export function backupState(): BackupState {
   return { waiting: readStaged(nextFolder(DATA_DIR))?.madeAt, before: readStaged(beforeFolder(DATA_DIR))?.madeAt };
 }
 
+const VAULT_FORMAT = 'u1-encrypted-vault-v1' as const;
+const VAULT_ALGORITHM = 'aes-256-gcm' as const;
+const VAULT_KDF = 'scrypt' as const;
+const VAULT_MIN_PASSPHRASE_LENGTH = 8;
+const VAULT_SALT_BYTES = 16;
+const VAULT_IV_BYTES = 12;
+const VAULT_TAG_BYTES = 16;
+const VAULT_KEY_BYTES = 32;
+const VAULT_SCRYPT_OPTIONS: crypto.ScryptOptions = {
+  N: 16384,
+  r: 8,
+  p: 1,
+  maxmem: 64 * 1024 * 1024,
+};
+const VAULT_AAD = Buffer.from(VAULT_FORMAT, 'utf8');
+const VAULT_ARCHIVE_FORMAT = 'u1-backup-zip-v1' as const;
+
+export interface EncryptedBackupEnvelope {
+  format: typeof VAULT_FORMAT;
+  algorithm: typeof VAULT_ALGORITHM;
+  kdf: typeof VAULT_KDF;
+  saltB64: string;
+  ivB64: string;
+  tagB64: string;
+  ciphertextB64: string;
+  checksumSha256: string;
+  createdAt: string;
+}
+
+function assertValidPassphrase(passphrase: unknown): string {
+  if (typeof passphrase !== 'string' || passphrase.length < VAULT_MIN_PASSPHRASE_LENGTH) {
+    throw new Error(`Passphrase must be at least ${VAULT_MIN_PASSPHRASE_LENGTH} characters long.`);
+  }
+  return passphrase.normalize('NFKC');
+}
+
+function deriveVaultKey(normalizedPassphrase: string, salt: Buffer): Buffer {
+  return crypto.scryptSync(normalizedPassphrase, salt, VAULT_KEY_BYTES, VAULT_SCRYPT_OPTIONS);
+}
+
+export function encryptBackupEnvelope(payload: unknown, passphrase: string): EncryptedBackupEnvelope {
+  const normalizedPassphrase = assertValidPassphrase(passphrase);
+  if (payload === undefined) {
+    throw new Error('Backup payload cannot be undefined.');
+  }
+  const serialized = JSON.stringify(payload);
+  if (typeof serialized !== 'string') {
+    throw new Error('Backup payload must be JSON-serializable.');
+  }
+  const plaintext = Buffer.from(serialized, 'utf8');
+  const salt = crypto.randomBytes(VAULT_SALT_BYTES);
+  const iv = crypto.randomBytes(VAULT_IV_BYTES);
+  const key = deriveVaultKey(normalizedPassphrase, salt);
+  const cipher = crypto.createCipheriv(VAULT_ALGORITHM, key, iv);
+  cipher.setAAD(VAULT_AAD);
+  const ciphertext = Buffer.concat([cipher.update(plaintext), cipher.final()]);
+  const tag = cipher.getAuthTag();
+  const checksumSha256 = crypto.createHash('sha256').update(plaintext).digest('hex');
+
+  return {
+    format: VAULT_FORMAT,
+    algorithm: VAULT_ALGORITHM,
+    kdf: VAULT_KDF,
+    saltB64: salt.toString('base64'),
+    ivB64: iv.toString('base64'),
+    tagB64: tag.toString('base64'),
+    ciphertextB64: ciphertext.toString('base64'),
+    checksumSha256,
+    createdAt: new Date().toISOString(),
+  };
+}
+
+export function decryptBackupEnvelope<T = unknown>(envelope: EncryptedBackupEnvelope, passphrase: string): T {
+  const normalizedPassphrase = assertValidPassphrase(passphrase);
+  if (!envelope || typeof envelope !== 'object') {
+    throw new Error('Invalid encrypted backup vault: envelope must be an object.');
+  }
+  if (envelope.format !== VAULT_FORMAT) {
+    throw new Error('Unsupported encrypted backup vault format.');
+  }
+  if (envelope.algorithm !== VAULT_ALGORITHM || envelope.kdf !== VAULT_KDF) {
+    throw new Error('Unsupported encrypted backup vault cipher or KDF.');
+  }
+  if (
+    typeof envelope.saltB64 !== 'string' ||
+    typeof envelope.ivB64 !== 'string' ||
+    typeof envelope.tagB64 !== 'string' ||
+    typeof envelope.ciphertextB64 !== 'string' ||
+    typeof envelope.checksumSha256 !== 'string' ||
+    !/^[0-9a-f]{64}$/i.test(envelope.checksumSha256)
+  ) {
+    throw new Error('Invalid encrypted backup vault: missing or malformed cryptographic fields.');
+  }
+
+  const salt = Buffer.from(envelope.saltB64, 'base64');
+  const iv = Buffer.from(envelope.ivB64, 'base64');
+  const tag = Buffer.from(envelope.tagB64, 'base64');
+  const ciphertext = Buffer.from(envelope.ciphertextB64, 'base64');
+
+  if (salt.length !== VAULT_SALT_BYTES || iv.length !== VAULT_IV_BYTES || tag.length !== VAULT_TAG_BYTES) {
+    throw new Error('Invalid encrypted backup vault: unexpected salt, IV, or auth tag length.');
+  }
+
+  const key = deriveVaultKey(normalizedPassphrase, salt);
+  const decipher = crypto.createDecipheriv(VAULT_ALGORITHM, key, iv);
+  decipher.setAAD(VAULT_AAD);
+  decipher.setAuthTag(tag);
+
+  let plaintext: Buffer;
+  try {
+    plaintext = Buffer.concat([decipher.update(ciphertext), decipher.final()]);
+  } catch {
+    throw new Error('Wrong passphrase or tampered encrypted backup vault.');
+  }
+
+  const actualChecksum = crypto.createHash('sha256').update(plaintext).digest();
+  const expectedChecksum = Buffer.from(envelope.checksumSha256, 'hex');
+  if (actualChecksum.length !== expectedChecksum.length || !crypto.timingSafeEqual(actualChecksum, expectedChecksum)) {
+    throw new Error('Encrypted backup vault integrity check failed (SHA-256 checksum mismatch).');
+  }
+
+  try {
+    return JSON.parse(plaintext.toString('utf8')) as T;
+  } catch {
+    throw new Error('Decrypted backup vault payload is not valid JSON.');
+  }
+}
+
 export function backupRoutes() {
   const router = express.Router();
+  const vaultJson = express.json({ limit: '50mb' });
   router.get('/', (_req, res) => void res.json(backupState()));
   router.post('/', async (req, res) => {
     try {
@@ -204,6 +333,45 @@ export function backupRoutes() {
       res.set('Cache-Control', 'no-store').type('application/octet-stream').send(backup);
     } catch (error) {
       res.status(error instanceof BackupPolicyError ? 400 : 500).json({ error: error instanceof Error ? error.message : String(error) });
+    }
+  });
+  router.post('/export-encrypted', vaultJson, async (req, res) => {
+    try {
+      const body = (req.body ?? {}) as { passphrase?: unknown };
+      assertValidPassphrase(body.passphrase);
+      const rawBackup = await makeBackup({ allowUnencrypted: true });
+      const envelope = encryptBackupEnvelope(
+        { format: VAULT_ARCHIVE_FORMAT, backupZipB64: rawBackup.toString('base64') },
+        body.passphrase as string,
+      );
+      res.set('Cache-Control', 'no-store').json(envelope);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      const status = message.includes('Passphrase') || error instanceof BackupPolicyError ? 400 : 500;
+      res.status(status).json({ error: message });
+    }
+  });
+  router.post('/import-encrypted', vaultJson, async (req, res) => {
+    try {
+      const body = (req.body ?? {}) as { passphrase?: unknown; envelope?: EncryptedBackupEnvelope };
+      const decrypted = decryptBackupEnvelope<{ format?: string; backupZipB64?: string }>(
+        body.envelope as EncryptedBackupEnvelope,
+        body.passphrase as string,
+      );
+      if (!decrypted || decrypted.format !== VAULT_ARCHIVE_FORMAT || typeof decrypted.backupZipB64 !== 'string' || !decrypted.backupZipB64) {
+        throw new Error('Decrypted vault does not contain a valid U1 AI backup archive.');
+      }
+      const staged = await stageBackup(Buffer.from(decrypted.backupZipB64, 'base64'));
+      res.json({
+        ok: true,
+        restored: {
+          ...backupState(),
+          madeAt: staged.madeAt,
+          files: staged.files,
+        },
+      });
+    } catch (error) {
+      res.status(400).json({ error: error instanceof Error ? error.message : String(error) });
     }
   });
   router.post('/restore', express.raw({ type: 'application/octet-stream', limit: MAX + 1000 }), async (req, res) => {

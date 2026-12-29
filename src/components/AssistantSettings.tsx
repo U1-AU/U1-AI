@@ -45,8 +45,8 @@ function asBase64(file: File): Promise<string> {
   });
 }
 
-/** What U1 knows and follows in every chat, and the engine that answers. */
-/** One thing that U1 remembers, where it came from, and ways to change it or take it back. */
+/** Memory, context, instructions, and engine configuration. */
+/** A saved memory entry with origin metadata and edit/undo controls. */
 function MemoryRow({ item, run, onChange }: { item: MemoryItem; run: (work: () => Promise<unknown>) => Promise<void>; onChange: (next: MemoryItem[] | ((previous: MemoryItem[]) => MemoryItem[])) => void }) {
   const [draft, setDraft] = useState<string>();
   const day = new Date(item.changedAt ?? item.createdAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
@@ -65,7 +65,7 @@ function MemoryRow({ item, run, onChange }: { item: MemoryItem; run: (work: () =
             });
           }}
         >
-          <input autoFocus aria-label="What U1 should remember" value={draft} onChange={(event) => setDraft(event.target.value)} />
+          <input autoFocus aria-label="Memory entry" value={draft} onChange={(event) => setDraft(event.target.value)} />
           <button className="btn" disabled={draft.trim().length < 2}>
             Save
           </button>
@@ -160,7 +160,7 @@ export function AssistantSettings({
 
   return (
     <>
-      <SettingsPart name="What U1 knows">
+      <SettingsPart name="Memory & Context">
       <Section title="Instructions for every chat">
         <form className="stack-form" onSubmit={submit(() => onUpdate({ systemPrompt: instructions }), 'Saved your instructions')}>
           <textarea aria-label="Instructions" rows={6} value={instructions} onChange={(event) => setInstructions(event.target.value)} />
@@ -175,7 +175,7 @@ export function AssistantSettings({
         </form>
       </Section>
 
-      <Section title="Things U1 remembers" count={memories.length}>
+      <Section title="Saved memories" count={memories.length}>
         {check('autoLearnMemory', 'Learn from chats', 'Saves your preferences on this computer and uses them in later chats.')}
         <form
           className="model-search"
@@ -212,7 +212,7 @@ export function AssistantSettings({
       </Section>
 
       <Section title="Documents" count={knowledgeDocs.length}>
-        <p className="muted">U1 finds the parts that match your question and names the document in its answer.</p>
+        <p className="muted">Relevant passages are automatically retrieved and cited in responses.</p>
         <ul className="connections">
           {knowledgeDocs.map((doc) => (
             <Item key={doc.id} title={doc.title} note={`${doc.sizeChars.toLocaleString()} characters`}>

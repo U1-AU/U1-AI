@@ -1,10 +1,10 @@
 export type Permission = 'ask' | 'edits' | 'auto' | 'plan';
 
 const OPTIONS: Array<[Permission, string, string]> = [
-  ['ask', 'Ask first', 'U1 asks before every edit and command.'],
-  ['edits', 'Accept edits', 'U1 saves file edits without asking. It still asks before deletions, commands and hidden files.'],
-  ['auto', 'Work by itself', 'U1 edits files, builds and tests without asking. It still asks before it deletes, moves or commits, goes online, or does something risky. Commands need the macOS sandbox for this.'],
-  ['plan', 'Plan only', 'U1 can read files but cannot change anything.'],
+  ['ask', 'Ask first', 'Prompts for approval before every file edit and command.'],
+  ['edits', 'Accept edits', 'Applies file edits automatically. Still asks before deletions, commands, and hidden files.'],
+  ['auto', 'Autonomous', 'Edits files, builds, and runs tests automatically. Still asks before deletions, moves, commits, network access, or high-risk actions. Requires the macOS sandbox.'],
+  ['plan', 'Plan only', 'Plan mode allows read-only file inspection without modifying files.'],
 ];
 
 export function PermissionPicker({
@@ -19,7 +19,7 @@ export function PermissionPicker({
   return (
     <select
       className="permission"
-      aria-label="What U1 may do"
+      aria-label="Execution permissions"
       title={OPTIONS.find(([id]) => id === value)?.[2]}
       value={value}
       disabled={disabled}

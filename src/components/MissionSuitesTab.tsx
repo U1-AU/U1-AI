@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { lazy, Suspense, useState, type FormEvent } from 'react';
 import {
   Activity,
   Briefcase,
@@ -17,15 +17,34 @@ import {
   Terminal,
   XCircle,
 } from 'lucide-react';
-import { StudioResearchSuitePanel } from './suites/StudioResearchSuitePanel';
-import { OpsIntelSuitePanel } from './suites/OpsIntelSuitePanel';
-import { LifeLearningSuitePanel } from './suites/LifeLearningSuitePanel';
-import { BusinessStatsSuitePanel } from './suites/BusinessStatsSuitePanel';
-import { EnterpriseEcosystemSuitePanel } from './suites/EnterpriseEcosystemSuitePanel';
-import { FloatingWorkspacePanel } from './suites/FloatingWorkspaceOverlay';
-import { MediaDataGovernancePanel } from './suites/MediaDataGovernancePanel';
-import { AppOptimizerPanel } from './suites/AppOptimizerPanel';
-import { CodingAssistantPanel } from './suites/CodingAssistantPanel';
+
+const StudioResearchSuitePanel = lazy(() =>
+  import('./suites/StudioResearchSuitePanel').then((m) => ({ default: m.StudioResearchSuitePanel })),
+);
+const OpsIntelSuitePanel = lazy(() =>
+  import('./suites/OpsIntelSuitePanel').then((m) => ({ default: m.OpsIntelSuitePanel })),
+);
+const LifeLearningSuitePanel = lazy(() =>
+  import('./suites/LifeLearningSuitePanel').then((m) => ({ default: m.LifeLearningSuitePanel })),
+);
+const BusinessStatsSuitePanel = lazy(() =>
+  import('./suites/BusinessStatsSuitePanel').then((m) => ({ default: m.BusinessStatsSuitePanel })),
+);
+const EnterpriseEcosystemSuitePanel = lazy(() =>
+  import('./suites/EnterpriseEcosystemSuitePanel').then((m) => ({ default: m.EnterpriseEcosystemSuitePanel })),
+);
+const FloatingWorkspacePanel = lazy(() =>
+  import('./suites/FloatingWorkspaceOverlay').then((m) => ({ default: m.FloatingWorkspacePanel })),
+);
+const MediaDataGovernancePanel = lazy(() =>
+  import('./suites/MediaDataGovernancePanel').then((m) => ({ default: m.MediaDataGovernancePanel })),
+);
+const AppOptimizerPanel = lazy(() =>
+  import('./suites/AppOptimizerPanel').then((m) => ({ default: m.AppOptimizerPanel })),
+);
+const CodingAssistantPanel = lazy(() =>
+  import('./suites/CodingAssistantPanel').then((m) => ({ default: m.CodingAssistantPanel })),
+);
 
 type SuiteSection =
   | 'optimizer'
@@ -84,7 +103,7 @@ interface StorageScanSummary {
 }
 
 export function MissionSuitesTab() {
-  const [section, setSection] = useState<SuiteSection>('security');
+  const [section, setSection] = useState<SuiteSection>('optimizer');
   const [advReport, setAdvReport] = useState<AdversarialReport | null>(null);
   const [advBusy, setAdvBusy] = useState(false);
   const [advError, setAdvError] = useState('');
@@ -213,15 +232,17 @@ export function MissionSuitesTab() {
         ))}
       </div>
 
-      {section === 'optimizer' && <AppOptimizerPanel />}
-      {section === 'coding' && <CodingAssistantPanel />}
-      {section === 'studio' && <StudioResearchSuitePanel />}
-      {section === 'ops' && <OpsIntelSuitePanel />}
-      {section === 'life' && <LifeLearningSuitePanel />}
-      {section === 'business' && <BusinessStatsSuitePanel />}
-      {section === 'enterprise' && <EnterpriseEcosystemSuitePanel />}
-      {section === 'workspace' && <FloatingWorkspacePanel />}
-      {section === 'media' && <MediaDataGovernancePanel />}
+      <Suspense fallback={<div className="mc-callout">Loading suite…</div>}>
+        {section === 'optimizer' && <AppOptimizerPanel />}
+        {section === 'coding' && <CodingAssistantPanel />}
+        {section === 'studio' && <StudioResearchSuitePanel />}
+        {section === 'ops' && <OpsIntelSuitePanel />}
+        {section === 'life' && <LifeLearningSuitePanel />}
+        {section === 'business' && <BusinessStatsSuitePanel />}
+        {section === 'enterprise' && <EnterpriseEcosystemSuitePanel />}
+        {section === 'workspace' && <FloatingWorkspacePanel />}
+        {section === 'media' && <MediaDataGovernancePanel />}
+      </Suspense>
 
       {section === 'security' && (
       <div className="mc-grid">

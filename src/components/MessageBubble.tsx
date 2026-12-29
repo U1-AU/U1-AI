@@ -40,7 +40,8 @@ import {
     ThumbsUp,
     Volume2,
     ArrowUpRight,
-    Paperclip
+    Paperclip,
+    Sparkles
 } from 'lucide-react';
 import { bareModel, CLOUD, cloudProviderOf, MISSING_MODEL, runsOnline } from '../../shared/models';
 import { planPercent } from '../../shared/progress';

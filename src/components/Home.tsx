@@ -193,7 +193,7 @@ export function Home(p: HomeProps) {
           />
         </div>}
         <motion.h1 initial={reduceMotion ? false : { opacity: 0, y: 10, filter: 'blur(8px)' }} animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }} transition={{ duration: reduceMotion ? 0 : 0.6, ease: [0.2, 0.8, 0.2, 1] }}>
-          What should we do next?
+          How can I help you today?
         </motion.h1>
         {bodies.length ? p.composer : (
           <button type="button" className="btn primary home-first" onClick={() => p.onModels('suggested')}>
@@ -283,8 +283,8 @@ export function Home(p: HomeProps) {
             {quiet && (
               <li>
                 <button type="button" onClick={p.onTasks}>
-                  <b>Plan something for tonight</b>
-                  <small>U1 can work while you sleep, and show you the result in the morning.</small>
+                  <b>Schedule a background task</b>
+                  <small>Schedule autonomous background runs and review results anytime.</small>
                 </button>
               </li>
             )}
@@ -346,7 +346,7 @@ export function Home(p: HomeProps) {
         </section>
 
         <section aria-labelledby="home-computer" className="home-computer">
-          <h2 id="home-computer">This computer</h2>
+          <h2 id="home-computer">System</h2>
           {telemetry ? (
             <>
               <Trace label="Processor" values={p.cpuHistory} max={100} now={`${Math.round(telemetry.cpuPercent)}%`} />

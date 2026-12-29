@@ -1,5 +1,5 @@
 import { workloadProfile } from '../../shared/workload';
-import type { ComponentProps } from 'react';
+import { lazy, Suspense, type ComponentProps } from 'react';
 import type {
     AppSettings,
     ArtifactItem,
@@ -10,19 +10,25 @@ import type {
   MadeImage } from '../../shared/types';
 import { api } from '../lib/api';
 import type { Library } from '../lib/useLibrary';
-import { Analytics } from './Analytics';
-import { AssistantSettings } from './AssistantSettings';
 import { CanvasPanel } from './CanvasPanel';
 import { InboxPanel } from './InboxPanel';
-import { LibraryPanel, type LibraryTab } from './LibraryPanel';
-import { MissionControlPanel } from './MissionControlPanel';
+import type { LibraryTab } from './LibraryPanel';
 import type { StudySource } from './StudyPanel';
-import { ModelsPanel } from './ModelsPanel';
-import { PluginsPanel } from './PluginsPanel';
-import { SettingsPanel } from './SettingsPanel';
 import { SystemPanel } from './SystemPanel';
-import { Upkeep } from './Upkeep';
 import type { DockTab } from './ChatHeader';
+
+const Analytics = lazy(() => import('./Analytics').then((m) => ({ default: m.Analytics })));
+const AssistantSettings = lazy(() =>
+  import('./AssistantSettings').then((m) => ({ default: m.AssistantSettings })),
+);
+const LibraryPanel = lazy(() => import('./LibraryPanel').then((m) => ({ default: m.LibraryPanel })));
+const MissionControlPanel = lazy(() =>
+  import('./MissionControlPanel').then((m) => ({ default: m.MissionControlPanel })),
+);
+const ModelsPanel = lazy(() => import('./ModelsPanel').then((m) => ({ default: m.ModelsPanel })));
+const PluginsPanel = lazy(() => import('./PluginsPanel').then((m) => ({ default: m.PluginsPanel })));
+const SettingsPanel = lazy(() => import('./SettingsPanel').then((m) => ({ default: m.SettingsPanel })));
+const Upkeep = lazy(() => import('./Upkeep').then((m) => ({ default: m.Upkeep })));
 
 interface Props {
   inbox: ComponentProps<typeof InboxPanel>;
@@ -102,7 +108,7 @@ export function DockPanels({
 }: Props) {
   const { hardware } = library;
   return (
-    <>
+    <Suspense fallback={<div className="panel-loading muted" style={{ padding: 24 }}>Loading…</div>}>
       {tab === 'canvas' && (
         <CanvasPanel
           offline={settings.blockOutside}
@@ -191,6 +197,6 @@ export function DockPanels({
           />
         </SettingsPanel>
       )}
-    </>
+    </Suspense>
   );
 }

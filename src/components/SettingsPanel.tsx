@@ -159,7 +159,7 @@ export function SettingsPanel({
           onChange={(event) => void setNotifications(event.target.checked).then(setNotifying)}
         />
       </Row>
-      <Row label="Morning summary" hint="The first time you open U1 each day, it says what finished and what waits.">
+      <Row label="Morning summary" hint="Shows a daily summary of completed tasks and pending approvals on launch.">
         <input type="checkbox" role="switch" checked={settings.morningSummary} onChange={(event) => void onUpdate({ morningSummary: event.target.checked })} />
       </Row>
       <Row label="Desktop widget" hint="A small window that stays on top and shows what is running.">
@@ -201,7 +201,7 @@ export function SettingsPanel({
       <Row label="Limit commands to the project folder" hint="On a Mac, commands can't change other files or read saved keys.">
         {toggle('commandSandbox')}
       </Row>
-      <Row label="Ask before reading files" hint="U1 also asks before it searches the web.">
+      <Row label="Ask before reading files" hint="Also prompts for confirmation before searching the web.">
         {toggle('askBeforeRead')}
       </Row>
       <AllowedCommands />
@@ -211,7 +211,7 @@ export function SettingsPanel({
       <Row label="Dictate into any app" hint="Press Option+Shift+Space, talk, and press it again. Your words are written down on this Mac and put where you are typing. The microphone is only on in between.">
         <kbd>⌥⇧ Space</kbd>
       </Row>
-      <Row label="Let me show U1 my screen" hint="Adds this to the + menu in chats. You choose the screen or window each time, and U1 gets one picture with each message.">
+      <Row label="Screen capture in chat" hint="Adds screen capture to the + menu in chats. Choose a screen or window each time to attach a snapshot to your message.">
         {toggle('screenLook')}
       </Row>
       <HandsSettings settings={settings} onUpdate={onUpdate} />
@@ -255,7 +255,7 @@ export function SettingsPanel({
           ))}
         </select>
       </Row>
-      <Row label="Wait for a command" hint="A slower command goes on in the background, and U1 checks on it.">
+      <Row label="Wait for a command" hint="Longer-running commands continue in the background while progress is monitored.">
         <select
           value={settings.commandTimeoutSec}
           onChange={(e) => void onUpdate({ commandTimeoutSec: Number(e.target.value) })}
@@ -280,7 +280,7 @@ export function SettingsPanel({
       <Backup />
 
       </SettingsPart>
-      <SettingsPart name="This computer">
+      <SettingsPart name="System">
       {children}
       </SettingsPart>
       {none && <p className="muted">No setting has these words. Try a shorter one.</p>}
