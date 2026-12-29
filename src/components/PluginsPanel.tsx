@@ -4,7 +4,7 @@ import type { AppSettings, Bot, PluginItem, Skill } from '../../shared/types';
 import { api } from '../lib/api';
 import type { FoundSkill } from '../../shared/connectors';
 import { MORE_PLUGINS } from '../lib/more';
-import { ONLINE_SKILLS, parseSkill, STARTER_BOTS } from '../lib/starters';
+import { ONLINE_SKILLS, parseSkill } from '../lib/starters';
 import { SUPERPOWERS } from '../lib/superpowers';
 import type { Library } from '../lib/useLibrary';
 import { Connectors } from './Connectors';
@@ -132,6 +132,31 @@ export function PluginsPanel({
   const [found, setFound] = useState<FoundSkill[] | null>(null);
   const [getting, setGetting] = useState('');
   const [online, setOnline] = useState(false);
+  const [botGoal, setBotGoal] = useState('');
+  const [buildingBot, setBuildingBot] = useState(false);
+
+  const buildCustomBot = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const goal = botGoal.trim();
+    if (!goal || buildingBot) return;
+    setBuildingBot(true);
+    try {
+      const res = await fetch('/api/bots/build-from-prompt', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ prompt: goal }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+      if (data.extras) setExtras(data.extras);
+      setBotGoal('');
+      onToast(data.summary || `Built custom bot "${data.bot?.name ?? 'Bot'}"`, 'success');
+    } catch (error) {
+      onToast(error instanceof Error ? error.message : String(error), 'error');
+    } finally {
+      setBuildingBot(false);
+    }
+  };
 
   const run = async (work: () => Promise<unknown>, done?: string) => {
     try {
@@ -409,7 +434,22 @@ export function PluginsPanel({
 
             {tab === 'bots' && (
               <>
-                <p className="muted">A bot has its own instructions, and its own model if you like. Each one opens a new chat.</p>
+                <p className="muted">
+                  Bots can do anything — no pre-selected jobs. Describe what you want below (or type <code>build a bot to …</code> in any chat) and U1 AI will research the web and build the right custom bot for you.
+                </p>
+                <form className="ext-row" style={{ display: 'flex', gap: '8px', marginBottom: '12px', flexWrap: 'wrap' }} onSubmit={(e) => void buildCustomBot(e)}>
+                  <input
+                    className="field"
+                    style={{ flex: '1 1 240px' }}
+                    value={botGoal}
+                    onChange={(e) => setBotGoal(e.target.value)}
+                    placeholder="Build a bot to… (e.g. monitor & trade funded accounts or crypto with strict risk rules)"
+                    aria-label="Describe any bot you want U1 AI to build"
+                  />
+                  <button type="submit" className="btn primary" disabled={buildingBot || botGoal.trim().length < 3}>
+                    {buildingBot ? <><Loader2 className="animate-spin" /> Researching &amp; building…</> : <><Wand2 /> Research &amp; Build Bot</>}
+                  </button>
+                </form>
                 <ul className="ext-grid">
                   {extras.bots
                     .filter((bot) => matches(bot.name, bot.description))
@@ -438,19 +478,10 @@ export function PluginsPanel({
                         </span>
                       </li>
                     ))}
-                  {STARTER_BOTS.filter((bot) => matches(bot.name, bot.description) && !extras.bots.some((item) => item.name === bot.name)).map((bot, index) => (
-                    <li key={bot.name} className="bot" style={{ '--hue': bot.hue, '--i': index } as React.CSSProperties}>
-                      <label>
-                        <i>{bot.name[0]}</i>
-                        <b>{bot.name}</b>
-                      </label>
-                      <p>{bot.description}</p>
-                      <button type="button" className="btn" onClick={() => void saveExtra('bots', bot)}>
-                        Add
-                      </button>
-                    </li>
-                  ))}
                 </ul>
+                {extras.bots.length === 0 && (
+                  <p className="muted">No custom bots yet. Describe any task above or say “build a bot to …” in any chat.</p>
+                )}
               </>
             )}
 

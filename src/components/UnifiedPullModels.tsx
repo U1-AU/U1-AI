@@ -19,8 +19,17 @@ import type { DownloadJob } from '../../shared/types';
 import { fitsMemory } from '../../shared/models';
 
 export type DiscoverSource = 'all' | 'ollama' | 'huggingface' | 'x' | 'open';
+export type DiscoverRole = 'all' | 'chatbot' | 'coding' | 'reasoning' | 'vision';
 export type TrendingWindow = '1d' | '7d' | '30d';
 export type DiscoverSort = 'trending' | 'score' | 'downloads' | 'likes';
+
+const ROLES: Array<{ id: DiscoverRole; label: string }> = [
+  { id: 'all', label: 'All types' },
+  { id: 'chatbot', label: 'Chatbot' },
+  { id: 'coding', label: 'Coding' },
+  { id: 'reasoning', label: 'Reasoning' },
+  { id: 'vision', label: 'Vision' },
+];
 
 export interface UnifiedPullModelsProps {
   memoryBytes: number;
@@ -359,6 +368,7 @@ export function UnifiedPullModels({
 }: UnifiedPullModelsProps) {
   const [query, setQuery] = useState('');
   const [source, setSource] = useState<DiscoverSource>('all');
+  const [role, setRole] = useState<DiscoverRole>('all');
   const [windowRange, setWindowRange] = useState<TrendingWindow>('7d');
   const [sort, setSort] = useState<DiscoverSort>('trending');
   const [models, setModels] = useState<NormalizedModel[] | undefined>(undefined);
@@ -371,7 +381,7 @@ export function UnifiedPullModels({
   const directRef = useMemo(() => parseDirectPullRef(query), [query]);
   const ramGb = Math.max(1, Math.round(memoryBytes / 1024 ** 3));
 
-  const load = useCallback(async (q: string, src: DiscoverSource, win: TrendingWindow, by: DiscoverSort) => {
+  const load = useCallback(async (q: string, src: DiscoverSource, rl: DiscoverRole, win: TrendingWindow, by: DiscoverSort) => {
     const reqId = ++latestReq.current;
     setModels(undefined);
     setError('');
@@ -379,6 +389,7 @@ export function UnifiedPullModels({
       const qs = new URLSearchParams();
       if (q) qs.set('q', q);
       if (src !== 'all') qs.set('source', src);
+      if (rl !== 'all') qs.set('role', rl);
       qs.set('window', win);
       qs.set('sort', by);
 
@@ -411,10 +422,10 @@ export function UnifiedPullModels({
 
   useEffect(() => {
     const timer = setTimeout(() => {
-      void load(query.trim(), source, windowRange, sort);
+      void load(query.trim(), source, role, windowRange, sort);
     }, query.trim() ? 300 : 0);
     return () => clearTimeout(timer);
-  }, [query, source, windowRange, sort, load]);
+  }, [query, source, role, windowRange, sort, load]);
 
   const toggleCompare = useCallback((id: string) => {
     setSelectedIds((prev) => {
@@ -528,6 +539,20 @@ export function UnifiedPullModels({
             type="button"
             aria-pressed={source === item.id}
             onClick={() => setSource(item.id)}
+          >
+            {item.label}
+          </button>
+        ))}
+      </div>
+
+      {/* Role Filter Pills (Chatbot, Coding, Reasoning, Vision) */}
+      <div className="chips" role="group" aria-label="Model type" style={{ margin: 0 }}>
+        {ROLES.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            aria-pressed={role === item.id}
+            onClick={() => setRole(item.id)}
           >
             {item.label}
           </button>
@@ -649,7 +674,7 @@ export function UnifiedPullModels({
       {error && (
         <p role="alert" className="muted" style={{ margin: '2px 0' }}>
           {error}{' '}
-          <button type="button" className="link" onClick={() => void load(query.trim(), source, windowRange, sort)}>
+          <button type="button" className="link" onClick={() => void load(query.trim(), source, role, windowRange, sort)}>
             Try again
           </button>
         </p>
@@ -709,6 +734,26 @@ export function UnifiedPullModels({
                         >
                           {sourceMeta.label}
                         </span>
+                        {(model.tags.some((t) => /^(chatbot|chat|qa|general|conversation)$/i.test(t)) ||
+                          (model.scores.overall >= 82 && !model.tags.includes('coding-only'))) && (
+                          <span
+                            className="pill"
+                            title="Conversational chatbot — answers everyday questions like ChatGPT"
+                            style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              padding: '2px 8px',
+                              borderRadius: 999,
+                              fontSize: 11,
+                              fontWeight: 600,
+                              color: 'var(--accent-a)',
+                              background: 'var(--accent-soft)',
+                              border: '1px solid color-mix(in srgb, var(--accent-a) 28%, transparent)',
+                            }}
+                          >
+                            Chatbot
+                          </span>
+                        )}
                       </div>
                       <small style={{ display: 'block', marginTop: 2 }}>{model.provider}</small>
                     </div>

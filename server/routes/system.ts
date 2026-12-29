@@ -209,6 +209,7 @@ const settingsPatchSchema = z.object({
   dailyChecks: z.boolean().optional(),
   autoInstallUpdates: z.boolean().optional(),
   autoUpdateFromGithub: z.boolean().optional(),
+  autoSwitchModels: z.boolean().optional(),
   analytics: z.boolean().optional(),
   setupDone: z.boolean().optional(),
   commandSandbox: z.boolean().optional(),
