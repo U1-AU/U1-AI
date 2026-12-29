@@ -64,11 +64,31 @@ test('Phase 0 traceability ledger covers all 646 unique IDs with valid schema an
       );
     }
 
+    if (entry.status === 'implemented') {
+      assert.ok(
+        entry.implementationFiles.length >= 1,
+        `${entry.id} is implemented but lists no implementationFiles`,
+      );
+      assert.ok(
+        entry.testFiles.length >= 1,
+        `${entry.id} is implemented but lists no testFiles`,
+      );
+    }
+
+    if (entry.status === 'blocked') {
+      assert.ok(
+        entry.blockers.length >= 1 && entry.blockers.every((b) => b.trim().length > 0),
+        `${entry.id} is blocked but has no concrete blocker reason`,
+      );
+    }
+
     byStatus[entry.status] = (byStatus[entry.status] ?? 0) + 1;
     byPhase[entry.phase] = (byPhase[entry.phase] ?? 0) + 1;
     byPriority[entry.priority] = (byPriority[entry.priority] ?? 0) + 1;
   });
 
+  assert.equal(byStatus.missing ?? 0, 0, 'All 646 ledger entries must be reconciled (missing must be 0)');
+  assert.equal(byStatus.unassessed ?? 0, 0, 'All 646 ledger entries must be assessed (unassessed must be 0)');
   assert.deepEqual(ledger.summary.byStatus, byStatus);
   assert.deepEqual(ledger.summary.byPhase, byPhase);
   assert.deepEqual(ledger.summary.byPriority, byPriority);

@@ -208,6 +208,7 @@ const settingsPatchSchema = z.object({
   workloadProfile: z.enum(['custom', 'quiet', 'balanced', 'focused']).optional(),
   dailyChecks: z.boolean().optional(),
   autoInstallUpdates: z.boolean().optional(),
+  autoUpdateFromGithub: z.boolean().optional(),
   analytics: z.boolean().optional(),
   setupDone: z.boolean().optional(),
   commandSandbox: z.boolean().optional(),

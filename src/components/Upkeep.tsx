@@ -143,6 +143,8 @@ export function Upkeep({
   daily,
   automatic,
   onAutomatic,
+  autoUpdateFromGithub = true,
+  onAutoUpdateFromGithub,
   blocked,
   onDaily,
   onWrite,
@@ -150,12 +152,15 @@ export function Upkeep({
   daily: boolean;
   automatic: boolean;
   onAutomatic: (on: boolean) => void;
+  autoUpdateFromGithub?: boolean;
+  onAutoUpdateFromGithub?: (on: boolean) => void;
   blocked: boolean;
   onDaily: (on: boolean) => void;
   /** Starts a task in a folder with a model that writes the change */
   onWrite: (task: { folder: string; title: string; prompt: string }) => Promise<void>;
 }) {
   const [report, setReport] = useState<UpkeepReport>();
+  const [liveUpdate, setLiveUpdate] = useState<{ state: string; message: string; lastCheckedAt?: string | null }>();
   const [busy, setBusy] = useState<UpkeepRequest['action']>();
   const [error, setError] = useState('');
   const [goal, setGoal] = useState('');
@@ -169,6 +174,38 @@ export function Upkeep({
     void load();
     return () => void (shown.current = false);
   }, [load]);
+  useEffect(() => {
+    if (typeof EventSource === 'undefined') return;
+    const source = new EventSource('/api/upkeep/auto-update/events');
+    const onStatus = (event: MessageEvent) => {
+      try {
+        const next = JSON.parse(String(event.data)) as { state: string; message: string; lastCheckedAt?: string | null };
+        if (shown.current) setLiveUpdate(next);
+        if (next.state === 'update_available' || next.state === 'review_required' || next.state === 'up_to_date') {
+          void load();
+        }
+      } catch {
+        // Ignore malformed SSE payload
+      }
+    };
+    source.addEventListener('status', onStatus);
+    return () => {
+      source.removeEventListener('status', onStatus);
+      source.close();
+    };
+  }, [load]);
+  useEffect(() => {
+    if (!autoUpdateFromGithub || blocked) return;
+    const onOnline = () => {
+      void fetch('/api/upkeep/auto-update/check-now', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ trigger: 'online_reconnect' }),
+      }).catch(() => {});
+    };
+    window.addEventListener('online', onOnline);
+    return () => window.removeEventListener('online', onOnline);
+  }, [autoUpdateFromGithub, blocked]);
   useEffect(() => {
     if (!working) return;
     const timer = window.setInterval(() => void load(), 1500);
@@ -298,6 +335,23 @@ export function Upkeep({
           <small>It looks for updates and security problems, then prepares and tests a fix. Code and security changes need your review before installation.</small>
         </span>
         <input type="checkbox" role="switch" checked={daily} onChange={(event) => onDaily(event.target.checked)} />
+      </label>
+
+      <label className="setting">
+        <span>
+          Automatic GitHub updates when online
+          <small>
+            Checks GitHub automatically when connected to the internet and streams live update status here.
+            {liveUpdate?.message ? ` Status: ${liveUpdate.message}` : ''}
+          </small>
+        </span>
+        <input
+          type="checkbox"
+          role="switch"
+          checked={autoUpdateFromGithub}
+          disabled={blocked && !autoUpdateFromGithub}
+          onChange={(event) => onAutoUpdateFromGithub?.(event.target.checked)}
+        />
       </label>
 
       <label className="setting">

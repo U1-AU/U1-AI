@@ -25,6 +25,10 @@ import { trustRoutes } from './routes/trust.js';
 import { intelligenceRoutes } from './routes/intelligence.js';
 import { opsRoutes } from './routes/ops.js';
 import { workspaceOpsRoutes } from './routes/workspaceOps.js';
+import { securitySuiteRoutes } from './routes/securitySuite.js';
+import { enterpriseRoutes } from './routes/enterprise.js';
+import { studioSuiteRoutes } from './routes/studioSuite.js';
+import { createAutoUpdateRoutes, createDefaultGithubAutoUpdater } from './githubAutoUpdate.js';
 import { cardRoutes } from './cards.js';
 import { backupRoutes } from './backup.js';
 import { practiceRoutes } from './practice.js';
@@ -116,6 +120,7 @@ const phone = createPhone({
 app.use('/api/phone', phone.router);
 app.use('/api/races', raceRoutes(turns));
 app.use('/api/terminal', terminalRoutes());
+const githubAutoUpdater = createDefaultGithubAutoUpdater(() => Boolean(turns.size));
 for (const routes of [
   botsRoutes,
   chatRoutes,
@@ -140,6 +145,10 @@ for (const routes of [
   intelligenceRoutes,
   opsRoutes,
   workspaceOpsRoutes,
+  securitySuiteRoutes,
+  enterpriseRoutes,
+  studioSuiteRoutes,
+  createAutoUpdateRoutes(githubAutoUpdater),
 ]) {
   app.use(routes);
 }
@@ -182,6 +191,11 @@ app.locals.server = app.listen(PORT, HOST, (error) => {
   const autoUpdate = () => void automaticCheck().catch(() => {});
   setTimeout(autoUpdate, 125_000).unref();
   setInterval(autoUpdate, 15 * 60 * 1000).unref();
+
+  // Live online GitHub update monitor (disabled in isolated test sandboxes)
+  if (!process.env.AETHER_DATA_DIR && process.env.NODE_ENV !== 'test') {
+    githubAutoUpdater.start();
+  }
 
   // Looks for new models every 6 hours, when the person turned that on.
   setTimeout(() => {

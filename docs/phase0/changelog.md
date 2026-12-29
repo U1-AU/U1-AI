@@ -1,5 +1,17 @@
 # U1 AI — Phase 0, 1, 2 & 3 Changelog & Verified Evidence Log
 
+## 2026-12-29 — Codex Stack Integration (PRs #18–#24) + Mega Swarm Wave 3 & Full 646-ID Ledger Reconciliation
+
+- **Codex Stack Merged (`main` @ `11e4e4a`):** Integrated Codex PRs #18–#23 via PR #18 & PR #24 (hardened native macOS installer + safe quit-time auto-update policy, accessible appearance + truthful task outcomes, persistent notification centre + sound controls, measured performance + reversible workload profiles, local scoped composer suggestions, and reviewed-scope approval binding).
+- **Wave 3A — Security Suite:** Added `server/securitySuite.ts`, `server/routes/securitySuite.ts`, and `tests/securitySuite.test.ts` (phishing/homograph/userinfo URL analyzer, QuarantineStore with SHA-256 + human release review, live adversarial guard self-test harness exercising `outside.ts`/`trustCenter.ts`/`risk.ts`/`security.ts`, incident containment engaging `EmergencyStopController` + SHA-256 secret-redacted forensic bundle, defensive/offensive cyber safety filter, CycloneDX 1.5 SBOM generator).
+- **Wave 3B — Enterprise, Localisation & Portability:** Added `server/enterprise.ts`, `server/localization.ts`, `server/routes/enterprise.ts`, and `tests/enterprise.test.ts` (RbacEngine, strict tenant isolation, AU/US/EU/UK/APAC data sovereignty, PCI-safe EntitlementRegistry rejecting raw PAN/CVV, WebhookIdempotencyStore, secret-redacted portable intelligence export, HMAC-signed deletion receipts, 8-region `Intl` formatting & deterministic fallback translations).
+- **Wave 3C — Versioned Artifacts, Research Provenance & Repo Diagrams:** Added `server/artifactStore.ts`, `server/researchProvenance.ts`, `server/routes/studioSuite.ts`, and `tests/studioSuite.test.ts` (immutable SHA-256 VersionedArtifactStore with diff/restore + HTML/SVG preview safety guard, non-fabricating APA 7/BibTeX formatters throwing `IncompleteCitationError`, Claim-Source Evidence Matrix, Markdown report export, and CodeIndexer-backed Mermaid repo diagram generator).
+- **Wave 3D — Startup Preflight, Live Online GitHub Auto-Updater & Standalone Mac `.app`/`.dmg` Packager:**
+  - Added `server/startupGuard.ts` + `tests/startupGuard.test.ts` (loopback port probe/fallback, sandbox capability detector, idempotent exponential-backoff `OfflineActionQueue` with low-bandwidth guard).
+  - Added `server/githubAutoUpdate.ts` + `tests/githubAutoUpdate.test.ts` (`GET /api/upkeep/auto-update`, `POST /api/upkeep/auto-update/check-now`, live SSE `GET /api/upkeep/auto-update/events`), wired `autoUpdateFromGithub` toggle and browser `online` reconnect trigger into `src/components/Upkeep.tsx` & `src/components/DockPanels.tsx`.
+  - Added `.github/workflows/mac-package.yml` (arm64 & x64 standalone `U1-Ai-macos-*.dmg`/`.zip` + `SHA256SUMS-*.txt` published to GitHub Release `latest`), `scripts/install-on-mac-desktop.sh` (hidden source in `~/Library/Application Support/U1-AI/source`, app-only link on Desktop), and double-clickable `Install U1 AI.command`.
+- **Full 646-ID Traceability Reconciliation (`U1-0001`–`U1-0646`):** Reconciled all 646 requirements in `docs/phase0/traceability-ledger.{json,tsv}` with **0 `missing` and 0 `unassessed`** (`385` implemented, `193` partial, `68` blocked with explicit external/hardware/regulatory blockers) and tightened `tests/ledger.test.ts` to enforce zero missing/unassessed permanently.
+
 ## 2026-12-29 — Mega Swarm Wave 2: Mission Control UI, Notifications, Intelligence, Platform Ops & Workspace Ops
 
 - **Branch:** `swarm/wave-2-mission-control-ui` (from `main` @ `fab04c5`)

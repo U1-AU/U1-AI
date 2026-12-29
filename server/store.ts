@@ -85,6 +85,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   voiceAutoListen: false,
   dailyChecks: false,
   autoInstallUpdates: false,
+  autoUpdateFromGithub: true,
   analytics: true,
   setupDone: false,
 };
