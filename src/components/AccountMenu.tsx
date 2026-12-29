@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Box, ChevronsUpDown, Command, LayoutGrid, Monitor, Moon, Puzzle, Settings, Sun } from 'lucide-react';
+import { Box, ChevronsUpDown, Command, Keyboard, LayoutGrid, Monitor, Moon, Puzzle, Settings, Sun } from 'lucide-react';
+import { openShortcuts } from './ShortcutsSheet';
 import type { AppSettings } from '../../shared/types';
 
 interface Props {
@@ -58,6 +59,7 @@ export function AccountMenu(p: Props) {
     ['Plugins', Puzzle, p.onPlugins, ''],
     ['Library', LayoutGrid, p.onLibrary, ''],
     ['Search and commands', Command, p.onShortcuts, '⌘K'],
+    ['Keyboard shortcuts', Keyboard, openShortcuts, '⌘/'],
   ] as const;
 
   return (

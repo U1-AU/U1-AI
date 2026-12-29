@@ -28,7 +28,7 @@ import {
   Volume2,
 } from 'lucide-react';
 import { api } from '../lib/api';
-import type { AppSettings, InstalledModel } from '../../shared/types';
+import type { AppSettings, Conversation, InstalledModel } from '../../shared/types';
 import type { DockTab } from './ChatHeader';
 import type { LibraryTab } from './LibraryPanel';
 import { BrandIcon } from './BrandIcon';
@@ -51,6 +51,7 @@ interface Command {
 /** Everything U1 can do, found by typing. */
 export function CommandPalette({
   models,
+  recent = [],
   onClose,
   onSelectModel,
   onNewChat,
@@ -74,6 +75,8 @@ export function CommandPalette({
   onTheme,
 }: {
   models: InstalledModel[];
+  /** The latest chats, shown first before anything is typed */
+  recent?: Conversation[];
   onClose: () => void;
   onSelectModel: (name: string) => void;
   onNewChat: () => void;
@@ -172,7 +175,8 @@ export function CommandPalette({
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [wanted]);
-  const found = [...chats, ...matching];
+  const recents: Command[] = wanted ? [] : recent.map((chat) => ({ id: 'recent ' + chat.id, group: 'Recent chats', label: chat.title, icon: chat.mode === 'chat' ? MessageSquare : Code2, run: () => onOpenChat(chat.id) }));
+  const found = [...recents, ...chats, ...matching];
   useEffect(() => {
     list.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' });
   }, [index, wanted]);

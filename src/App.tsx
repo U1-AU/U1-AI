@@ -29,6 +29,7 @@ import { isSoundEnabled, setSoundEnabled, setSpeechActive, sounds } from './lib/
 import { Halo } from './components/Halo';
 import { ShieldCheck, X } from 'lucide-react';
 import { Sidebar } from './components/Sidebar';
+import { ShortcutsSheet } from './components/ShortcutsSheet';
 import { ChatHeader, type DockTab, type StudioView } from './components/ChatHeader';
 import { ModelPicker } from './components/ModelPicker';
 import { CodeScreen } from './components/code/CodeScreen';
@@ -1374,6 +1375,7 @@ export default function App() {
 
       <DropOverlay visible={windowDragging} />
       <div className="u1-field" aria-hidden="true"><i /><i /><i /></div>
+      <ShortcutsSheet />
 
       {/* Left Sidebar */}
       <Sidebar
@@ -1584,6 +1586,7 @@ export default function App() {
         otherModels={otherModels}
         activeModel={activeModel}
         activeConv={activeConv}
+        conversations={conversations}
         activeWorkspace={activeWorkspace}
         studioView={studioView}
         sidebarOpen={sidebarOpen}

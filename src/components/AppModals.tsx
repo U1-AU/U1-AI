@@ -27,6 +27,8 @@ export interface AppModalsProps {
   otherModels: InstalledModel[];
   activeModel: string;
   activeConv: Conversation | null;
+  /** For the recent chats in the command menu */
+  conversations?: Conversation[];
   activeWorkspace: string | null;
   studioView: StudioView;
   sidebarOpen: boolean;
@@ -124,6 +126,7 @@ export function AppModals(props: AppModalsProps) {
       {props.paletteOpen && (
         <CommandPalette
           models={models}
+          recent={(props.conversations ?? []).filter((chat) => chat.messages.length && !chat.archived).sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 5)}
           onClose={props.onClosePalette}
           onSelectModel={props.onSelectModel}
           onNewChat={props.onNewChat}
