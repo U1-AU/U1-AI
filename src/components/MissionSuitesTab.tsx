@@ -1,5 +1,44 @@
 import { useState, type FormEvent } from 'react';
-import { CheckCircle2, FileCode2, HardDrive, Leaf, ShieldAlert, ShieldCheck, XCircle } from 'lucide-react';
+import {
+  Activity,
+  Briefcase,
+  Building2,
+  CheckCircle2,
+  FileCode2,
+  FlaskConical,
+  HardDrive,
+  HeartPulse,
+  Layers,
+  Leaf,
+  ShieldAlert,
+  ShieldCheck,
+  XCircle,
+} from 'lucide-react';
+import { StudioResearchSuitePanel } from './suites/StudioResearchSuitePanel';
+import { OpsIntelSuitePanel } from './suites/OpsIntelSuitePanel';
+import { LifeLearningSuitePanel } from './suites/LifeLearningSuitePanel';
+import { BusinessStatsSuitePanel } from './suites/BusinessStatsSuitePanel';
+import { EnterpriseEcosystemSuitePanel } from './suites/EnterpriseEcosystemSuitePanel';
+import { FloatingWorkspacePanel } from './suites/FloatingWorkspaceOverlay';
+
+type SuiteSection =
+  | 'security'
+  | 'studio'
+  | 'ops'
+  | 'life'
+  | 'business'
+  | 'enterprise'
+  | 'workspace';
+
+const SUITE_SECTIONS: Array<{ id: SuiteSection; label: string; icon: typeof ShieldCheck }> = [
+  { id: 'security', label: 'Security & Storage', icon: ShieldCheck },
+  { id: 'studio', label: 'Studio & Research', icon: FlaskConical },
+  { id: 'ops', label: 'Ops & Workflows', icon: Activity },
+  { id: 'life', label: 'Life & Learning', icon: HeartPulse },
+  { id: 'business', label: 'Business & Legal', icon: Briefcase },
+  { id: 'enterprise', label: 'Enterprise & Device', icon: Building2 },
+  { id: 'workspace', label: 'Live Workspace & Media', icon: Layers },
+];
 
 interface AdversarialReport {
   ranAt: string;
@@ -33,6 +72,7 @@ interface StorageScanSummary {
 }
 
 export function MissionSuitesTab() {
+  const [section, setSection] = useState<SuiteSection>('security');
   const [advReport, setAdvReport] = useState<AdversarialReport | null>(null);
   const [advBusy, setAdvBusy] = useState(false);
   const [advError, setAdvError] = useState('');
@@ -144,7 +184,32 @@ export function MissionSuitesTab() {
   };
 
   return (
-    <div className="mc-grid">
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+      <div role="tablist" aria-label="Operations and Suites sections" className="mc-tablist">
+        {SUITE_SECTIONS.map(({ id, label, icon: Icon }) => (
+          <button
+            key={id}
+            type="button"
+            role="tab"
+            aria-selected={section === id}
+            className="mc-tab"
+            onClick={() => setSection(id)}
+          >
+            <Icon size={14} aria-hidden="true" />
+            <span>{label}</span>
+          </button>
+        ))}
+      </div>
+
+      {section === 'studio' && <StudioResearchSuitePanel />}
+      {section === 'ops' && <OpsIntelSuitePanel />}
+      {section === 'life' && <LifeLearningSuitePanel />}
+      {section === 'business' && <BusinessStatsSuitePanel />}
+      {section === 'enterprise' && <EnterpriseEcosystemSuitePanel />}
+      {section === 'workspace' && <FloatingWorkspacePanel />}
+
+      {section === 'security' && (
+      <div className="mc-grid">
       <article className="mc-card">
         <header className="mc-card-head">
           <div className="mc-card-title">
@@ -270,6 +335,8 @@ export function MissionSuitesTab() {
           </div>
         )}
       </article>
+      </div>
+      )}
     </div>
   );
 }

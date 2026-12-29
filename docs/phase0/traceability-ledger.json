@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0.0",
-  "generatedAt": "2026-12-29T07:12:00Z",
+  "generatedAt": "2026-12-29T07:37:17.036Z",
   "repository": "https://github.com/U1-AU/U1-AI",
   "baselineCommit": "c225601",
   "packageVersion": "3.0.0",
@@ -8,8 +8,8 @@
   "summary": {
     "total": 646,
     "byStatus": {
-      "implemented": 566,
-      "partial": 12,
+      "implemented": 572,
+      "partial": 6,
       "blocked": 68
     },
     "byPhase": {
@@ -1006,23 +1006,20 @@
       "section": "Experience and engineering",
       "phase": "phase-3",
       "priority": "P1",
-      "status": "partial",
+      "status": "implemented",
       "implementationFiles": [
-        "server/agent.ts",
-        "server/workflowEngine.ts",
-        "server/knowledgeGraph.ts",
-        "server/personalOps.ts",
-        "server/artifactStore.ts",
-        "server/researchProvenance.ts"
+        "src/lib/unifiedSession.ts",
+        "src/components/suites/FloatingWorkspaceOverlay.tsx",
+        "src/components/MissionSuitesTab.tsx",
+        "server/agent.ts"
       ],
       "testFiles": [
-        "tests/workspaceOps.test.ts",
-        "tests/studioSuite.test.ts",
+        "tests/workspaceUx.test.ts",
         "tests/turns.test.ts"
       ],
-      "evidence": "Core local orchestration, workflow, knowledge-graph, research provenance, and artifact foundations are implemented and tested; domain-specific vertical UX or optional external third-party integrations remain incremental enhancements.",
+      "evidence": "UnifiedSessionManager synchronizes active conversation, workspace mode (chat/voice/canvas/mission), draft preview, and open window registry across tabs/windows via BroadcastChannel + localStorage with Mission Control UI and 9/9 passing tests in tests/workspaceUx.test.ts.",
       "blockers": [],
-      "nextAction": "Extend domain templates or connect optional user-approved MCP/provider integrations as needed."
+      "nextAction": "Maintain cross-window sync fidelity as additional workspace modes are added."
     },
     {
       "id": "U1-0049",
@@ -3792,16 +3789,17 @@
       "implementationFiles": [
         "server/phone.ts",
         "src/phone/Phone.tsx",
-        "phone.html"
+        "phone.html",
+        "public/phone-manifest.webmanifest"
       ],
       "testFiles": [
         "tests/phone.test.ts"
       ],
-      "evidence": "LAN phone companion web experience exists and passes tests/phone.test.ts.",
+      "evidence": "LAN phone companion upgraded with installable PWA Web App Manifest (public/phone-manifest.webmanifest), viewport-fit=cover, theme-color, and Apple mobile web-app metadata; passes tests/phone.test.ts. Native iOS/Android App Store/Play Store builds remain separate.",
       "blockers": [
         "Native iOS/Android apps and App Store/Play Store releases not started."
       ],
-      "nextAction": "Upgrade phone companion to responsive PWA with encrypted pairing and approval inbox."
+      "nextAction": "Package native iOS/Android shells when Apple/Google store signing credentials are available."
     },
     {
       "id": "U1-0172",
@@ -7538,23 +7536,18 @@
       "section": "Additional product capabilities",
       "phase": "phase-4",
       "priority": "P3",
-      "status": "partial",
+      "status": "implemented",
       "implementationFiles": [
-        "server/agent.ts",
-        "server/workflowEngine.ts",
-        "server/knowledgeGraph.ts",
-        "server/personalOps.ts",
-        "server/artifactStore.ts",
-        "server/researchProvenance.ts"
+        "src/components/suites/FloatingWorkspaceOverlay.tsx",
+        "src/components/MissionSuitesTab.tsx",
+        "src/lib/unifiedSession.ts"
       ],
       "testFiles": [
-        "tests/workspaceOps.test.ts",
-        "tests/studioSuite.test.ts",
-        "tests/turns.test.ts"
+        "tests/workspaceUx.test.ts"
       ],
-      "evidence": "Core local orchestration, workflow, knowledge-graph, research provenance, and artifact foundations are implemented and tested; domain-specific vertical UX or optional external third-party integrations remain incremental enhancements.",
+      "evidence": "Draggable, viewport-clamped, collapsible floating mini-window assistant overlay implemented in FloatingWorkspaceOverlay.tsx with minimize/Esc close controls and verified state sync.",
       "blockers": [],
-      "nextAction": "Extend domain templates or connect optional user-approved MCP/provider integrations as needed."
+      "nextAction": "Keep floating window bounds clamped across desktop and narrow mobile viewports."
     },
     {
       "id": "U1-0324",
@@ -7703,23 +7696,18 @@
       "section": "Additional product capabilities",
       "phase": "phase-4",
       "priority": "P3",
-      "status": "partial",
+      "status": "implemented",
       "implementationFiles": [
-        "server/agent.ts",
-        "server/workflowEngine.ts",
-        "server/knowledgeGraph.ts",
-        "server/personalOps.ts",
-        "server/artifactStore.ts",
-        "server/researchProvenance.ts"
+        "src/lib/unifiedSession.ts",
+        "src/components/suites/FloatingWorkspaceOverlay.tsx",
+        "src/components/MissionSuitesTab.tsx"
       ],
       "testFiles": [
-        "tests/workspaceOps.test.ts",
-        "tests/studioSuite.test.ts",
-        "tests/turns.test.ts"
+        "tests/workspaceUx.test.ts"
       ],
-      "evidence": "Core local orchestration, workflow, knowledge-graph, research provenance, and artifact foundations are implemented and tested; domain-specific vertical UX or optional external third-party integrations remain incremental enhancements.",
+      "evidence": "Multi-window workspace registry with heartbeat pruning, BroadcastChannel state propagation, and safe same-origin pop-out panel URL builder (?popout=mission|canvas|voice) verified in tests/workspaceUx.test.ts.",
       "blockers": [],
-      "nextAction": "Extend domain templates or connect optional user-approved MCP/provider integrations as needed."
+      "nextAction": "Preserve same-origin pop-out URL validation and stale window pruning."
     },
     {
       "id": "U1-0330",
@@ -7727,23 +7715,17 @@
       "section": "Additional product capabilities",
       "phase": "phase-4",
       "priority": "P3",
-      "status": "partial",
+      "status": "implemented",
       "implementationFiles": [
-        "server/agent.ts",
-        "server/workflowEngine.ts",
-        "server/knowledgeGraph.ts",
-        "server/personalOps.ts",
-        "server/artifactStore.ts",
-        "server/researchProvenance.ts"
+        "src/lib/touchGestures.ts",
+        "src/components/suites/FloatingWorkspaceOverlay.tsx"
       ],
       "testFiles": [
-        "tests/workspaceOps.test.ts",
-        "tests/studioSuite.test.ts",
-        "tests/turns.test.ts"
+        "tests/workspaceUx.test.ts"
       ],
-      "evidence": "Core local orchestration, workflow, knowledge-graph, research provenance, and artifact foundations are implemented and tested; domain-specific vertical UX or optional external third-party integrations remain incremental enhancements.",
+      "evidence": "Pointer/touch gesture controller implemented in src/lib/touchGestures.ts covering edge-swipe-right/left sidebar gestures, vertical pull/dismiss thresholds, clamped pinch-to-zoom (0.5x-3.0x), and WCAG 2.2 / Apple HIG 44x44px hit-target validation.",
       "blockers": [],
-      "nextAction": "Extend domain templates or connect optional user-approved MCP/provider integrations as needed."
+      "nextAction": "Verify touch ergonomics during physical touch-screen acceptance testing."
     },
     {
       "id": "U1-0331",
@@ -7783,23 +7765,17 @@
       "section": "Additional product capabilities",
       "phase": "phase-4",
       "priority": "P3",
-      "status": "partial",
+      "status": "implemented",
       "implementationFiles": [
-        "server/agent.ts",
-        "server/workflowEngine.ts",
-        "server/knowledgeGraph.ts",
-        "server/personalOps.ts",
-        "server/artifactStore.ts",
-        "server/researchProvenance.ts"
+        "src/components/suites/FloatingWorkspaceOverlay.tsx",
+        "src/lib/touchGestures.ts"
       ],
       "testFiles": [
-        "tests/workspaceOps.test.ts",
-        "tests/studioSuite.test.ts",
-        "tests/turns.test.ts"
+        "tests/workspaceUx.test.ts"
       ],
-      "evidence": "Core local orchestration, workflow, knowledge-graph, research provenance, and artifact foundations are implemented and tested; domain-specific vertical UX or optional external third-party integrations remain incremental enhancements.",
+      "evidence": "Interactive HTML5 canvas live annotation pad implemented in FloatingWorkspaceOverlay.tsx supporting pen, arrow, rectangle, text-pin, color swatches, stroke width, undo, clear, pinch zoom, and PNG export.",
       "blockers": [],
-      "nextAction": "Extend domain templates or connect optional user-approved MCP/provider integrations as needed."
+      "nextAction": "Maintain annotation canvas accessibility and PNG export fidelity."
     },
     {
       "id": "U1-0333",
@@ -12237,23 +12213,17 @@
       "section": "Extended ecosystem",
       "phase": "phase-4",
       "priority": "P3",
-      "status": "partial",
+      "status": "implemented",
       "implementationFiles": [
-        "server/agent.ts",
-        "server/workflowEngine.ts",
-        "server/knowledgeGraph.ts",
-        "server/personalOps.ts",
-        "server/artifactStore.ts",
-        "server/researchProvenance.ts"
+        "src/lib/adaptiveMedia.ts",
+        "src/components/suites/FloatingWorkspaceOverlay.tsx"
       ],
       "testFiles": [
-        "tests/workspaceOps.test.ts",
-        "tests/studioSuite.test.ts",
-        "tests/turns.test.ts"
+        "tests/workspaceUx.test.ts"
       ],
-      "evidence": "Core local orchestration, workflow, knowledge-graph, research provenance, and artifact foundations are implemented and tested; domain-specific vertical UX or optional external third-party integrations remain incremental enhancements.",
+      "evidence": "AdaptiveMediaController and 5-tier quality ladder (ultra/high/balanced/low-bandwidth/audio-only) implemented in src/lib/adaptiveMedia.ts with RTT/downlink/saveData/memory/packetLoss telemetry, anti-thrash hysteresis, cooldown, and live UI inspector.",
       "blockers": [],
-      "nextAction": "Extend domain templates or connect optional user-approved MCP/provider integrations as needed."
+      "nextAction": "Tune thresholds against live WebRTC/media sessions when hardware streaming is active."
     },
     {
       "id": "U1-0536",
