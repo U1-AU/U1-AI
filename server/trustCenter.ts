@@ -12,7 +12,9 @@ export type DlpFindingKind =
   | 'jwt'
   | 'credit_card'
   | 'tfn'
-  | 'bearer_token';
+  | 'bearer_token'
+  | 'webhook_url'
+  | 'connection_string';
 
 export type DlpConfidence = 'high' | 'medium';
 
@@ -116,6 +118,8 @@ const REDACTION_TAG: Record<DlpFindingKind, string> = {
   credit_card: '[REDACTED:CREDIT_CARD]',
   tfn: '[REDACTED:TFN]',
   bearer_token: '[REDACTED:BEARER_TOKEN]',
+  webhook_url: '[REDACTED:WEBHOOK_URL]',
+  connection_string: '[REDACTED:CONNECTION_STRING]',
 };
 
 function scanPayloadMatches(text: string): RawMatch[] {
@@ -178,6 +182,56 @@ function scanPayloadMatches(text: string): RawMatch[] {
     'aws_access_key',
     'high',
     'AWS access key ID',
+  );
+
+  // Stripe secret and restricted keys (underscore form, e.g. sk_live_..., rk_test_...)
+  pushRegex(
+    /\b(?:sk|rk)_(?:live|test)_[A-Za-z0-9]{16,}\b/g,
+    'api_key',
+    'high',
+    'Stripe secret key',
+  );
+
+  // Other provider keys with a fixed prefix: Google (AIza), Hugging Face (hf_), Groq (gsk_), xAI (xai-)
+  pushRegex(
+    /\b(?:AIza[0-9A-Za-z_-]{35}|hf_[A-Za-z0-9]{30,}|gsk_[A-Za-z0-9]{40,}|xai-[A-Za-z0-9]{40,})\b/g,
+    'api_key',
+    'high',
+    'Cloud provider API key',
+  );
+
+  // Slack tokens (bot, user, app, refresh)
+  pushRegex(
+    /\bxox[abprse]-[A-Za-z0-9-]{20,}\b/g,
+    'api_key',
+    'high',
+    'Slack token',
+  );
+
+  // Labeled AWS secret access keys (40 base64-like characters after the label)
+  pushRegex(
+    /\baws_?secret_?access_?key\s*[:=]\s*["']?([A-Za-z0-9/+=]{40})(?![A-Za-z0-9/+=])/gi,
+    'aws_access_key',
+    'high',
+    'AWS secret access key',
+    undefined,
+    1,
+  );
+
+  // Webhook URLs that carry their own secret (Discord, Slack)
+  pushRegex(
+    /\bhttps:\/\/(?:(?:ptb\.|canary\.)?discord(?:app)?\.com\/api\/webhooks\/\d+\/[A-Za-z0-9_-]{20,}|hooks\.slack\.com\/services\/[A-Za-z0-9/]{20,})/g,
+    'webhook_url',
+    'high',
+    'Webhook URL with embedded secret',
+  );
+
+  // Database or service URLs with a password in them (postgres://user:pass@host)
+  pushRegex(
+    /\b(?:postgres(?:ql)?|mysql|mariadb|mongodb(?:\+srv)?|redis|rediss|amqps?):\/\/[^\s:@/]+:[^\s@/]+@[^\s/]+/gi,
+    'connection_string',
+    'high',
+    'Connection string with password',
   );
 
   // JWTs (header.payload.signature)

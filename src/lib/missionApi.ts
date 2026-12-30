@@ -84,7 +84,9 @@ export type DlpFindingKind =
   | 'jwt'
   | 'credit_card'
   | 'tfn'
-  | 'bearer_token';
+  | 'bearer_token'
+  | 'webhook_url'
+  | 'connection_string';
 
 export type DlpConfidence = 'high' | 'medium';
 

@@ -101,3 +101,12 @@ Be specific and candid. Optimize for decisions U1 AI can make, not a generic ove
 ```text
 Continue Mega Swarm from Codex and GitHub through Waves 3-7, verify all suites, auto-merge PRs, refresh standalone Mac app release, and sync metadata-only updates to Discord.
 ```
+
+## 2026-12-30 13:40 UTC — Mega Swarm Wave 13: Evidence Audit & P0 Safety Fixes
+- **Tool:** Claude Code
+- **Tags:** `swarm`, `verify`, `security`, `ledger`
+- **Outcome:** Verified Wave 12 against code and tests, added the ledger audit, made the emergency stop halt real work, widened the secret filter and closed IPv6/trailing-dot SSRF gaps. Opened as a pull request for review; not merged.
+
+```text
+continue on from codex and antigravity , swarm
+```
