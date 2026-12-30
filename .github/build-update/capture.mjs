@@ -59,15 +59,36 @@ export async function capture(recipe, out, { root = process.cwd(), chromium } = 
           : { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
         const page = await ctx.newPage();
         try {
+          const responses = new Set();
+          const pageErrors = [];
+          if (shot.required) {
+            page.on("pageerror", err => pageErrors.push(err.name));
+            page.on("response", response => {
+              const url = new URL(response.url());
+              if (url.origin === new URL(site.url).origin && response.ok() &&
+                  response.headers()["content-type"]?.includes("application/json")) responses.add(url.pathname);
+            });
+          }
           await page.goto(new URL(shot.path || "/", site.url).href, { waitUntil: "load", timeout: 45000 });
           await page.waitForLoadState("networkidle", { timeout: 8000 }).catch(() => {});
           for (const sel of shot.click || []) { await page.locator(sel).first().click({ timeout: 30000 }); await page.waitForTimeout(1500); }
+          for (const selector of shot.visible || []) {
+            await page.locator(selector).first().waitFor({ state: "visible", timeout: 15000 });
+          }
           await page.waitForTimeout(shot.wait ?? 2000);
+          for (const route of shot.responses || []) {
+            if (!responses.has(route)) throw new Error("Missing successful JSON response for " + route);
+          }
+          if (pageErrors.length) throw new Error("Uncaught browser errors: " + pageErrors.join(", "));
           const file = path.join(out, `${shot.name}.jpg`);
           await page.screenshot({ path: file, type: "jpeg", quality: 85 });
           saved.push(file);
-        } catch (err) { console.log(`Skipped picture "${shot.name}": ${err.message.split("\n")[0]}`); }
-        await ctx.close();
+        } catch (err) {
+          if (shot.required) throw new Error("Required browser check failed for " + shot.name + ": " + err.message.split("\n")[0]);
+          console.log(`Skipped picture "${shot.name}": ${err.message.split("\n")[0]}`);
+        } finally {
+          await ctx.close();
+        }
       }
     } finally { await browser.close(); }
   } finally { site.stop(); }

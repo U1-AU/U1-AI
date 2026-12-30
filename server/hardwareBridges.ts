@@ -1,12 +1,306 @@
 import crypto from 'node:crypto';
+import { execFile } from 'node:child_process';
+import dns from 'node:dns/promises';
+import fs from 'node:fs';
+import http from 'node:http';
+import https from 'node:https';
+import net from 'node:net';
+import os from 'node:os';
+import path from 'node:path';
+import { promisify } from 'node:util';
+
+const execFileAsync = promisify(execFile);
 
 // ============================================================================
-// 1. Smart Home, Wearables & Device Bridge Simulator
+// 0. Real Host & Hardware Telemetry Collector
+// ============================================================================
+
+export interface LanInterfaceInfo {
+  name: string;
+  address: string;
+  netmask: string;
+  mac: string;
+  cidr: string | null;
+}
+
+export interface DiskTelemetry {
+  path: string;
+  totalBytes: number;
+  freeBytes: number;
+  availableBytes: number;
+  usedBytes: number;
+  usedPct: number;
+}
+
+export interface GpuAcceleratorInfo {
+  name: string;
+  vendor?: string;
+  vramMb?: number | null;
+  utilizationPct?: number | null;
+  temperatureC?: number | null;
+  driverVersion?: string;
+}
+
+export interface GpuTelemetry {
+  available: boolean;
+  source: 'nvidia-smi' | 'system_profiler' | 'none';
+  devices: GpuAcceleratorInfo[];
+  reason?: string;
+}
+
+export interface HostHardwareTelemetry {
+  collectedAt: string;
+  hostname: string;
+  platform: NodeJS.Platform;
+  release: string;
+  arch: string;
+  uptimeSec: number | null;
+  cpu: {
+    model: string;
+    cores: number;
+    speedMhz: number;
+    loadAvg: [number, number, number];
+  };
+  memory: {
+    totalBytes: number;
+    freeBytes: number;
+    usedBytes: number;
+    usedPct: number;
+  };
+  disk: DiskTelemetry | null;
+  lanInterfaces: LanInterfaceInfo[];
+  gpu: GpuTelemetry;
+}
+
+export interface CollectTelemetryOptions {
+  diskPath?: string;
+  skipGpu?: boolean;
+}
+
+function parseVramStringToMb(raw: unknown): number | null {
+  if (typeof raw === 'number' && Number.isFinite(raw)) {
+    return raw;
+  }
+  if (typeof raw !== 'string') return null;
+  const match = /([\d.]+)\s*(gb|mb|tb)/i.exec(raw.trim());
+  if (!match) return null;
+  const value = Number(match[1]);
+  if (!Number.isFinite(value)) return null;
+  const unit = match[2].toLowerCase();
+  if (unit === 'tb') return Math.round(value * 1024 * 1024);
+  if (unit === 'gb') return Math.round(value * 1024);
+  return Math.round(value);
+}
+
+function parseOptionalMetric(raw: string | undefined): number | null {
+  if (!raw) return null;
+  const trimmed = raw.trim();
+  if (!trimmed || /^\[?n\/a\]?$/i.test(trimmed)) return null;
+  const parsed = Number(trimmed);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+async function detectGpuTelemetry(): Promise<GpuTelemetry> {
+  if (process.platform === 'darwin') {
+    try {
+      const { stdout } = await execFileAsync(
+        'system_profiler',
+        ['SPDisplaysDataType', '-json'],
+        { timeout: 2000, maxBuffer: 512 * 1024, windowsHide: true },
+      );
+      const parsed = JSON.parse(stdout) as { SPDisplaysDataType?: Array<Record<string, unknown>> };
+      const entries = Array.isArray(parsed.SPDisplaysDataType) ? parsed.SPDisplaysDataType : [];
+      const devices: GpuAcceleratorInfo[] = entries
+        .map((entry): GpuAcceleratorInfo | null => {
+          const name = typeof entry.sppci_model === 'string'
+            ? entry.sppci_model.trim()
+            : typeof entry._name === 'string'
+              ? entry._name.trim()
+              : '';
+          if (!name) return null;
+          const vendor = typeof entry.spdisplays_vendor === 'string'
+            ? entry.spdisplays_vendor.trim()
+            : undefined;
+          const vramMb =
+            parseVramStringToMb(entry.spdisplays_vram) ??
+            parseVramStringToMb(entry.spdisplays_vram_shared);
+          return {
+            name,
+            ...(vendor ? { vendor } : {}),
+            vramMb,
+            utilizationPct: null,
+            temperatureC: null,
+          };
+        })
+        .filter((d): d is GpuAcceleratorInfo => d !== null);
+
+      if (devices.length > 0) {
+        return { available: true, source: 'system_profiler', devices };
+      }
+      return {
+        available: false,
+        source: 'none',
+        devices: [],
+        reason: 'No GPU accelerators reported by system_profiler.',
+      };
+    } catch {
+      return {
+        available: false,
+        source: 'none',
+        devices: [],
+        reason: 'macOS system_profiler unavailable or timed out.',
+      };
+    }
+  }
+
+  try {
+    const { stdout } = await execFileAsync(
+      'nvidia-smi',
+      [
+        '--query-gpu=name,memory.total,utilization.gpu,temperature.gpu,driver_version',
+        '--format=csv,noheader,nounits',
+      ],
+      { timeout: 1500, maxBuffer: 256 * 1024, windowsHide: true },
+    );
+    const lines = stdout
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .filter(Boolean);
+    const devices: GpuAcceleratorInfo[] = [];
+    for (const line of lines) {
+      const parts = line.split(',').map((p) => p.trim());
+      if (parts.length < 1 || !parts[0]) continue;
+      devices.push({
+        name: parts[0],
+        vendor: 'NVIDIA',
+        vramMb: parseOptionalMetric(parts[1]),
+        utilizationPct: parseOptionalMetric(parts[2]),
+        temperatureC: parseOptionalMetric(parts[3]),
+        ...(parts[4] ? { driverVersion: parts[4] } : {}),
+      });
+    }
+    if (devices.length > 0) {
+      return { available: true, source: 'nvidia-smi', devices };
+    }
+    return {
+      available: false,
+      source: 'none',
+      devices: [],
+      reason: 'nvidia-smi reported no active GPU devices.',
+    };
+  } catch {
+    return {
+      available: false,
+      source: 'none',
+      devices: [],
+      reason: 'No GPU accelerator detected (nvidia-smi unavailable).',
+    };
+  }
+}
+
+export async function collectHostHardwareTelemetry(
+  options: CollectTelemetryOptions = {},
+): Promise<HostHardwareTelemetry> {
+  const cpus = os.cpus();
+  const totalBytes = os.totalmem();
+  const freeBytes = os.freemem();
+  const usedBytes = Math.max(0, totalBytes - freeBytes);
+  const usedPct = totalBytes > 0 ? Number(((usedBytes / totalBytes) * 100).toFixed(1)) : 0;
+
+  // macOS can deny this one probe even when the other counters are available.
+  let uptimeSec: number | null = null;
+  try {
+    const seconds = os.uptime();
+    if (Number.isFinite(seconds) && seconds >= 0) uptimeSec = Math.floor(seconds);
+  } catch {
+    // Keep the other readings. Process uptime would misrepresent host uptime.
+  }
+
+  const loadRaw = os.loadavg();
+  const loadAvg: [number, number, number] = [
+    Number((loadRaw[0] ?? 0).toFixed(2)),
+    Number((loadRaw[1] ?? 0).toFixed(2)),
+    Number((loadRaw[2] ?? 0).toFixed(2)),
+  ];
+
+  const interfaces = os.networkInterfaces();
+  const lanInterfaces: LanInterfaceInfo[] = [];
+  for (const [name, list] of Object.entries(interfaces)) {
+    if (!list) continue;
+    for (const iface of list) {
+      const family = String(iface.family);
+      if ((family === 'IPv4' || family === '4') && !iface.internal) {
+        lanInterfaces.push({
+          name,
+          address: iface.address,
+          netmask: iface.netmask,
+          mac: iface.mac,
+          cidr: iface.cidr ?? null,
+        });
+      }
+    }
+  }
+
+  const diskTarget = options.diskPath || process.cwd();
+  let disk: DiskTelemetry | null = null;
+  try {
+    const stat = fs.statfsSync(diskTarget);
+    const blockSize = Number(stat.bsize);
+    const diskTotal = Number(stat.blocks) * blockSize;
+    const diskFree = Number(stat.bfree) * blockSize;
+    const diskAvailable = Number(stat.bavail) * blockSize;
+    const diskUsed = Math.max(0, diskTotal - diskFree);
+    const diskUsedPct = diskTotal > 0 ? Number(((diskUsed / diskTotal) * 100).toFixed(1)) : 0;
+    disk = {
+      path: diskTarget,
+      totalBytes: diskTotal,
+      freeBytes: diskFree,
+      availableBytes: diskAvailable,
+      usedBytes: diskUsed,
+      usedPct: diskUsedPct,
+    };
+  } catch {
+    disk = null;
+  }
+
+  const gpu: GpuTelemetry = options.skipGpu
+    ? { available: false, source: 'none', devices: [], reason: 'GPU probe skipped.' }
+    : await detectGpuTelemetry();
+
+  return {
+    collectedAt: new Date().toISOString(),
+    hostname: os.hostname(),
+    platform: os.platform(),
+    release: os.release(),
+    arch: os.arch(),
+    uptimeSec,
+    cpu: {
+      model: cpus[0]?.model?.trim() || 'Unknown CPU',
+      cores: cpus.length,
+      speedMhz: cpus[0]?.speed ?? 0,
+      loadAvg,
+    },
+    memory: {
+      totalBytes,
+      freeBytes,
+      usedBytes,
+      usedPct,
+    },
+    disk,
+    lanInterfaces,
+    gpu,
+  };
+}
+
+// ============================================================================
+// 1. Smart Home, Wearables & Device Bridge Registry
 //    (U1-0066, U1-0092, U1-0248, U1-0389, U1-0432–U1-0439)
 // ============================================================================
 
-export const DEVICE_KINDS = [
+export const DEVICE_CATEGORIES = [
+  'dedicated-computer',
   'smart-home',
+  'wearable',
   'watch',
   'glasses',
   'ar',
@@ -14,9 +308,16 @@ export const DEVICE_KINDS = [
   'tv',
   'vehicle',
   'nas',
+  'gpu',
+  'future-device',
+] as const;
+
+export type DeviceCategory = (typeof DEVICE_CATEGORIES)[number];
+
+export const DEVICE_KINDS = [
+  ...DEVICE_CATEGORIES,
   'gpu-node',
   'dedicated-host',
-  'wearable',
 ] as const;
 
 export type DeviceKind = (typeof DEVICE_KINDS)[number];
@@ -24,16 +325,28 @@ export type DeviceTransport = 'software-simulator' | 'hardware-adapter';
 export type DeviceStateValue = string | number | boolean;
 export type DeviceState = Record<string, DeviceStateValue>;
 
+export function normalizeDeviceCategory(kind: DeviceKind): DeviceCategory {
+  if (kind === 'gpu-node') return 'gpu';
+  if (kind === 'dedicated-host') return 'dedicated-computer';
+  return kind;
+}
+
 export interface DeviceRecord {
   id: string;
   name: string;
   kind: DeviceKind;
   room?: string;
+  endpoint?: string;
+  notes?: string;
   capabilities: string[];
   state: DeviceState;
   online: boolean;
   transport: DeviceTransport;
   adapterId?: string;
+  lastProbedAt?: string;
+  lastProbeLatencyMs?: number;
+  lastProbeOk?: boolean;
+  lastProbeMessage?: string;
   registeredAt: string;
   updatedAt: string;
 }
@@ -43,6 +356,8 @@ export interface RegisterDeviceInput {
   name: string;
   kind: DeviceKind;
   room?: string;
+  endpoint?: string;
+  notes?: string;
   capabilities?: string[];
   state?: DeviceState;
   online?: boolean;
@@ -52,6 +367,8 @@ export interface RegisterDeviceInput {
 export interface UpdateDevicePatch {
   name?: string;
   room?: string;
+  endpoint?: string;
+  notes?: string;
   capabilities?: string[];
   state?: DeviceState;
   online?: boolean;
@@ -120,10 +437,396 @@ export interface RunSceneOptions {
   dryRun?: boolean;
 }
 
+export interface DeviceBridgeRegistryOptions {
+  stateFilePath?: string;
+  dataDir?: string;
+}
+
+export interface ProbeDeviceOptions {
+  endpoint?: string;
+  timeoutMs?: number;
+}
+
+export interface DeviceProbeResult {
+  deviceId: string;
+  endpoint?: string;
+  protocol?: 'http' | 'https' | 'tcp';
+  resolvedAddress?: string;
+  port?: number;
+  reachable: boolean;
+  checked: boolean;
+  blocked: boolean;
+  statusCode?: number;
+  latencyMs?: number;
+  reason: string;
+  checkedAt: string;
+  device?: DeviceRecord;
+}
+
+interface PersistedRegistryState {
+  version: 1;
+  updatedAt: string;
+  devices: DeviceRecord[];
+  scenes: AutomationScene[];
+  auditTrail: SceneExecutionAudit[];
+}
+
+function isAllowedIpv4(ip: string): boolean {
+  const parts = ip.split('.');
+  if (parts.length !== 4) return false;
+  const octets = parts.map((p) => Number(p));
+  if (octets.some((n) => !Number.isInteger(n) || n < 0 || n > 255)) return false;
+  const [a, b] = octets;
+
+  // Explicitly block link-local / cloud metadata (169.254.0.0/16) and unspecified (0.0.0.0/8)
+  if (a === 0) return false;
+  if (a === 169 && b === 254) return false;
+
+  // Loopback: 127.0.0.0/8
+  if (a === 127) return true;
+  // RFC1918 Private LAN: 10.0.0.0/8
+  if (a === 10) return true;
+  // RFC1918 Private LAN: 172.16.0.0/12
+  if (a === 172 && b >= 16 && b <= 31) return true;
+  // RFC1918 Private LAN: 192.168.0.0/16
+  if (a === 192 && b === 168) return true;
+
+  return false;
+}
+
+export function isAllowedLocalOrLanIp(rawIp: string): boolean {
+  const cleaned = rawIp.trim().toLowerCase().replace(/^\[|\]$/g, '').split('%')[0];
+  const ipVersion = net.isIP(cleaned);
+  if (ipVersion === 4) {
+    return isAllowedIpv4(cleaned);
+  }
+  if (ipVersion === 6) {
+    if (cleaned === '::1' || cleaned === '0:0:0:0:0:0:0:1') return true;
+    if (cleaned.startsWith('::ffff:')) {
+      const mapped = cleaned.slice('::ffff:'.length);
+      if (net.isIP(mapped) === 4) {
+        return isAllowedIpv4(mapped);
+      }
+      return false;
+    }
+    // RFC 4193 Unique Local IPv6 (fc00::/7 => fc.. or fd..)
+    if (/^f[cd][0-9a-f]{2}:/i.test(cleaned)) {
+      return true;
+    }
+    return false;
+  }
+  return false;
+}
+
+interface ParsedLocalTarget {
+  ok: true;
+  protocol: 'http' | 'https' | 'tcp';
+  hostname: string;
+  resolvedAddress: string;
+  port: number;
+  pathname: string;
+  hostHeader: string;
+}
+
+interface RejectedLocalTarget {
+  ok: false;
+  blocked: boolean;
+  reason: string;
+}
+
+const BLOCKED_METADATA_HOSTS = new Set([
+  'metadata.google.internal',
+  'metadata.goog',
+  'instance-data',
+  '169.254.169.254',
+  '169.254.170.2',
+  '100.100.100.200',
+]);
+
+export async function validateLocalProbeTarget(
+  rawEndpoint: string,
+): Promise<ParsedLocalTarget | RejectedLocalTarget> {
+  const trimmed = rawEndpoint.trim();
+  if (!trimmed) {
+    return { ok: false, blocked: false, reason: 'Endpoint is empty.' };
+  }
+
+  let normalized = trimmed;
+  let protocol: 'http' | 'https' | 'tcp';
+  if (/^https?:\/\//i.test(normalized)) {
+    protocol = normalized.toLowerCase().startsWith('https://') ? 'https' : 'http';
+  } else if (/^tcp:\/\//i.test(normalized)) {
+    protocol = 'tcp';
+  } else if (/^[a-z][a-z0-9+.-]*:\/\//i.test(normalized)) {
+    return {
+      ok: false,
+      blocked: true,
+      reason: 'SSRF protection: only http://, https://, or tcp:// local/LAN endpoints are permitted.',
+    };
+  } else {
+    protocol = 'tcp';
+    normalized = `tcp://${normalized}`;
+  }
+
+  let parsedUrl: URL;
+  try {
+    parsedUrl = new URL(normalized);
+  } catch {
+    return { ok: false, blocked: false, reason: `Malformed endpoint: ${trimmed}` };
+  }
+
+  const hostname = parsedUrl.hostname.trim().toLowerCase().replace(/^\[|\]$/g, '');
+  if (!hostname) {
+    return { ok: false, blocked: false, reason: 'Endpoint is missing a hostname.' };
+  }
+
+  if (BLOCKED_METADATA_HOSTS.has(hostname)) {
+    return {
+      ok: false,
+      blocked: true,
+      reason: `SSRF protection: probing cloud metadata host "${hostname}" is forbidden.`,
+    };
+  }
+
+  const portNum = parsedUrl.port
+    ? Number(parsedUrl.port)
+    : protocol === 'https'
+      ? 443
+      : protocol === 'http'
+        ? 80
+        : NaN;
+
+  if (!Number.isInteger(portNum) || portNum < 1 || portNum > 65535) {
+    return {
+      ok: false,
+      blocked: false,
+      reason: 'Endpoint requires a valid port (1–65535).',
+    };
+  }
+
+  const ipType = net.isIP(hostname);
+  let resolvedAddress: string;
+
+  if (ipType !== 0) {
+    if (!isAllowedLocalOrLanIp(hostname)) {
+      return {
+        ok: false,
+        blocked: true,
+        reason: `SSRF protection: public or non-LAN IP "${hostname}" is not permitted. Only loopback (127.0.0.0/8, ::1) or private LAN (RFC1918/ULA) addresses may be probed.`,
+      };
+    }
+    resolvedAddress = hostname;
+  } else {
+    const isLocalHostname =
+      hostname === 'localhost' ||
+      hostname.endsWith('.localhost') ||
+      hostname.endsWith('.local');
+
+    if (!isLocalHostname) {
+      return {
+        ok: false,
+        blocked: true,
+        reason: `SSRF protection: external hostname "${hostname}" is not permitted. Only loopback, .local mDNS, or RFC1918 LAN IP endpoints may be probed.`,
+      };
+    }
+
+    if (hostname === 'localhost' || hostname.endsWith('.localhost')) {
+      resolvedAddress = '127.0.0.1';
+    } else {
+      try {
+        const records = await dns.lookup(hostname, { all: true });
+        if (!records.length) {
+          return {
+            ok: false,
+            blocked: false,
+            reason: `Unable to resolve local hostname "${hostname}".`,
+          };
+        }
+        for (const rec of records) {
+          if (!isAllowedLocalOrLanIp(rec.address)) {
+            return {
+              ok: false,
+              blocked: true,
+              reason: `SSRF protection: "${hostname}" resolved to non-LAN address "${rec.address}".`,
+            };
+          }
+        }
+        resolvedAddress = records[0].address;
+      } catch {
+        return {
+          ok: false,
+          blocked: false,
+          reason: `Unable to resolve local hostname "${hostname}".`,
+        };
+      }
+    }
+  }
+
+  const pathname = `${parsedUrl.pathname || '/'}${parsedUrl.search || ''}`;
+  const hostHeader = parsedUrl.port ? `${parsedUrl.hostname}:${portNum}` : parsedUrl.hostname;
+
+  return {
+    ok: true,
+    protocol,
+    hostname,
+    resolvedAddress,
+    port: portNum,
+    pathname,
+    hostHeader,
+  };
+}
+
+async function probeTcpDirect(
+  host: string,
+  port: number,
+  timeoutMs: number,
+): Promise<{ reachable: boolean; latencyMs: number; reason: string }> {
+  const started = performance.now();
+  return new Promise((resolve) => {
+    let settled = false;
+    const finish = (reachable: boolean, reason: string) => {
+      if (settled) return;
+      settled = true;
+      socket.destroy();
+      resolve({
+        reachable,
+        latencyMs: Math.max(0, Math.round(performance.now() - started)),
+        reason,
+      });
+    };
+
+    const socket = net.createConnection({ host, port });
+    socket.setTimeout(timeoutMs);
+    socket.once('connect', () => finish(true, `TCP connection established to ${host}:${port}.`));
+    socket.once('timeout', () => finish(false, `TCP probe timed out after ${timeoutMs}ms.`));
+    socket.once('error', (err) => finish(false, `TCP probe failed: ${err.message}`));
+  });
+}
+
+async function probeHttpDirect(
+  target: ParsedLocalTarget,
+  timeoutMs: number,
+): Promise<{ reachable: boolean; statusCode?: number; latencyMs: number; reason: string }> {
+  const started = performance.now();
+  return new Promise((resolve) => {
+    let settled = false;
+    const finish = (reachable: boolean, reason: string, statusCode?: number) => {
+      if (settled) return;
+      settled = true;
+      req.destroy();
+      resolve({
+        reachable,
+        ...(statusCode !== undefined ? { statusCode } : {}),
+        latencyMs: Math.max(0, Math.round(performance.now() - started)),
+        reason,
+      });
+    };
+
+    const client = target.protocol === 'https' ? https : http;
+    const req = client.request(
+      {
+        host: target.resolvedAddress,
+        port: target.port,
+        path: target.pathname,
+        method: 'GET',
+        headers: {
+          Host: target.hostHeader,
+          'User-Agent': 'U1-HardwareBridge-Probe/1.0',
+          Connection: 'close',
+        },
+        timeout: timeoutMs,
+        ...(target.protocol === 'https' ? { rejectUnauthorized: false } : {}),
+      },
+      (res) => {
+        res.resume();
+        const code = res.statusCode ?? 0;
+        // Any HTTP response (without following redirects) proves local endpoint reachability
+        finish(true, `HTTP ${code} from ${target.resolvedAddress}:${target.port}.`, code);
+      },
+    );
+
+    req.once('timeout', () => finish(false, `HTTP probe timed out after ${timeoutMs}ms.`));
+    req.once('error', (err) => finish(false, `HTTP probe failed: ${err.message}`));
+    req.end();
+  });
+}
+
 export class DeviceBridgeRegistry {
   private readonly devices = new Map<string, DeviceRecord>();
   private readonly scenes = new Map<string, AutomationScene>();
   private readonly auditTrail: SceneExecutionAudit[] = [];
+  private readonly stateFilePath?: string;
+
+  constructor(options?: DeviceBridgeRegistryOptions) {
+    if (options?.stateFilePath) {
+      this.stateFilePath = path.resolve(options.stateFilePath);
+    } else if (options?.dataDir) {
+      this.stateFilePath = path.join(path.resolve(options.dataDir), 'hardware-bridges.json');
+    }
+    this.loadFromDisk();
+  }
+
+  getStateFilePath(): string | undefined {
+    return this.stateFilePath;
+  }
+
+  private loadFromDisk(): void {
+    if (!this.stateFilePath) return;
+    try {
+      if (!fs.existsSync(this.stateFilePath)) return;
+      const raw = fs.readFileSync(this.stateFilePath, 'utf8');
+      const parsed = JSON.parse(raw) as Partial<PersistedRegistryState>;
+      if (Array.isArray(parsed.devices)) {
+        for (const dev of parsed.devices) {
+          if (dev && typeof dev.id === 'string' && typeof dev.name === 'string') {
+            this.devices.set(dev.id, {
+              ...dev,
+              capabilities: Array.isArray(dev.capabilities) ? [...dev.capabilities] : [],
+              state: dev.state && typeof dev.state === 'object' ? { ...dev.state } : {},
+            });
+          }
+        }
+      }
+      if (Array.isArray(parsed.scenes)) {
+        for (const scene of parsed.scenes) {
+          if (scene && typeof scene.id === 'string' && typeof scene.name === 'string') {
+            this.scenes.set(scene.id, {
+              ...scene,
+              conditions: Array.isArray(scene.conditions) ? scene.conditions.map((c) => ({ ...c })) : [],
+              actions: Array.isArray(scene.actions)
+                ? scene.actions.map((a) => ({ deviceId: a.deviceId, patch: { ...a.patch } }))
+                : [],
+            });
+          }
+        }
+      }
+      if (Array.isArray(parsed.auditTrail)) {
+        this.auditTrail.push(...parsed.auditTrail.slice(-200));
+      }
+    } catch {
+      // Ignore unreadable or corrupted persisted file; start clean in memory
+    }
+  }
+
+  private persistToDisk(): void {
+    if (!this.stateFilePath) return;
+    try {
+      const dir = path.dirname(this.stateFilePath);
+      fs.mkdirSync(dir, { recursive: true });
+      const payload: PersistedRegistryState = {
+        version: 1,
+        updatedAt: new Date().toISOString(),
+        devices: Array.from(this.devices.values()).map((d) => this.cloneDevice(d)),
+        scenes: this.listScenes(),
+        auditTrail: this.auditTrail.slice(-200),
+      };
+      const tmpPath = `${this.stateFilePath}.${process.pid}.${crypto.randomBytes(4).toString('hex')}.tmp`;
+      fs.writeFileSync(tmpPath, JSON.stringify(payload, null, 2), 'utf8');
+      fs.renameSync(tmpPath, this.stateFilePath);
+    } catch {
+      // Non-fatal persistence error should not crash runtime
+    }
+  }
 
   registerDevice(input: RegisterDeviceInput): DeviceRecord {
     const id = input.id?.trim() || `dev-${crypto.randomUUID().slice(0, 8)}`;
@@ -133,7 +836,9 @@ export class DeviceBridgeRegistry {
       id,
       name: input.name.trim(),
       kind: input.kind,
-      ...(input.room !== undefined ? { room: input.room.trim() } : {}),
+      ...(input.room !== undefined && input.room.trim() ? { room: input.room.trim() } : {}),
+      ...(input.endpoint !== undefined && input.endpoint.trim() ? { endpoint: input.endpoint.trim() } : {}),
+      ...(input.notes !== undefined && input.notes.trim() ? { notes: input.notes.trim() } : {}),
       capabilities: Array.from(new Set((input.capabilities ?? []).map((c) => c.trim()).filter(Boolean))),
       state: { ...(input.state ?? {}) },
       online: input.online ?? true,
@@ -143,6 +848,7 @@ export class DeviceBridgeRegistry {
       updatedAt: now,
     };
     this.devices.set(id, record);
+    this.persistToDisk();
     return this.cloneDevice(record);
   }
 
@@ -154,7 +860,9 @@ export class DeviceBridgeRegistry {
     const updated: DeviceRecord = {
       ...existing,
       ...(patch.name !== undefined ? { name: patch.name.trim() } : {}),
-      ...(patch.room !== undefined ? { room: patch.room.trim() } : {}),
+      ...(patch.room !== undefined ? { room: patch.room.trim() || undefined } : {}),
+      ...(patch.endpoint !== undefined ? { endpoint: patch.endpoint.trim() || undefined } : {}),
+      ...(patch.notes !== undefined ? { notes: patch.notes.trim() || undefined } : {}),
       ...(patch.capabilities !== undefined
         ? { capabilities: Array.from(new Set(patch.capabilities.map((c) => c.trim()).filter(Boolean))) }
         : {}),
@@ -169,7 +877,27 @@ export class DeviceBridgeRegistry {
       updatedAt: new Date().toISOString(),
     };
     this.devices.set(id, updated);
+    this.persistToDisk();
     return this.cloneDevice(updated);
+  }
+
+  updateDeviceState(
+    id: string,
+    statePatch: DeviceState,
+    opts?: { online?: boolean },
+  ): DeviceRecord {
+    return this.updateDevice(id, {
+      state: statePatch,
+      ...(opts?.online !== undefined ? { online: opts.online } : {}),
+    });
+  }
+
+  deleteDevice(id: string): boolean {
+    const existed = this.devices.delete(id);
+    if (existed) {
+      this.persistToDisk();
+    }
+    return existed;
   }
 
   getDevice(id: string): DeviceRecord | undefined {
@@ -189,6 +917,89 @@ export class DeviceBridgeRegistry {
     return results;
   }
 
+  async probeLocalDevice(
+    id: string,
+    options: ProbeDeviceOptions = {},
+  ): Promise<DeviceProbeResult> {
+    const existing = this.devices.get(id);
+    if (!existing) {
+      throw new Error(`Device not found: ${id}`);
+    }
+
+    const checkedAt = new Date().toISOString();
+    const endpoint = (options.endpoint ?? existing.endpoint)?.trim();
+    if (!endpoint) {
+      return {
+        deviceId: id,
+        reachable: false,
+        checked: false,
+        blocked: false,
+        reason: 'No local endpoint configured on device.',
+        checkedAt,
+        device: this.cloneDevice(existing),
+      };
+    }
+
+    const validation = await validateLocalProbeTarget(endpoint);
+    if (!validation.ok) {
+      const updated: DeviceRecord = {
+        ...existing,
+        lastProbedAt: checkedAt,
+        lastProbeOk: false,
+        lastProbeMessage: validation.reason,
+        updatedAt: checkedAt,
+      };
+      this.devices.set(id, updated);
+      this.persistToDisk();
+      return {
+        deviceId: id,
+        endpoint,
+        reachable: false,
+        checked: false,
+        blocked: validation.blocked,
+        reason: validation.reason,
+        checkedAt,
+        device: this.cloneDevice(updated),
+      };
+    }
+
+    const timeoutMs = Math.max(100, Math.min(4000, Math.round(options.timeoutMs ?? 1500)));
+    let probeOutcome: { reachable: boolean; statusCode?: number; latencyMs: number; reason: string };
+    if (validation.protocol === 'http' || validation.protocol === 'https') {
+      probeOutcome = await probeHttpDirect(validation, timeoutMs);
+    } else {
+      probeOutcome = await probeTcpDirect(validation.resolvedAddress, validation.port, timeoutMs);
+    }
+
+    const updated: DeviceRecord = {
+      ...existing,
+      online: probeOutcome.reachable,
+      lastProbedAt: checkedAt,
+      lastProbeLatencyMs: probeOutcome.latencyMs,
+      lastProbeOk: probeOutcome.reachable,
+      lastProbeMessage: probeOutcome.reason,
+      updatedAt: checkedAt,
+    };
+    this.devices.set(id, updated);
+    this.persistToDisk();
+
+    return {
+      deviceId: id,
+      endpoint,
+      protocol: validation.protocol,
+      resolvedAddress: validation.resolvedAddress,
+      port: validation.port,
+      reachable: probeOutcome.reachable,
+      checked: true,
+      blocked: false,
+      ...(probeOutcome.statusCode !== undefined ? { statusCode: probeOutcome.statusCode } : {}),
+      latencyMs: probeOutcome.latencyMs,
+      reason: probeOutcome.reason,
+      checkedAt,
+      device: this.cloneDevice(updated),
+    };
+  }
+
   defineScene(input: DefineSceneInput): AutomationScene {
     const id = input.id?.trim() || `scene-${crypto.randomUUID().slice(0, 8)}`;
     const scene: AutomationScene = {
@@ -200,6 +1011,7 @@ export class DeviceBridgeRegistry {
       createdAt: new Date().toISOString(),
     };
     this.scenes.set(id, scene);
+    this.persistToDisk();
     return {
       ...scene,
       conditions: scene.conditions.map((c) => ({ ...c })),
@@ -322,6 +1134,7 @@ export class DeviceBridgeRegistry {
     };
 
     this.auditTrail.push(audit);
+    this.persistToDisk();
     return audit;
   }
 

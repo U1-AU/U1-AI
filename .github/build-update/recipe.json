@@ -30,6 +30,58 @@
       "name": "phone",
       "path": "/?key=pictures-only-demo-key-with-no-real-data",
       "phone": true
+    },
+    {
+      "name": "voice-camera",
+      "path": "/?key=pictures-only-demo-key-with-no-real-data",
+      "required": true,
+      "click": [
+        ".rail-nav button:has-text(\"Mission\")",
+        "[role=tab]:has-text(\"Operations & Suites\")",
+        "[role=tab]:has-text(\"Voice & Camera\")",
+        "button:has-text(\"Analyze Sample\")"
+      ],
+      "visible": [
+        "h3:has-text(\"Realtime Full-Duplex Voice Studio\")",
+        "h3:has-text(\"Live Camera & Vision Frame Analyzer\")",
+        "text=Frames Analyzed: 1"
+      ],
+      "responses": []
+    },
+    {
+      "name": "devices-mesh",
+      "path": "/?key=pictures-only-demo-key-with-no-real-data",
+      "required": true,
+      "click": [
+        ".rail-nav button:has-text(\"Mission\")",
+        "[role=tab]:has-text(\"Operations & Suites\")",
+        "[role=tab]:has-text(\"Devices & Mesh\")"
+      ],
+      "visible": [
+        "h3:has-text(\"Host & Hardware Telemetry\")",
+        "h3:has-text(\"P2P & LAN Peer Mesh\")"
+      ],
+      "responses": [
+        "/api/hardware-bridges/telemetry",
+        "/api/hardware-bridges/devices"
+      ]
+    },
+    {
+      "name": "ecosystem-store",
+      "path": "/?key=pictures-only-demo-key-with-no-real-data",
+      "required": true,
+      "click": [
+        ".rail-nav button:has-text(\"Mission\")",
+        "[role=tab]:has-text(\"Operations & Suites\")",
+        "[role=tab]:has-text(\"Ecosystem & Store\")"
+      ],
+      "visible": [
+        "text=Ecosystem Platform Control Center",
+        "text=Paper-Only & Local Ledger"
+      ],
+      "responses": [
+        "/api/ecosystem/overview"
+      ]
     }
   ]
 }

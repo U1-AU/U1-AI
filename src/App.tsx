@@ -66,6 +66,8 @@ import {
   rankSecondOpinionModels,
   viewOf,
 } from './lib/appHelpers';
+import { BuildNotice } from './components/BuildNotice';
+import { canReloadUI } from './lib/buildNoticePolicy';
 import { useTelemetryPolling } from './lib/useTelemetryPolling';
 import { useAppShortcuts } from './lib/useAppShortcuts';
 import { useScreen } from './lib/useScreen';
@@ -151,7 +153,6 @@ export default function App() {
     }
   });
 
-  const initialBuildIdRef = useRef<string | null>(null);
   const dragDepthRef = useRef(0);
 
   const [alerts, setAlerts] = useState<AlertItem[]>([]);
@@ -356,7 +357,7 @@ export default function App() {
     );
   }, [learnFor]);
 
-  // Initial load + gentle update check
+  // Initial load
   useEffect(() => {
     void (async () => {
       try {
@@ -364,11 +365,6 @@ export default function App() {
         await Promise.all([refreshModels(), syncDownloads()]);
         // macOS takes a while to say which graphics chip it has.
         window.setTimeout(() => void api.getState().then((data) => library.setHardware(data.hardware), () => {}), 12_000);
-
-        void api.getBuildInfo().then((info) => {
-          setBuildInfo(info);
-          initialBuildIdRef.current = info.buildId;
-        }).catch(() => {});
       } catch (err) {
         pushToast(err instanceof Error ? err.message : 'Failed to connect to local server', 'error');
       }
@@ -376,13 +372,9 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const { telemetry, cpuHistory, streamElapsedMs } = useTelemetryPolling({
-    anyTurn,
-    hasActiveDownloads,
+  const { telemetry, cpuHistory, streamElapsedMs, buildNotice } = useTelemetryPolling({
     streamStartedAt,
-    initialBuildIdRef,
     setBuildInfo,
-    pushToast,
   });
 
   // Sync accent theme
@@ -1412,6 +1404,11 @@ export default function App() {
 
       {/* Main Column */}
       <main data-view={page ? 'page' : homeOpen ? 'home' : studioView}>
+        {buildNotice && <BuildNotice notice={buildNotice} ready={canReloadUI({
+          turns: anyTurn, downloads: hasActiveDownloads, queued: queue.length > 0 || Boolean(nextSend),
+          approvals: resolvingIds.size > 0 || Boolean(lastMessage?.toolCalls?.some(call => call.status === 'pending_approval')), voice: voiceModalOpen || Boolean(speakingId),
+          taskRunning: tasks.some(task => Boolean(task.running)), temporary, compacting,
+        })} />}
         {studioView === 'chat' && !homeOpen && !page && (
           <ChatHeader
             title={empty || !activeConv ? 'New chat' : activeConv.title}

@@ -1,4 +1,15 @@
 import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { DATA_DIR } from './store.js';
+
+const MODULE_DIR = path.dirname(fileURLToPath(import.meta.url));
+const CANDIDATE_ROOT = path.resolve(MODULE_DIR, '../..');
+const DEFAULT_REPO_ROOT = fs.existsSync(path.join(CANDIDATE_ROOT, 'package.json'))
+  ? CANDIDATE_ROOT
+  : path.resolve(MODULE_DIR, '..');
+const DEFAULT_LEDGER_FILE = path.join(DATA_DIR, 'ecosystem-ledger.json');
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -1267,3 +1278,1189 @@ export function inspectWatchOnlyWallet(opts: WatchOnlyWalletOptions): WatchOnlyW
     warnings,
   };
 }
+
+// ---------------------------------------------------------------------------
+// 5. Persistent Ecosystem JSON Ledger Helpers
+// ---------------------------------------------------------------------------
+
+export interface AttestationChallengeRecord {
+  challengeId: string;
+  kind: AttestationKind;
+  subject: string;
+  nonce: string;
+  issuedAtMs: number;
+  expiresAtMs: number;
+  consumed: boolean;
+  consumedAtMs: number | null;
+  createdAt: string;
+}
+
+export interface AttestationAuditReceipt {
+  receiptId: string;
+  receiptSha256: string;
+  challengeId: string;
+  kind: AttestationKind;
+  subject: string;
+  verified: boolean;
+  hardwareRootVerified: boolean;
+  verificationMode: 'hardware-cert-chain' | 'software-policy-only';
+  replayRejected: boolean;
+  expired: boolean;
+  checks: {
+    challengeFound: boolean;
+    singleUseFresh: boolean;
+    measurementAllowed: boolean;
+    firmwareMeetsFloor: boolean;
+    nonceFresh: boolean;
+    digestValid: boolean;
+  };
+  reasons: string[];
+  verifiedAt: string;
+}
+
+export type LicenseProgramKind =
+  | 'education-license'
+  | 'creator-marketplace'
+  | 'institutional-seat'
+  | 'app-store'
+  | 'play-store';
+
+export interface RevenueSplitReceiptOptions {
+  grossAmountUsd: number;
+  revenueSharePct: number;
+  program?: LicenseProgramKind;
+  payerLabel?: string;
+  payeeLabel?: string;
+  currency?: 'USD';
+  referenceId?: string;
+}
+
+export interface RevenueSplitReceipt {
+  receiptId: string;
+  receiptSha256: string;
+  program: LicenseProgramKind;
+  currency: 'USD';
+  gross: number;
+  platformFeePct: number;
+  platformFee: number;
+  creatorNet: number;
+  payerLabel: string;
+  payeeLabel: string;
+  referenceId: string;
+  ledgerMode: 'local-accounting-ledger';
+  externalPaymentProcessed: false;
+  honestNotice: string;
+}
+
+export type LicenseTier = 'education' | 'institutional' | 'creator' | 'enterprise';
+
+export interface RecordLicenseGrantOptions {
+  organization: string;
+  tier: LicenseTier;
+  seatCount: number;
+  grossAmountUsd: number;
+  revenueSharePct?: number;
+  contactDomain?: string;
+  notes?: string;
+  storagePath?: string;
+}
+
+export interface LicenseGrantRecord {
+  grantId: string;
+  organization: string;
+  tier: LicenseTier;
+  seatCount: number;
+  contactDomain?: string;
+  notes?: string;
+  status: 'recorded-local-ledger';
+  issuedAt: string;
+  receipt: RevenueSplitReceipt;
+}
+
+export type BugBountySeverity = 'low' | 'medium' | 'high' | 'critical';
+export type BugBountyStatus = 'triaged' | 'under-review' | 'resolved' | 'rejected';
+
+export interface SubmitBugBountyReportOptions {
+  title: string;
+  severity: BugBountySeverity;
+  component: string;
+  reporter: string;
+  reproductionSteps: string;
+  cvssScore?: number;
+  storagePath?: string;
+}
+
+export interface BugBountyReportRecord {
+  reportId: string;
+  title: string;
+  severity: BugBountySeverity;
+  status: BugBountyStatus;
+  component: string;
+  reporter: string;
+  reproductionSteps: string;
+  cvssScore: number | null;
+  slaHours: number;
+  suggestedBountyRangeUsd: [number, number];
+  fingerprintSha256: string;
+  submittedAt: string;
+}
+
+export type DeveloperCertificationTrack =
+  | 'local-ai-builder'
+  | 'security-auditor'
+  | 'enterprise-integrator';
+
+export type DeveloperCertificationTier =
+  | 'not-certified'
+  | 'associate'
+  | 'professional'
+  | 'principal';
+
+export interface DeveloperCertificationOptions {
+  developerName: string;
+  track: DeveloperCertificationTrack;
+  passedUnitTests: boolean;
+  passedSecurityReview: boolean;
+  signedArtifactVerified: boolean;
+  documentationComplete: boolean;
+  attestationVerified?: boolean;
+  persist?: boolean;
+  storagePath?: string;
+}
+
+export interface DeveloperCertificationCheck {
+  id: string;
+  label: string;
+  weight: number;
+  required: boolean;
+  passed: boolean;
+}
+
+export interface DeveloperCertificationResult {
+  credentialId: string;
+  credentialSha256: string;
+  developerName: string;
+  track: DeveloperCertificationTrack;
+  certified: boolean;
+  tier: DeveloperCertificationTier;
+  scorePct: number;
+  checks: DeveloperCertificationCheck[];
+  missingRequirements: string[];
+  evaluatedAt: string;
+}
+
+export type FutureTechTrack =
+  | 'cryptography'
+  | 'local-inference'
+  | 'confidential-compute'
+  | 'robotics'
+  | 'biocompute'
+  | 'interfaces';
+
+export type FutureTechStage =
+  | 'proposal'
+  | 'sandbox'
+  | 'prototype'
+  | 'evaluation'
+  | 'graduated';
+
+export interface RegisterFutureTechExperimentOptions {
+  title: string;
+  track: FutureTechTrack;
+  stage: FutureTechStage;
+  owner: string;
+  hypothesis: string;
+  successMetric: string;
+  safetyGate: string;
+  storagePath?: string;
+}
+
+export interface FutureTechExperimentRecord {
+  experimentId: string;
+  programCode: 'U1-0596';
+  source: 'incubator-seed' | 'registered';
+  title: string;
+  track: FutureTechTrack;
+  stage: FutureTechStage;
+  owner: string;
+  hypothesis: string;
+  successMetric: string;
+  safetyGate: string;
+  fingerprintSha256: string;
+  createdAt: string;
+}
+
+interface EcosystemLedgerState {
+  version: 1;
+  attestationChallenges: AttestationChallengeRecord[];
+  attestationReceipts: AttestationAuditReceipt[];
+  licenseGrants: LicenseGrantRecord[];
+  bugBountyReports: BugBountyReportRecord[];
+  certificationRecords: DeveloperCertificationResult[];
+  futureTechExperiments: FutureTechExperimentRecord[];
+}
+
+function buildDefaultFutureTechSeeds(): FutureTechExperimentRecord[] {
+  const seeds: Array<Omit<FutureTechExperimentRecord, 'programCode' | 'source' | 'fingerprintSha256' | 'createdAt'>> = [
+    {
+      experimentId: 'exp-pqc-mlkem-768',
+      title: 'Post-Quantum Hybrid Key Exchange (ML-KEM-768 + X25519)',
+      track: 'cryptography',
+      stage: 'prototype',
+      owner: 'Security Architecture Lab',
+      hypothesis: 'Hybrid post-quantum key encapsulation protects local sync envelopes against harvest-now-decrypt-later threats with <2ms handshake overhead.',
+      successMetric: 'p99 handshake latency <= 2.0ms across ARM64 and x86_64 builds.',
+      safetyGate: 'Must pass constant-time verification and fallback cleanly without weakening classical X25519 security.',
+    },
+    {
+      experimentId: 'exp-webgpu-specdecode',
+      title: 'On-Device WebGPU Speculative Decoding',
+      track: 'local-inference',
+      stage: 'evaluation',
+      owner: 'Local Inference Runtime Group',
+      hypothesis: 'Pairing a 0.5B draft head with a 7B Q4_K_M verifier increases local token throughput by 1.6x with exact output distribution equivalence.',
+      successMetric: '100% lossless token acceptance parity and >= 1.5x tok/s uplift on 16 GB unified memory.',
+      safetyGate: 'Strict memory cap enforcement so speculative buffers never trigger OS swap thrashing.',
+    },
+    {
+      experimentId: 'exp-tee-confidential-rag',
+      title: 'Confidential TEE Attested Local RAG Enclave',
+      track: 'confidential-compute',
+      stage: 'sandbox',
+      owner: 'Confidential Compute Working Group',
+      hypothesis: 'Binding retrieval index decryption keys to SEV-SNP / TDX measurement quotes ensures zero plaintext exposure on shared hosts.',
+      successMetric: '100% rejection of mismatched measurements and replayed attestation nonces.',
+      safetyGate: 'Hardware root certificate chain required before lifting software-policy-only preview banner.',
+    },
+  ];
+
+  return seeds.map((seed) => ({
+    ...seed,
+    programCode: 'U1-0596',
+    source: 'incubator-seed',
+    fingerprintSha256: sha256Hex(`U1-0596:${seed.experimentId}:${seed.title}:${seed.track}`),
+    createdAt: '2026-01-01T00:00:00.000Z',
+  }));
+}
+
+function createEmptyLedger(): EcosystemLedgerState {
+  return {
+    version: 1,
+    attestationChallenges: [],
+    attestationReceipts: [],
+    licenseGrants: [],
+    bugBountyReports: [],
+    certificationRecords: [],
+    futureTechExperiments: buildDefaultFutureTechSeeds(),
+  };
+}
+
+function resolveLedgerPath(storagePath?: string): string {
+  if (storagePath && storagePath.trim().length > 0) {
+    return path.resolve(storagePath);
+  }
+  return DEFAULT_LEDGER_FILE;
+}
+
+function readEcosystemLedger(storagePath?: string): EcosystemLedgerState {
+  const filePath = resolveLedgerPath(storagePath);
+  if (!fs.existsSync(filePath)) {
+    return createEmptyLedger();
+  }
+  try {
+    const raw = fs.readFileSync(filePath, 'utf8');
+    const parsed = JSON.parse(raw) as Partial<EcosystemLedgerState>;
+    const defaults = createEmptyLedger();
+    return {
+      version: 1,
+      attestationChallenges: Array.isArray(parsed.attestationChallenges)
+        ? parsed.attestationChallenges
+        : [],
+      attestationReceipts: Array.isArray(parsed.attestationReceipts)
+        ? parsed.attestationReceipts
+        : [],
+      licenseGrants: Array.isArray(parsed.licenseGrants) ? parsed.licenseGrants : [],
+      bugBountyReports: Array.isArray(parsed.bugBountyReports) ? parsed.bugBountyReports : [],
+      certificationRecords: Array.isArray(parsed.certificationRecords)
+        ? parsed.certificationRecords
+        : [],
+      futureTechExperiments:
+        Array.isArray(parsed.futureTechExperiments) && parsed.futureTechExperiments.length > 0
+          ? parsed.futureTechExperiments
+          : defaults.futureTechExperiments,
+    };
+  } catch {
+    return createEmptyLedger();
+  }
+}
+
+function writeEcosystemLedger(state: EcosystemLedgerState, storagePath?: string): void {
+  const filePath = resolveLedgerPath(storagePath);
+  const dir = path.dirname(filePath);
+  fs.mkdirSync(dir, { recursive: true });
+  const tmpPath = `${filePath}.${process.pid}.${crypto.randomBytes(4).toString('hex')}.tmp`;
+  fs.writeFileSync(tmpPath, JSON.stringify(state, null, 2), { mode: 0o600 });
+  fs.renameSync(tmpPath, filePath);
+}
+
+// ---------------------------------------------------------------------------
+// 6. Security Keys & Confidential Computing Attestation Challenge-Response
+// ---------------------------------------------------------------------------
+
+export interface CreateAttestationChallengeOptions {
+  kind?: AttestationKind;
+  subject?: string;
+  ttlMs?: number;
+  nowMs?: number;
+  storagePath?: string;
+}
+
+export function createAttestationChallenge(
+  opts: CreateAttestationChallengeOptions = {},
+): AttestationChallengeRecord {
+  const kind: AttestationKind = opts.kind ?? 'fido2-key';
+  const subject = (opts.subject ?? 'local-workstation').trim() || 'local-workstation';
+  const ttlMs = opts.ttlMs ?? 300_000;
+  if (!Number.isFinite(ttlMs) || ttlMs < 1_000 || ttlMs > 86_400_000) {
+    throw new Error('ttlMs must be a finite number between 1000 and 86400000.');
+  }
+  const nowMs = opts.nowMs ?? Date.now();
+  const nonce = crypto.randomBytes(32).toString('hex');
+  const challengeId = `attch_${crypto.randomBytes(8).toString('hex')}`;
+
+  const record: AttestationChallengeRecord = {
+    challengeId,
+    kind,
+    subject,
+    nonce,
+    issuedAtMs: nowMs,
+    expiresAtMs: nowMs + ttlMs,
+    consumed: false,
+    consumedAtMs: null,
+    createdAt: new Date(nowMs).toISOString(),
+  };
+
+  const state = readEcosystemLedger(opts.storagePath);
+  state.attestationChallenges.push(record);
+  if (state.attestationChallenges.length > 250) {
+    state.attestationChallenges = state.attestationChallenges.slice(-250);
+  }
+  writeEcosystemLedger(state, opts.storagePath);
+  return { ...record };
+}
+
+export interface VerifyAttestationResponseOptions {
+  challengeId: string;
+  kind?: AttestationKind;
+  measurementHex: string;
+  allowedMeasurements: string[];
+  signedDigestHex: string;
+  secretKey?: string;
+  firmwareVersion: string;
+  minFirmwareVersion: string;
+  certificateChainPem?: string[];
+  nowMs?: number;
+  storagePath?: string;
+}
+
+function finalizeAttestationReceipt(
+  state: EcosystemLedgerState,
+  receiptCore: Omit<AttestationAuditReceipt, 'receiptId' | 'receiptSha256'>,
+  storagePath?: string,
+): AttestationAuditReceipt {
+  const receiptSha256 = sha256Hex(JSON.stringify(receiptCore));
+  const receipt: AttestationAuditReceipt = {
+    receiptId: `attr_${receiptSha256.slice(0, 16)}`,
+    receiptSha256,
+    ...receiptCore,
+  };
+  state.attestationReceipts.push(receipt);
+  if (state.attestationReceipts.length > 250) {
+    state.attestationReceipts = state.attestationReceipts.slice(-250);
+  }
+  writeEcosystemLedger(state, storagePath);
+  return { ...receipt, checks: { ...receipt.checks }, reasons: [...receipt.reasons] };
+}
+
+export function verifyAttestationResponse(
+  opts: VerifyAttestationResponseOptions,
+): AttestationAuditReceipt {
+  const challengeId = opts.challengeId.trim();
+  const nowMs = opts.nowMs ?? Date.now();
+  const verifiedAt = new Date(nowMs).toISOString();
+  const state = readEcosystemLedger(opts.storagePath);
+  const challenge = state.attestationChallenges.find((c) => c.challengeId === challengeId);
+
+  if (!challenge) {
+    return finalizeAttestationReceipt(
+      state,
+      {
+        challengeId,
+        kind: opts.kind ?? 'fido2-key',
+        subject: 'unknown',
+        verified: false,
+        hardwareRootVerified: false,
+        verificationMode: 'software-policy-only',
+        replayRejected: false,
+        expired: false,
+        checks: {
+          challengeFound: false,
+          singleUseFresh: false,
+          measurementAllowed: false,
+          firmwareMeetsFloor: false,
+          nonceFresh: false,
+          digestValid: false,
+        },
+        reasons: ['Attestation challenge ID was not found in the ledger.'],
+        verifiedAt,
+      },
+      opts.storagePath,
+    );
+  }
+
+  // Enforce strict single-use nonce anti-replay
+  if (challenge.consumed) {
+    return finalizeAttestationReceipt(
+      state,
+      {
+        challengeId: challenge.challengeId,
+        kind: challenge.kind,
+        subject: challenge.subject,
+        verified: false,
+        hardwareRootVerified: false,
+        verificationMode: 'software-policy-only',
+        replayRejected: true,
+        expired: nowMs > challenge.expiresAtMs,
+        checks: {
+          challengeFound: true,
+          singleUseFresh: false,
+          measurementAllowed: false,
+          firmwareMeetsFloor: false,
+          nonceFresh: false,
+          digestValid: false,
+        },
+        reasons: [
+          'Replay attack rejected: attestation challenge nonce has already been consumed.',
+        ],
+        verifiedAt,
+      },
+      opts.storagePath,
+    );
+  }
+
+  // Consume challenge immediately on first verification attempt (single-use)
+  challenge.consumed = true;
+  challenge.consumedAtMs = nowMs;
+
+  if (nowMs > challenge.expiresAtMs) {
+    return finalizeAttestationReceipt(
+      state,
+      {
+        challengeId: challenge.challengeId,
+        kind: challenge.kind,
+        subject: challenge.subject,
+        verified: false,
+        hardwareRootVerified: false,
+        verificationMode: 'software-policy-only',
+        replayRejected: false,
+        expired: true,
+        checks: {
+          challengeFound: true,
+          singleUseFresh: true,
+          measurementAllowed: false,
+          firmwareMeetsFloor: false,
+          nonceFresh: false,
+          digestValid: false,
+        },
+        reasons: ['Attestation challenge nonce has expired.'],
+        verifiedAt,
+      },
+      opts.storagePath,
+    );
+  }
+
+  if (opts.kind && opts.kind !== challenge.kind) {
+    return finalizeAttestationReceipt(
+      state,
+      {
+        challengeId: challenge.challengeId,
+        kind: challenge.kind,
+        subject: challenge.subject,
+        verified: false,
+        hardwareRootVerified: false,
+        verificationMode: 'software-policy-only',
+        replayRejected: false,
+        expired: false,
+        checks: {
+          challengeFound: true,
+          singleUseFresh: true,
+          measurementAllowed: false,
+          firmwareMeetsFloor: false,
+          nonceFresh: true,
+          digestValid: false,
+        },
+        reasons: [
+          `Attestation kind mismatch: challenge was issued for ${challenge.kind}, got ${opts.kind}.`,
+        ],
+        verifiedAt,
+      },
+      opts.storagePath,
+    );
+  }
+
+  const policyResult = verifyAttestationPolicy({
+    kind: challenge.kind,
+    measurementHex: opts.measurementHex,
+    allowedMeasurements: opts.allowedMeasurements,
+    nonce: challenge.nonce,
+    signedDigestHex: opts.signedDigestHex,
+    secretKey: opts.secretKey,
+    firmwareVersion: opts.firmwareVersion,
+    minFirmwareVersion: opts.minFirmwareVersion,
+    nonceIssuedAtMs: challenge.issuedAtMs,
+    maxNonceAgeMs: Math.max(1_000, challenge.expiresAtMs - challenge.issuedAtMs),
+    certificateChainPem: opts.certificateChainPem,
+    nowMs,
+  });
+
+  return finalizeAttestationReceipt(
+    state,
+    {
+      challengeId: challenge.challengeId,
+      kind: challenge.kind,
+      subject: challenge.subject,
+      verified: policyResult.verified,
+      hardwareRootVerified: policyResult.hardwareRootVerified,
+      verificationMode: policyResult.verificationMode,
+      replayRejected: false,
+      expired: false,
+      checks: {
+        challengeFound: true,
+        singleUseFresh: true,
+        ...policyResult.checks,
+      },
+      reasons: policyResult.reasons,
+      verifiedAt,
+    },
+    opts.storagePath,
+  );
+}
+
+export function listAttestationChallenges(opts: { storagePath?: string } = {}): AttestationChallengeRecord[] {
+  const state = readEcosystemLedger(opts.storagePath);
+  return state.attestationChallenges.map((c) => ({ ...c }));
+}
+
+export function listAttestationReceipts(opts: { storagePath?: string } = {}): AttestationAuditReceipt[] {
+  const state = readEcosystemLedger(opts.storagePath);
+  return state.attestationReceipts.map((r) => ({
+    ...r,
+    checks: { ...r.checks },
+    reasons: [...r.reasons],
+  }));
+}
+
+// ---------------------------------------------------------------------------
+// 7. Payments, Education Licensing & Revenue-Share Ledger
+// ---------------------------------------------------------------------------
+
+const DEFAULT_LICENSE_FEE_PCT: Record<LicenseTier, number> = {
+  education: 10,
+  institutional: 10,
+  creator: 15,
+  enterprise: 12,
+};
+
+export function computeRevenueSplitReceipt(opts: RevenueSplitReceiptOptions): RevenueSplitReceipt {
+  if (!Number.isFinite(opts.grossAmountUsd) || opts.grossAmountUsd < 0) {
+    throw new Error('grossAmountUsd must be a non-negative finite number.');
+  }
+  if (!Number.isFinite(opts.revenueSharePct) || opts.revenueSharePct < 0 || opts.revenueSharePct > 100) {
+    throw new Error('revenueSharePct must be between 0 and 100.');
+  }
+
+  const gross = roundTo(opts.grossAmountUsd, 2);
+  const platformFeePct = roundTo(opts.revenueSharePct, 2);
+  const platformFee = roundTo(gross * (platformFeePct / 100), 2);
+  const creatorNet = roundTo(gross - platformFee, 2);
+  const program: LicenseProgramKind = opts.program ?? 'creator-marketplace';
+  const currency: 'USD' = opts.currency ?? 'USD';
+  const payerLabel = (opts.payerLabel ?? 'Institution / Buyer').trim() || 'Institution / Buyer';
+  const payeeLabel = (opts.payeeLabel ?? 'Developer / Creator').trim() || 'Developer / Creator';
+  const referenceId = (opts.referenceId ?? 'local-quote').trim() || 'local-quote';
+
+  const canonical = {
+    ledgerMode: 'local-accounting-ledger' as const,
+    externalPaymentProcessed: false as const,
+    program,
+    currency,
+    gross,
+    platformFeePct,
+    platformFee,
+    creatorNet,
+    payerLabel,
+    payeeLabel,
+    referenceId,
+  };
+
+  const receiptSha256 = sha256Hex(JSON.stringify(canonical));
+  return {
+    receiptId: `rcpt_${receiptSha256.slice(0, 16)}`,
+    receiptSha256,
+    ...canonical,
+    honestNotice:
+      'Local cryptographic accounting ledger receipt only — no external card processor or Stripe charge was executed.',
+  };
+}
+
+export function recordLicenseGrant(opts: RecordLicenseGrantOptions): LicenseGrantRecord {
+  const organization = opts.organization.trim();
+  if (!organization) {
+    throw new Error('organization is required.');
+  }
+  if (!Number.isInteger(opts.seatCount) || opts.seatCount < 1 || opts.seatCount > 1_000_000) {
+    throw new Error('seatCount must be an integer between 1 and 1000000.');
+  }
+  if (!Number.isFinite(opts.grossAmountUsd) || opts.grossAmountUsd < 0) {
+    throw new Error('grossAmountUsd must be a non-negative finite number.');
+  }
+
+  const revenueSharePct = opts.revenueSharePct ?? DEFAULT_LICENSE_FEE_PCT[opts.tier];
+  const grantId = `lic_${crypto.randomBytes(6).toString('hex')}`;
+  const program: LicenseProgramKind =
+    opts.tier === 'education'
+      ? 'education-license'
+      : opts.tier === 'institutional'
+        ? 'institutional-seat'
+        : 'creator-marketplace';
+
+  const receipt = computeRevenueSplitReceipt({
+    grossAmountUsd: opts.grossAmountUsd,
+    revenueSharePct,
+    program,
+    payerLabel: organization,
+    payeeLabel: `${opts.tier}-program-ledger`,
+    referenceId: grantId,
+  });
+
+  const record: LicenseGrantRecord = {
+    grantId,
+    organization,
+    tier: opts.tier,
+    seatCount: opts.seatCount,
+    ...(opts.contactDomain?.trim() ? { contactDomain: opts.contactDomain.trim() } : {}),
+    ...(opts.notes?.trim() ? { notes: opts.notes.trim() } : {}),
+    status: 'recorded-local-ledger',
+    issuedAt: new Date().toISOString(),
+    receipt,
+  };
+
+  const state = readEcosystemLedger(opts.storagePath);
+  state.licenseGrants.push(record);
+  writeEcosystemLedger(state, opts.storagePath);
+  return { ...record, receipt: { ...record.receipt } };
+}
+
+export function listLicenseGrants(opts: { storagePath?: string } = {}): LicenseGrantRecord[] {
+  const state = readEcosystemLedger(opts.storagePath);
+  return state.licenseGrants.map((g) => ({ ...g, receipt: { ...g.receipt } }));
+}
+
+// ---------------------------------------------------------------------------
+// 8. Bug Bounty & Developer Certification Tracker
+// ---------------------------------------------------------------------------
+
+const BUG_BOUNTY_TRIAGE: Record<
+  BugBountySeverity,
+  { slaHours: number; suggestedBountyRangeUsd: [number, number] }
+> = {
+  low: { slaHours: 168, suggestedBountyRangeUsd: [100, 500] },
+  medium: { slaHours: 72, suggestedBountyRangeUsd: [500, 2000] },
+  high: { slaHours: 24, suggestedBountyRangeUsd: [2000, 7500] },
+  critical: { slaHours: 4, suggestedBountyRangeUsd: [7500, 25000] },
+};
+
+export function submitBugBountyReport(opts: SubmitBugBountyReportOptions): BugBountyReportRecord {
+  const title = opts.title.trim();
+  const component = opts.component.trim();
+  const reporter = opts.reporter.trim();
+  const reproductionSteps = opts.reproductionSteps.trim();
+
+  if (!title) throw new Error('title is required.');
+  if (!component) throw new Error('component is required.');
+  if (!reporter) throw new Error('reporter is required.');
+  if (!reproductionSteps) throw new Error('reproductionSteps is required.');
+  if (
+    opts.cvssScore !== undefined &&
+    (!Number.isFinite(opts.cvssScore) || opts.cvssScore < 0 || opts.cvssScore > 10)
+  ) {
+    throw new Error('cvssScore must be a number between 0 and 10.');
+  }
+
+  const triage = BUG_BOUNTY_TRIAGE[opts.severity];
+  const reportId = `bounty_${crypto.randomBytes(6).toString('hex')}`;
+  const submittedAt = new Date().toISOString();
+  const cvssScore = opts.cvssScore !== undefined ? roundTo(opts.cvssScore, 1) : null;
+  const fingerprintSha256 = sha256Hex(
+    JSON.stringify({
+      title,
+      severity: opts.severity,
+      component,
+      reporter,
+      reproductionSteps,
+      cvssScore,
+    }),
+  );
+
+  const record: BugBountyReportRecord = {
+    reportId,
+    title,
+    severity: opts.severity,
+    status: 'triaged',
+    component,
+    reporter,
+    reproductionSteps,
+    cvssScore,
+    slaHours: triage.slaHours,
+    suggestedBountyRangeUsd: [...triage.suggestedBountyRangeUsd] as [number, number],
+    fingerprintSha256,
+    submittedAt,
+  };
+
+  const state = readEcosystemLedger(opts.storagePath);
+  state.bugBountyReports.push(record);
+  writeEcosystemLedger(state, opts.storagePath);
+  return {
+    ...record,
+    suggestedBountyRangeUsd: [...record.suggestedBountyRangeUsd] as [number, number],
+  };
+}
+
+export function listBugBountyReports(opts: { storagePath?: string } = {}): BugBountyReportRecord[] {
+  const state = readEcosystemLedger(opts.storagePath);
+  return state.bugBountyReports.map((r) => ({
+    ...r,
+    suggestedBountyRangeUsd: [...r.suggestedBountyRangeUsd] as [number, number],
+  }));
+}
+
+export function evaluateDeveloperCertification(
+  opts: DeveloperCertificationOptions,
+): DeveloperCertificationResult {
+  const developerName = opts.developerName.trim();
+  if (!developerName) {
+    throw new Error('developerName is required.');
+  }
+
+  const attestationVerified = opts.attestationVerified ?? false;
+  const checks: DeveloperCertificationCheck[] = [
+    {
+      id: 'unit-tests',
+      label: 'Automated unit & integration test suite passing',
+      weight: 25,
+      required: true,
+      passed: opts.passedUnitTests,
+    },
+    {
+      id: 'security-review',
+      label: 'Security policy & vulnerability review completed',
+      weight: 25,
+      required: true,
+      passed: opts.passedSecurityReview,
+    },
+    {
+      id: 'signed-artifact',
+      label: 'Cryptographically signed build artifact verified',
+      weight: 20,
+      required: true,
+      passed: opts.signedArtifactVerified,
+    },
+    {
+      id: 'documentation',
+      label: 'API & operational runbook documentation complete',
+      weight: 15,
+      required: false,
+      passed: opts.documentationComplete,
+    },
+    {
+      id: 'hardware-attestation',
+      label: 'FIDO2 / TEE attestation verification recorded',
+      weight: 15,
+      required: false,
+      passed: attestationVerified,
+    },
+  ];
+
+  const totalWeight = checks.reduce((sum, item) => sum + item.weight, 0);
+  const earnedWeight = checks.reduce((sum, item) => sum + (item.passed ? item.weight : 0), 0);
+  const scorePct = roundTo((earnedWeight / totalWeight) * 100, 1);
+  const missingRequirements = checks
+    .filter((item) => item.required && !item.passed)
+    .map((item) => item.label);
+
+  const certified = missingRequirements.length === 0 && scorePct >= 80;
+  let tier: DeveloperCertificationTier = 'not-certified';
+  if (certified) {
+    if (scorePct >= 95) tier = 'principal';
+    else if (scorePct >= 85) tier = 'professional';
+    else tier = 'associate';
+  }
+
+  const credentialSha256 = sha256Hex(
+    JSON.stringify({
+      developerName,
+      track: opts.track,
+      certified,
+      tier,
+      scorePct,
+      checks: checks.map((c) => ({ id: c.id, passed: c.passed })),
+    }),
+  );
+
+  const result: DeveloperCertificationResult = {
+    credentialId: `cert_${credentialSha256.slice(0, 16)}`,
+    credentialSha256,
+    developerName,
+    track: opts.track,
+    certified,
+    tier,
+    scorePct,
+    checks,
+    missingRequirements,
+    evaluatedAt: new Date().toISOString(),
+  };
+
+  if (opts.persist !== false) {
+    const state = readEcosystemLedger(opts.storagePath);
+    state.certificationRecords.push(result);
+    if (state.certificationRecords.length > 200) {
+      state.certificationRecords = state.certificationRecords.slice(-200);
+    }
+    writeEcosystemLedger(state, opts.storagePath);
+  }
+
+  return {
+    ...result,
+    checks: result.checks.map((c) => ({ ...c })),
+    missingRequirements: [...result.missingRequirements],
+  };
+}
+
+export function listCertificationRecords(
+  opts: { storagePath?: string } = {},
+): DeveloperCertificationResult[] {
+  const state = readEcosystemLedger(opts.storagePath);
+  return state.certificationRecords.map((c) => ({
+    ...c,
+    checks: c.checks.map((item) => ({ ...item })),
+    missingRequirements: [...c.missingRequirements],
+  }));
+}
+
+// ---------------------------------------------------------------------------
+// 9. Future Technology R&D Incubator (U1-0596) & Release Signing Preflight
+// ---------------------------------------------------------------------------
+
+export function listFutureTechExperiments(
+  opts: { storagePath?: string } = {},
+): FutureTechExperimentRecord[] {
+  const state = readEcosystemLedger(opts.storagePath);
+  return state.futureTechExperiments.map((exp) => ({ ...exp }));
+}
+
+export function registerFutureTechExperiment(
+  opts: RegisterFutureTechExperimentOptions,
+): FutureTechExperimentRecord {
+  const title = opts.title.trim();
+  const owner = opts.owner.trim();
+  const hypothesis = opts.hypothesis.trim();
+  const successMetric = opts.successMetric.trim();
+  const safetyGate = opts.safetyGate.trim();
+
+  if (!title) throw new Error('title is required.');
+  if (!owner) throw new Error('owner is required.');
+  if (!hypothesis) throw new Error('hypothesis is required.');
+  if (!successMetric) throw new Error('successMetric is required.');
+  if (!safetyGate) throw new Error('safetyGate is required.');
+
+  const experimentId = `exp_${crypto.randomBytes(6).toString('hex')}`;
+  const createdAt = new Date().toISOString();
+  const fingerprintSha256 = sha256Hex(
+    JSON.stringify({
+      programCode: 'U1-0596',
+      title,
+      track: opts.track,
+      stage: opts.stage,
+      owner,
+      hypothesis,
+      successMetric,
+      safetyGate,
+    }),
+  );
+
+  const record: FutureTechExperimentRecord = {
+    experimentId,
+    programCode: 'U1-0596',
+    source: 'registered',
+    title,
+    track: opts.track,
+    stage: opts.stage,
+    owner,
+    hypothesis,
+    successMetric,
+    safetyGate,
+    fingerprintSha256,
+    createdAt,
+  };
+
+  const state = readEcosystemLedger(opts.storagePath);
+  state.futureTechExperiments.push(record);
+  writeEcosystemLedger(state, opts.storagePath);
+  return { ...record };
+}
+
+export interface ReleaseSigningFileCheck {
+  path: string;
+  label: string;
+  exists: boolean;
+  sizeBytes: number;
+}
+
+export interface ReleaseSigningEnvCheck {
+  name: string;
+  platform: 'macos' | 'desktop' | 'android';
+  requiredFor: string;
+  configured: boolean;
+}
+
+export interface ReleaseSigningReadinessOptions {
+  repoRoot?: string;
+  env?: Record<string, string | undefined>;
+}
+
+export interface ReleaseSigningReadinessResult {
+  checkedAt: string;
+  repoRoot: string;
+  packageName: string | null;
+  packageVersion: string | null;
+  files: ReleaseSigningFileCheck[];
+  envVars: ReleaseSigningEnvCheck[];
+  summary: {
+    repoFilesPresent: number;
+    repoFilesTotal: number;
+    repoFilesReady: boolean;
+    signingEnvConfigured: number;
+    signingEnvTotal: number;
+    appleNotarizationEnvReady: boolean;
+    codeSigningBundleEnvReady: boolean;
+    playStoreEnvReady: boolean;
+    workflowUsesAdHocSigning: boolean;
+    workflowHasNotaryTool: boolean;
+    readinessScorePct: number;
+    overallStatus:
+      | 'ready-for-notarized-release'
+      | 'repo-ready-signing-env-missing'
+      | 'incomplete-repo-artifacts';
+  };
+  remediation: string[];
+}
+
+const REQUIRED_RELEASE_FILES: Array<{ path: string; label: string }> = [
+  { path: 'package.json', label: 'Package manifest & release version' },
+  { path: 'build-icon.py', label: 'macOS AppIcon (.icns) generator' },
+  { path: '.github/workflows/mac-package.yml', label: 'macOS packaging & release workflow' },
+  { path: 'SECURITY.md', label: 'Security policy & vulnerability disclosure guide' },
+  { path: 'public/.well-known/security.txt', label: 'RFC 9116 security.txt disclosure endpoint' },
+];
+
+const SIGNING_ENV_VAR_SPECS: Array<{
+  name: string;
+  platform: 'macos' | 'desktop' | 'android';
+  requiredFor: string;
+}> = [
+  {
+    name: 'APPLE_DEVELOPER_ID',
+    platform: 'macos',
+    requiredFor: 'Developer ID Application codesign identity',
+  },
+  {
+    name: 'APPLE_ID',
+    platform: 'macos',
+    requiredFor: 'Apple Notary Service account',
+  },
+  {
+    name: 'APPLE_TEAM_ID',
+    platform: 'macos',
+    requiredFor: 'Apple Developer Team identifier',
+  },
+  {
+    name: 'APPLE_APP_SPECIFIC_PASSWORD',
+    platform: 'macos',
+    requiredFor: 'notarytool app-specific credential',
+  },
+  {
+    name: 'CSC_LINK',
+    platform: 'desktop',
+    requiredFor: 'Code-signing P12 certificate bundle',
+  },
+  {
+    name: 'CSC_KEY_PASSWORD',
+    platform: 'desktop',
+    requiredFor: 'Code-signing P12 passphrase',
+  },
+  {
+    name: 'GOOGLE_PLAY_SERVICE_ACCOUNT_JSON',
+    platform: 'android',
+    requiredFor: 'Google Play Console automated upload',
+  },
+];
+
+export function inspectReleaseSigningReadiness(
+  opts: ReleaseSigningReadinessOptions = {},
+): ReleaseSigningReadinessResult {
+  const repoRoot = path.resolve(opts.repoRoot ?? DEFAULT_REPO_ROOT);
+  const env = opts.env ?? process.env;
+
+  let packageName: string | null = null;
+  let packageVersion: string | null = null;
+  let workflowUsesAdHocSigning = false;
+  let workflowHasNotaryTool = false;
+
+  const files: ReleaseSigningFileCheck[] = REQUIRED_RELEASE_FILES.map((item) => {
+    const fullPath = path.join(repoRoot, item.path);
+    let exists = false;
+    let sizeBytes = 0;
+    try {
+      const stat = fs.statSync(fullPath);
+      if (stat.isFile()) {
+        exists = true;
+        sizeBytes = stat.size;
+      }
+    } catch {
+      exists = false;
+    }
+
+    if (exists && item.path === 'package.json') {
+      try {
+        const pkg = JSON.parse(fs.readFileSync(fullPath, 'utf8')) as {
+          name?: unknown;
+          version?: unknown;
+        };
+        if (typeof pkg.name === 'string') packageName = pkg.name;
+        if (typeof pkg.version === 'string') packageVersion = pkg.version;
+      } catch {
+        // Ignore malformed package.json
+      }
+    }
+
+    if (exists && item.path === '.github/workflows/mac-package.yml') {
+      try {
+        const content = fs.readFileSync(fullPath, 'utf8');
+        workflowUsesAdHocSigning = /codesign[^\n]*--sign\s+-/.test(content);
+        workflowHasNotaryTool = /notarytool|xcrun\s+notarytool|stapler\s+staple/.test(content);
+      } catch {
+        // Ignore unreadable workflow
+      }
+    }
+
+    return {
+      path: item.path,
+      label: item.label,
+      exists,
+      sizeBytes,
+    };
+  });
+
+  // Strictly inspect presence only — NEVER read, copy, or emit secret values.
+  const envVars: ReleaseSigningEnvCheck[] = SIGNING_ENV_VAR_SPECS.map((spec) => {
+    const raw = env[spec.name];
+    const configured = typeof raw === 'string' && raw.trim().length > 0;
+    return {
+      name: spec.name,
+      platform: spec.platform,
+      requiredFor: spec.requiredFor,
+      configured,
+    };
+  });
+
+  const envMap = new Map(envVars.map((e) => [e.name, e.configured]));
+  const repoFilesPresent = files.filter((f) => f.exists).length;
+  const repoFilesTotal = files.length;
+  const repoFilesReady = repoFilesPresent === repoFilesTotal;
+
+  const signingEnvConfigured = envVars.filter((e) => e.configured).length;
+  const signingEnvTotal = envVars.length;
+
+  const appleNotarizationEnvReady =
+    Boolean(envMap.get('APPLE_DEVELOPER_ID')) &&
+    Boolean(envMap.get('APPLE_ID')) &&
+    Boolean(envMap.get('APPLE_TEAM_ID')) &&
+    Boolean(envMap.get('APPLE_APP_SPECIFIC_PASSWORD'));
+
+  const codeSigningBundleEnvReady =
+    Boolean(envMap.get('CSC_LINK')) && Boolean(envMap.get('CSC_KEY_PASSWORD'));
+
+  const playStoreEnvReady = Boolean(envMap.get('GOOGLE_PLAY_SERVICE_ACCOUNT_JSON'));
+
+  const fileWeightPct = (repoFilesPresent / repoFilesTotal) * 50;
+  const envWeightPct = (signingEnvConfigured / signingEnvTotal) * 50;
+  const readinessScorePct = roundTo(fileWeightPct + envWeightPct, 1);
+
+  let overallStatus: ReleaseSigningReadinessResult['summary']['overallStatus'];
+  if (!repoFilesReady) {
+    overallStatus = 'incomplete-repo-artifacts';
+  } else if (appleNotarizationEnvReady) {
+    overallStatus = 'ready-for-notarized-release';
+  } else {
+    overallStatus = 'repo-ready-signing-env-missing';
+  }
+
+  const remediation: string[] = [];
+  for (const f of files) {
+    if (!f.exists) {
+      remediation.push(`Missing required repository artifact: ${f.path}`);
+    }
+  }
+  if (workflowUsesAdHocSigning) {
+    remediation.push(
+      'mac-package.yml currently uses ad-hoc codesign (--sign -); configure Developer ID signing and xcrun notarytool for Gatekeeper notarization.',
+    );
+  }
+  if (!appleNotarizationEnvReady) {
+    const missingApple = ['APPLE_DEVELOPER_ID', 'APPLE_ID', 'APPLE_TEAM_ID', 'APPLE_APP_SPECIFIC_PASSWORD'].filter(
+      (name) => !envMap.get(name),
+    );
+    remediation.push(`Configure Apple notarization CI secrets: ${missingApple.join(', ')}.`);
+  }
+  if (!codeSigningBundleEnvReady) {
+    remediation.push('Configure desktop code-signing certificate env vars: CSC_LINK and CSC_KEY_PASSWORD.');
+  }
+  if (!playStoreEnvReady) {
+    remediation.push('Configure GOOGLE_PLAY_SERVICE_ACCOUNT_JSON for Play Store distribution.');
+  }
+
+  return {
+    checkedAt: new Date().toISOString(),
+    repoRoot,
+    packageName,
+    packageVersion,
+    files,
+    envVars,
+    summary: {
+      repoFilesPresent,
+      repoFilesTotal,
+      repoFilesReady,
+      signingEnvConfigured,
+      signingEnvTotal,
+      appleNotarizationEnvReady,
+      codeSigningBundleEnvReady,
+      playStoreEnvReady,
+      workflowUsesAdHocSigning,
+      workflowHasNotaryTool,
+      readinessScorePct,
+      overallStatus,
+    },
+    remediation,
+  };
+}
+
