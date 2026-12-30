@@ -1,0 +1,20 @@
+/*
+  U1 Prism, loaded after the older sheets so it has the last word.
+  Order matters: tokens first, then the frame, then each area, then the light theme.
+*/
+@import './tokens.css';
+@import './base.css';
+@import './frame.css';
+@import './primitives.css';
+@import './home.css';
+@import './pages.css';
+@import './catalog.css';
+@import './settings.css';
+@import './insight.css';
+@import './chat.css';
+@import './code.css';
+@import './overlays.css';
+@import './voice.css';
+@import './mission.css';
+@import './setup.css';
+@import './light.css';

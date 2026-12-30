@@ -1,0 +1,122 @@
+/*
+  The ground everything stands on: type, the living field, the two glass islands, focus and the prism edge.
+*/
+
+html, body, #root {
+  font-family: var(--font-ui);
+  font-feature-settings: 'ss01', 'cv11';
+  letter-spacing: -0.006em;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+body { background: var(--ink); color: var(--text); }
+::selection { background: color-mix(in srgb, var(--iris) 38%, transparent); color: var(--text); }
+
+/* Numbers that change sit still: same width for every digit. */
+.num, .tile-value, time, [data-num] { font-family: var(--font-num); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+
+/* Big words are drawn, not typed. */
+.display, .greet, .page-title, .page-head h1, .welcome-hero h1 {
+  font-family: var(--font-display);
+  font-variation-settings: 'opsz' 96, 'wdth' 100;
+  font-weight: 620;
+  letter-spacing: -0.035em;
+  line-height: 1.02;
+}
+
+/* ---------- The living field: ink with slow light under it. Iris while U1 thinks, aqua while it works, ember when it waits for you. */
+.studio { background: var(--ink); isolation: isolate; }
+.u1-field { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+.u1-field i {
+  position: absolute;
+  width: 70vmax;
+  height: 70vmax;
+  border-radius: 50%;
+  filter: blur(110px);
+  opacity: 0.16;
+  mix-blend-mode: screen;
+  will-change: transform;
+  animation: prismDrift 44s var(--ease) infinite alternate;
+  transition: opacity 1.4s var(--ease), filter 1.4s var(--ease);
+}
+.u1-field i:nth-child(1) { left: -26vmax; top: -34vmax; background: radial-gradient(closest-side, var(--iris), transparent); }
+.u1-field i:nth-child(2) { right: -30vmax; top: 6vh; background: radial-gradient(closest-side, var(--blue), transparent); animation-duration: 52s; animation-delay: -14s; opacity: 0.12; }
+.u1-field i:nth-child(3) { left: 22vw; bottom: -46vmax; background: radial-gradient(closest-side, var(--aqua), transparent); animation-duration: 60s; animation-delay: -28s; opacity: 0.09; }
+.u1-field i:nth-child(4) { right: 8vw; bottom: -40vmax; background: radial-gradient(closest-side, var(--ember), transparent); opacity: 0; animation-duration: 36s; }
+/* Grain, so the dark reads as a material and not as a hole. */
+.u1-field::after {
+  content: '';
+  position: absolute;
+  inset: -50%;
+  opacity: 0.05;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  mix-blend-mode: overlay;
+}
+.studio[data-live='answering'] .u1-field i:nth-child(1) { opacity: 0.3; animation-duration: 14s; }
+.studio[data-live='answering'] .u1-field i:nth-child(2) { opacity: 0.2; animation-duration: 18s; }
+.studio[data-live='working'] .u1-field i:nth-child(3) { opacity: 0.24; animation-duration: 16s; }
+.studio[data-live='waiting'] .u1-field i:nth-child(4) { opacity: 0.22; }
+:root[data-theme='light'] .u1-field i { mix-blend-mode: multiply; opacity: 0.09; filter: blur(120px); }
+:root[data-theme='light'] .u1-field::after { opacity: 0.035; mix-blend-mode: multiply; }
+@keyframes prismDrift {
+  0% { transform: translate3d(0, 0, 0) scale(1) rotate(0deg); }
+  50% { transform: translate3d(9vw, 7vh, 0) scale(1.14) rotate(18deg); }
+  100% { transform: translate3d(-7vw, 11vh, 0) scale(0.92) rotate(-12deg); }
+}
+
+/* ---------- Two islands: the sidebar stands on the field, the page floats above it in glass. */
+.studio > main {
+  z-index: 1;
+  margin: var(--island-gap) var(--island-gap) var(--island-gap) 0;
+  border-radius: var(--radius-l);
+  background: color-mix(in srgb, var(--panel) 86%, transparent);
+  backdrop-filter: blur(28px) saturate(1.2);
+  -webkit-backdrop-filter: blur(28px) saturate(1.2);
+  box-shadow: var(--glass-edge), var(--island-shadow);
+  overflow: hidden;
+}
+.studio > .rail + main { margin: var(--island-gap) var(--island-gap) var(--island-gap) 0; border-radius: var(--radius-l); box-shadow: var(--glass-edge), var(--island-shadow); }
+@media (max-width: 760px) {
+  .studio > main, .studio > .rail + main { margin: 0; border-radius: 0; box-shadow: none; }
+}
+
+/* ---------- Focus is always visible, and drawn in the prism. */
+.studio :is(button, a, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--iris) 80%, var(--blue));
+  outline-offset: 2px;
+  border-radius: var(--radius-s);
+}
+
+/* ---------- The prism edge: a thin turning ring of the three colours, for the one thing that is alive. */
+.prism-edge { position: relative; isolation: isolate; }
+.prism-edge::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  z-index: -1;
+  padding: 1px;
+  border-radius: inherit;
+  background: var(--prism);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  opacity: 0;
+  transition: opacity var(--medium) var(--ease);
+  animation: prismTurn 6s linear infinite;
+  animation-play-state: paused;
+}
+.prism-edge:is(:focus-within, [data-live='true'])::before { opacity: 0.9; animation-play-state: running; }
+@keyframes prismTurn { to { --prism-angle: 360deg; } }
+
+/* ---------- Scrollbars that stay out of the way */
+.custom-scroll { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--text-3) 35%, transparent) transparent; }
+.custom-scroll::-webkit-scrollbar { width: 10px; height: 10px; }
+.custom-scroll::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--text-3) 30%, transparent); border: 3px solid transparent; background-clip: padding-box; border-radius: 99px; }
+.custom-scroll::-webkit-scrollbar-thumb:hover { background-color: color-mix(in srgb, var(--text-3) 55%, transparent); }
+
+/* ---------- Motion that respects the person */
+:root[data-reduced-motion='true'] .u1-field i,
+:root[data-reduced-motion='true'] .prism-edge::before { animation: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  .u1-field i, .prism-edge::before { animation: none !important; }
+}

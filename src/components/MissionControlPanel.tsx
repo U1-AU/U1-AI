@@ -87,7 +87,6 @@ import {
   type TrustStatusResponse,
 } from '../lib/missionApi';
 import { MissionSuitesTab } from './MissionSuitesTab';
-import '../styles/next-mission.css';
 
 export interface MissionControlPanelProps {
   onToast?: (message: string, kind?: 'info' | 'success' | 'error') => void;

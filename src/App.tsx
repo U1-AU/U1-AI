@@ -1351,7 +1351,7 @@ export default function App() {
 
   return (
     <div
-      data-live={streaming ? 'answering' : lastMessage?.toolCalls?.some((call) => call.status === 'pending_approval') ? 'waiting' : 'idle'}
+      data-live={lastMessage?.toolCalls?.some((call) => call.status === 'pending_approval') ? 'waiting' : streaming ? 'answering' : hasActiveDownloads || tasks.some((task) => Boolean(task.running)) ? 'working' : 'idle'}
       className="studio"
       onDragEnter={(e) => {
         if (!e.dataTransfer.types.includes('Files')) return;
@@ -1369,7 +1369,7 @@ export default function App() {
     >
 
       <DropOverlay visible={windowDragging} />
-      <div className="u1-field" aria-hidden="true"><i /><i /><i /></div>
+      <div className="u1-field" aria-hidden="true"><i /><i /><i /><i /></div>
       <ShortcutsSheet />
 
       {/* Left Sidebar */}
