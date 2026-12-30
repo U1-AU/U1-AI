@@ -12,7 +12,7 @@ function PhoneShell() {
 }
 createRoot(document.getElementById('root')!).render(<PhoneShell />);
 
-if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
+if (typeof window !== 'undefined' && window.isSecureContext && location.protocol === 'https:' && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     void navigator.serviceWorker.register('/phone-sw.js').catch(() => {});
   });

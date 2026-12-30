@@ -31,7 +31,7 @@ test('a phone needs a code from the computer, and can only do what it is meant f
 
   let cookie = '';
   const phone = (route: string, body?: object, more: Record<string, string> = {}) =>
-    new Promise<{ status: number; body: any }>((resolve, reject) => {
+    new Promise<{ status: number; body: any; headers: import('node:http').IncomingHttpHeaders }>((resolve, reject) => {
       const host = `${nearby}:${phonePort}`;
       const request = https.request(`https://${host}${route}`, { method: body ? 'POST' : 'GET', rejectUnauthorized: false, headers: { cookie, 'user-agent': 'iPhone', ...(body ? { 'content-type': 'application/json', origin: `https://${host}` } : {}), ...more } }, (res) => {
         let text = '';
@@ -40,7 +40,7 @@ test('a phone needs a code from the computer, and can only do what it is meant f
           assert.match(set, /HttpOnly; Secure; SameSite=Strict/);
           cookie = set.split(';')[0];
         }
-        res.on('data', (part) => (text += part)).on('end', () => resolve({ status: res.statusCode!, body: text.startsWith('{') ? JSON.parse(text) : text }));
+        res.on('data', (part) => (text += part)).on('end', () => resolve({ status: res.statusCode!, headers: res.headers, body: text.startsWith('{') ? JSON.parse(text) : text }));
       });
       request.on('error', reject);
       request.end(body && JSON.stringify(body));
@@ -52,6 +52,32 @@ test('a phone needs a code from the computer, and can only do what it is meant f
   assert.equal(on.problem, undefined);
   assert.equal(on.on, true);
   assert.equal(fs.statSync(path.join(data, 'phone.pem')).mode & 0o777, 0o600);
+  // An installed companion must start on this listener even before pairing.
+  if (fs.existsSync(path.join(root, 'dist', 'phone.html'))) {
+    const worker = await phone('/phone-sw.js');
+    assert.equal(worker.status, 200);
+    assert.match(worker.headers['content-type'] ?? '', /javascript/);
+    assert.match(worker.body, /self[.]addEventListener/);
+    assert.equal((await fetch(`http://127.0.0.1:${port}/phone-sw.js`)).status, 404);
+    const manifest = await phone('/phone-manifest.webmanifest');
+    assert.equal(manifest.status, 200);
+    assert.match(manifest.headers['content-type'] ?? '', /^application\/manifest\+json/);
+    assert.equal(manifest.body.start_url, '/phone.html');
+    const home = await phone('/');
+    const installed = await phone(manifest.body.start_url);
+    assert.equal(installed.status, 200);
+    assert.equal(installed.body, home.body);
+    assert.match(installed.body, /U1 AI Companion/);
+    assert.equal(installed.headers['cache-control'], 'no-store');
+    assert.match(installed.headers['content-security-policy'] ?? '', /worker-src 'self'/);
+    for (const icon of manifest.body.icons) {
+      const image = await phone(icon.src);
+      assert.equal(image.status, 200);
+      assert.match(image.headers['content-type'] ?? '', /^image\/svg\+xml/);
+    }
+    for (const route of ['/index.html', '/u1-logo.svg']) assert.equal((await phone(route)).status, 404);
+    assert.equal((await phone('/phone.html', undefined, { origin: 'https://example.com' })).status, 403);
+  }
   assert.equal((await phone('/phone/view')).status, 401);
   assert.equal((await phone('/phone/pair', { code: '00000000' })).status, 400, 'no code is open');
 
@@ -66,7 +92,12 @@ test('a phone needs a code from the computer, and can only do what it is meant f
   assert.equal((await phone('/phone/pair', { code: text })).status, 200);
   const kept = cookie;
   assert.equal((await phone('/phone/pair', { code: text })).status, 400, 'a code works once');
-  assert.equal((await phone('/phone/view')).body.device, 'iPhone');
+  const current = (await phone('/phone/view')).body;
+  assert.equal(current.device, 'iPhone');
+  assert.match(current.pairingId, /^[a-f0-9-]{36}$/);
+  const stale = await phone('/phone/ask', { pairingId: '12345678-1234-4123-8123-123456789abc', chat: 'gone', text: 'old draft' });
+  assert.equal(stale.status, 409);
+  assert.equal((await phone('/phone/ask', { pairingId: current.pairingId, chat: 'gone', text: 'new draft' })).status, 404);
   assert.ok(!fs.readFileSync(path.join(data, 'phone.json'), 'utf8').includes(kept.split('=')[1]), 'only a fingerprint of the token is kept');
 
   // The rest of U1 is not there, not even with its key.

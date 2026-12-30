@@ -244,6 +244,12 @@ test('public/phone-sw.js strictly bypasses /api/* and handles offline navigation
     assert.equal(dispatchFetch(apiPath), null, `SW must strictly bypass ${apiPath}`);
   }
 
+  for (const route of ['/phone/view', '/api/state', '/?key=demo', '/other.html', '/private.svg', '/assets/app.js?token=demo']) {
+    assert.equal(dispatchFetch(route, { mode: 'navigate', accept: 'text/html' }), null, route);
+  }
+  assert.equal(dispatchFetch('/phone.html', { method: 'POST', mode: 'navigate' }), null);
+  assert.equal(dispatchFetch('/phone-manifest.webmanifest', { method: 'POST' }), null);
+
   // Offline navigation falls back to cached /phone.html
   failNetwork = true;
   const offlineCachedNav = dispatchFetch('/phone.html', { mode: 'navigate', accept: 'text/html' });
@@ -314,4 +320,14 @@ test('src/phone/Phone.tsx includes PWA install, offline queue, SHA-256 PIN lock,
   assert.equal(digest, expected);
   assert.equal(digest.length, 64);
   assert.notEqual(digest, pin);
+});
+
+test('offline sync requires a confirmed matching phone pairing, including after reconnect', async () => {
+  const { messagesForPairing } = await import('../src/phone/Phone.tsx');
+  const draft = { id: 'draft', text: 'local', queuedAt: 1 };
+  const queue = [draft, { ...draft, id: 'a', pairingId: 'first' }, { ...draft, id: 'b', pairingId: 'second' }];
+  assert.deepEqual(messagesForPairing(queue, undefined), []);
+  assert.deepEqual(messagesForPairing(queue, 'third'), []);
+  assert.deepEqual(messagesForPairing(queue, 'second'), [queue[2]]);
+  assert.deepEqual(messagesForPairing(queue, 'first'), [queue[1]]);
 });

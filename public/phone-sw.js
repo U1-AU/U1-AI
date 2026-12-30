@@ -70,16 +70,11 @@ function isBypassedApiRequest(url) {
 }
 
 function isHtmlRequest(request, url) {
-  if (request.mode === 'navigate') return true;
-  if (url.pathname === '/phone.html' || url.pathname === '/') return true;
-  const accept = request.headers.get('accept') || '';
-  return accept.includes('text/html');
+  return request.mode === 'navigate' && (url.pathname === '/phone.html' || url.pathname === '/');
 }
 
 function isStaticShellAsset(url) {
-  if (SHELL_ASSETS.includes(url.pathname)) return true;
-  if (url.pathname.startsWith('/assets/')) return true;
-  return /\.(?:css|js|mjs|svg|png|ico|woff2?|webmanifest)$/i.test(url.pathname);
+  return SHELL_ASSETS.includes(url.pathname) || url.pathname.startsWith('/assets/');
 }
 
 self.addEventListener('fetch', (event) => {
@@ -96,7 +91,7 @@ self.addEventListener('fetch', (event) => {
   }
 
   // Enforce strict same-origin handling.
-  if (url.origin !== self.location.origin) return;
+  if (url.origin !== self.location.origin || url.search) return;
 
   // Never cache /api/* or dynamic /phone/* API responses — always go straight to the network.
   if (isBypassedApiRequest(url)) {
@@ -108,9 +103,9 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       fetch(request)
         .then((response) => {
-          if (response && response.ok && response.type === 'basic') {
+          if (response.ok && !response.redirected && response.type === 'basic') {
             const copy = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(request, copy)).catch(() => {});
+            event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.put(request, copy)).catch(() => {}));
           }
           return response;
         })
@@ -137,9 +132,9 @@ self.addEventListener('fetch', (event) => {
       caches.match(request).then((cached) => {
         if (cached) return cached;
         return fetch(request).then((response) => {
-          if (response && response.ok && response.type === 'basic') {
+          if (response.ok && !response.redirected && response.type === 'basic') {
             const copy = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(request, copy)).catch(() => {});
+            event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.put(request, copy)).catch(() => {}));
           }
           return response;
         });

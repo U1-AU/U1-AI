@@ -75,7 +75,7 @@ interface HostHardwareTelemetry {
   platform: string;
   release: string;
   arch: string;
-  uptimeSec: number;
+  uptimeSec: number | null;
   cpu: {
     model: string;
     cores: number;
@@ -693,7 +693,7 @@ export function HardwareMeshPanel() {
                 {telemetry.cpu.model}
               </div>
               <div className="muted" style={{ fontSize: '12px', marginTop: '2px' }}>
-                Load avg: {telemetry.cpu.loadAvg.join(' / ')} · Up {formatUptime(telemetry.uptimeSec)}
+                Load avg: {telemetry.cpu.loadAvg.join(' / ')} · {telemetry.uptimeSec == null ? 'Uptime unavailable' : 'Up ' + formatUptime(telemetry.uptimeSec)}
               </div>
             </div>
 

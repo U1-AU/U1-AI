@@ -60,7 +60,10 @@ test('collectHostHardwareTelemetry returns real host OS, CPU, memory, disk, LAN,
   assert.equal(telemetry.hostname, os.hostname());
   assert.equal(telemetry.platform, os.platform());
   assert.equal(telemetry.arch, os.arch());
-  assert.ok(Number.isFinite(telemetry.uptimeSec) && telemetry.uptimeSec >= 0);
+  let expected: number | null = null;
+  try { expected = os.uptime(); } catch { /* Restricted host */ }
+  if (expected === null) assert.equal(telemetry.uptimeSec, null);
+  else assert.ok(Number.isInteger(telemetry.uptimeSec) && telemetry.uptimeSec! >= 0 && telemetry.uptimeSec! <= expected);
 
   assert.equal(telemetry.cpu.cores, os.cpus().length);
   assert.ok(telemetry.cpu.cores > 0);
@@ -94,6 +97,16 @@ test('collectHostHardwareTelemetry returns real host OS, CPU, memory, disk, LAN,
     assert.ok(telemetry.gpu.devices.length > 0);
     assert.ok(telemetry.gpu.devices[0].name.length > 0);
   }
+});
+
+test('collectHostHardwareTelemetry keeps other counters when uptime is denied', async (t) => {
+  const probe = t.mock.method(os, 'uptime', () => { throw Object.assign(new Error('Restricted'), { code: 'EPERM' }); });
+  const restricted = await collectHostHardwareTelemetry({ skipGpu: true });
+  assert.equal(restricted.uptimeSec, null);
+  assert.equal(restricted.memory.totalBytes, os.totalmem());
+  assert.equal(restricted.cpu.cores, os.cpus().length);
+  probe.mock.mockImplementation(() => 3600.75);
+  assert.equal((await collectHostHardwareTelemetry({ skipGpu: true })).uptimeSec, 3600);
 });
 
 test('DeviceBridgeRegistry supports all 12 categories, JSON persistence, state updates, deletion, and SSRF-safe probing', async () => {

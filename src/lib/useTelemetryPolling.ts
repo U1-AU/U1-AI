@@ -1,72 +1,56 @@
-import { useEffect, useState, type MutableRefObject } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { BuildInfo, SystemTelemetry } from '../../shared/types';
 import { api } from './api';
 import { every } from './every';
-import type { ToastItem } from '../components/Overlays';
+import { exclusivePoll } from './pollGate';
+import { nextBuildNotice } from './buildNoticePolicy';
 
-interface UseTelemetryPollingOptions {
-  anyTurn: boolean;
-  hasActiveDownloads: boolean;
-  streamStartedAt: number | null;
-  initialBuildIdRef: MutableRefObject<string | null>;
-  setBuildInfo: (info: BuildInfo) => void;
-  pushToast: (message: string, kind?: ToastItem['kind']) => void;
+function useLiveTelemetry() {
+  const [telemetry, setTelemetry] = useState<SystemTelemetry | null>(null);
+  const [cpuHistory, setCpuHistory] = useState<number[]>([]);
+  useEffect(() => {
+    const poll = exclusivePoll(api.getTelemetry, snap => {
+      setTelemetry(snap);
+      setCpuHistory(previous => [...previous.slice(-29), snap.cpuPercent]);
+    });
+    if (!document.hidden) void poll.run();
+    const stop = every(poll.run, 3000);
+    return () => { stop(); poll.stop(); };
+  }, []);
+  return { telemetry, cpuHistory };
+}
+
+/** Notice a new build without forcing a remount of unsaved editor/attachment/queue state. */
+function useBuildNotice(publish: (info: BuildInfo) => void) {
+  const loaded = useRef<string | undefined>(undefined);
+  const [notice, setNotice] = useState<BuildInfo>();
+  useEffect(() => {
+    const poll = exclusivePoll(api.getBuildInfo, info => {
+      publish(info);
+      const result = nextBuildNotice(loaded.current, info);
+      loaded.current = result.loaded;
+      // Keep an existing notice on a transient missing stamp. A return to the loaded
+      // stamp (e.g. rollback) clears it because the current renderer is again current.
+      if (result.pending) setNotice(previous => previous?.buildId === result.pending?.buildId ? previous : result.pending);
+      else if (info.buildId === loaded.current && info.buildId !== 'initial') setNotice(undefined);
+    });
+    if (!document.hidden) void poll.run();
+    const stop = every(poll.run, 20_000);
+    return () => { stop(); poll.stop(); };
+  }, [publish]);
+  return notice;
 }
 
 export function useTelemetryPolling({
-  anyTurn,
-  hasActiveDownloads,
   streamStartedAt,
-  initialBuildIdRef,
   setBuildInfo,
-  pushToast,
-}: UseTelemetryPollingOptions) {
-  const [telemetry, setTelemetry] = useState<SystemTelemetry | null>(null);
-  const [cpuHistory, setCpuHistory] = useState<number[]>([]);
+}: {
+  streamStartedAt: number | null;
+  setBuildInfo: (info: BuildInfo) => void;
+}) {
+  const { telemetry, cpuHistory } = useLiveTelemetry();
+  const buildNotice = useBuildNotice(setBuildInfo);
   const [streamElapsedMs, setStreamElapsedMs] = useState(0);
-
-  // Poll build stamp so app auto-reloads cleanly when updated
-  useEffect(() => {
-    return every(() => {
-      if (anyTurn || hasActiveDownloads) return;
-      void api
-        .getBuildInfo()
-        .then((info) => {
-          setBuildInfo(info);
-          if (
-            initialBuildIdRef.current &&
-            info.buildId &&
-            info.buildId !== initialBuildIdRef.current
-          ) {
-            initialBuildIdRef.current = info.buildId;
-            pushToast('U1 AI was updated. Opening the new version…', 'success');
-            window.setTimeout(() => window.location.reload(), 900);
-          }
-        })
-        .catch(() => {});
-    }, 20_000);
-  }, [anyTurn, hasActiveDownloads, initialBuildIdRef, pushToast, setBuildInfo]);
-
-  // Poll live telemetry
-  useEffect(() => {
-    let alive = true;
-    const poll = async () => {
-      try {
-        const snap = await api.getTelemetry();
-        if (!alive) return;
-        setTelemetry(snap);
-        setCpuHistory((prev) => [...prev.slice(-29), snap.cpuPercent]);
-      } catch {
-        // ignore transient poll failure
-      }
-    };
-    void poll();
-    const stop = every(poll, 3000);
-    return () => {
-      alive = false;
-      stop();
-    };
-  }, []);
 
   // Stream elapsed timer
   useEffect(() => {
@@ -80,5 +64,5 @@ export function useTelemetryPolling({
     return () => window.clearInterval(id);
   }, [streamStartedAt]);
 
-  return { telemetry, cpuHistory, streamElapsedMs };
+  return { telemetry, cpuHistory, streamElapsedMs, buildNotice };
 }

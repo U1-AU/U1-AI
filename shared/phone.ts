@@ -29,6 +29,8 @@ export interface PhoneMessage {
 }
 /** Everything the page on the phone needs */
 export interface PhoneView {
+  /** Public installation ID. Authentication still requires the HttpOnly cookie. */
+  pairingId: string;
   device: string;
   computer: string;
   inbox: Pick<Inbox, 'needs' | 'results' | 'running'>;

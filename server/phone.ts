@@ -142,7 +142,7 @@ export function createPhone({ turns, inbox, port, dist }: { turns: TurnManager; 
       'X-Frame-Options': 'DENY',
       'Referrer-Policy': 'no-referrer',
       'Cache-Control': 'no-store',
-      'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+      'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
     });
     // Another name in the address means that a website points at this computer.
     const host = (req.headers.host ?? '').toLowerCase();
@@ -156,8 +156,11 @@ export function createPhone({ turns, inbox, port, dist }: { turns: TurnManager; 
   });
   app.use(express.json({ limit: '200kb' }));
   app.use('/assets', express.static(path.join(dist, 'assets')));
-  app.get('/', (_req, res) => res.sendFile(path.join(dist, 'phone.html')));
-  app.get('/u1-mark.svg', (_req, res) => res.sendFile(path.join(dist, 'u1-mark.svg')));
+  // Keep the desktop shell and its other public files off the LAN listener.
+  app.get(['/', '/phone.html'], (_req, res) => res.sendFile(path.join(dist, 'phone.html')));
+  for (const asset of ['phone-manifest.webmanifest', 'u1-mark.svg', 'u1-monochrome.svg', 'phone-sw.js']) {
+    app.get('/' + asset, (_req, res) => res.sendFile(path.join(dist, asset)));
+  }
 
   app.post('/phone/pair', (req, res) => {
     const given = z.object({ code: z.string().max(20) }).safeParse(req.body);
@@ -203,6 +206,7 @@ export function createPhone({ turns, inbox, port, dist }: { turns: TurnManager; 
     const { needs, results, running } = inbox();
     const chat = typeof req.query.chat === 'string' ? store.getConversation(req.query.chat) : undefined;
     const view: PhoneView = {
+      pairingId: (res.locals.device as PhoneDevice).id,
       device: nameOf(res),
       computer: os.hostname().replace(/\.local$/, ''),
       inbox: { needs, results, running },
@@ -236,9 +240,14 @@ export function createPhone({ turns, inbox, port, dist }: { turns: TurnManager; 
     if (await begin(res, answer)) for (const call of calls) note(nameOf(res), `${body.data.approved ? 'Approved' : 'Rejected'}: ${call!.command ?? call!.summary}`);
   });
   app.post('/phone/ask', async (req, res) => {
-    const body = z.object({ chat: z.string().max(100).optional(), text: z.string().trim().min(1).max(20_000) }).safeParse(req.body);
+    const body = z.object({ pairingId: z.string().uuid().optional(), chat: z.string().max(100).optional(), text: z.string().trim().min(1).max(20_000) }).safeParse(req.body);
     if (!body.success) {
       res.status(400).json({ error: 'Write something first.' });
+      return;
+    }
+    // A different phone session can replace the cookie while a tab is offline.
+    if (body.data.pairingId && body.data.pairingId !== (res.locals.device as PhoneDevice).id) {
+      res.status(409).json({ error: 'This message belongs to an earlier phone pairing.' });
       return;
     }
     let id = body.data.chat;

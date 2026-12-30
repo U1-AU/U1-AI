@@ -54,7 +54,7 @@ export interface HostHardwareTelemetry {
   platform: NodeJS.Platform;
   release: string;
   arch: string;
-  uptimeSec: number;
+  uptimeSec: number | null;
   cpu: {
     model: string;
     cores: number;
@@ -207,6 +207,15 @@ export async function collectHostHardwareTelemetry(
   const usedBytes = Math.max(0, totalBytes - freeBytes);
   const usedPct = totalBytes > 0 ? Number(((usedBytes / totalBytes) * 100).toFixed(1)) : 0;
 
+  // macOS can deny this one probe even when the other counters are available.
+  let uptimeSec: number | null = null;
+  try {
+    const seconds = os.uptime();
+    if (Number.isFinite(seconds) && seconds >= 0) uptimeSec = Math.floor(seconds);
+  } catch {
+    // Keep the other readings. Process uptime would misrepresent host uptime.
+  }
+
   const loadRaw = os.loadavg();
   const loadAvg: [number, number, number] = [
     Number((loadRaw[0] ?? 0).toFixed(2)),
@@ -264,7 +273,7 @@ export async function collectHostHardwareTelemetry(
     platform: os.platform(),
     release: os.release(),
     arch: os.arch(),
-    uptimeSec: Math.floor(os.uptime()),
+    uptimeSec,
     cpu: {
       model: cpus[0]?.model?.trim() || 'Unknown CPU',
       cores: cpus.length,

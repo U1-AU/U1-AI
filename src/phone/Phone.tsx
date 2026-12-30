@@ -14,6 +14,7 @@ interface BeforeInstallPromptEvent extends Event {
 }
 
 export interface QueuedPhoneMessage {
+  pairingId?: string;
   id: string;
   chat?: string;
   text: string;
@@ -117,6 +118,10 @@ function constantTimeEqual(a: string, b: string): boolean {
   return diff === 0;
 }
 
+export function messagesForPairing(items: QueuedPhoneMessage[], pairingId?: string) {
+  return pairingId ? items.filter(item => item.pairingId === pairingId) : [];
+}
+
 function readOfflineQueue(): QueuedPhoneMessage[] {
   try {
     const raw = localStorage.getItem(OFFLINE_QUEUE_KEY);
@@ -136,8 +141,9 @@ function writeOfflineQueue(items: QueuedPhoneMessage[]) {
   try {
     if (items.length === 0) localStorage.removeItem(OFFLINE_QUEUE_KEY);
     else localStorage.setItem(OFFLINE_QUEUE_KEY, JSON.stringify(items));
+    return true;
   } catch {
-    // Ignore storage quota or private-browsing errors cleanly.
+    return false;
   }
 }
 
@@ -154,8 +160,9 @@ function writePinHash(hash: string) {
     if (!hash) localStorage.removeItem(PIN_HASH_KEY);
     else localStorage.setItem(PIN_HASH_KEY, hash);
   } catch {
-    // Ignore storage write failures cleanly.
+    return false;
   }
+  return true;
 }
 
 function PinLockScreen({
@@ -165,7 +172,7 @@ function PinLockScreen({
 }: {
   storedHash: string;
   onUnlock: () => void;
-  onResetAndDisconnect: () => void;
+  onResetAndDisconnect: () => Promise<void>;
 }) {
   const [pin, setPin] = useState('');
   const [error, setError] = useState('');
@@ -209,7 +216,12 @@ function PinLockScreen({
       <button className="main" disabled={checking || pin.length < 4}>
         {checking ? 'Checking…' : 'Unlock'}
       </button>
-      <button type="button" className="leave" onClick={onResetAndDisconnect}>
+      <button type="button" className="leave" disabled={checking} onClick={async () => {
+        setChecking(true);
+        try { await onResetAndDisconnect(); }
+        catch (failure) { setError(say(failure)); }
+        finally { setChecking(false); }
+      }}>
         Forgot PIN? Reset &amp; disconnect
       </button>
     </form>
@@ -351,16 +363,39 @@ export function Phone() {
 
   const page = useRef<HTMLElement>(null);
 
+  const pairingId = view?.pairingId;
+  const generation = useRef(0);
+  const syncEpoch = useRef(0);
+  const clearSession = useCallback(() => {
+    generation.current++;
+    syncEpoch.current++;
+    setView(undefined);
+    setChat(undefined);
+    setText('');
+    setPinDraft('');
+    setPinConfirm('');
+    setPinPanelOpen(false);
+    setPaired(false);
+  }, []);
   const load = useCallback(async () => {
+    const active = ++generation.current;
     try {
-      setView(await ask<PhoneView>(`view${chat ? `?chat=${encodeURIComponent(chat)}` : ''}`));
+      const fresh = await ask<PhoneView>(`view${chat ? `?chat=${encodeURIComponent(chat)}` : ''}`);
+      if (active !== generation.current) return;
+      if (pairingId && pairingId !== fresh.pairingId) {
+        syncEpoch.current++;
+        setChat(undefined);
+        setText('');
+      }
+      setView(fresh);
       setPaired(true);
       setError('');
     } catch (failure) {
-      if (failure instanceof Refused && failure.needsCode) setPaired(false);
+      if (active !== generation.current) return;
+      if (failure instanceof Refused && failure.needsCode) clearSession();
       else setError(say(failure));
     }
-  }, [chat]);
+  }, [chat, clearSession, pairingId]);
 
   // Capture PWA beforeinstallprompt and appinstalled events
   useEffect(() => {
@@ -393,42 +428,44 @@ export function Phone() {
   }, []);
 
   const updateQueue = useCallback((updater: (prev: QueuedPhoneMessage[]) => QueuedPhoneMessage[]) => {
-    setQueue((prev) => {
-      const next = updater(prev);
-      writeOfflineQueue(next);
-      return next;
-    });
+    const next = updater(readOfflineQueue());
+    if (!writeOfflineQueue(next)) {
+      setError('This browser could not save the queue. Check available storage.');
+      return false;
+    }
+    setQueue(next);
+    return true;
   }, []);
 
   const flushQueue = useCallback(async () => {
     if (flushingRef.current || !online || !paired || locked) return;
-    const pending = readOfflineQueue();
+    const pending = messagesForPairing(readOfflineQueue(), pairingId);
     if (pending.length === 0) return;
 
+    const epoch = syncEpoch.current;
     flushingRef.current = true;
     setFlushing(true);
     setError('');
-    let remaining = [...pending];
     let lastChat: string | undefined;
 
     try {
       for (const item of pending) {
-        const made = await ask<{ chat: string }>('ask', { chat: item.chat, text: item.text });
+        if (epoch !== syncEpoch.current) break;
+        if (!messagesForPairing(readOfflineQueue(), pairingId).some(entry => entry.id === item.id)) continue;
+        const made = await ask<{ chat: string }>('ask', { pairingId, chat: item.chat, text: item.text });
         lastChat = made.chat;
-        remaining = remaining.filter((entry) => entry.id !== item.id);
-        writeOfflineQueue(remaining);
-        setQueue(remaining);
+        if (!updateQueue(items => items.filter(entry => entry.id !== item.id || entry.pairingId !== pairingId))) break;
       }
-      if (lastChat && !chat) setChat(lastChat);
+      if (epoch === syncEpoch.current && lastChat && !chat) setChat(lastChat);
     } catch (failure) {
-      if (failure instanceof Refused && failure.needsCode) setPaired(false);
+      if (failure instanceof Refused && failure.needsCode) clearSession();
       else setError(say(failure));
     } finally {
       flushingRef.current = false;
       setFlushing(false);
-      await load();
+      if (epoch === syncEpoch.current) await load();
     }
-  }, [online, paired, locked, chat, load]);
+  }, [online, paired, locked, chat, load, pairingId, clearSession, updateQueue]);
 
   // Auto-flush queued offline messages in FIFO order when connectivity returns
   useEffect(() => {
@@ -489,7 +526,10 @@ export function Phone() {
         setPinMessage('Current PIN does not match.');
         return;
       }
-      writePinHash('');
+      if (!writePinHash('')) {
+        setPinMessage('Could not remove the PIN from this browser.');
+        return;
+      }
       setPinHash('');
       setPinDraft('');
       setPinConfirm('');
@@ -501,19 +541,27 @@ export function Phone() {
       return;
     }
     const digest = await hashPhonePin(pinDraft);
-    writePinHash(digest);
+    if (!writePinHash(digest)) {
+      setPinMessage('PIN was not saved. Check browser storage and try again.');
+      return;
+    }
     setPinHash(digest);
     setPinDraft('');
     setPinConfirm('');
     setPinPanelOpen(false);
   };
 
-  const handleResetPinAndDisconnect = () => {
+  const disconnect = async () => {
+    try {
+      await ask('leave', {});
+    } catch (failure) {
+      // A revoked session is already disconnected. A network failure proves nothing.
+      if (!(failure instanceof Refused && failure.needsCode)) throw failure;
+    }
+    clearSession();
     writePinHash('');
     setPinHash('');
     setLocked(false);
-    void ask('leave', {}).catch(() => {});
-    setPaired(false);
   };
 
   if (!paired) return <Pair onDone={() => void load()} />;
@@ -521,11 +569,8 @@ export function Phone() {
     return (
       <PinLockScreen
         storedHash={pinHash}
-        onUnlock={() => {
-          setLocked(false);
-          void load();
-        }}
-        onResetAndDisconnect={handleResetPinAndDisconnect}
+        onUnlock={() => setLocked(false)}
+        onResetAndDisconnect={disconnect}
       />
     );
   }
@@ -544,29 +589,35 @@ export function Phone() {
   const send = async (event: FormEvent) => {
     event.preventDefault();
     const words = text.trim();
-    if (!words || sending) return;
+    if (!words || sending || flushing) return;
+    if (!pairingId) {
+      setError('Connect to your computer before sending or queuing a message.');
+      return;
+    }
 
     if (!online) {
       const queued: QueuedPhoneMessage = {
+        pairingId,
         id: typeof globalThis.crypto?.randomUUID === 'function' ? globalThis.crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
         chat,
         text: words,
         queuedAt: Date.now(),
       };
-      updateQueue((prev) => [...prev, queued]);
+      if (!updateQueue((prev) => [...prev, queued])) return;
       setText('');
       setError('');
       return;
     }
 
     setSending(true);
-    const made = (await act(ask<{ chat: string }>('ask', { chat, text: words }))) as { chat: string } | undefined;
+    const made = (await act(ask<{ chat: string }>('ask', { pairingId, chat, text: words }))) as { chat: string } | undefined;
     if (made) {
       setText('');
       setChat(made.chat);
     }
     setSending(false);
   };
+  const syncable = messagesForPairing(queue, pairingId).length;
   const waiting = shown?.messages.flatMap((message) => message.calls.filter((call) => call.status === 'pending_approval')) ?? [];
   const row = (key: string, id: string | undefined, title: string, about: string, at?: number, kind?: string) => (
     <li key={key}>
@@ -603,7 +654,7 @@ export function Phone() {
           </button>
         )}
         {pinHash ? (
-          <button type="button" aria-label="Lock session" title="Lock session" onClick={() => setLocked(true)}>
+          <button type="button" aria-label="Lock session" title="Lock session" onClick={() => { syncEpoch.current++; generation.current++; setLocked(true); }}>
             <Lock />
           </button>
         ) : (
@@ -643,7 +694,9 @@ export function Phone() {
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap' }}>
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', fontSize: '14px', fontWeight: 500 }}>
                 {!online ? <WifiOff style={{ width: 16, height: 16, color: 'var(--warn)' }} /> : <RefreshCw style={{ width: 16, height: 16, color: 'var(--accent)' }} />}
-                {!online
+                {pairingId && queue.length > 0 && !syncable
+                  ? 'Messages from another pairing are held on this phone and will not be sent.'
+                  : !online
                   ? 'Offline — messages will queue locally and sync on reconnect.'
                   : flushing
                     ? 'Syncing queued messages…'
@@ -670,7 +723,7 @@ export function Phone() {
                 <button
                   type="button"
                   className="main"
-                  disabled={!online || flushing}
+                  disabled={!online || flushing || !syncable}
                   onClick={() => void flushQueue()}
                   style={{ padding: '6px 12px', borderRadius: '10px', fontSize: '13px', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
                 >
@@ -798,7 +851,8 @@ export function Phone() {
                   <button
                     type="button"
                     className="leave"
-                    onClick={() => void ask('leave', {}).then(() => setPaired(false), (failure) => setError(say(failure)))}
+                    disabled={flushing || sending}
+                    onClick={() => void disconnect().catch(failure => setError(say(failure)))}
                   >
                     Disconnect this phone
                   </button>
@@ -810,7 +864,7 @@ export function Phone() {
       </main>
       <form className="ask" onSubmit={send}>
         <textarea aria-label="Message" rows={1} placeholder={!online ? 'Offline — message will queue…' : chat ? 'Reply' : 'Ask anything...'} value={text} onChange={(event) => setText(event.target.value)} />
-        <button className="main" aria-label="Send" disabled={!text.trim() || sending || (online && Boolean(shown?.working)) || (online && waiting.length > 0)}>
+        <button className="main" aria-label="Send" disabled={!text.trim() || sending || flushing || (online && Boolean(shown?.working)) || (online && waiting.length > 0)}>
           <ArrowUp />
         </button>
       </form>
