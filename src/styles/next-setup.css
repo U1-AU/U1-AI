@@ -897,8 +897,11 @@
   }
 }
 
-/* ---------- Motion that respects the person */
+/* ---------- Motion that respects the person
+   Pseudo-elements cannot sit inside :is(), so they are listed on their own.
+   The switch's knob keeps its transform, which shows whether it is on. */
 :root[data-reduced-motion="true"] .welcome,
+:root[data-reduced-motion="true"] .welcome .welcome-card::before,
 :root[data-reduced-motion="true"]
   .welcome
   :is(
@@ -906,7 +909,6 @@
     .welcome-mark-glow,
     .welcome-mark-ring,
     .welcome-pulse,
-    .welcome-card::before,
     .like dd i
   ) {
   animation: none !important;
@@ -920,21 +922,23 @@
     .welcome-card,
     .welcome-cloud,
     .welcome-card-tick,
-    .welcome-switch::after,
     .welcome-go svg
   ) {
   transition: none !important;
   transform: none !important;
 }
+:root[data-reduced-motion="true"] .welcome .welcome-switch::after {
+  transition: none !important;
+}
 @media (prefers-reduced-motion: reduce) {
   .welcome,
+  .welcome .welcome-card::before,
   .welcome
     :is(
       .welcome-field i,
       .welcome-mark-glow,
       .welcome-mark-ring,
       .welcome-pulse,
-      .welcome-card::before,
       .like dd i
     ) {
     animation: none !important;
@@ -947,10 +951,12 @@
       .welcome-card,
       .welcome-cloud,
       .welcome-card-tick,
-      .welcome-switch::after,
       .welcome-go svg
     ) {
     transition: none !important;
     transform: none !important;
+  }
+  .welcome .welcome-switch::after {
+    transition: none !important;
   }
 }

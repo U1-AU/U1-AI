@@ -441,12 +441,12 @@
 @keyframes panelGrowX { from { transform: scaleX(0); } }
 @keyframes panelShimmer { to { background-position: -220% 0; } }
 
+:root[data-reduced-motion='true'] .inbox .inbox-card .inbox-progress::after,
+:root[data-reduced-motion='true'] .inbox .inbox-earlier summary::before,
 :root[data-reduced-motion='true'] :is(
   .inbox .inbox-card,
   .inbox .inbox-card .inbox-done,
-  .inbox .inbox-card .inbox-progress::after,
   .inbox .inbox-meter i,
-  .inbox .inbox-earlier summary::before,
   .inbox-skeleton,
   .analytics .tiles > div,
   .analytics .columns-bars i,

@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import { motion } from 'framer-motion';
 import { Check, Cpu, Gauge, HardDrive, MemoryStick, MonitorSmartphone } from 'lucide-react';
 import type { DownloadJob, HardwareProfile } from '../../shared/types';
@@ -32,11 +33,13 @@ export function picksFor(hardware: HardwareProfile): Array<[string, Recommended]
 /** What this computer is, read by U1 itself, and the models that suit it best. */
 export function ComputerCheck({ hardware, installed, downloads, onPull, onUse, onMore }: Props) {
   const reduce = useReducedMotionPreference();
+  // Home and the Models page can both show this card, so the heading's id is its own.
+  const heading = useId();
   if (!hardware) {
     return (
-      <section className="pc-check" data-reading aria-label="Best for this computer">
+      <section className="pc-check" data-reading aria-label="Best for this computer" aria-busy="true">
         <div className="pc-scan" aria-hidden="true" />
-        <p className="muted">Reading this computer…</p>
+        <p className="muted" role="status">Reading this computer…</p>
       </section>
     );
   }
@@ -52,14 +55,14 @@ export function ComputerCheck({ hardware, installed, downloads, onPull, onUse, o
     [HardDrive, 'Free space', formatBytes(hardware.diskFreeBytes, 0)],
   ];
   return (
-    <section className="pc-check" aria-labelledby="pc-check">
+    <section className="pc-check" aria-labelledby={heading}>
       <header>
         <span className="pc-chip" aria-hidden="true">
           <Gauge />
           <i className="pc-scan" />
         </span>
         <div>
-          <h2 id="pc-check">Best for this computer</h2>
+          <h2 id={heading}>Best for this computer</h2>
           <p>
             {computer.fast ? 'A graphics chip does the work, so answers come quickly.' : 'Models run on the processor here, so smaller ones answer fastest.'}{' '}
             {largest > 0 ? `Models up to about ${Math.round(largest)} GB run well.` : 'Cloud models with your own key suit it best.'}

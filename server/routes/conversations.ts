@@ -156,7 +156,7 @@ router.post('/api/conversations/import', (req, res) => {
 
 /** A separate chat with the messages up to `end`. */
 function copyOf(source: Conversation, end: number, title: string): Conversation {
-  const kept = source.messages.slice(0, end).map((message) => ({ ...message, id: crypto.randomUUID(), toolCalls: undefined, feedback: undefined }));
+  const kept = source.messages.slice(0, end).map((message) => ({ ...message, id: crypto.randomUUID(), toolCalls: undefined, feedback: undefined, reaction: undefined }));
   // The summary only applies when the copy contains everything that it covers.
   const through = source.messages.findIndex((message) => message.id === source.compacted?.throughId);
   const now = Date.now();

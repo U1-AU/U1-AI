@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Keyboard, X } from 'lucide-react';
+import { keepFocusIn, useReturnFocus } from '../lib/focus';
 
 export const SHORTCUTS_EVENT = 'u1:shortcuts';
 /** Opens the sheet from anywhere, such as a menu. */
@@ -16,10 +17,13 @@ const GROUPS: Array<[string, Array<[string, string]>]> = [
 /** Every keyboard shortcut on one sheet. */
 export function ShortcutsSheet() {
   const [open, setOpen] = useState(false);
+  const sheet = useRef<HTMLElement>(null);
+  useReturnFocus(open, sheet);
   useEffect(() => {
     const show = () => setOpen(true);
     const key = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key === '/') {
+        if (document.querySelector('dialog[open]')) return;
         event.preventDefault();
         setOpen((now) => !now);
       } else if (event.key === 'Escape') setOpen(false);
@@ -36,11 +40,14 @@ export function ShortcutsSheet() {
       {open && (
         <motion.div className="sheet-shade" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setOpen(false)}>
           <motion.section
+            ref={sheet}
             className="shortcuts"
             role="dialog"
             aria-modal="true"
             aria-labelledby="shortcuts-title"
+            tabIndex={-1}
             onClick={(event) => event.stopPropagation()}
+            onKeyDown={(event) => keepFocusIn(event, sheet.current)}
             initial={{ opacity: 0, y: 18, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 10, scale: 0.98 }}

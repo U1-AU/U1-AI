@@ -36,7 +36,6 @@
     "rehype-highlight": "^7.0.2",
     "remark-gfm": "^4.0.1",
     "remark-parse": "^11.0.0",
-    "simple-icons": "^16.42.0",
     "smol-toml": "^1.9.1",
     "unified": "^11.0.5",
     "write-excel-file": "^4.1.23",

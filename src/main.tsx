@@ -20,6 +20,7 @@ import './styles/next-voice.css';
 import './styles/next-panels.css';
 import './styles/next-mission.css';
 import './styles/next-setup.css';
+import './styles/next-light.css';
 
 restoreTheme();
 const page = new URLSearchParams(location.search);

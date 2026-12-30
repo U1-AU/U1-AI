@@ -184,8 +184,9 @@
 :root .mc-advanced > .mc-field { margin-top: 8px; }
 @keyframes mcFoldOpen { from { opacity: 0; transform: translateY(-3px); } }
 
-/* ---------- Motion that respects the person */
-:root[data-reduced-motion='true'] :is(.mc-tab, .mc-btn, .mc-input, .mc-select, .mc-textarea, .mc-advanced > summary, .mc-advanced > summary::before) {
+/* ---------- Motion that respects the person (pseudo-elements cannot sit inside :is(), so they are listed on their own) */
+:root[data-reduced-motion='true'] :is(.mc-tab, .mc-btn, .mc-input, .mc-select, .mc-textarea, .mc-advanced > summary),
+:root[data-reduced-motion='true'] .mc-advanced > summary::before {
   transition: none !important;
 }
 :root[data-reduced-motion='true'] .mc-advanced[open] > :not(summary) { animation: none !important; }
@@ -194,6 +195,7 @@
   :root .mc-advanced > summary,
   :root .mc-advanced > summary::before { transition: none; }
   :root .mc-advanced[open] > :not(summary) { animation: none; }
+  :root .mc-spin { animation: none !important; }
 }
 
 @media (max-width: 640px) {

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Check, ChevronDown, Eye, Hand, PencilLine, Zap, type LucideIcon } from 'lucide-react';
+import { moveBetween } from '../../lib/focus';
 
 export type Permission = 'ask' | 'edits' | 'auto' | 'plan';
 
@@ -23,11 +24,21 @@ export function PermissionPicker({
 }) {
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
+  const button = useRef<HTMLButtonElement>(null);
   const [, label, hint, Icon] = OPTIONS.find(([id]) => id === value) ?? OPTIONS[0];
+  // A run that starts while the menu is open closes it, as the old disabled dropdown did.
+  useEffect(() => {
+    if (disabled) setOpen(false);
+  }, [disabled]);
   useEffect(() => {
     if (!open) return;
     const away = (event: PointerEvent) => { if (!box.current?.contains(event.target as Node)) setOpen(false); };
-    const key = (event: KeyboardEvent) => { if (event.key === 'Escape') setOpen(false); };
+    const key = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      // The keyboard goes back to the button that opened the menu.
+      if (box.current?.contains(document.activeElement)) button.current?.focus();
+      setOpen(false);
+    };
     window.addEventListener('pointerdown', away);
     window.addEventListener('keydown', key);
     box.current?.querySelector<HTMLElement>('[aria-checked="true"]')?.focus();
@@ -38,17 +49,21 @@ export function PermissionPicker({
   }, [open]);
   return (
     <div className="permission" ref={box} data-value={value}>
-      <button type="button" className="permission-button" aria-label={`What U1 may do: ${label}`} aria-haspopup="menu" aria-expanded={open} title={hint} disabled={disabled} onClick={() => setOpen(!open)}>
+      <button ref={button} type="button" className="permission-button" aria-label={`What U1 may do: ${label}`} aria-haspopup="menu" aria-expanded={open} title={hint} disabled={disabled} onClick={() => setOpen(!open)}>
         <Icon aria-hidden="true" />
         <span>{label}</span>
         <ChevronDown aria-hidden="true" />
       </button>
       <AnimatePresence>
-        {open && (
+        {open && !disabled && (
           <motion.div
             className="permission-menu"
             role="menu"
             aria-label="What U1 may do"
+            onKeyDown={(event) => {
+              if (event.key === 'Tab') return setOpen(false);
+              moveBetween(event, [...(box.current?.querySelectorAll<HTMLElement>('[role="menuitemradio"]') ?? [])]);
+            }}
             initial={{ opacity: 0, y: 6, scale: 0.97 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 4, scale: 0.98 }}
@@ -61,6 +76,7 @@ export function PermissionPicker({
                 role="menuitemradio"
                 aria-checked={id === value}
                 onClick={() => {
+                  button.current?.focus();
                   onChange(id);
                   setOpen(false);
                 }}

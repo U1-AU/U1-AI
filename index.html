@@ -16,6 +16,7 @@
       .boot span::after{content:'';position:absolute;inset:0 60% 0 0;border-radius:3px;background:linear-gradient(90deg,#7b5cff,#3d8bff,#4fe0ff);animation:bootSlide 1.4s cubic-bezier(.4,0,.2,1) infinite}
       @keyframes bootFloat{50%{transform:translateY(-5px)}}@keyframes bootSlide{from{transform:translateX(-110%)}to{transform:translateX(260%)}}
       @media (prefers-reduced-motion:reduce){.boot *,.boot *::after{animation:none}}
+      @media (prefers-color-scheme:light){.boot{background:radial-gradient(120% 90% at 50% 0%,#ffffff,#f1f2f6 60%)}}
     </style>
     <script type="module" src="/src/main.tsx"></script>
   </body>

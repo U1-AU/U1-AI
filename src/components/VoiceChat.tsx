@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { sounds } from '../lib/sounds';
 import { nextSentences, SpeechDetector } from '../lib/speech';
 import { reducedMotion } from '../lib/theme';
+import { keepFocusIn, useReturnFocus } from '../lib/focus';
 import { Halo, type HaloMood } from './Halo';
 
 type Phase = 'starting' | 'listening' | 'hearing' | 'writing' | 'thinking' | 'speaking' | 'paused' | 'failed';
@@ -340,6 +341,8 @@ export function VoiceChat({
 
   // The loudness changes twenty times a second, so it goes straight to the page instead of through React.
   const screen = useRef<HTMLDivElement>(null);
+  // The keyboard stays in the voice screen while it is open, and goes back to where it was after.
+  useReturnFocus(true, screen);
   const bars = useRef<Array<HTMLElement | null>>([]);
   useEffect(() => {
     const root = screen.current;
@@ -389,7 +392,7 @@ export function VoiceChat({
   }, [showing]);
 
   return createPortal(
-    <div ref={screen} tabIndex={-1} className="voice-screen" role="dialog" aria-modal="true" aria-label="Voice conversation" data-phase={phase} data-mood={MOODS[phase]}>
+    <div ref={screen} tabIndex={-1} onKeyDown={(event) => keepFocusIn(event, screen.current)} className="voice-screen" role="dialog" aria-modal="true" aria-label="Voice conversation" data-phase={phase} data-mood={MOODS[phase]}>
       <div className="voice-sky" aria-hidden="true">
         <i />
         <i />

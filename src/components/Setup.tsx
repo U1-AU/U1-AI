@@ -114,9 +114,9 @@ function Finding({
         }}
       >
         {warn ? (
-          <TriangleAlert aria-label="Needs attention" />
+          <TriangleAlert role="img" aria-label="Needs attention" />
         ) : (
-          <Check aria-label="Good" />
+          <Check role="img" aria-label="Good" />
         )}
       </motion.span>
     </motion.li>

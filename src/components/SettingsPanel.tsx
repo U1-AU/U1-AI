@@ -13,6 +13,7 @@ import { BrainSettings } from './BrainSettings';
 import { PART_GROUPS, PART_INFO, PARTS, PartContext, SettingsPart, onWantedPart, type Part } from './SettingsPart';
 import { motion } from 'framer-motion';
 import { Search } from 'lucide-react';
+import { radioKeys } from '../lib/focus';
 
 const THEMES = [
   ['system', 'Match system'],
@@ -148,9 +149,9 @@ export function SettingsPanel({
           Theme
           <small>Light, dark, or the same as your Mac.</small>
         </span>
-        <div className="theme-tiles" role="radiogroup" aria-label="Theme">
-          {THEMES.map(([id, label]) => (
-            <button key={id} type="button" role="radio" aria-checked={settings.theme === id} className="theme-tile" data-look={id} onClick={() => void onUpdate({ theme: id })}>
+        <div className="theme-tiles" role="radiogroup" aria-label="Theme" onKeyDown={radioKeys}>
+          {THEMES.map(([id, label], index) => (
+            <button key={id} type="button" role="radio" aria-checked={settings.theme === id} tabIndex={settings.theme === id || (index === 0 && !THEMES.some(([theme]) => theme === settings.theme)) ? 0 : -1} className="theme-tile" data-look={id} onClick={() => void onUpdate({ theme: id })}>
               <span className="theme-preview" aria-hidden="true"><i /><i /><i /></span>
               {label}
             </button>
@@ -162,9 +163,9 @@ export function SettingsPanel({
           Accent colour
           <small>The colour of links, selection and focus.</small>
         </span>
-        <div className="swatches" role="radiogroup" aria-label="Accent colour">
-          {ACCENTS.map(([id, label]) => (
-            <button key={id} type="button" role="radio" aria-checked={settings.accent === id} aria-label={label} title={label} className="swatch" data-accent={id} onClick={() => void onUpdate({ accent: id })} />
+        <div className="swatches" role="radiogroup" aria-label="Accent colour" onKeyDown={radioKeys}>
+          {ACCENTS.map(([id, label], index) => (
+            <button key={id} type="button" role="radio" aria-checked={settings.accent === id} tabIndex={settings.accent === id || (index === 0 && !ACCENTS.some(([accent]) => accent === settings.accent)) ? 0 : -1} aria-label={label} title={label} className="swatch" data-accent={id} onClick={() => void onUpdate({ accent: id })} />
           ))}
         </div>
       </div>

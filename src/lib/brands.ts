@@ -14,13 +14,13 @@ const RULES: Array<[RegExp, string]> = [
   [/\bgemini\b/i, 'gemini'],
   [/\bqwen|\bqwq\b/i, 'qwen'],
   [/\bdeepseek/i, 'deepseek'],
-  [/\bllama\.?cpp\b|\bggml\b|\bgguf\b/i, 'llamacpp'],
+  [/\bllama\.?cpp\b/i, 'llamacpp'],
   [/\bllama|\bmeta\b|\bcodellama/i, 'meta'],
   [/\bmistral|\bmixtral|\bcodestral|\bdevstral|\bmagistral|\bministral|\bpixtral|\bvoxtral/i, 'mistral'],
   [/\bphi-?\d|\bphi\b|\bmicrosoft\b|\bbing\b|\bmicrosoft learn\b/i, 'microsoft'],
-  [/\bgranite\b|\bibm\b/i, 'ibm'],
+  [/\bgranite|\bibm\b/i, 'ibm'],
   [/\bnemotron|\bnvidia\b/i, 'nvidia'],
-  [/\bglm\b|\bglm-|\bzhipu|\bchatglm|\bcodegeex/i, 'zhipu'],
+  [/\bglm\d*|\bzhipu|\bchatglm|\bcodegeex/i, 'zhipu'],
   [/\bkimi\b|\bmoonshot/i, 'kimi'],
   [/\bminimax/i, 'minimax'],
   [/\bgrok\b/i, 'grok'],
@@ -40,9 +40,9 @@ const RULES: Array<[RegExp, string]> = [
   [/\bhunyuan/i, 'hunyuan'],
   [/\bbaichuan/i, 'baichuan'],
   [/\bstep-?\d|\bstepfun/i, 'stepfun'],
-  [/\bfalcon\b|\btii\b/i, 'tii'],
-  [/\bolmo\b|\btulu\b|\ballen ?ai\b/i, 'allenai'],
-  [/\blfm\b|\bliquid\b/i, 'liquid'],
+  [/\bfalcon|\btii\b/i, 'tii'],
+  [/\bolmo|\btulu|\ballen ?ai\b/i, 'allenai'],
+  [/\blfm\d*|\bliquid\b/i, 'liquid'],
   [/\bsolar\b|\bupstage/i, 'upstage'],
   [/\bjamba\b|\bai21/i, 'ai21'],
   // Where models run
@@ -180,7 +180,12 @@ export function brandOf(...hints: Array<string | undefined | null>): string | un
     const bare = provider ? text.slice(provider.length + 1) : text;
     // A name that fits a company whose logo U1 lacks gets none, never a wrong one.
     const rule = RULES.find(([pattern]) => pattern.test(bare));
-    if (rule) return BRAND_SLUGS.has(rule[1]) ? rule[1] : provider && BRAND_SLUGS.has(PROVIDERS[provider]) ? PROVIDERS[provider] : undefined;
+    if (rule) {
+      if (BRAND_SLUGS.has(rule[1])) return rule[1];
+      if (provider && BRAND_SLUGS.has(PROVIDERS[provider])) return PROVIDERS[provider];
+      // A company whose logo U1 lacks: try the next hint, such as the model's family, never a guess.
+      continue;
+    }
     if (provider && BRAND_SLUGS.has(PROVIDERS[provider])) return PROVIDERS[provider];
     const exact = PROVIDERS[text.toLowerCase()];
     if (exact && BRAND_SLUGS.has(exact)) return exact;

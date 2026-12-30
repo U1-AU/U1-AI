@@ -1,8 +1,9 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useId, useRef } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Box, ChevronsUpDown, Command, Keyboard, LayoutGrid, Monitor, Moon, Puzzle, Settings, Sun } from 'lucide-react';
 import { openShortcuts } from './ShortcutsSheet';
 import type { AppSettings } from '../../shared/types';
+import { moveBetween } from '../lib/focus';
 
 interface Props {
   open: boolean;
@@ -29,10 +30,17 @@ const THEMES = [
 /** The button at the foot of the sidebar, and the menu it opens: settings, theme and the places you visit less often. */
 export function AccountMenu(p: Props) {
   const box = useRef<HTMLDivElement>(null);
+  const button = useRef<HTMLButtonElement>(null);
+  const cardId = useId();
   useEffect(() => {
     if (!p.open) return;
     const away = (event: PointerEvent) => { if (!box.current?.contains(event.target as Node)) p.onOpenChange(false); };
-    const key = (event: KeyboardEvent) => { if (event.key === 'Escape') p.onOpenChange(false); };
+    const key = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      // The keyboard goes back to the button that opened the menu.
+      if (box.current?.contains(document.activeElement)) button.current?.focus();
+      p.onOpenChange(false);
+    };
     window.addEventListener('pointerdown', away);
     window.addEventListener('keydown', key);
     // The first item takes the keyboard, so arrows and Enter work at once.
@@ -43,15 +51,15 @@ export function AccountMenu(p: Props) {
     };
   }, [p.open]);
   const go = (run: () => void) => () => {
+    // The keyboard rests on the menu's button, unless what runs takes it elsewhere.
+    button.current?.focus();
     p.onOpenChange(false);
     run();
   };
   const move = (event: React.KeyboardEvent) => {
-    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
-    event.preventDefault();
-    const items = [...(box.current?.querySelectorAll<HTMLElement>('[role="menuitem"], [role="menuitemradio"]') ?? [])];
-    const at = items.indexOf(document.activeElement as HTMLElement);
-    items[(at + (event.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length]?.focus();
+    // Tab leaves the menu, and the menu closes behind it.
+    if (event.key === 'Tab') return p.onOpenChange(false);
+    moveBetween(event, [...(box.current?.querySelectorAll<HTMLElement>('[role="menuitem"], [role="menuitemradio"]') ?? [])]);
   };
   const items = [
     ['Settings', Settings, p.onSettings, '⌘,'],
@@ -70,20 +78,21 @@ export function AccountMenu(p: Props) {
             className="acct-menu"
             role="menu"
             aria-label="U1 menu"
+            aria-describedby={cardId}
             onKeyDown={move}
             initial={{ opacity: 0, y: 8, scale: 0.96, filter: 'blur(4px)' }}
             animate={{ opacity: 1, y: 0, scale: 1, filter: 'blur(0px)' }}
             exit={{ opacity: 0, y: 6, scale: 0.97, filter: 'blur(3px)' }}
             transition={{ type: 'spring', stiffness: 520, damping: 34, mass: 0.7 }}
           >
-            <div className="acct-card">
+            <div className="acct-card" id={cardId}>
               <span className="acct-orb" data-working={p.working > 0 || undefined} aria-hidden="true">U1</span>
               <span>
                 <b>This computer</b>
                 <small>{p.status}</small>
               </span>
             </div>
-            <div className="acct-sep" />
+            <div className="acct-sep" role="separator" />
             {items.map(([label, Icon, run, keys], index) => (
               <motion.button
                 key={label}
@@ -102,7 +111,7 @@ export function AccountMenu(p: Props) {
             ))}
             {p.onTheme && (
               <>
-                <div className="acct-sep" />
+                <div className="acct-sep" role="separator" />
                 <div className="acct-theme" role="group" aria-label="Theme">
                   {THEMES.map(([id, label, Icon]) => (
                     <button key={id} type="button" role="menuitemradio" aria-checked={p.theme === id} title={label} onClick={() => p.onTheme?.(id)}>
@@ -118,10 +127,12 @@ export function AccountMenu(p: Props) {
         )}
       </AnimatePresence>
       <button
+        ref={button}
         type="button"
         className="acct-button"
         aria-haspopup="menu"
         aria-expanded={p.open}
+        aria-label={p.slim ? `This computer: ${p.status}` : undefined}
         title={p.slim ? `This computer: ${p.status}` : undefined}
         onClick={() => p.onOpenChange(!p.open)}
       >

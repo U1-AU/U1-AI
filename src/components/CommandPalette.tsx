@@ -32,6 +32,7 @@ import type { AppSettings, Conversation, InstalledModel } from '../../shared/typ
 import type { DockTab } from './ChatHeader';
 import type { LibraryTab } from './LibraryPanel';
 import { BrandIcon } from './BrandIcon';
+import { useReturnFocus } from '../lib/focus';
 
 interface Command {
   id: string;
@@ -102,6 +103,8 @@ export function CommandPalette({
   const [query, setQuery] = useState('');
   const [index, setIndex] = useState(0);
   const list = useRef<HTMLDivElement>(null);
+  // When the menu closes, the keyboard goes back to where it was.
+  useReturnFocus(true);
 
   const commands: Command[] = [
     { id: 'new', group: 'Do', label: 'New chat or task', hint: '⌘N', icon: MessageSquarePlus, run: onNewChat },
@@ -189,6 +192,7 @@ export function CommandPalette({
   return (
     <dialog
       className="palette"
+      aria-label="Search and commands"
       ref={(node) => {
         if (node && !node.open) node.showModal();
       }}

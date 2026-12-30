@@ -224,7 +224,7 @@ export function Home(p: HomeProps) {
             <Download /> Pull your first model
           </button>
         )}
-        <motion.div className="starts" role="group" aria-label="Start with" initial={reduceMotion ? false : 'hidden'} animate="shown" variants={{ shown: { transition: { staggerChildren: 0.05, delayChildren: 0.35 } } }}>
+        {bodies.length > 0 && <motion.div className="starts" role="group" aria-label="Start with" initial={reduceMotion ? false : 'hidden'} animate="shown" variants={{ shown: { transition: { staggerChildren: 0.05, delayChildren: 0.35 } } }}>
           {STARTS.map(([label, Icon, text]) => (
             <motion.button
               key={label}
@@ -238,7 +238,7 @@ export function Home(p: HomeProps) {
               <Icon aria-hidden="true" /> {label}
             </motion.button>
           ))}
-        </motion.div>
+        </motion.div>}
       </div>
 
       <ComputerCheck

@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   Archive,
@@ -105,6 +105,13 @@ export function Sidebar(p: Props) {
   const [more, setMore] = useState<Record<string, number>>({});
   const [slim, setSlim] = useState(() => localStorage.getItem(SLIM) === 'on');
   const [menuOpen, setMenuOpen] = useState(false);
+  const [narrow, setNarrow] = useState(narrowScreen);
+  useEffect(() => {
+    const media = window.matchMedia('(max-width: 799px)');
+    const sync = () => setNarrow(media.matches);
+    media.addEventListener('change', sync);
+    return () => media.removeEventListener('change', sync);
+  }, []);
   const [moreOpen, setMoreOpen] = useState(() => localStorage.getItem(MORE_KEY) === 'on');
   const setMoreSaved = (next: boolean) => {
     setMoreOpen(next);
@@ -131,11 +138,11 @@ export function Sidebar(p: Props) {
       <button type="button" title={`${chat.title}\n${detail}`} aria-current={chat.id === p.activeId || undefined} onClick={() => p.onSelect(chat.id)}>
         <span className="side-title">{chat.title}</span>
         {state === 'running' ? (
-          <i className="spinner" aria-label="Working" />
+          <i className="spinner" role="img" aria-label="Working" />
         ) : state === 'needs' ? (
-          <i className="dot" data-tone="wait" aria-label="Needs you" />
+          <i className="dot" data-tone="wait" role="img" aria-label="Needs you" />
         ) : p.unread.has(chat.id) ? (
-          <i className="dot" aria-label="Finished since you last looked" />
+          <i className="dot" role="img" aria-label="Finished since you last looked" />
         ) : (
           <time>{age(chat.updatedAt)}</time>
         )}
@@ -206,10 +213,11 @@ export function Sidebar(p: Props) {
     );
   };
 
-  const slimNow = slim && !narrowScreen();
+  const slimNow = slim && !narrow;
   const status = !p.engineOnline ? 'Local engine is offline' : p.blocked ? 'Outside connections blocked' : `${p.models} ${p.models === 1 ? 'model' : 'models'} ready`;
-  const navItem = (key: string, label: string, Icon: typeof Search, run: () => void, extra?: ReactNode, pressed?: boolean, keys?: string) => (
-    <button key={key} type="button" className="sb-item" aria-pressed={pressed || undefined} title={slimNow ? `${label}${keys ? ` (${keys})` : ''}` : undefined} onClick={run}>
+  // In the slim sidebar the labels are hidden, so each button carries its name itself.
+  const navItem = (key: string, label: string, Icon: typeof Search, run: () => void, extra?: ReactNode, pressed?: boolean, keys?: string, spoken = label, expanded?: boolean) => (
+    <button key={key} type="button" className="sb-item" aria-pressed={pressed || undefined} aria-expanded={expanded} aria-label={slimNow ? spoken : undefined} title={slimNow ? `${label}${keys ? ` (${keys})` : ''}` : undefined} onClick={run}>
       <Icon className="sb-glyph" />
       <span className="sb-label">{label}</span>
       {extra}
@@ -251,7 +259,7 @@ export function Sidebar(p: Props) {
               </button>
             </div>
 
-            <button type="button" className="sb-new" title={slimNow ? 'New chat (⌘N)' : undefined} onClick={() => p.onNewChat()}>
+            <button type="button" className="sb-new" aria-label={slimNow ? (p.view === 'code' ? 'New task' : 'New chat') : undefined} title={slimNow ? `${p.view === 'code' ? 'New task' : 'New chat'} (⌘N)` : undefined} onClick={() => p.onNewChat()}>
               <span className="sb-new-plus"><Plus /></span>
               <span className="sb-label">{p.view === 'code' ? 'New task' : 'New chat'}</span>
               <kbd className="sb-keys">⌘N</kbd>
@@ -269,10 +277,10 @@ export function Sidebar(p: Props) {
 
             <nav className="sb-nav" aria-label="Main">
               {navItem('search', 'Search', Search, p.onSearch, undefined, false, '⌘K')}
-              {navItem('inbox', 'Inbox', Inbox, () => p.onDock('inbox'), p.inboxCount > 0 ? <b className="sb-count">{p.inboxCount}</b> : undefined, p.dock === 'inbox')}
+              {navItem('inbox', 'Inbox', Inbox, () => p.onDock('inbox'), p.inboxCount > 0 ? <b className="sb-count">{p.inboxCount}</b> : undefined, p.dock === 'inbox', undefined, p.inboxCount > 0 ? `Inbox (${p.inboxCount})` : 'Inbox')}
               {navItem('scheduled', 'Scheduled', CalendarClock, p.onTasks)}
               {NAV.map(([id, name, Icon]) => navItem(id, name, Icon, () => p.onDock(id), undefined, p.dock === id))}
-              {navItem('more', moreOpen ? 'Less' : 'More', moreOpen ? ChevronUp : Ellipsis, () => setMoreSaved(!moreOpen), undefined, false)}
+              {navItem('more', moreOpen ? 'Less' : 'More', moreOpen ? ChevronUp : Ellipsis, () => setMoreSaved(!moreOpen), undefined, false, undefined, undefined, moreOpen)}
               <AnimatePresence initial={false}>
                 {(moreOpen || MORE.some(([id]) => p.dock === id)) && (
                   <motion.div className="sb-more" initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ type: 'spring', stiffness: 420, damping: 38 }}>
@@ -319,7 +327,7 @@ export function Sidebar(p: Props) {
             <footer className="rail-foot sb-foot">
               <AnimatePresence>
                 {p.working > 0 && (
-                  <motion.button type="button" className="stop-all sb-stop" title="Stop everything U1 is doing (⌘.)" onClick={p.onStopAll} initial={{ height: 0, opacity: 0 }} animate={{ height: 36, opacity: 1 }} exit={{ height: 0, opacity: 0 }}>
+                  <motion.button type="button" className="stop-all sb-stop" aria-label={slimNow ? 'Stop everything' : undefined} title="Stop everything U1 is doing (⌘.)" onClick={p.onStopAll} initial={{ height: 0, opacity: 0 }} animate={{ height: 36, opacity: 1 }} exit={{ height: 0, opacity: 0 }}>
                     <OctagonX /> <span className="sb-label">Stop everything</span>
                   </motion.button>
                 )}
