@@ -1,0 +1,5194 @@
+{
+  "schemaVersion": "1.0.0",
+  "total": 646,
+  "byEvidenceClass": {
+    "id-tested": 20,
+    "shared-test": 540,
+    "docs-only": 42,
+    "needs-device": 20,
+    "needs-outside-approval": 24
+  },
+  "p0ByEvidenceClass": {
+    "id-tested": 9,
+    "shared-test": 37,
+    "docs-only": 10,
+    "needs-device": 0,
+    "needs-outside-approval": 1
+  },
+  "codexStatusOfImplemented": {
+    "unassessed": 629,
+    "partial_verified_slice": 7,
+    "not in Codex ledger": 10
+  },
+  "integrity": [],
+  "requirements": [
+    {
+      "id": "U1-0001",
+      "title": "Product objective",
+      "priority": "P0",
+      "evidenceClass": "id-tested",
+      "widestTestShare": 51,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0002",
+      "title": "Execution mandate",
+      "priority": "P0",
+      "evidenceClass": "docs-only",
+      "widestTestShare": 51,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0003",
+      "title": "Repository audit",
+      "priority": "P0",
+      "evidenceClass": "docs-only",
+      "widestTestShare": 51,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0004",
+      "title": "Competitive research",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0005",
+      "title": "Feature registry",
+      "priority": "P0",
+      "evidenceClass": "docs-only",
+      "widestTestShare": 51,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0006",
+      "title": "Shared architecture",
+      "priority": "P0",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 123,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0007",
+      "title": "Everyday conversation",
+      "priority": "P0",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 6,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0008",
+      "title": "U1 Auto",
+      "priority": "P1",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 86,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0009",
+      "title": "Automatic brain installation",
+      "priority": "P1",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 96,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0010",
+      "title": "Model routing",
+      "priority": "P1",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 86,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0011",
+      "title": "Multi-model coordination",
+      "priority": "P1",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 123,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0012",
+      "title": "Answer verification",
+      "priority": "P1",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 96,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0013",
+      "title": "Personalisation",
+      "priority": "P1",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 99,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0014",
+      "title": "Memory",
+      "priority": "P1",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 99,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0015",
+      "title": "Knowledge search",
+      "priority": "P1",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 96,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0016",
+      "title": "Profiling",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 123,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0017",
+      "title": "Startup",
+      "priority": "P0",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 3,
+      "codexStatus": "partial_verified_slice"
+    },
+    {
+      "id": "U1-0018",
+      "title": "Latency",
+      "priority": "P1",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 86,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0019",
+      "title": "Hardware detection",
+      "priority": "P1",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 2,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0020",
+      "title": "Model discovery",
+      "priority": "P1",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 123,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0021",
+      "title": "Compatibility",
+      "priority": "P1",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 86,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0022",
+      "title": "Inference optimisation",
+      "priority": "P1",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 96,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0023",
+      "title": "Downloads",
+      "priority": "P1",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 1,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0024",
+      "title": "Installation verification",
+      "priority": "P1",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 96,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0025",
+      "title": "Benchmarking",
+      "priority": "P1",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 86,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0026",
+      "title": "Fallback",
+      "priority": "P1",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 86,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0027",
+      "title": "Scheduler",
+      "priority": "P1",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 93,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0028",
+      "title": "Costs",
+      "priority": "P1",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 86,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0029",
+      "title": "Design system",
+      "priority": "P1",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 123,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0030",
+      "title": "Animated core",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 123,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0031",
+      "title": "Startup animation",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 5,
+      "codexStatus": "partial_verified_slice"
+    },
+    {
+      "id": "U1-0032",
+      "title": "Homepage",
+      "priority": "P1",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 51,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0033",
+      "title": "Sidebar",
+      "priority": "P1",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 51,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0034",
+      "title": "Composer",
+      "priority": "P1",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 51,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0035",
+      "title": "Chat",
+      "priority": "P0",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 6,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0036",
+      "title": "Model selector",
+      "priority": "P1",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 1,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0037",
+      "title": "Microinteractions",
+      "priority": "P1",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 18,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0038",
+      "title": "Sounds",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 18,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0039",
+      "title": "Notifications",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 18,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0040",
+      "title": "Accessibility",
+      "priority": "P1",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 18,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0041",
+      "title": "Adaptive rendering",
+      "priority": "P1",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 18,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0042",
+      "title": "Realtime voice",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 2,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0043",
+      "title": "Live mode",
+      "priority": "P1",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 7,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0044",
+      "title": "Camera",
+      "priority": "P1",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 3,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0045",
+      "title": "Screen",
+      "priority": "P1",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 2,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0046",
+      "title": "Digital human",
+      "priority": "P1",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 10,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0047",
+      "title": "Avatar quality",
+      "priority": "P1",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 10,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0048",
+      "title": "Unified session",
+      "priority": "P1",
+      "evidenceClass": "id-tested",
+      "widestTestShare": 7,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0049",
+      "title": "Media privacy",
+      "priority": "P1",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 123,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0050",
+      "title": "GitHub discovery",
+      "priority": "P1",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 119,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0051",
+      "title": "Project detection",
+      "priority": "P1",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 119,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0052",
+      "title": "Project understanding",
+      "priority": "P1",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 119,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0053",
+      "title": "Project knowledge",
+      "priority": "P1",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 119,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0054",
+      "title": "Coding agent",
+      "priority": "P0",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 6,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0055",
+      "title": "Environment setup",
+      "priority": "P0",
+      "evidenceClass": "docs-only",
+      "widestTestShare": 51,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0056",
+      "title": "Live workspace",
+      "priority": "P1",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 119,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0057",
+      "title": "Preview",
+      "priority": "P1",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 51,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0058",
+      "title": "Visual editing",
+      "priority": "P1",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 123,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0059",
+      "title": "App builder",
+      "priority": "P1",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 123,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0060",
+      "title": "Automatic improvement",
+      "priority": "P1",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 65,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0061",
+      "title": "Deployment",
+      "priority": "P1",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 123,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0062",
+      "title": "Repository monitoring",
+      "priority": "P1",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 65,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0063",
+      "title": "Discord Release Logging",
+      "priority": "P1",
+      "evidenceClass": "docs-only",
+      "widestTestShare": 2,
+      "codexStatus": "partial_verified_slice"
+    },
+    {
+      "id": "U1-0064",
+      "title": "Grok Bot workforce",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 123,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0065",
+      "title": "Create Bot",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0066",
+      "title": "Dedicated computers",
+      "priority": "P2",
+      "evidenceClass": "needs-device",
+      "widestTestShare": 20,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0067",
+      "title": "Always-on execution",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 123,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0068",
+      "title": "Agent collaboration",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0069",
+      "title": "Specialist agents",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0070",
+      "title": "External communications",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 123,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0071",
+      "title": "Control centre",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0072",
+      "title": "Demonstration learning",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 123,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0073",
+      "title": "Creative studio",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 68,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0074",
+      "title": "Cinema",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 10,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0075",
+      "title": "AI director",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 68,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0076",
+      "title": "Image design",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 68,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0077",
+      "title": "Character continuity",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 68,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0078",
+      "title": "Marketing",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 68,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0079",
+      "title": "Audio music",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 4,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0080",
+      "title": "Games and 3D",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 10,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0081",
+      "title": "Visual workflow canvas",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0082",
+      "title": "Interactive artifacts",
+      "priority": "P1",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 68,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0083",
+      "title": "Export",
+      "priority": "P1",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 2,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0084",
+      "title": "Personal assistant",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0085",
+      "title": "Dashboard",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0086",
+      "title": "Documents",
+      "priority": "P1",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 68,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0087",
+      "title": "Education",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 71,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0088",
+      "title": "Translation",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 68,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0089",
+      "title": "Business",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 68,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0090",
+      "title": "Collaboration",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 68,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0091",
+      "title": "Family",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 71,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0092",
+      "title": "Smart home",
+      "priority": "P2",
+      "evidenceClass": "needs-device",
+      "widestTestShare": 20,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0093",
+      "title": "Localisation",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 18,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0094",
+      "title": "Autonomous trading",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 99,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0095",
+      "title": "Funded-account rules",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0096",
+      "title": "Broker exchange integrations",
+      "priority": "P2",
+      "evidenceClass": "needs-outside-approval",
+      "widestTestShare": 25,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0097",
+      "title": "Memecoin research",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 123,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0098",
+      "title": "Independent risk",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 99,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0099",
+      "title": "Strategy validation",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0100",
+      "title": "Wallet security",
+      "priority": "P2",
+      "evidenceClass": "needs-outside-approval",
+      "widestTestShare": 25,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0101",
+      "title": "Trading control centre",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0102",
+      "title": "Claude Codex ecosystem",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0103",
+      "title": "Skills",
+      "priority": "P1",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 2,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0104",
+      "title": "Plugins",
+      "priority": "P1",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 123,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0105",
+      "title": "MCP",
+      "priority": "P1",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 123,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0106",
+      "title": "Connectors",
+      "priority": "P1",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 123,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0107",
+      "title": "Hooks",
+      "priority": "P0",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 123,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0108",
+      "title": "Developer tooling",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0109",
+      "title": "Marketplace",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 123,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0110",
+      "title": "Visual automation",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0111",
+      "title": "Zero trust",
+      "priority": "P0",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 123,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0112",
+      "title": "Security standards",
+      "priority": "P0",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 123,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0113",
+      "title": "Encryption",
+      "priority": "P0",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 79,
+      "codexStatus": "partial_verified_slice"
+    },
+    {
+      "id": "U1-0114",
+      "title": "Key management",
+      "priority": "P0",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 79,
+      "codexStatus": "partial_verified_slice"
+    },
+    {
+      "id": "U1-0115",
+      "title": "Authentication",
+      "priority": "P0",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 36,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0116",
+      "title": "App hardening",
+      "priority": "P0",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 123,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0117",
+      "title": "Electron security",
+      "priority": "P0",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 3,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0118",
+      "title": "Mobile security",
+      "priority": "P0",
+      "evidenceClass": "needs-outside-approval",
+      "widestTestShare": 25,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0119",
+      "title": "Tamper resistance",
+      "priority": "P0",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 123,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0120",
+      "title": "Model supply chain",
+      "priority": "P0",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 123,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0121",
+      "title": "Safety gateway",
+      "priority": "P0",
+      "evidenceClass": "id-tested",
+      "widestTestShare": 99,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0122",
+      "title": "Prompt injection",
+      "priority": "P0",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 123,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0123",
+      "title": "Sandbox",
+      "priority": "P0",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 123,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0124",
+      "title": "Terminal security",
+      "priority": "P0",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 123,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0125",
+      "title": "Computer security",
+      "priority": "P0",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 123,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0126",
+      "title": "Browser security",
+      "priority": "P0",
+      "evidenceClass": "id-tested",
+      "widestTestShare": 123,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0127",
+      "title": "File security",
+      "priority": "P0",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 36,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0128",
+      "title": "GitHub security",
+      "priority": "P0",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 123,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0129",
+      "title": "Dependency supply chain",
+      "priority": "P0",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 14,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0130",
+      "title": "Plugin security",
+      "priority": "P0",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 123,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0131",
+      "title": "Connector security",
+      "priority": "P0",
+      "evidenceClass": "id-tested",
+      "widestTestShare": 123,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0132",
+      "title": "API security",
+      "priority": "P0",
+      "evidenceClass": "id-tested",
+      "widestTestShare": 123,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0133",
+      "title": "Database security",
+      "priority": "P0",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 79,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0134",
+      "title": "Memory security",
+      "priority": "P0",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 123,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0135",
+      "title": "Data loss prevention",
+      "priority": "P0",
+      "evidenceClass": "id-tested",
+      "widestTestShare": 99,
+      "codexStatus": "partial_verified_slice"
+    },
+    {
+      "id": "U1-0136",
+      "title": "Privacy",
+      "priority": "P0",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 123,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0137",
+      "title": "Media biometrics",
+      "priority": "P0",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 123,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0138",
+      "title": "Backup",
+      "priority": "P0",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 18,
+      "codexStatus": "partial_verified_slice"
+    },
+    {
+      "id": "U1-0139",
+      "title": "Monitoring",
+      "priority": "P0",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 123,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0140",
+      "title": "Incident response",
+      "priority": "P0",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 123,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0141",
+      "title": "Emergency stop",
+      "priority": "P0",
+      "evidenceClass": "id-tested",
+      "widestTestShare": 99,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0142",
+      "title": "Security centre",
+      "priority": "P0",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 99,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0143",
+      "title": "Suicide prevention",
+      "priority": "P1",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 99,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0144",
+      "title": "Mental wellbeing",
+      "priority": "P1",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 99,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0145",
+      "title": "Global crisis directory",
+      "priority": "P1",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 99,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0146",
+      "title": "Trusted contacts",
+      "priority": "P1",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 99,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0147",
+      "title": "Child safety",
+      "priority": "P1",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 99,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0148",
+      "title": "Bullying",
+      "priority": "P1",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 99,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0149",
+      "title": "Physical safety",
+      "priority": "P1",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 99,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0150",
+      "title": "Medical safety",
+      "priority": "P1",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 99,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0151",
+      "title": "Financial safety",
+      "priority": "P1",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 99,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0152",
+      "title": "Cyber safety",
+      "priority": "P1",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 123,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0153",
+      "title": "Lawful investigations",
+      "priority": "P1",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 68,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0154",
+      "title": "Creative safety",
+      "priority": "P1",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 68,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0155",
+      "title": "Legal research",
+      "priority": "P1",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 68,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0156",
+      "title": "Global compliance registry",
+      "priority": "P1",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 99,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0157",
+      "title": "Australian compliance",
+      "priority": "P1",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 99,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0158",
+      "title": "International compliance",
+      "priority": "P1",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 99,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0159",
+      "title": "Copyright",
+      "priority": "P1",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 99,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0160",
+      "title": "Human oversight",
+      "priority": "P1",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 99,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0161",
+      "title": "Health monitoring",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 92,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0162",
+      "title": "Recovery",
+      "priority": "P0",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 123,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0163",
+      "title": "Safe mode",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 92,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0164",
+      "title": "Self-repair",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 92,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0165",
+      "title": "Competitive research",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0166",
+      "title": "Self-improvement",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0167",
+      "title": "Learning outcomes",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 71,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0168",
+      "title": "Updates",
+      "priority": "P1",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 14,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0169",
+      "title": "Storage",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0170",
+      "title": "Desktop platforms",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 123,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0171",
+      "title": "Mobile platforms",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 11,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0172",
+      "title": "Web",
+      "priority": "P1",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 51,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0173",
+      "title": "Sync",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 65,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0174",
+      "title": "Remote workloads",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 123,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0175",
+      "title": "Offline",
+      "priority": "P1",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 1,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0176",
+      "title": "Import export",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 18,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0177",
+      "title": "Ownership",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 18,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0178",
+      "title": "Onboarding",
+      "priority": "P1",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 2,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0179",
+      "title": "Support",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 123,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0180",
+      "title": "Commercial tiers",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 18,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0181",
+      "title": "Payments",
+      "priority": "P2",
+      "evidenceClass": "needs-outside-approval",
+      "widestTestShare": 25,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0182",
+      "title": "Performance targets",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 18,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0183",
+      "title": "Performance dashboard",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 123,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0184",
+      "title": "Testing",
+      "priority": "P0",
+      "evidenceClass": "docs-only",
+      "widestTestShare": 51,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0185",
+      "title": "AI evaluation",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 119,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0186",
+      "title": "Security evaluation",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 119,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0187",
+      "title": "Human safety evaluation",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 119,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0188",
+      "title": "Usability",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 119,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0189",
+      "title": "Independent QA",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 119,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0190",
+      "title": "CI CD",
+      "priority": "P0",
+      "evidenceClass": "docs-only",
+      "widestTestShare": 51,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0191",
+      "title": "Permanent documentation",
+      "priority": "P0",
+      "evidenceClass": "docs-only",
+      "widestTestShare": 51,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0192",
+      "title": "Release gates",
+      "priority": "P0",
+      "evidenceClass": "docs-only",
+      "widestTestShare": 51,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0193",
+      "title": "Audit phase",
+      "priority": "P0",
+      "evidenceClass": "id-tested",
+      "widestTestShare": 51,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0194",
+      "title": "Security phase",
+      "priority": "P2",
+      "evidenceClass": "docs-only",
+      "widestTestShare": 123,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0195",
+      "title": "Performance phase",
+      "priority": "P2",
+      "evidenceClass": "docs-only",
+      "widestTestShare": 123,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0196",
+      "title": "UI phase",
+      "priority": "P2",
+      "evidenceClass": "docs-only",
+      "widestTestShare": 123,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0197",
+      "title": "Everyday intelligence phase",
+      "priority": "P2",
+      "evidenceClass": "docs-only",
+      "widestTestShare": 123,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0198",
+      "title": "Engineering phase",
+      "priority": "P2",
+      "evidenceClass": "docs-only",
+      "widestTestShare": 123,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0199",
+      "title": "Live phase",
+      "priority": "P2",
+      "evidenceClass": "docs-only",
+      "widestTestShare": 123,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0200",
+      "title": "Workforce phase",
+      "priority": "P2",
+      "evidenceClass": "docs-only",
+      "widestTestShare": 123,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0201",
+      "title": "Creative phase",
+      "priority": "P2",
+      "evidenceClass": "docs-only",
+      "widestTestShare": 123,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0202",
+      "title": "Specialist phase",
+      "priority": "P2",
+      "evidenceClass": "docs-only",
+      "widestTestShare": 123,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0203",
+      "title": "Platform phase",
+      "priority": "P2",
+      "evidenceClass": "docs-only",
+      "widestTestShare": 123,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0204",
+      "title": "Commercial phase",
+      "priority": "P2",
+      "evidenceClass": "docs-only",
+      "widestTestShare": 123,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0205",
+      "title": "Verification phase",
+      "priority": "P2",
+      "evidenceClass": "docs-only",
+      "widestTestShare": 123,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0206",
+      "title": "No fake functionality",
+      "priority": "P2",
+      "evidenceClass": "docs-only",
+      "widestTestShare": 123,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0207",
+      "title": "No unnecessary rewrite",
+      "priority": "P2",
+      "evidenceClass": "docs-only",
+      "widestTestShare": 123,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0208",
+      "title": "No uncontrolled autonomy",
+      "priority": "P2",
+      "evidenceClass": "docs-only",
+      "widestTestShare": 123,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0209",
+      "title": "No unverified superiority",
+      "priority": "P2",
+      "evidenceClass": "docs-only",
+      "widestTestShare": 123,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0210",
+      "title": "Unified experience",
+      "priority": "P2",
+      "evidenceClass": "docs-only",
+      "widestTestShare": 123,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0211",
+      "title": "Simplicity",
+      "priority": "P2",
+      "evidenceClass": "docs-only",
+      "widestTestShare": 123,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0212",
+      "title": "Security priority",
+      "priority": "P2",
+      "evidenceClass": "docs-only",
+      "widestTestShare": 123,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0213",
+      "title": "Actual execution",
+      "priority": "P2",
+      "evidenceClass": "docs-only",
+      "widestTestShare": 123,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0214",
+      "title": "Adaptive intelligence",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 123,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0215",
+      "title": "Context management",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 96,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0216",
+      "title": "Independent fact verification",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 96,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0217",
+      "title": "Multimodal knowledge",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 123,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0218",
+      "title": "Predictive analysis",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 123,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0219",
+      "title": "Custom training",
+      "priority": "P2",
+      "evidenceClass": "needs-outside-approval",
+      "widestTestShare": 25,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0220",
+      "title": "Distributed inference",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 123,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0221",
+      "title": "Visual OCR QR",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 123,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0222",
+      "title": "Spatial intelligence",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 123,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0223",
+      "title": "Analytics",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0224",
+      "title": "Universal specialists",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 123,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0225",
+      "title": "Asset management",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 26,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0226",
+      "title": "Troubleshooting",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 26,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0227",
+      "title": "Task durability",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 93,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0228",
+      "title": "Transaction integrity",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 93,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0229",
+      "title": "Resilience",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 92,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0230",
+      "title": "Feature management",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 92,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0231",
+      "title": "Enterprise",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 18,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0232",
+      "title": "Multi-tenant",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 18,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0233",
+      "title": "Data sovereignty",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 18,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0234",
+      "title": "AI threats",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 123,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0235",
+      "title": "Software security",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 123,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0236",
+      "title": "Disclosure",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 4,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0237",
+      "title": "Bug bounty",
+      "priority": "P2",
+      "evidenceClass": "needs-outside-approval",
+      "widestTestShare": 25,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0238",
+      "title": "Provenance",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 68,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0239",
+      "title": "Global regulation",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 4,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0240",
+      "title": "App stores",
+      "priority": "P2",
+      "evidenceClass": "needs-outside-approval",
+      "widestTestShare": 25,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0241",
+      "title": "Commercial tiers",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 18,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0242",
+      "title": "Marketplace",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 123,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0243",
+      "title": "Costs",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0244",
+      "title": "Analytics",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0245",
+      "title": "Customer success",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 123,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0246",
+      "title": "Continuity",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 123,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0247",
+      "title": "Provider architecture",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0248",
+      "title": "Future devices",
+      "priority": "P2",
+      "evidenceClass": "needs-device",
+      "widestTestShare": 20,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0249",
+      "title": "Orchestration",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0250",
+      "title": "Accessibility",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 18,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0251",
+      "title": "Red team",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 123,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0252",
+      "title": "Sustainability",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 26,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0253",
+      "title": "Simplicity",
+      "priority": "P2",
+      "evidenceClass": "docs-only",
+      "widestTestShare": 123,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0254",
+      "title": "Traceability",
+      "priority": "P2",
+      "evidenceClass": "docs-only",
+      "widestTestShare": 123,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0255",
+      "title": "Scope governance",
+      "priority": "P2",
+      "evidenceClass": "docs-only",
+      "widestTestShare": 123,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0256",
+      "title": "Implementation",
+      "priority": "P2",
+      "evidenceClass": "docs-only",
+      "widestTestShare": 123,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0257",
+      "title": "Mission Control",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 51,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0258",
+      "title": "Time Machine",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0259",
+      "title": "Digital Twin",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0260",
+      "title": "Smart Clipboard",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0261",
+      "title": "Universal Command",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0262",
+      "title": "Inbox",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0263",
+      "title": "Opportunity discovery",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0264",
+      "title": "Simulator",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0265",
+      "title": "Model Lab",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0266",
+      "title": "Workflow Recorder",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0267",
+      "title": "Knowledge Graph",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0268",
+      "title": "Decision support",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0269",
+      "title": "Collaboration Rooms",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0270",
+      "title": "Background tasks",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0271",
+      "title": "Emergency mode",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0272",
+      "title": "Verified intelligence improvement",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0273",
+      "title": "Token optimisation",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0274",
+      "title": "Defect intelligence",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0275",
+      "title": "UX intelligence",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0276",
+      "title": "Obsolete components",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0277",
+      "title": "API compatibility",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0278",
+      "title": "Database migration",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0279",
+      "title": "Offline sync",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 65,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0280",
+      "title": "Runaway agents",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0281",
+      "title": "Independent approval",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 18,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0282",
+      "title": "Orphan workloads",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0283",
+      "title": "Provider deprecation",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0284",
+      "title": "Data integrity",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0285",
+      "title": "Security policy versioning",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0286",
+      "title": "LTS",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0287",
+      "title": "Privacy diagnostics",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0288",
+      "title": "Verified docs",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0289",
+      "title": "Accessibility regression",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 18,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0290",
+      "title": "Capacity",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0291",
+      "title": "Recovery and digital legacy",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 18,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0292",
+      "title": "Service discontinuation",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 18,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0293",
+      "title": "Permanent competitive intelligence",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0294",
+      "title": "Controlled competitive implementation",
+      "priority": "P2",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0295",
+      "title": "Integrated ecosystem",
+      "priority": "P2",
+      "evidenceClass": "docs-only",
+      "widestTestShare": 123,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0296",
+      "title": "Brand",
+      "priority": "P2",
+      "evidenceClass": "docs-only",
+      "widestTestShare": 123,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0297",
+      "title": "Engineering priorities",
+      "priority": "P2",
+      "evidenceClass": "docs-only",
+      "widestTestShare": 123,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0298",
+      "title": "Release scope",
+      "priority": "P2",
+      "evidenceClass": "docs-only",
+      "widestTestShare": 123,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0299",
+      "title": "Consolidation",
+      "priority": "P2",
+      "evidenceClass": "docs-only",
+      "widestTestShare": 123,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0300",
+      "title": "Definition of done",
+      "priority": "P2",
+      "evidenceClass": "docs-only",
+      "widestTestShare": 123,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0301",
+      "title": "Execution",
+      "priority": "P2",
+      "evidenceClass": "docs-only",
+      "widestTestShare": 123,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0302",
+      "title": "Task decomposition",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 96,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0303",
+      "title": "Dynamic reasoning",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 96,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0304",
+      "title": "Model disagreement",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 96,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0305",
+      "title": "Confidence",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 96,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0306",
+      "title": "Missing information",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 96,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0307",
+      "title": "Clarification",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 96,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0308",
+      "title": "Math",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 96,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0309",
+      "title": "Science",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 96,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0310",
+      "title": "Stale information",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 96,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0311",
+      "title": "Personal evaluation",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0312",
+      "title": "Chat organisation",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0313",
+      "title": "Chat search",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0314",
+      "title": "Private chat",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0315",
+      "title": "Branching",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0316",
+      "title": "Sharing",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 68,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0317",
+      "title": "Styles",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 68,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0318",
+      "title": "Interactive chat",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 18,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0319",
+      "title": "Inline editing",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0320",
+      "title": "Followups",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 18,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0321",
+      "title": "Modalities",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 68,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0322",
+      "title": "Layouts",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0323",
+      "title": "Floating windows",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 7,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0324",
+      "title": "Tray",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0325",
+      "title": "Themes",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 18,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0326",
+      "title": "Background",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 68,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0327",
+      "title": "Sound preferences",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 18,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0328",
+      "title": "Focus",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 18,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0329",
+      "title": "Multiwindow",
+      "priority": "P3",
+      "evidenceClass": "id-tested",
+      "widestTestShare": 7,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0330",
+      "title": "Touch",
+      "priority": "P3",
+      "evidenceClass": "id-tested",
+      "widestTestShare": 7,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0331",
+      "title": "Adaptive UI",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 18,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0332",
+      "title": "Live annotations",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 7,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0333",
+      "title": "Object recognition",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 3,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0334",
+      "title": "Interpretation",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 68,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0335",
+      "title": "Meetings",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0336",
+      "title": "Actions",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0337",
+      "title": "Presentations",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0338",
+      "title": "Cooking",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 71,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0339",
+      "title": "Troubleshooting",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 26,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0340",
+      "title": "Group calls",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 10,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0341",
+      "title": "Handover",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 123,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0342",
+      "title": "Repository diagrams",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 68,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0343",
+      "title": "Database tools",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 26,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0344",
+      "title": "API tools",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0345",
+      "title": "Integration tests",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0346",
+      "title": "Visual tests",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 26,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0347",
+      "title": "Reproducibility",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0348",
+      "title": "Technical debt",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0349",
+      "title": "Migrations",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0350",
+      "title": "Release",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0351",
+      "title": "Store distribution",
+      "priority": "P3",
+      "evidenceClass": "needs-outside-approval",
+      "widestTestShare": 25,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0352",
+      "title": "Agent recruitment",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0353",
+      "title": "Assessment",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0354",
+      "title": "History",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0355",
+      "title": "Knowledge",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0356",
+      "title": "Shifts",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 123,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0357",
+      "title": "Teams",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0358",
+      "title": "Handover",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0359",
+      "title": "Supervisor",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0360",
+      "title": "Load balancing",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0361",
+      "title": "Suspension",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0362",
+      "title": "Website design",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 68,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0363",
+      "title": "Brand design",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 68,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0364",
+      "title": "Clothing",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 68,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0365",
+      "title": "Photography",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 68,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0366",
+      "title": "Advertising",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 68,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0367",
+      "title": "Video",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 10,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0368",
+      "title": "Music",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 4,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0369",
+      "title": "Game design",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 68,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0370",
+      "title": "Interior design",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 68,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0371",
+      "title": "Print",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 68,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0372",
+      "title": "Goals",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0373",
+      "title": "Budget",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0374",
+      "title": "Subscriptions",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0375",
+      "title": "Shopping",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0376",
+      "title": "Travel",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0377",
+      "title": "Vehicles",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0378",
+      "title": "Inventory",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0379",
+      "title": "Calendar",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0380",
+      "title": "Documents",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0381",
+      "title": "Expiry",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0382",
+      "title": "Health records",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 71,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0383",
+      "title": "Medication",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 71,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0384",
+      "title": "Appointments",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 71,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0385",
+      "title": "Baby tracking",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 71,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0386",
+      "title": "Pregnancy",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 71,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0387",
+      "title": "Fitness",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 71,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0388",
+      "title": "Nutrition",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 71,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0389",
+      "title": "Wearables",
+      "priority": "P3",
+      "evidenceClass": "needs-device",
+      "widestTestShare": 20,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0390",
+      "title": "Wellbeing",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 71,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0391",
+      "title": "Safety plans",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0392",
+      "title": "Market research",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 68,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0393",
+      "title": "Ideas",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 68,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0394",
+      "title": "SaaS",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 68,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0395",
+      "title": "Ecommerce",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 68,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0396",
+      "title": "Print on demand",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 68,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0397",
+      "title": "Support",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 68,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0398",
+      "title": "Sales",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 68,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0399",
+      "title": "Competitors",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 68,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0400",
+      "title": "Cashflow",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0401",
+      "title": "Revenue",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0402",
+      "title": "Portfolio",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0403",
+      "title": "Market data",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0404",
+      "title": "Funded accounts",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0405",
+      "title": "Strategy",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0406",
+      "title": "Simulation",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0407",
+      "title": "Crypto",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0408",
+      "title": "Financial data",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0409",
+      "title": "Tax",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0410",
+      "title": "Exposure",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 123,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0411",
+      "title": "Shutdown",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 123,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0412",
+      "title": "Credentials",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 123,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0413",
+      "title": "Network",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 123,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0414",
+      "title": "Phishing",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 123,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0415",
+      "title": "Quarantine",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 123,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0416",
+      "title": "Vulnerabilities",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 123,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0417",
+      "title": "Security posture",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 123,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0418",
+      "title": "Ransomware defence",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 123,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0419",
+      "title": "Configuration",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 123,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0420",
+      "title": "Forensics",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 123,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0421",
+      "title": "Incidents",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 123,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0422",
+      "title": "Literature",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 68,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0423",
+      "title": "Citations",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 68,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0424",
+      "title": "Papers",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 68,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0425",
+      "title": "IP",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 68,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0426",
+      "title": "Law",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 68,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0427",
+      "title": "History",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 68,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0428",
+      "title": "Geography",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 68,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0429",
+      "title": "Statistics",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 68,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0430",
+      "title": "Source verification",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 68,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0431",
+      "title": "Notebooks",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 68,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0432",
+      "title": "Watch",
+      "priority": "P3",
+      "evidenceClass": "needs-device",
+      "widestTestShare": 20,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0433",
+      "title": "Glasses",
+      "priority": "P3",
+      "evidenceClass": "needs-device",
+      "widestTestShare": 20,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0434",
+      "title": "AR",
+      "priority": "P3",
+      "evidenceClass": "needs-device",
+      "widestTestShare": 20,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0435",
+      "title": "VR",
+      "priority": "P3",
+      "evidenceClass": "needs-device",
+      "widestTestShare": 20,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0436",
+      "title": "TV",
+      "priority": "P3",
+      "evidenceClass": "needs-device",
+      "widestTestShare": 20,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0437",
+      "title": "Vehicle integrations",
+      "priority": "P3",
+      "evidenceClass": "needs-device",
+      "widestTestShare": 20,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0438",
+      "title": "NAS",
+      "priority": "P3",
+      "evidenceClass": "needs-device",
+      "widestTestShare": 20,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0439",
+      "title": "GPU",
+      "priority": "P3",
+      "evidenceClass": "needs-device",
+      "widestTestShare": 20,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0440",
+      "title": "Security keys",
+      "priority": "P3",
+      "evidenceClass": "needs-outside-approval",
+      "widestTestShare": 25,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0441",
+      "title": "Assistive technology",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 123,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0442",
+      "title": "Status",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 92,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0443",
+      "title": "SLA",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 92,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0444",
+      "title": "Sandbox",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 65,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0445",
+      "title": "Organisation",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 18,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0446",
+      "title": "Regional availability",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 18,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0447",
+      "title": "Cost",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 18,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0448",
+      "title": "Compliance",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 18,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0449",
+      "title": "Feedback",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 123,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0450",
+      "title": "Roadmap",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 123,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0451",
+      "title": "Sustainability",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 26,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0452",
+      "title": "Licensed U1 models",
+      "priority": "P3",
+      "evidenceClass": "needs-outside-approval",
+      "widestTestShare": 25,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0453",
+      "title": "Coding models",
+      "priority": "P3",
+      "evidenceClass": "needs-outside-approval",
+      "widestTestShare": 25,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0454",
+      "title": "Conversational models",
+      "priority": "P3",
+      "evidenceClass": "needs-outside-approval",
+      "widestTestShare": 25,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0455",
+      "title": "Multilingual models",
+      "priority": "P3",
+      "evidenceClass": "needs-outside-approval",
+      "widestTestShare": 25,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0456",
+      "title": "Evaluation datasets",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 5,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0457",
+      "title": "Personal adapters",
+      "priority": "P3",
+      "evidenceClass": "needs-outside-approval",
+      "widestTestShare": 25,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0458",
+      "title": "Synthetic data",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 5,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0459",
+      "title": "Dataset validation",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 5,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0460",
+      "title": "Mobile compression",
+      "priority": "P3",
+      "evidenceClass": "needs-outside-approval",
+      "widestTestShare": 25,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0461",
+      "title": "Model hosting",
+      "priority": "P3",
+      "evidenceClass": "needs-outside-approval",
+      "widestTestShare": 25,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0462",
+      "title": "Business teams",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 68,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0463",
+      "title": "SaaS operations",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 68,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0464",
+      "title": "Acquisition",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 68,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0465",
+      "title": "Conversion",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 68,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0466",
+      "title": "Retention",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 68,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0467",
+      "title": "Pricing",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 68,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0468",
+      "title": "Catalogue",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 68,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0469",
+      "title": "Procurement",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 68,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0470",
+      "title": "Forecasting",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 68,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0471",
+      "title": "Approved workflows",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 68,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0472",
+      "title": "Browser",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 26,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0473",
+      "title": "Tabs",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 26,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0474",
+      "title": "Research",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 26,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0475",
+      "title": "Summaries",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 26,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0476",
+      "title": "Translation",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 68,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0477",
+      "title": "Forms",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 26,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0478",
+      "title": "Comparison",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 26,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0479",
+      "title": "Automation",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 26,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0480",
+      "title": "Bookmarks",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 26,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0481",
+      "title": "Profiles",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 26,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0482",
+      "title": "App discovery",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 26,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0483",
+      "title": "App installation",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 26,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0484",
+      "title": "Crash diagnostics",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 26,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0485",
+      "title": "File organisation",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 26,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0486",
+      "title": "Duplicate files",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 26,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0487",
+      "title": "Storage",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 26,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0488",
+      "title": "Network",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 26,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0489",
+      "title": "Battery",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 26,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0490",
+      "title": "Maintenance",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 26,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0491",
+      "title": "Approved device control",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 26,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0492",
+      "title": "Construction",
+      "priority": "P3",
+      "evidenceClass": "needs-device",
+      "widestTestShare": 20,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0493",
+      "title": "BIM",
+      "priority": "P3",
+      "evidenceClass": "needs-device",
+      "widestTestShare": 20,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0494",
+      "title": "Agriculture",
+      "priority": "P3",
+      "evidenceClass": "needs-device",
+      "widestTestShare": 20,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0495",
+      "title": "Manufacturing",
+      "priority": "P3",
+      "evidenceClass": "needs-device",
+      "widestTestShare": 20,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0496",
+      "title": "Fleet",
+      "priority": "P3",
+      "evidenceClass": "needs-device",
+      "widestTestShare": 20,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0497",
+      "title": "Retail",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 68,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0498",
+      "title": "Hospitality",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 68,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0499",
+      "title": "Insurance",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 68,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0500",
+      "title": "HR",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 68,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0501",
+      "title": "Government",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 68,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0502",
+      "title": "Virtual environments",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 10,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0503",
+      "title": "Motion capture",
+      "priority": "P3",
+      "evidenceClass": "needs-device",
+      "widestTestShare": 20,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0504",
+      "title": "Procedural worlds",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 4,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0505",
+      "title": "Colour grading",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 4,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0506",
+      "title": "Dubbing",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 10,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0507",
+      "title": "Demos",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 68,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0508",
+      "title": "Catalogues",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 68,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0509",
+      "title": "3D printing",
+      "priority": "P3",
+      "evidenceClass": "needs-device",
+      "widestTestShare": 20,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0510",
+      "title": "CAD",
+      "priority": "P3",
+      "evidenceClass": "needs-device",
+      "widestTestShare": 20,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0511",
+      "title": "Simulation",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 68,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0512",
+      "title": "Personal timeline",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0513",
+      "title": "Journal",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0514",
+      "title": "Expiry",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0515",
+      "title": "Achievements",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0516",
+      "title": "Genealogy",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 71,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0517",
+      "title": "Decisions",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0518",
+      "title": "Goals",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0519",
+      "title": "Dashboard",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0520",
+      "title": "Briefings",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0521",
+      "title": "Recommendations",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 68,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0522",
+      "title": "Confidential computing",
+      "priority": "P3",
+      "evidenceClass": "needs-outside-approval",
+      "widestTestShare": 25,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0523",
+      "title": "Attestation",
+      "priority": "P3",
+      "evidenceClass": "needs-outside-approval",
+      "widestTestShare": 25,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0524",
+      "title": "Passkeys",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 4,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0525",
+      "title": "Short-lived credentials",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 123,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0526",
+      "title": "Cryptographic audits",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 123,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0527",
+      "title": "Differential privacy",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 5,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0528",
+      "title": "Federated learning",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 5,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0529",
+      "title": "Policy",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 123,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0530",
+      "title": "Containment",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 123,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0531",
+      "title": "Infrastructure verification",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 123,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0532",
+      "title": "Low bandwidth",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 65,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0533",
+      "title": "Offline",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 65,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0534",
+      "title": "Resume",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 65,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0535",
+      "title": "Adaptive audio video",
+      "priority": "P3",
+      "evidenceClass": "id-tested",
+      "widestTestShare": 7,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0536",
+      "title": "Regional models",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 123,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0537",
+      "title": "Redundancy",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 123,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0538",
+      "title": "Peer to peer",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 14,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0539",
+      "title": "LAN",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 14,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0540",
+      "title": "Delegation",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 123,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0541",
+      "title": "Outage recovery",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 65,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0542",
+      "title": "Developer certification",
+      "priority": "P3",
+      "evidenceClass": "needs-outside-approval",
+      "widestTestShare": 25,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0543",
+      "title": "Community skills",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0544",
+      "title": "Templates",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0545",
+      "title": "Enterprise",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 18,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0546",
+      "title": "Self hosting",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0547",
+      "title": "White label",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 68,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0548",
+      "title": "Education licensing",
+      "priority": "P3",
+      "evidenceClass": "needs-outside-approval",
+      "widestTestShare": 25,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0549",
+      "title": "Revenue share",
+      "priority": "P3",
+      "evidenceClass": "needs-outside-approval",
+      "widestTestShare": 25,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0550",
+      "title": "API",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0551",
+      "title": "Research development",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 68,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0552",
+      "title": "Always-on trading",
+      "priority": "P3",
+      "evidenceClass": "needs-outside-approval",
+      "widestTestShare": 25,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0553",
+      "title": "Funded accounts",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0554",
+      "title": "Lawful public insider disclosures",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0555",
+      "title": "Public whale intelligence",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 123,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0556",
+      "title": "Market intelligence",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 123,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0557",
+      "title": "Strategy lab",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0558",
+      "title": "Market regime",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0559",
+      "title": "Deterministic risk",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0560",
+      "title": "Funded protection",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0561",
+      "title": "Portfolio",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0562",
+      "title": "Execution",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0563",
+      "title": "Position management",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0564",
+      "title": "Capital preservation",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0565",
+      "title": "Secure wallet",
+      "priority": "P3",
+      "evidenceClass": "needs-outside-approval",
+      "widestTestShare": 25,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0566",
+      "title": "Scoped API",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0567",
+      "title": "Explicit live authorisation",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 4,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0568",
+      "title": "Overnight operations",
+      "priority": "P3",
+      "evidenceClass": "needs-outside-approval",
+      "widestTestShare": 25,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0569",
+      "title": "Supervisor",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0570",
+      "title": "Emergency shutdown",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0571",
+      "title": "Notifications",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 18,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0572",
+      "title": "Morning report",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0573",
+      "title": "Tax",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0574",
+      "title": "Legal compliance",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0575",
+      "title": "Prohibit unlawful market conduct",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0576",
+      "title": "Verified improvement",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0577",
+      "title": "Advanced brain architecture",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0578",
+      "title": "Goal Engine",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0579",
+      "title": "Reality Engine",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 123,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0580",
+      "title": "World Intelligence",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 123,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0581",
+      "title": "Personal operating intelligence",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0582",
+      "title": "Digital Concierge",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0583",
+      "title": "Negotiation assistant",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0584",
+      "title": "Innovation laboratory",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0585",
+      "title": "Universal input output",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 123,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0586",
+      "title": "Predictive maintenance",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 92,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0587",
+      "title": "Intelligence portability",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 18,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0588",
+      "title": "Trust Centre",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 99,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0589",
+      "title": "Digital rights",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 18,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0590",
+      "title": "Emergency resilience",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 65,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0591",
+      "title": "Universal accessibility",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 18,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0592",
+      "title": "Application intelligence",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0593",
+      "title": "Quality Council",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0594",
+      "title": "Global benchmark",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0595",
+      "title": "Developer ecosystem",
+      "priority": "P3",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 123,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0596",
+      "title": "Future technology division",
+      "priority": "P3",
+      "evidenceClass": "id-tested",
+      "widestTestShare": 25,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0597",
+      "title": "Universal agent harness",
+      "priority": "P1",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 141,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0598",
+      "title": "Capability fingerprinting",
+      "priority": "P1",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 86,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0599",
+      "title": "Dynamic intelligence scaling",
+      "priority": "P1",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 96,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0600",
+      "title": "Speculative decoding",
+      "priority": "P1",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 96,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0601",
+      "title": "Intelligent context caching",
+      "priority": "P1",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 96,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0602",
+      "title": "Model-specific prompt optimisation",
+      "priority": "P1",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 96,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0603",
+      "title": "Structured output enforcement",
+      "priority": "P1",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 96,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0604",
+      "title": "Intelligence regression testing",
+      "priority": "P1",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 119,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0605",
+      "title": "Confidence calibration",
+      "priority": "P1",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 86,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0606",
+      "title": "Task difficulty prediction",
+      "priority": "P1",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 86,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0607",
+      "title": "Durable execution",
+      "priority": "P1",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 93,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0608",
+      "title": "Event-sourced task history",
+      "priority": "P1",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 93,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0609",
+      "title": "Transactional execution",
+      "priority": "P1",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 93,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0610",
+      "title": "Compensating actions",
+      "priority": "P1",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 93,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0611",
+      "title": "A2A interoperability",
+      "priority": "P1",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 93,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0612",
+      "title": "Typed agent contracts",
+      "priority": "P1",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 93,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0613",
+      "title": "Distributed task leases",
+      "priority": "P1",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 93,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0614",
+      "title": "Capability negotiation",
+      "priority": "P1",
+      "evidenceClass": "id-tested",
+      "widestTestShare": 93,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0615",
+      "title": "Dynamic replanning",
+      "priority": "P1",
+      "evidenceClass": "id-tested",
+      "widestTestShare": 93,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0616",
+      "title": "Autonomy reliability limits",
+      "priority": "P1",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 93,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0617",
+      "title": "Information-flow controls",
+      "priority": "P1",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 99,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0618",
+      "title": "Agent-specific identities",
+      "priority": "P1",
+      "evidenceClass": "id-tested",
+      "widestTestShare": 93,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0619",
+      "title": "Short-lived capability tokens",
+      "priority": "P1",
+      "evidenceClass": "id-tested",
+      "widestTestShare": 93,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0620",
+      "title": "Tool contract verification",
+      "priority": "P1",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 93,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0621",
+      "title": "Shadow execution",
+      "priority": "P1",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 92,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0622",
+      "title": "Canary deployments",
+      "priority": "P1",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 92,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0623",
+      "title": "Chaos engineering",
+      "priority": "P1",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 92,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0624",
+      "title": "Tamper-evident receipts",
+      "priority": "P1",
+      "evidenceClass": "id-tested",
+      "widestTestShare": 93,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0625",
+      "title": "Independent policy enforcement",
+      "priority": "P1",
+      "evidenceClass": "id-tested",
+      "widestTestShare": 93,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0626",
+      "title": "Adversarial testing",
+      "priority": "P1",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 123,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0627",
+      "title": "Unified AI observability",
+      "priority": "P1",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 119,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0628",
+      "title": "Cost per successful task",
+      "priority": "P1",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 86,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0629",
+      "title": "Long-horizon benchmarks",
+      "priority": "P1",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 119,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0630",
+      "title": "Local-cloud migration",
+      "priority": "P1",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 65,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0631",
+      "title": "Skill semantic versioning",
+      "priority": "P1",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 92,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0632",
+      "title": "Compatibility contracts",
+      "priority": "P1",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 92,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0633",
+      "title": "Regional service discovery",
+      "priority": "P1",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 92,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0634",
+      "title": "Capacity forecasting",
+      "priority": "P1",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 92,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0635",
+      "title": "Real-world outcome evaluations",
+      "priority": "P1",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 92,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0636",
+      "title": "Progressive capability activation",
+      "priority": "P1",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 92,
+      "codexStatus": "unassessed"
+    },
+    {
+      "id": "U1-0637",
+      "title": "Inventory actual HEAD, dirty files, branches, prompt logs, open PRs, local checkout and all source files; preserve uncommitted work",
+      "priority": "P0",
+      "evidenceClass": "docs-only",
+      "widestTestShare": 51,
+      "codexStatus": null
+    },
+    {
+      "id": "U1-0638",
+      "title": "Fix local startup and browser preview",
+      "priority": "P0",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 123,
+      "codexStatus": null
+    },
+    {
+      "id": "U1-0639",
+      "title": "Implement encrypted local data storage with authenticated encryption, OS keychain-backed keys, tested migration, recovery and backups; never silently discard existing data",
+      "priority": "P0",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 79,
+      "codexStatus": null
+    },
+    {
+      "id": "U1-0640",
+      "title": "Audit dependency lockfile, Electron isolation, IPC allowlists, CSP, SSRF, path traversal, terminal sandbox, prompt injection, provider secrets and outbound network policy; independently verify fixes",
+      "priority": "P0",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 123,
+      "codexStatus": null
+    },
+    {
+      "id": "U1-0641",
+      "title": "Rebuild premium original U1 identity, adaptive sidebar, command palette, model picker, chat composer, project workspace, live preview, settings and mission control; support keyboard navigation, mobile layouts and reduced motion",
+      "priority": "P1",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 51,
+      "codexStatus": null
+    },
+    {
+      "id": "U1-0642",
+      "title": "Add original/licensed animated logo, startup sequence with real progress, streaming states, optional sound system, notification preferences, quiet hours and accessible alerts; never fake task progress",
+      "priority": "P1",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 18,
+      "codexStatus": null
+    },
+    {
+      "id": "U1-0643",
+      "title": "Preserve and test chat, response comparison, projects, Git checkpoints, approval-gated terminal, research, scheduled tasks, Canvas, voice, images, memory and knowledge; expose unavailable providers honestly",
+      "priority": "P0",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 6,
+      "codexStatus": null
+    },
+    {
+      "id": "U1-0644",
+      "title": "Run npm ci, npm run typecheck, npm test, npm run build and real desktop/browser smoke tests; capture baseline and post-change evidence",
+      "priority": "P0",
+      "evidenceClass": "docs-only",
+      "widestTestShare": 51,
+      "codexStatus": null
+    },
+    {
+      "id": "U1-0645",
+      "title": "Follow AGENTS",
+      "priority": "P0",
+      "evidenceClass": "shared-test",
+      "widestTestShare": 11,
+      "codexStatus": null
+    },
+    {
+      "id": "U1-0646",
+      "title": "Maintain a machine-readable traceability ledger for every ID 0001–0646, mapping implementation files, acceptance tests, evidence, blockers and status",
+      "priority": "P0",
+      "evidenceClass": "id-tested",
+      "widestTestShare": 51,
+      "codexStatus": null
+    }
+  ]
+}

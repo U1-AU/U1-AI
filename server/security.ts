@@ -25,7 +25,8 @@ export function isSafeMcpUrl(raw: string): boolean {
   try {
     const u = new URL(raw);
     if (u.protocol !== 'http:' && u.protocol !== 'https:') return false;
-    const h = u.hostname.toLowerCase().replace(/^\[|\]$/g, '');
+    // A trailing dot names the same host ("metadata.google.internal." is "metadata.google.internal").
+    const h = u.hostname.toLowerCase().replace(/^\[|\]$/g, '').replace(/\.+$/, '');
     if (!h) return false;
     // Allow explicit loopback for local MCP servers on this Mac
     if (h === '127.0.0.1' || h === 'localhost' || h === '::1') {
@@ -52,7 +53,7 @@ export async function assertSafeMcpUrl(
     throw new Error('U1 does not connect to addresses on your local network.');
   }
   const u = new URL(raw);
-  const h = u.hostname.toLowerCase().replace(/^\[|\]$/g, '');
+  const h = u.hostname.toLowerCase().replace(/^\[|\]$/g, '').replace(/\.+$/, '');
   if (h === '127.0.0.1' || h === 'localhost' || h === '::1' || net.isIP(h)) {
     return u;
   }

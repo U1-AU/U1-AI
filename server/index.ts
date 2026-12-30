@@ -22,6 +22,8 @@ import { routerRoutes } from './routes/router.js';
 import { collectiveRoutes } from './routes/collective.js';
 import { evidenceRoutes } from './routes/evidence.js';
 import { trustRoutes } from './routes/trust.js';
+import { emergencyStop } from './trustCenter.js';
+import { emergencyGate, installEmergencyHalt } from './emergencyHalt.js';
 import { intelligenceRoutes } from './routes/intelligence.js';
 import { opsRoutes } from './routes/ops.js';
 import { workspaceOpsRoutes } from './routes/workspaceOps.js';
@@ -112,6 +114,13 @@ app.use((req, res, next) => {
   next();
 });
 app.use(guardDoor);
+// Emergency stop: engaging it ends running answers and commands, and blocks new work until released.
+installEmergencyHalt(emergencyStop, {
+  stopTurns: () => turns.stopAll(),
+  stopJobs: () => { for (const job of runningJobs()) job.controller.abort(); },
+  stopCommands: stopAllCommands,
+}, (report) => console.warn(`Emergency stop engaged: ${report.reason}${report.failures.length ? ` (failed: ${report.failures.join('; ')})` : ''}`));
+app.use(emergencyGate(emergencyStop));
 const studio = studioRoutes(turns);
 setUpdateIdleCheck(() => !turns.size && !studio.tasks.list().some((task) => task.running)
   && !runningJobs().length && !hasRunningCommands() && !downloadManager.hasActive() && !store.getPendingApprovals().length);

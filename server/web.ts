@@ -49,7 +49,8 @@ export async function assertSafePublicUrl(rawUrl: string): Promise<URL> {
   if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
     throw new Error('Only http and https URLs are allowed.');
   }
-  const host = parsed.hostname.toLowerCase();
+  // A trailing dot names the same host, so "localhost." is checked as "localhost".
+  const host = parsed.hostname.toLowerCase().replace(/\.+$/, '');
   if (
     host === 'localhost' ||
     host.endsWith('.local') ||

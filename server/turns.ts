@@ -89,6 +89,11 @@ export class TurnManager {
     return turn.finished;
   }
 
+  /** Stops every turn, running or waiting, and resolves once all of them have ended. */
+  stopAll(): Promise<void> {
+    return Promise.all([...this.turns.keys()].map((id) => this.stop(id))).then(() => undefined);
+  }
+
   has(conversationId: string): boolean {
     return this.turns.has(conversationId);
   }

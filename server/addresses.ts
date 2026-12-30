@@ -16,8 +16,13 @@ for (const [address, prefix] of [
   PRIVATE.addSubnet(address, prefix, 'ipv4');
 }
 for (const [address, prefix] of [
-  ['::', 127],
+  // Unspecified, loopback and the old IPv4-compatible form (::127.0.0.1).
+  ['::', 96],
   ['64:ff9b::', 96],
+  // 6to4 (2002::/16) and Teredo (2001::/32) carry an IPv4 address inside them, which can be a private one.
+  ['2002::', 16],
+  ['2001::', 32],
+  ['100::', 64],
   ['fc00::', 7],
   ['fe80::', 10],
   ['ff00::', 8],
