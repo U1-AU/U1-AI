@@ -1,0 +1,682 @@
+# Consolidated requirement index
+
+IDs follow the reconstructed register supplied with the consolidated specification. They do not identify historical requirements. Entries start unassessed. See the [core beta ledger](core-beta.md) for the first assessment and acceptance checks.
+
+
+## Core intelligence
+
+- `U1-0001` Product objective
+- `U1-0002` Execution mandate
+- `U1-0003` Repository audit
+- `U1-0004` Competitive research
+- `U1-0005` Feature registry
+- `U1-0006` Shared architecture
+- `U1-0007` Everyday conversation
+- `U1-0008` U1 Auto
+- `U1-0009` Automatic brain installation
+- `U1-0010` Model routing
+- `U1-0011` Multi-model coordination
+- `U1-0012` Answer verification
+- `U1-0013` Personalisation
+- `U1-0014` Memory
+- `U1-0015` Knowledge search
+- `U1-0016` Profiling
+- `U1-0017` Startup
+- `U1-0018` Latency
+- `U1-0019` Hardware detection
+- `U1-0020` Model discovery
+- `U1-0021` Compatibility
+- `U1-0022` Inference optimisation
+- `U1-0023` Downloads
+- `U1-0024` Installation verification
+- `U1-0025` Benchmarking
+- `U1-0026` Fallback
+- `U1-0027` Scheduler
+- `U1-0028` Costs
+
+## Experience and engineering
+
+- `U1-0029` Design system
+- `U1-0030` Animated core
+- `U1-0031` Startup animation
+- `U1-0032` Homepage
+- `U1-0033` Sidebar
+- `U1-0034` Composer
+- `U1-0035` Chat
+- `U1-0036` Model selector
+- `U1-0037` Microinteractions
+- `U1-0038` Sounds
+- `U1-0039` Notifications
+- `U1-0040` Accessibility
+- `U1-0041` Adaptive rendering
+- `U1-0042` Realtime voice
+- `U1-0043` Live mode
+- `U1-0044` Camera
+- `U1-0045` Screen
+- `U1-0046` Digital human
+- `U1-0047` Avatar quality
+- `U1-0048` Unified session
+- `U1-0049` Media privacy
+- `U1-0050` GitHub discovery
+- `U1-0051` Project detection
+- `U1-0052` Project understanding
+- `U1-0053` Project knowledge
+- `U1-0054` Coding agent
+- `U1-0055` Environment setup
+- `U1-0056` Live workspace
+- `U1-0057` Preview
+- `U1-0058` Visual editing
+- `U1-0059` App builder
+- `U1-0060` Automatic improvement
+- `U1-0061` Deployment
+- `U1-0062` Repository monitoring
+- `U1-0063` Discord Release Logging
+
+## Workforce and creation
+
+- `U1-0064` Grok Bot workforce
+- `U1-0065` Create Bot
+- `U1-0066` Dedicated computers
+- `U1-0067` Always-on execution
+- `U1-0068` Agent collaboration
+- `U1-0069` Specialist agents
+- `U1-0070` External communications
+- `U1-0071` Control centre
+- `U1-0072` Demonstration learning
+- `U1-0073` Creative studio
+- `U1-0074` Cinema
+- `U1-0075` AI director
+- `U1-0076` Image design
+- `U1-0077` Character continuity
+- `U1-0078` Marketing
+- `U1-0079` Audio music
+- `U1-0080` Games and 3D
+- `U1-0081` Visual workflow canvas
+- `U1-0082` Interactive artifacts
+- `U1-0083` Export
+- `U1-0084` Personal assistant
+- `U1-0085` Dashboard
+- `U1-0086` Documents
+- `U1-0087` Education
+- `U1-0088` Translation
+- `U1-0089` Business
+- `U1-0090` Collaboration
+- `U1-0091` Family
+- `U1-0092` Smart home
+- `U1-0093` Localisation
+
+## Finance and extensions
+
+- `U1-0094` Autonomous trading
+- `U1-0095` Funded-account rules
+- `U1-0096` Broker exchange integrations
+- `U1-0097` Memecoin research
+- `U1-0098` Independent risk
+- `U1-0099` Strategy validation
+- `U1-0100` Wallet security
+- `U1-0101` Trading control centre
+- `U1-0102` Claude Codex ecosystem
+- `U1-0103` Skills
+- `U1-0104` Plugins
+- `U1-0105` MCP
+- `U1-0106` Connectors
+- `U1-0107` Hooks
+- `U1-0108` Developer tooling
+- `U1-0109` Marketplace
+- `U1-0110` Visual automation
+
+## Security
+
+- `U1-0111` Zero trust
+- `U1-0112` Security standards
+- `U1-0113` Encryption
+- `U1-0114` Key management
+- `U1-0115` Authentication
+- `U1-0116` App hardening
+- `U1-0117` Electron security
+- `U1-0118` Mobile security
+- `U1-0119` Tamper resistance
+- `U1-0120` Model supply chain
+- `U1-0121` Safety gateway
+- `U1-0122` Prompt injection
+- `U1-0123` Sandbox
+- `U1-0124` Terminal security
+- `U1-0125` Computer security
+- `U1-0126` Browser security
+- `U1-0127` File security
+- `U1-0128` GitHub security
+- `U1-0129` Dependency supply chain
+- `U1-0130` Plugin security
+- `U1-0131` Connector security
+- `U1-0132` API security
+- `U1-0133` Database security
+- `U1-0134` Memory security
+- `U1-0135` Data loss prevention
+- `U1-0136` Privacy
+- `U1-0137` Media biometrics
+- `U1-0138` Backup
+- `U1-0139` Monitoring
+- `U1-0140` Incident response
+- `U1-0141` Emergency stop
+- `U1-0142` Security centre
+
+## Human safety and law
+
+- `U1-0143` Suicide prevention
+- `U1-0144` Mental wellbeing
+- `U1-0145` Global crisis directory
+- `U1-0146` Trusted contacts
+- `U1-0147` Child safety
+- `U1-0148` Bullying
+- `U1-0149` Physical safety
+- `U1-0150` Medical safety
+- `U1-0151` Financial safety
+- `U1-0152` Cyber safety
+- `U1-0153` Lawful investigations
+- `U1-0154` Creative safety
+- `U1-0155` Legal research
+- `U1-0156` Global compliance registry
+- `U1-0157` Australian compliance
+- `U1-0158` International compliance
+- `U1-0159` Copyright
+- `U1-0160` Human oversight
+
+## Operations and platforms
+
+- `U1-0161` Health monitoring
+- `U1-0162` Recovery
+- `U1-0163` Safe mode
+- `U1-0164` Self-repair
+- `U1-0165` Competitive research
+- `U1-0166` Self-improvement
+- `U1-0167` Learning outcomes
+- `U1-0168` Updates
+- `U1-0169` Storage
+- `U1-0170` Desktop platforms
+- `U1-0171` Mobile platforms
+- `U1-0172` Web
+- `U1-0173` Sync
+- `U1-0174` Remote workloads
+- `U1-0175` Offline
+- `U1-0176` Import export
+- `U1-0177` Ownership
+- `U1-0178` Onboarding
+- `U1-0179` Support
+- `U1-0180` Commercial tiers
+- `U1-0181` Payments
+- `U1-0182` Performance targets
+- `U1-0183` Performance dashboard
+- `U1-0184` Testing
+- `U1-0185` AI evaluation
+- `U1-0186` Security evaluation
+- `U1-0187` Human safety evaluation
+- `U1-0188` Usability
+- `U1-0189` Independent QA
+- `U1-0190` CI CD
+- `U1-0191` Permanent documentation
+- `U1-0192` Release gates
+- `U1-0193` Audit phase
+- `U1-0194` Security phase
+- `U1-0195` Performance phase
+- `U1-0196` UI phase
+- `U1-0197` Everyday intelligence phase
+- `U1-0198` Engineering phase
+- `U1-0199` Live phase
+- `U1-0200` Workforce phase
+- `U1-0201` Creative phase
+- `U1-0202` Specialist phase
+- `U1-0203` Platform phase
+- `U1-0204` Commercial phase
+- `U1-0205` Verification phase
+- `U1-0206` No fake functionality
+- `U1-0207` No unnecessary rewrite
+- `U1-0208` No uncontrolled autonomy
+- `U1-0209` No unverified superiority
+- `U1-0210` Unified experience
+- `U1-0211` Simplicity
+- `U1-0212` Security priority
+- `U1-0213` Actual execution
+
+## Advanced architecture
+
+- `U1-0214` Adaptive intelligence
+- `U1-0215` Context management
+- `U1-0216` Independent fact verification
+- `U1-0217` Multimodal knowledge
+- `U1-0218` Predictive analysis
+- `U1-0219` Custom training
+- `U1-0220` Distributed inference
+- `U1-0221` Visual OCR QR
+- `U1-0222` Spatial intelligence
+- `U1-0223` Analytics
+- `U1-0224` Universal specialists
+- `U1-0225` Asset management
+- `U1-0226` Troubleshooting
+- `U1-0227` Task durability
+- `U1-0228` Transaction integrity
+- `U1-0229` Resilience
+- `U1-0230` Feature management
+- `U1-0231` Enterprise
+- `U1-0232` Multi-tenant
+- `U1-0233` Data sovereignty
+- `U1-0234` AI threats
+- `U1-0235` Software security
+- `U1-0236` Disclosure
+- `U1-0237` Bug bounty
+- `U1-0238` Provenance
+- `U1-0239` Global regulation
+- `U1-0240` App stores
+- `U1-0241` Commercial tiers
+- `U1-0242` Marketplace
+- `U1-0243` Costs
+- `U1-0244` Analytics
+- `U1-0245` Customer success
+- `U1-0246` Continuity
+- `U1-0247` Provider architecture
+- `U1-0248` Future devices
+- `U1-0249` Orchestration
+- `U1-0250` Accessibility
+- `U1-0251` Red team
+- `U1-0252` Sustainability
+- `U1-0253` Simplicity
+- `U1-0254` Traceability
+- `U1-0255` Scope governance
+- `U1-0256` Implementation
+
+## Operational intelligence
+
+- `U1-0257` Mission Control
+- `U1-0258` Time Machine
+- `U1-0259` Digital Twin
+- `U1-0260` Smart Clipboard
+- `U1-0261` Universal Command
+- `U1-0262` Inbox
+- `U1-0263` Opportunity discovery
+- `U1-0264` Simulator
+- `U1-0265` Model Lab
+- `U1-0266` Workflow Recorder
+- `U1-0267` Knowledge Graph
+- `U1-0268` Decision support
+- `U1-0269` Collaboration Rooms
+- `U1-0270` Background tasks
+- `U1-0271` Emergency mode
+- `U1-0272` Verified intelligence improvement
+- `U1-0273` Token optimisation
+- `U1-0274` Defect intelligence
+- `U1-0275` UX intelligence
+- `U1-0276` Obsolete components
+- `U1-0277` API compatibility
+- `U1-0278` Database migration
+- `U1-0279` Offline sync
+- `U1-0280` Runaway agents
+- `U1-0281` Independent approval
+- `U1-0282` Orphan workloads
+- `U1-0283` Provider deprecation
+- `U1-0284` Data integrity
+- `U1-0285` Security policy versioning
+- `U1-0286` LTS
+- `U1-0287` Privacy diagnostics
+- `U1-0288` Verified docs
+- `U1-0289` Accessibility regression
+- `U1-0290` Capacity
+- `U1-0291` Recovery and digital legacy
+- `U1-0292` Service discontinuation
+- `U1-0293` Permanent competitive intelligence
+- `U1-0294` Controlled competitive implementation
+- `U1-0295` Integrated ecosystem
+- `U1-0296` Brand
+- `U1-0297` Engineering priorities
+- `U1-0298` Release scope
+- `U1-0299` Consolidation
+- `U1-0300` Definition of done
+- `U1-0301` Execution
+
+## Additional product capabilities
+
+- `U1-0302` Task decomposition
+- `U1-0303` Dynamic reasoning
+- `U1-0304` Model disagreement
+- `U1-0305` Confidence
+- `U1-0306` Missing information
+- `U1-0307` Clarification
+- `U1-0308` Math
+- `U1-0309` Science
+- `U1-0310` Stale information
+- `U1-0311` Personal evaluation
+- `U1-0312` Chat organisation
+- `U1-0313` Chat search
+- `U1-0314` Private chat
+- `U1-0315` Branching
+- `U1-0316` Sharing
+- `U1-0317` Styles
+- `U1-0318` Interactive chat
+- `U1-0319` Inline editing
+- `U1-0320` Followups
+- `U1-0321` Modalities
+- `U1-0322` Layouts
+- `U1-0323` Floating windows
+- `U1-0324` Tray
+- `U1-0325` Themes
+- `U1-0326` Background
+- `U1-0327` Sound preferences
+- `U1-0328` Focus
+- `U1-0329` Multiwindow
+- `U1-0330` Touch
+- `U1-0331` Adaptive UI
+- `U1-0332` Live annotations
+- `U1-0333` Object recognition
+- `U1-0334` Interpretation
+- `U1-0335` Meetings
+- `U1-0336` Actions
+- `U1-0337` Presentations
+- `U1-0338` Cooking
+- `U1-0339` Troubleshooting
+- `U1-0340` Group calls
+- `U1-0341` Handover
+- `U1-0342` Repository diagrams
+- `U1-0343` Database tools
+- `U1-0344` API tools
+- `U1-0345` Integration tests
+- `U1-0346` Visual tests
+- `U1-0347` Reproducibility
+- `U1-0348` Technical debt
+- `U1-0349` Migrations
+- `U1-0350` Release
+- `U1-0351` Store distribution
+- `U1-0352` Agent recruitment
+- `U1-0353` Assessment
+- `U1-0354` History
+- `U1-0355` Knowledge
+- `U1-0356` Shifts
+- `U1-0357` Teams
+- `U1-0358` Handover
+- `U1-0359` Supervisor
+- `U1-0360` Load balancing
+- `U1-0361` Suspension
+- `U1-0362` Website design
+- `U1-0363` Brand design
+- `U1-0364` Clothing
+- `U1-0365` Photography
+- `U1-0366` Advertising
+- `U1-0367` Video
+- `U1-0368` Music
+- `U1-0369` Game design
+- `U1-0370` Interior design
+- `U1-0371` Print
+- `U1-0372` Goals
+- `U1-0373` Budget
+- `U1-0374` Subscriptions
+- `U1-0375` Shopping
+- `U1-0376` Travel
+- `U1-0377` Vehicles
+- `U1-0378` Inventory
+- `U1-0379` Calendar
+- `U1-0380` Documents
+- `U1-0381` Expiry
+- `U1-0382` Health records
+- `U1-0383` Medication
+- `U1-0384` Appointments
+- `U1-0385` Baby tracking
+- `U1-0386` Pregnancy
+- `U1-0387` Fitness
+- `U1-0388` Nutrition
+- `U1-0389` Wearables
+- `U1-0390` Wellbeing
+- `U1-0391` Safety plans
+- `U1-0392` Market research
+- `U1-0393` Ideas
+- `U1-0394` SaaS
+- `U1-0395` Ecommerce
+- `U1-0396` Print on demand
+- `U1-0397` Support
+- `U1-0398` Sales
+- `U1-0399` Competitors
+- `U1-0400` Cashflow
+- `U1-0401` Revenue
+- `U1-0402` Portfolio
+- `U1-0403` Market data
+- `U1-0404` Funded accounts
+- `U1-0405` Strategy
+- `U1-0406` Simulation
+- `U1-0407` Crypto
+- `U1-0408` Financial data
+- `U1-0409` Tax
+- `U1-0410` Exposure
+- `U1-0411` Shutdown
+- `U1-0412` Credentials
+- `U1-0413` Network
+- `U1-0414` Phishing
+- `U1-0415` Quarantine
+- `U1-0416` Vulnerabilities
+- `U1-0417` Security posture
+- `U1-0418` Ransomware defence
+- `U1-0419` Configuration
+- `U1-0420` Forensics
+- `U1-0421` Incidents
+- `U1-0422` Literature
+- `U1-0423` Citations
+- `U1-0424` Papers
+- `U1-0425` IP
+- `U1-0426` Law
+- `U1-0427` History
+- `U1-0428` Geography
+- `U1-0429` Statistics
+- `U1-0430` Source verification
+- `U1-0431` Notebooks
+- `U1-0432` Watch
+- `U1-0433` Glasses
+- `U1-0434` AR
+- `U1-0435` VR
+- `U1-0436` TV
+- `U1-0437` Vehicle integrations
+- `U1-0438` NAS
+- `U1-0439` GPU
+- `U1-0440` Security keys
+- `U1-0441` Assistive technology
+- `U1-0442` Status
+- `U1-0443` SLA
+- `U1-0444` Sandbox
+- `U1-0445` Organisation
+- `U1-0446` Regional availability
+- `U1-0447` Cost
+- `U1-0448` Compliance
+- `U1-0449` Feedback
+- `U1-0450` Roadmap
+- `U1-0451` Sustainability
+
+## Extended ecosystem
+
+- `U1-0452` Licensed U1 models
+- `U1-0453` Coding models
+- `U1-0454` Conversational models
+- `U1-0455` Multilingual models
+- `U1-0456` Evaluation datasets
+- `U1-0457` Personal adapters
+- `U1-0458` Synthetic data
+- `U1-0459` Dataset validation
+- `U1-0460` Mobile compression
+- `U1-0461` Model hosting
+- `U1-0462` Business teams
+- `U1-0463` SaaS operations
+- `U1-0464` Acquisition
+- `U1-0465` Conversion
+- `U1-0466` Retention
+- `U1-0467` Pricing
+- `U1-0468` Catalogue
+- `U1-0469` Procurement
+- `U1-0470` Forecasting
+- `U1-0471` Approved workflows
+- `U1-0472` Browser
+- `U1-0473` Tabs
+- `U1-0474` Research
+- `U1-0475` Summaries
+- `U1-0476` Translation
+- `U1-0477` Forms
+- `U1-0478` Comparison
+- `U1-0479` Automation
+- `U1-0480` Bookmarks
+- `U1-0481` Profiles
+- `U1-0482` App discovery
+- `U1-0483` App installation
+- `U1-0484` Crash diagnostics
+- `U1-0485` File organisation
+- `U1-0486` Duplicate files
+- `U1-0487` Storage
+- `U1-0488` Network
+- `U1-0489` Battery
+- `U1-0490` Maintenance
+- `U1-0491` Approved device control
+- `U1-0492` Construction
+- `U1-0493` BIM
+- `U1-0494` Agriculture
+- `U1-0495` Manufacturing
+- `U1-0496` Fleet
+- `U1-0497` Retail
+- `U1-0498` Hospitality
+- `U1-0499` Insurance
+- `U1-0500` HR
+- `U1-0501` Government
+- `U1-0502` Virtual environments
+- `U1-0503` Motion capture
+- `U1-0504` Procedural worlds
+- `U1-0505` Colour grading
+- `U1-0506` Dubbing
+- `U1-0507` Demos
+- `U1-0508` Catalogues
+- `U1-0509` 3D printing
+- `U1-0510` CAD
+- `U1-0511` Simulation
+- `U1-0512` Personal timeline
+- `U1-0513` Journal
+- `U1-0514` Expiry
+- `U1-0515` Achievements
+- `U1-0516` Genealogy
+- `U1-0517` Decisions
+- `U1-0518` Goals
+- `U1-0519` Dashboard
+- `U1-0520` Briefings
+- `U1-0521` Recommendations
+- `U1-0522` Confidential computing
+- `U1-0523` Attestation
+- `U1-0524` Passkeys
+- `U1-0525` Short-lived credentials
+- `U1-0526` Cryptographic audits
+- `U1-0527` Differential privacy
+- `U1-0528` Federated learning
+- `U1-0529` Policy
+- `U1-0530` Containment
+- `U1-0531` Infrastructure verification
+- `U1-0532` Low bandwidth
+- `U1-0533` Offline
+- `U1-0534` Resume
+- `U1-0535` Adaptive audio video
+- `U1-0536` Regional models
+- `U1-0537` Redundancy
+- `U1-0538` Peer to peer
+- `U1-0539` LAN
+- `U1-0540` Delegation
+- `U1-0541` Outage recovery
+- `U1-0542` Developer certification
+- `U1-0543` Community skills
+- `U1-0544` Templates
+- `U1-0545` Enterprise
+- `U1-0546` Self hosting
+- `U1-0547` White label
+- `U1-0548` Education licensing
+- `U1-0549` Revenue share
+- `U1-0550` API
+- `U1-0551` Research development
+
+## Trading expansion
+
+- `U1-0552` Always-on trading
+- `U1-0553` Funded accounts
+- `U1-0554` Lawful public insider disclosures
+- `U1-0555` Public whale intelligence
+- `U1-0556` Market intelligence
+- `U1-0557` Strategy lab
+- `U1-0558` Market regime
+- `U1-0559` Deterministic risk
+- `U1-0560` Funded protection
+- `U1-0561` Portfolio
+- `U1-0562` Execution
+- `U1-0563` Position management
+- `U1-0564` Capital preservation
+- `U1-0565` Secure wallet
+- `U1-0566` Scoped API
+- `U1-0567` Explicit live authorisation
+- `U1-0568` Overnight operations
+- `U1-0569` Supervisor
+- `U1-0570` Emergency shutdown
+- `U1-0571` Notifications
+- `U1-0572` Morning report
+- `U1-0573` Tax
+- `U1-0574` Legal compliance
+- `U1-0575` Prohibit unlawful market conduct
+- `U1-0576` Verified improvement
+
+## Latest architectural additions
+
+- `U1-0577` Advanced brain architecture
+- `U1-0578` Goal Engine
+- `U1-0579` Reality Engine
+- `U1-0580` World Intelligence
+- `U1-0581` Personal operating intelligence
+- `U1-0582` Digital Concierge
+- `U1-0583` Negotiation assistant
+- `U1-0584` Innovation laboratory
+- `U1-0585` Universal input output
+- `U1-0586` Predictive maintenance
+- `U1-0587` Intelligence portability
+- `U1-0588` Trust Centre
+- `U1-0589` Digital rights
+- `U1-0590` Emergency resilience
+- `U1-0591` Universal accessibility
+- `U1-0592` Application intelligence
+- `U1-0593` Quality Council
+- `U1-0594` Global benchmark
+- `U1-0595` Developer ecosystem
+- `U1-0596` Future technology division
+
+## Latest engineering improvements
+
+- `U1-0597` Universal agent harness
+- `U1-0598` Capability fingerprinting
+- `U1-0599` Dynamic intelligence scaling
+- `U1-0600` Speculative decoding
+- `U1-0601` Intelligent context caching
+- `U1-0602` Model-specific prompt optimisation
+- `U1-0603` Structured output enforcement
+- `U1-0604` Intelligence regression testing
+- `U1-0605` Confidence calibration
+- `U1-0606` Task difficulty prediction
+- `U1-0607` Durable execution
+- `U1-0608` Event-sourced task history
+- `U1-0609` Transactional execution
+- `U1-0610` Compensating actions
+- `U1-0611` A2A interoperability
+- `U1-0612` Typed agent contracts
+- `U1-0613` Distributed task leases
+- `U1-0614` Capability negotiation
+- `U1-0615` Dynamic replanning
+- `U1-0616` Autonomy reliability limits
+- `U1-0617` Information-flow controls
+- `U1-0618` Agent-specific identities
+- `U1-0619` Short-lived capability tokens
+- `U1-0620` Tool contract verification
+- `U1-0621` Shadow execution
+- `U1-0622` Canary deployments
+- `U1-0623` Chaos engineering
+- `U1-0624` Tamper-evident receipts
+- `U1-0625` Independent policy enforcement
+- `U1-0626` Adversarial testing
+- `U1-0627` Unified AI observability
+- `U1-0628` Cost per successful task
+- `U1-0629` Long-horizon benchmarks
+- `U1-0630` Local-cloud migration
+- `U1-0631` Skill semantic versioning
+- `U1-0632` Compatibility contracts
+- `U1-0633` Regional service discovery
+- `U1-0634` Capacity forecasting
+- `U1-0635` Real-world outcome evaluations
+- `U1-0636` Progressive capability activation

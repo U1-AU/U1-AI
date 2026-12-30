@@ -14,6 +14,7 @@ import './live.css';
 import './styles/panels.css';
 import './styles/workspace.css';
 import './styles/activities.css';
+import './styles/flagship.css';
 import './shell.css';
 import './styles/next.css';
 import './styles/next-voice.css';

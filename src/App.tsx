@@ -1,3 +1,5 @@
+import { supportsChat } from '../shared/modelTags';
+import { every } from './lib/every';
 import { canRequestLocalSuggestion, mayPublishSuggestion, suggestionIdentity, suggestionKey, SuggestionAttempts, type SuggestionIdentity } from '../shared/suggestionPolicy';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -65,6 +67,8 @@ import {
   rankSecondOpinionModels,
   viewOf,
 } from './lib/appHelpers';
+import { BuildNotice } from './components/BuildNotice';
+import { canReloadUI } from './lib/buildNoticePolicy';
 import { useTelemetryPolling } from './lib/useTelemetryPolling';
 import { useAppShortcuts } from './lib/useAppShortcuts';
 import { useScreen } from './lib/useScreen';
@@ -150,7 +154,6 @@ export default function App() {
     }
   });
 
-  const initialBuildIdRef = useRef<string | null>(null);
   const dragDepthRef = useRef(0);
 
   const [alerts, setAlerts] = useState<AlertItem[]>([]);
@@ -355,7 +358,7 @@ export default function App() {
     );
   }, [learnFor]);
 
-  // Initial load + gentle update check
+  // Initial load
   useEffect(() => {
     void (async () => {
       try {
@@ -363,11 +366,6 @@ export default function App() {
         await Promise.all([refreshModels(), syncDownloads()]);
         // macOS takes a while to say which graphics chip it has.
         window.setTimeout(() => void api.getState().then((data) => library.setHardware(data.hardware), () => {}), 12_000);
-
-        void api.getBuildInfo().then((info) => {
-          setBuildInfo(info);
-          initialBuildIdRef.current = info.buildId;
-        }).catch(() => {});
       } catch (err) {
         pushToast(err instanceof Error ? err.message : 'Failed to connect to local server', 'error');
       }
@@ -375,13 +373,9 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const { telemetry, cpuHistory, streamElapsedMs } = useTelemetryPolling({
-    anyTurn,
-    hasActiveDownloads,
+  const { telemetry, cpuHistory, streamElapsedMs, buildNotice } = useTelemetryPolling({
     streamStartedAt,
-    initialBuildIdRef,
     setBuildInfo,
-    pushToast,
   });
 
   // Sync accent theme
@@ -491,8 +485,9 @@ export default function App() {
   const project = settings?.projects?.find(item=>item.id===activeConv?.projectId);
   const localOnly = Boolean(project?.localOnly);
   const isOnline = (name: string) => isModelOnline(name, models);
-  const usableModels = localOnly ? models.filter((model) => !isOnline(model.name)) : models;
-  const otherModels = rankSecondOpinionModels(models, activeModel, localOnly);
+  const chatModels = models.filter(supportsChat);
+  const usableModels = localOnly ? chatModels.filter((model) => !isOnline(model.name)) : chatModels;
+  const otherModels = rankSecondOpinionModels(chatModels, activeModel, localOnly);
 
   /** A plain chat starts on the first screen, so nothing is saved until something is sent. */
   const startNew = (where?: { project?: string; folder?: string }) => {
@@ -708,12 +703,12 @@ export default function App() {
     }
     // Auto picks the model on this computer that fits the message.
     let targetModel = askModel ?? activeModel;
-    if (!image && !askModel && autoRouteEnabled && models.filter((model) => !model.cloud).length > 1) {
+    if (!image && !askModel && autoRouteEnabled && chatModels.filter((model) => !model.cloud).length > 1) {
       const decision = pickSmartModel({
         prompt: text,
         attachments,
         mode: activeMode,
-        installed: models.filter((model) => !model.cloud),
+        installed: chatModels.filter((model) => !model.cloud),
         currentModel: activeModel,
         modelStats,
         memoryBytes: telemetry?.ramTotalBytes,
@@ -951,7 +946,7 @@ export default function App() {
     saveMemory: async (text) => {
       const saved = await api.addMemory(text, 'preference');
       setMemories((prev) => (prev.some((m) => m.id === saved.id) ? prev : [saved, ...prev]));
-      pushToast('U1 will remember this', 'success');
+      pushToast('Saved to memory', 'success');
     },
     savePlaybook: async (title, prompt) => {
       const saved = await api.addPlaybook({ title, prompt, source: 'manual' });
@@ -975,7 +970,7 @@ export default function App() {
       try {
         await api.deleteMemory(id);
         setMemories((prev) => prev.filter((item) => item.id !== id));
-        pushToast('Forgotten. U1 will not use it again.', 'success');
+        pushToast('Removed from memory.', 'success');
       } catch (err) {
         pushToast(err instanceof Error ? err.message : String(err), 'error');
       }
@@ -1431,6 +1426,11 @@ export default function App() {
 
       {/* Main Column */}
       <main data-view={page ? 'page' : homeOpen ? 'home' : studioView}>
+        {buildNotice && <BuildNotice notice={buildNotice} ready={canReloadUI({
+          turns: anyTurn, downloads: hasActiveDownloads, queued: queue.length > 0 || Boolean(nextSend),
+          approvals: resolvingIds.size > 0 || Boolean(lastMessage?.toolCalls?.some(call => call.status === 'pending_approval')), voice: voiceModalOpen || Boolean(speakingId),
+          taskRunning: tasks.some(task => Boolean(task.running)), temporary, compacting,
+        })} />}
         {studioView === 'chat' && !homeOpen && !page && (
           <ChatHeader
             title={empty || !activeConv ? 'New chat' : activeConv.title}
@@ -1519,7 +1519,7 @@ export default function App() {
                 conversation={activeConv}
                 workspacePath={activeWorkspace}
                 settings={settings}
-                models={models}
+                models={chatModels}
                 auditLog={auditLog}
                 artifacts={artifacts}
                 activeArtifactId={activeArtifactId}
@@ -1581,7 +1581,7 @@ export default function App() {
 
       <AppModals
         settings={settings}
-        models={models}
+        models={chatModels}
         usableModels={usableModels}
         otherModels={otherModels}
         activeModel={activeModel}
@@ -1679,7 +1679,7 @@ export default function App() {
           await applyUpdateSettings(patch);
           setSetupOpen(false);
           if (cloud) openModels('cloud');
-          if (download) pushToast(`Downloading ${download}. You can look around while it arrives.`, 'info');
+          if (download) pushToast(`Downloading ${download}. Choose it in setup when it is ready.`, 'info');
         }}
         onDismissToast={(id) => setToasts((prev) => prev.filter((toast) => toast.id !== id))}
         onToast={pushToast}

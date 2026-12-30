@@ -20,23 +20,15 @@ concurrency:
 
 jobs:
   package-macos:
-    runs-on: macos-15
+    runs-on: macos-15-intel
     timeout-minutes: 25
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - arch: arm64
-            electron_sha: 4b70082b29acbb746d1a0d4f20290ca7f988f2c07a29a2082b2b3b88bac79b1e
-          - arch: x64
-            electron_sha: 5f24b6b10fdc4c40ca1ff4927cc4f7f29a3743f63230a4970d10c282f5b8ab2f
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -47,47 +39,19 @@ jobs:
           npm run typecheck
           npm run build
 
-      - name: Download and verify pinned Electron v45.8.2 (${{ matrix.arch }})
-        env:
-          ARCH: ${{ matrix.arch }}
-          ELECTRON_SHA: ${{ matrix.electron_sha }}
+      - name: Prepare shared production app payload and icon
         run: |
           set -euo pipefail
-          ELECTRON_VER="v45.8.2"
-          ZIP_PATH="$RUNNER_TEMP/electron-${ELECTRON_VER}-darwin-${ARCH}.zip"
-          curl -fSL --retry 3 "https://github.com/electron/electron/releases/download/${ELECTRON_VER}/electron-${ELECTRON_VER}-darwin-${ARCH}.zip" -o "$ZIP_PATH"
-          ACTUAL_SHA="$(shasum -a 256 "$ZIP_PATH" | cut -d ' ' -f 1)"
-          if [[ "$ACTUAL_SHA" != "$ELECTRON_SHA" ]]; then
-            echo "Electron SHA-256 mismatch: expected $ELECTRON_SHA, got $ACTUAL_SHA" >&2
-            exit 1
-          fi
-          echo "Verified Electron ${ELECTRON_VER} (${ARCH}): ${ACTUAL_SHA}"
-
-      - name: Assemble signed standalone U1 Ai.app (${{ matrix.arch }})
-        env:
-          ARCH: ${{ matrix.arch }}
-        run: |
-          set -euo pipefail
-          ELECTRON_VER="v45.8.2"
-          VERSION="$(node -p "require('./package.json').version")"
           SOURCE_COMMIT="$(git rev-parse --verify HEAD)"
-          STAGE_DIR="$RUNNER_TEMP/stage-${ARCH}"
-          APP_PATH="$STAGE_DIR/U1 Ai.app"
-          APP_FILES="$APP_PATH/Contents/Resources/app"
-          rm -rf "$STAGE_DIR"
-          mkdir -p "$STAGE_DIR"
+          SHARED_DIR="$RUNNER_TEMP/app-payload"
+          rm -rf "$SHARED_DIR"
+          mkdir -p "$SHARED_DIR"
 
-          unzip -q "$RUNNER_TEMP/electron-${ELECTRON_VER}-darwin-${ARCH}.zip" -d "$STAGE_DIR"
-          mv "$STAGE_DIR/Electron.app" "$APP_PATH"
-          python3 ./build-icon.py "$STAGE_DIR/AppIcon.icns"
-          cp "$STAGE_DIR/AppIcon.icns" "$APP_PATH/Contents/Resources/AppIcon.icns"
-          rm -f "$APP_PATH/Contents/Resources/electron.icns" "$APP_PATH/Contents/Resources/default_app.asar"
+          python3 ./build-icon.py "$RUNNER_TEMP/AppIcon.icns"
+          cp -R electron u1.mjs dist dist-server package.json package-lock.json node_modules "$SHARED_DIR/"
+          (cd "$SHARED_DIR" && npm prune --omit=dev --ignore-scripts --no-audit --no-fund --offline)
 
-          mkdir -p "$APP_FILES"
-          cp -R electron u1.mjs dist dist-server package.json package-lock.json node_modules "$APP_FILES/"
-          (cd "$APP_FILES" && npm prune --omit=dev --ignore-scripts --no-audit --no-fund --offline)
-
-          node - "$APP_FILES" "$SOURCE_COMMIT" <<'NODE'
+          node - "$SHARED_DIR" "$SOURCE_COMMIT" <<'NODE'
           const fs = require('node:fs');
           const path = require('node:path');
           const [appFiles, sourceCommit] = process.argv.slice(2);
@@ -108,38 +72,163 @@ jobs:
           );
           NODE
 
-          /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName 'U1 Ai'" "$APP_PATH/Contents/Info.plist" 2>/dev/null \
-            || /usr/libexec/PlistBuddy -c "Add :CFBundleDisplayName string 'U1 Ai'" "$APP_PATH/Contents/Info.plist"
-          /usr/libexec/PlistBuddy -c "Set :CFBundleName 'U1 Ai'" "$APP_PATH/Contents/Info.plist"
-          /usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier local.aether.studio" "$APP_PATH/Contents/Info.plist"
-          /usr/libexec/PlistBuddy -c "Set :CFBundleIconFile AppIcon" "$APP_PATH/Contents/Info.plist"
-          /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $VERSION" "$APP_PATH/Contents/Info.plist"
-          /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $VERSION" "$APP_PATH/Contents/Info.plist"
-          /usr/libexec/PlistBuddy -c "Set :NSMicrophoneUsageDescription 'U1 Ai uses the microphone for local voice chat dictation.'" "$APP_PATH/Contents/Info.plist" 2>/dev/null \
-            || /usr/libexec/PlistBuddy -c "Add :NSMicrophoneUsageDescription string 'U1 Ai uses the microphone for local voice chat dictation.'" "$APP_PATH/Contents/Info.plist"
+      - name: Download, verify, assemble, and package arm64 & x64 macOS bundles
+        env:
+          MACOS_CERT_P12: ${{ secrets.MACOS_CERT_P12 }}
+          MACOS_CERT_PASSWORD: ${{ secrets.MACOS_CERT_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+        run: |
+          set -euo pipefail
+          ELECTRON_VER="v45.8.2"
+          VERSION="$(node -p "require('./package.json').version")"
+          OUT_DIR="$RUNNER_TEMP/out-macos"
+          rm -rf "$OUT_DIR"
+          mkdir -p "$OUT_DIR"
 
-          codesign --force --deep --sign - "$APP_PATH"
-          codesign --verify --deep --strict "$APP_PATH"
+          SIGN_MODE="adhoc"
+          SIGN_IDENTITY="-"
+          NOTARIZE_ENABLED="false"
+          KEYCHAIN_PATH=""
+          CERT_FILE="$RUNNER_TEMP/macos-signing-cert.p12"
 
-          OUT_DIR="$RUNNER_TEMP/out-${ARCH}"
-          DMG_SRC="$RUNNER_TEMP/dmg-src-${ARCH}"
-          mkdir -p "$OUT_DIR" "$DMG_SRC"
+          cleanup_signing() {
+            rm -f "$CERT_FILE"
+            if [[ -n "${KEYCHAIN_PATH:-}" && -f "$KEYCHAIN_PATH" ]]; then
+              security delete-keychain "$KEYCHAIN_PATH" >/dev/null 2>&1 || true
+            fi
+          }
+          trap cleanup_signing EXIT
 
-          # Create ZIP preserving macOS resource forks & symlinks
-          ditto -c -k --sequesterRsrc --keepParent "$APP_PATH" "$OUT_DIR/U1-Ai-macos-${ARCH}.zip"
+          if [[ -n "${MACOS_CERT_P12:-}" && -n "${MACOS_CERT_PASSWORD:-}" ]]; then
+            KEYCHAIN_PATH="$RUNNER_TEMP/u1-signing.keychain-db"
+            KEYCHAIN_PASS="$(openssl rand -hex 24)"
 
-          # Create drag-to-Applications DMG
-          cp -R "$APP_PATH" "$DMG_SRC/U1 Ai.app"
-          ln -s /Applications "$DMG_SRC/Applications"
-          hdiutil create -volname "U1 Ai" -srcfolder "$DMG_SRC" -ov -format UDZO "$OUT_DIR/U1-Ai-macos-${ARCH}.dmg"
+            security create-keychain -p "$KEYCHAIN_PASS" "$KEYCHAIN_PATH"
+            security set-keychain-settings -lut 21600 "$KEYCHAIN_PATH"
+            security unlock-keychain -p "$KEYCHAIN_PASS" "$KEYCHAIN_PATH"
 
-          (cd "$OUT_DIR" && shasum -a 256 "U1-Ai-macos-${ARCH}.dmg" "U1-Ai-macos-${ARCH}.zip" > "SHA256SUMS-${ARCH}.txt")
+            printf '%s' "$MACOS_CERT_P12" | base64 --decode > "$CERT_FILE"
+            security import "$CERT_FILE" \
+              -P "$MACOS_CERT_PASSWORD" \
+              -A -t cert -f pkcs12 \
+              -k "$KEYCHAIN_PATH" \
+              -T /usr/bin/codesign \
+              -T /usr/bin/security >/dev/null
+            rm -f "$CERT_FILE"
+
+            security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KEYCHAIN_PASS" "$KEYCHAIN_PATH" >/dev/null
+            security list-keychains -d user -s "$KEYCHAIN_PATH" login.keychain-db >/dev/null
+
+            FOUND_IDENTITY="$(security find-identity -v -p codesigning "$KEYCHAIN_PATH" | grep "Developer ID Application" | head -n 1 | awk -F'"' '{print $2}' || true)"
+            if [[ -n "$FOUND_IDENTITY" ]]; then
+              SIGN_MODE="developer-id"
+              SIGN_IDENTITY="$FOUND_IDENTITY"
+              echo "Configured Apple Developer ID Application signing."
+              if [[ -n "${APPLE_ID:-}" && -n "${APPLE_TEAM_ID:-}" && -n "${APPLE_APP_SPECIFIC_PASSWORD:-}" ]]; then
+                NOTARIZE_ENABLED="true"
+                echo "Configured Apple notarization via xcrun notarytool."
+              else
+                echo "Apple notarization credentials not fully configured; skipping xcrun notarytool."
+              fi
+            else
+              echo "No Developer ID Application identity found in certificate; falling back to verified ad-hoc signing."
+            fi
+          else
+            echo "Apple Developer ID secrets not configured; falling back to verified ad-hoc signing."
+          fi
+
+          for ENTRY in \
+            "arm64:4b70082b29acbb746d1a0d4f20290ca7f988f2c07a29a2082b2b3b88bac79b1e" \
+            "x64:5f24b6b10fdc4c40ca1ff4927cc4f7f29a3743f63230a4970d10c282f5b8ab2f"; do
+            ARCH="${ENTRY%%:*}"
+            ELECTRON_SHA="${ENTRY#*:}"
+            ZIP_PATH="$RUNNER_TEMP/electron-${ELECTRON_VER}-darwin-${ARCH}.zip"
+
+            curl -fSL --retry 3 "https://github.com/electron/electron/releases/download/${ELECTRON_VER}/electron-${ELECTRON_VER}-darwin-${ARCH}.zip" -o "$ZIP_PATH"
+            ACTUAL_SHA="$(shasum -a 256 "$ZIP_PATH" | cut -d ' ' -f 1)"
+            if [[ "$ACTUAL_SHA" != "$ELECTRON_SHA" ]]; then
+              echo "Electron SHA-256 mismatch for ${ARCH}: expected $ELECTRON_SHA, got $ACTUAL_SHA" >&2
+              exit 1
+            fi
+            echo "Verified Electron ${ELECTRON_VER} (${ARCH}): ${ACTUAL_SHA}"
+
+            STAGE_DIR="$RUNNER_TEMP/stage-${ARCH}"
+            APP_PATH="$STAGE_DIR/U1 Ai.app"
+            APP_FILES="$APP_PATH/Contents/Resources/app"
+            rm -rf "$STAGE_DIR"
+            mkdir -p "$STAGE_DIR"
+
+            unzip -q "$ZIP_PATH" -d "$STAGE_DIR"
+            mv "$STAGE_DIR/Electron.app" "$APP_PATH"
+            cp "$RUNNER_TEMP/AppIcon.icns" "$APP_PATH/Contents/Resources/AppIcon.icns"
+            rm -f "$APP_PATH/Contents/Resources/electron.icns" "$APP_PATH/Contents/Resources/default_app.asar"
+
+            cp -R "$RUNNER_TEMP/app-payload" "$APP_FILES"
+
+            /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName 'U1 Ai'" "$APP_PATH/Contents/Info.plist" 2>/dev/null \
+              || /usr/libexec/PlistBuddy -c "Add :CFBundleDisplayName string 'U1 Ai'" "$APP_PATH/Contents/Info.plist"
+            /usr/libexec/PlistBuddy -c "Set :CFBundleName 'U1 Ai'" "$APP_PATH/Contents/Info.plist"
+            /usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier local.aether.studio" "$APP_PATH/Contents/Info.plist"
+            /usr/libexec/PlistBuddy -c "Set :CFBundleIconFile AppIcon" "$APP_PATH/Contents/Info.plist"
+            /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $VERSION" "$APP_PATH/Contents/Info.plist"
+            /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $VERSION" "$APP_PATH/Contents/Info.plist"
+            /usr/libexec/PlistBuddy -c "Set :NSMicrophoneUsageDescription 'U1 Ai uses the microphone for local voice chat dictation.'" "$APP_PATH/Contents/Info.plist" 2>/dev/null \
+              || /usr/libexec/PlistBuddy -c "Add :NSMicrophoneUsageDescription string 'U1 Ai uses the microphone for local voice chat dictation.'" "$APP_PATH/Contents/Info.plist"
+
+            if [[ "$SIGN_MODE" == "developer-id" ]]; then
+              codesign --force --deep --options runtime --timestamp --keychain "$KEYCHAIN_PATH" --sign "$SIGN_IDENTITY" "$APP_PATH"
+              codesign --verify --deep --strict --verbose=2 "$APP_PATH"
+            else
+              codesign --force --deep --sign - "$APP_PATH"
+              codesign --verify --deep --strict "$APP_PATH"
+            fi
+
+            DMG_SRC="$RUNNER_TEMP/dmg-src-${ARCH}"
+            rm -rf "$DMG_SRC"
+            mkdir -p "$DMG_SRC"
+
+            ditto -c -k --sequesterRsrc --keepParent "$APP_PATH" "$OUT_DIR/U1-Ai-macos-${ARCH}.zip"
+
+            if [[ "$NOTARIZE_ENABLED" == "true" ]]; then
+              xcrun notarytool submit "$OUT_DIR/U1-Ai-macos-${ARCH}.zip" \
+                --apple-id "$APPLE_ID" \
+                --team-id "$APPLE_TEAM_ID" \
+                --password "$APPLE_APP_SPECIFIC_PASSWORD" \
+                --wait
+              xcrun stapler staple "$APP_PATH"
+              rm -f "$OUT_DIR/U1-Ai-macos-${ARCH}.zip"
+              ditto -c -k --sequesterRsrc --keepParent "$APP_PATH" "$OUT_DIR/U1-Ai-macos-${ARCH}.zip"
+            fi
+
+            cp -R "$APP_PATH" "$DMG_SRC/U1 Ai.app"
+            ln -s /Applications "$DMG_SRC/Applications"
+            hdiutil create -volname "U1 Ai" -srcfolder "$DMG_SRC" -ov -format UDZO "$OUT_DIR/U1-Ai-macos-${ARCH}.dmg"
+
+            if [[ "$SIGN_MODE" == "developer-id" ]]; then
+              codesign --force --timestamp --keychain "$KEYCHAIN_PATH" --sign "$SIGN_IDENTITY" "$OUT_DIR/U1-Ai-macos-${ARCH}.dmg"
+            fi
+
+            if [[ "$NOTARIZE_ENABLED" == "true" ]]; then
+              xcrun notarytool submit "$OUT_DIR/U1-Ai-macos-${ARCH}.dmg" \
+                --apple-id "$APPLE_ID" \
+                --team-id "$APPLE_TEAM_ID" \
+                --password "$APPLE_APP_SPECIFIC_PASSWORD" \
+                --wait
+              xcrun stapler staple "$OUT_DIR/U1-Ai-macos-${ARCH}.dmg"
+            fi
+
+            (cd "$OUT_DIR" && shasum -a 256 "U1-Ai-macos-${ARCH}.dmg" "U1-Ai-macos-${ARCH}.zip" > "SHA256SUMS-${ARCH}.txt")
+            rm -rf "$STAGE_DIR" "$DMG_SRC" "$ZIP_PATH"
+          done
+
           ls -lh "$OUT_DIR"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
-          name: u1-ai-macos-${{ matrix.arch }}
-          path: ${{ runner.temp }}/out-${{ matrix.arch }}/*
+          name: u1-ai-macos-bundles
+          path: ${{ runner.temp }}/out-macos/*
           retention-days: 30
           if-no-files-found: error
 
@@ -148,7 +237,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           path: release-assets
           merge-multiple: true

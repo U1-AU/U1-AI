@@ -18,6 +18,7 @@ import {
 import type { DownloadJob } from '../../shared/types';
 import { fitsMemory } from '../../shared/models';
 import { BrandIcon } from './BrandIcon';
+import { BrandLogo } from './BrandLogo';
 
 export type DiscoverSource = 'all' | 'ollama' | 'huggingface' | 'x' | 'open';
 export type DiscoverRole = 'all' | 'chatbot' | 'coding' | 'reasoning' | 'vision';
@@ -540,7 +541,11 @@ export function UnifiedPullModels({
             type="button"
             aria-pressed={source === item.id}
             onClick={() => setSource(item.id)}
+            style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
           >
+            {(item.id === 'ollama' || item.id === 'huggingface' || item.id === 'x') && (
+              <BrandLogo id={item.id} name={item.label} size={15} />
+            )}
             {item.label}
           </button>
         ))}
@@ -716,31 +721,13 @@ export function UnifiedPullModels({
                 >
                   {/* Header: Name, Provider, Source Badge, Trending */}
                   <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8 }}>
-                    <div style={{ minWidth: 0, flex: 1 }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                        <BrandIcon of={[model.name, model.provider]} size={18} />
-                        <b style={{ fontSize: 14, color: 'var(--text)', overflowWrap: 'anywhere' }}>{model.name}</b>
-                        <span
-                          className="pill"
-                          style={{
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            padding: '2px 8px',
-                            borderRadius: 999,
-                            fontSize: 11,
-                            fontWeight: 600,
-                            color: sourceMeta.color,
-                            background: sourceMeta.bg,
-                            border: '1px solid color-mix(in srgb, currentColor 22%, transparent)',
-                          }}
-                        >
-                          {sourceMeta.label}
-                        </span>
-                        {(model.tags.some((t) => /^(chatbot|chat|qa|general|conversation)$/i.test(t)) ||
-                          (model.scores.overall >= 82 && !model.tags.includes('coding-only'))) && (
+                    <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10, minWidth: 0, flex: 1 }}>
+                      <BrandLogo id={model.provider || model.source} name={model.name} size={26} />
+                      <div style={{ minWidth: 0, flex: 1 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                          <b style={{ fontSize: 14, color: 'var(--text)', overflowWrap: 'anywhere' }}>{model.name}</b>
                           <span
                             className="pill"
-                            title="Conversational chatbot — answers everyday questions like ChatGPT"
                             style={{
                               display: 'inline-flex',
                               alignItems: 'center',
@@ -748,16 +735,36 @@ export function UnifiedPullModels({
                               borderRadius: 999,
                               fontSize: 11,
                               fontWeight: 600,
-                              color: 'var(--accent-a)',
-                              background: 'var(--accent-soft)',
-                              border: '1px solid color-mix(in srgb, var(--accent-a) 28%, transparent)',
+                              color: sourceMeta.color,
+                              background: sourceMeta.bg,
+                              border: '1px solid color-mix(in srgb, currentColor 22%, transparent)',
                             }}
                           >
-                            Chatbot
+                            {sourceMeta.label}
                           </span>
-                        )}
+                          {(model.tags.some((t) => /^(chatbot|chat|qa|general|conversation)$/i.test(t)) ||
+                            (model.scores.overall >= 82 && !model.tags.includes('coding-only'))) && (
+                            <span
+                              className="pill"
+                              title="Conversational chatbot — answers everyday questions like ChatGPT"
+                              style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                padding: '2px 8px',
+                                borderRadius: 999,
+                                fontSize: 11,
+                                fontWeight: 600,
+                                color: 'var(--accent-a)',
+                                background: 'var(--accent-soft)',
+                                border: '1px solid color-mix(in srgb, var(--accent-a) 28%, transparent)',
+                              }}
+                            >
+                              Chatbot
+                            </span>
+                          )}
+                        </div>
+                        <small style={{ display: 'block', marginTop: 2 }}>{model.provider}</small>
                       </div>
-                      <small style={{ display: 'block', marginTop: 2 }}>{model.provider}</small>
                     </div>
 
                     {trendValue > 0 && (

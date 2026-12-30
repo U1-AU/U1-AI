@@ -1,3 +1,4 @@
+import type { ChatRecord } from './chats.js';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -22,14 +23,16 @@ const keyFrom = (password: string, salt: Buffer) =>
 
 /** A copy of a database that is in use, complete at one moment. */
 function databaseCopy(file: string): Buffer {
-  const copy = path.join(DATA_DIR, `backup-${crypto.randomUUID()}.tmp`);
-  const database = new DatabaseSync(file, { readOnly: true });
+  const folder = fs.mkdtempSync(path.join(DATA_DIR, '.backup-'));
+  const copy = path.join(folder, 'snapshot.sqlite');
+  let database: DatabaseSync | undefined;
   try {
+    database = new DatabaseSync(file, { readOnly: true });
     database.prepare('VACUUM INTO ?').run(copy);
     return fs.readFileSync(copy);
   } finally {
-    database.close();
-    fs.rmSync(copy, { force: true });
+    database?.close();
+    fs.rmSync(folder, { recursive: true, force: true });
   }
 }
 
@@ -43,7 +46,11 @@ export async function makeBackup(options: unknown): Promise<Buffer> {
     if (size > MAX) throw new Error('Your pictures are too large for one backup. Delete some in Library, Pictures, and try again.');
     files[name] = [data, { level }];
   };
+  const portableChats = store.chatsEncrypted;
+  if (portableChats && !password) throw new BackupPolicyError('Enter a password to export encrypted chats.');
+  if (portableChats) add('chats.json', Buffer.from(JSON.stringify(store.portableChats())), 6);
   for (const name of SAVED_FILES) {
+    if (portableChats && name === 'chats.sqlite') continue;
     const file = path.join(DATA_DIR, name);
     if (fs.existsSync(file)) add(name, name.endsWith('.sqlite') ? databaseCopy(file) : fs.readFileSync(file), 6);
   }
@@ -51,7 +58,7 @@ export async function makeBackup(options: unknown): Promise<Buffer> {
   for (const name of fs.existsSync(pictures) ? fs.readdirSync(pictures) : []) {
     if (PICTURE.test(`${PICTURES}/${name}`)) add(`${PICTURES}/${name}`, fs.readFileSync(path.join(pictures, name)), 0);
   }
-  files['backup.json'] = strToU8(JSON.stringify({ app: 'U1 AI', format: 1, madeAt: Date.now() }));
+  files['backup.json'] = strToU8(JSON.stringify({ app: 'U1 AI', format: portableChats ? 2 : 1, madeAt: Date.now() }));
   const open = Buffer.from(await promisify<AsyncZippable, Uint8Array>(zip)(files));
   if (!password) return open;
   const salt = crypto.randomBytes(16);
@@ -83,7 +90,7 @@ async function readFiles(open: Buffer): Promise<Unzipped> {
     return await read(open, {
       // Nothing else in the file is even unpacked.
       filter: ({ name, originalSize }) => {
-        if (name !== 'backup.json' && !SAVED_FILES.includes(name) && !PICTURE.test(name)) return false;
+        if (name !== 'backup.json' && name !== 'chats.json' && !SAVED_FILES.includes(name) && !PICTURE.test(name)) return false;
         size += originalSize;
         if (size > MAX) throw new Error('too large');
         return true;
@@ -99,26 +106,40 @@ export async function stageBackup(backup: Buffer, password?: string): Promise<St
   const files = await readFiles(await unlocked(backup, password));
   const wrong = new Error('This is not a backup of U1 AI, or the file is damaged.');
   let madeAt: number;
+  let chats: ChatRecord[] | undefined;
   try {
     const about = z.object({ app: z.literal('U1 AI'), format: z.number(), madeAt: z.number() }).parse(JSON.parse(strFromU8(files['backup.json'])));
-    if (about.format !== 1) throw new Error('This backup was made by a newer U1 AI. Update U1 first.');
+    if (![1, 2].includes(about.format)) throw new Error('This backup was made by a newer U1 AI. Update U1 first.');
     madeAt = about.madeAt;
     for (const [name, data] of Object.entries(files)) {
       if (name.endsWith('.json')) JSON.parse(strFromU8(data));
       if (name.endsWith('.sqlite') && strFromU8(data.subarray(0, 15)) !== 'SQLite format 3') throw wrong;
     }
-    if (!files['state.json'] || !files['chats.sqlite']) throw wrong;
+    if (!files['state.json']) throw wrong;
+    if (about.format === 1 && !files['chats.sqlite']) throw wrong;
+    if (about.format === 2) {
+      if (files['chats.sqlite'] || !files['chats.json']) throw wrong;
+      const data: unknown = JSON.parse(strFromU8(files['chats.json']));
+      chats = z.array(z.object({
+        id: z.string().min(1),
+        updatedAt: z.number(),
+        messages: z.array(z.unknown()),
+      }).passthrough()).parse(data);
+      if (new Set(chats.map((chat) => chat.id)).size !== chats.length) throw wrong;
+    }
   } catch (error) {
     throw error instanceof Error && error.message.includes('newer') ? error : wrong;
   }
-  const next = nextFolder(DATA_DIR);
-  fs.rmSync(next, { recursive: true, force: true });
-  fs.mkdirSync(path.join(next, PICTURES), { recursive: true, mode: 0o700 });
-  for (const [name, data] of Object.entries(files)) {
-    if (name === 'backup.json') continue;
-    fs.writeFileSync(path.join(next, name), name === 'state.json' ? cautious(data) : data, { mode: 0o600 });
-  }
-  return finish(next, madeAt);
+  return stage(madeAt, (folder) => {
+    fs.mkdirSync(path.join(folder, PICTURES), { mode: 0o700 });
+    for (const [name, data] of Object.entries(files)) {
+      if (name === 'backup.json' || name === 'chats.json') continue;
+      fs.writeFileSync(path.join(folder, name), name === 'state.json' ? cautious(data) : data, { mode: 0o600 });
+    }
+    const chatFile = path.join(folder, 'chats.sqlite');
+    if (chats) store.writePortableChats(chatFile, chats);
+    else store.protectRestoredChats(chatFile);
+  });
 }
 
 /** What listens, watches or was waiting for a yes stays off until the person turns it on again. */
@@ -135,31 +156,176 @@ function finish(folder: string, madeAt: number): Staged {
   return staged;
 }
 
+/** Publish a complete restore in one rename. Cancel an existing restore explicitly first. */
+function stage(madeAt: number, prepare: (folder: string) => void): Staged {
+  const next = nextFolder(DATA_DIR);
+  if (fs.existsSync(next)) throw new Error('Cancel the pending backup restore before preparing another one.');
+  const scratch = fs.mkdtempSync(path.join(DATA_DIR, '.restore-'));
+  try {
+    prepare(scratch);
+    const staged = finish(scratch, madeAt);
+    fs.renameSync(scratch, next);
+    return staged;
+  } finally {
+    fs.rmSync(scratch, { recursive: true, force: true });
+  }
+}
+
 /** Makes the data from before the last restore ready again. */
 export function stageUndo(): Staged {
   const before = beforeFolder(DATA_DIR);
   const earlier = readStaged(before);
   if (!earlier) throw new Error('There is nothing to go back to.');
-  const next = nextFolder(DATA_DIR);
-  fs.rmSync(next, { recursive: true, force: true });
-  fs.cpSync(before, next, { recursive: true });
-  fs.rmSync(manifestOf(next));
-  // A database and what was not yet written into it belong together.
-  for (const name of fs.readdirSync(next).filter((file) => file.endsWith('.sqlite'))) {
-    const database = new DatabaseSync(path.join(next, name));
-    database.exec('PRAGMA wal_checkpoint(TRUNCATE); PRAGMA journal_mode = DELETE;');
-    database.close();
-  }
-  for (const name of fs.readdirSync(next)) if (/-(wal|shm)$/.test(name)) fs.rmSync(path.join(next, name));
-  return finish(next, earlier.madeAt);
+  return stage(earlier.madeAt, (folder) => {
+    fs.cpSync(before, folder, { recursive: true });
+    fs.rmSync(manifestOf(folder));
+    for (const name of fs.readdirSync(folder).filter((file) => file.endsWith('.sqlite'))) {
+      const database = new DatabaseSync(path.join(folder, name));
+      try {
+        database.exec('PRAGMA wal_checkpoint(TRUNCATE); PRAGMA journal_mode = DELETE;');
+      } finally {
+        database.close();
+      }
+    }
+    for (const name of fs.readdirSync(folder)) if (/-(wal|shm)$/.test(name)) fs.rmSync(path.join(folder, name));
+  });
 }
 
 export function backupState(): BackupState {
   return { waiting: readStaged(nextFolder(DATA_DIR))?.madeAt, before: readStaged(beforeFolder(DATA_DIR))?.madeAt };
 }
 
+const VAULT_FORMAT = 'u1-encrypted-vault-v1' as const;
+const VAULT_ALGORITHM = 'aes-256-gcm' as const;
+const VAULT_KDF = 'scrypt' as const;
+const VAULT_MIN_PASSPHRASE_LENGTH = 8;
+const VAULT_SALT_BYTES = 16;
+const VAULT_IV_BYTES = 12;
+const VAULT_TAG_BYTES = 16;
+const VAULT_KEY_BYTES = 32;
+const VAULT_SCRYPT_OPTIONS: crypto.ScryptOptions = {
+  N: 16384,
+  r: 8,
+  p: 1,
+  maxmem: 64 * 1024 * 1024,
+};
+const VAULT_AAD = Buffer.from(VAULT_FORMAT, 'utf8');
+const VAULT_ARCHIVE_FORMAT = 'u1-backup-zip-v1' as const;
+
+export interface EncryptedBackupEnvelope {
+  format: typeof VAULT_FORMAT;
+  algorithm: typeof VAULT_ALGORITHM;
+  kdf: typeof VAULT_KDF;
+  saltB64: string;
+  ivB64: string;
+  tagB64: string;
+  ciphertextB64: string;
+  checksumSha256: string;
+  createdAt: string;
+}
+
+function assertValidPassphrase(passphrase: unknown): string {
+  if (typeof passphrase !== 'string' || passphrase.length < VAULT_MIN_PASSPHRASE_LENGTH) {
+    throw new Error(`Passphrase must be at least ${VAULT_MIN_PASSPHRASE_LENGTH} characters long.`);
+  }
+  return passphrase.normalize('NFKC');
+}
+
+function deriveVaultKey(normalizedPassphrase: string, salt: Buffer): Buffer {
+  return crypto.scryptSync(normalizedPassphrase, salt, VAULT_KEY_BYTES, VAULT_SCRYPT_OPTIONS);
+}
+
+export function encryptBackupEnvelope(payload: unknown, passphrase: string): EncryptedBackupEnvelope {
+  const normalizedPassphrase = assertValidPassphrase(passphrase);
+  if (payload === undefined) {
+    throw new Error('Backup payload cannot be undefined.');
+  }
+  const serialized = JSON.stringify(payload);
+  if (typeof serialized !== 'string') {
+    throw new Error('Backup payload must be JSON-serializable.');
+  }
+  const plaintext = Buffer.from(serialized, 'utf8');
+  const salt = crypto.randomBytes(VAULT_SALT_BYTES);
+  const iv = crypto.randomBytes(VAULT_IV_BYTES);
+  const key = deriveVaultKey(normalizedPassphrase, salt);
+  const cipher = crypto.createCipheriv(VAULT_ALGORITHM, key, iv);
+  cipher.setAAD(VAULT_AAD);
+  const ciphertext = Buffer.concat([cipher.update(plaintext), cipher.final()]);
+  const tag = cipher.getAuthTag();
+  const checksumSha256 = crypto.createHash('sha256').update(plaintext).digest('hex');
+
+  return {
+    format: VAULT_FORMAT,
+    algorithm: VAULT_ALGORITHM,
+    kdf: VAULT_KDF,
+    saltB64: salt.toString('base64'),
+    ivB64: iv.toString('base64'),
+    tagB64: tag.toString('base64'),
+    ciphertextB64: ciphertext.toString('base64'),
+    checksumSha256,
+    createdAt: new Date().toISOString(),
+  };
+}
+
+export function decryptBackupEnvelope<T = unknown>(envelope: EncryptedBackupEnvelope, passphrase: string): T {
+  const normalizedPassphrase = assertValidPassphrase(passphrase);
+  if (!envelope || typeof envelope !== 'object') {
+    throw new Error('Invalid encrypted backup vault: envelope must be an object.');
+  }
+  if (envelope.format !== VAULT_FORMAT) {
+    throw new Error('Unsupported encrypted backup vault format.');
+  }
+  if (envelope.algorithm !== VAULT_ALGORITHM || envelope.kdf !== VAULT_KDF) {
+    throw new Error('Unsupported encrypted backup vault cipher or KDF.');
+  }
+  if (
+    typeof envelope.saltB64 !== 'string' ||
+    typeof envelope.ivB64 !== 'string' ||
+    typeof envelope.tagB64 !== 'string' ||
+    typeof envelope.ciphertextB64 !== 'string' ||
+    typeof envelope.checksumSha256 !== 'string' ||
+    !/^[0-9a-f]{64}$/i.test(envelope.checksumSha256)
+  ) {
+    throw new Error('Invalid encrypted backup vault: missing or malformed cryptographic fields.');
+  }
+
+  const salt = Buffer.from(envelope.saltB64, 'base64');
+  const iv = Buffer.from(envelope.ivB64, 'base64');
+  const tag = Buffer.from(envelope.tagB64, 'base64');
+  const ciphertext = Buffer.from(envelope.ciphertextB64, 'base64');
+
+  if (salt.length !== VAULT_SALT_BYTES || iv.length !== VAULT_IV_BYTES || tag.length !== VAULT_TAG_BYTES) {
+    throw new Error('Invalid encrypted backup vault: unexpected salt, IV, or auth tag length.');
+  }
+
+  const key = deriveVaultKey(normalizedPassphrase, salt);
+  const decipher = crypto.createDecipheriv(VAULT_ALGORITHM, key, iv);
+  decipher.setAAD(VAULT_AAD);
+  decipher.setAuthTag(tag);
+
+  let plaintext: Buffer;
+  try {
+    plaintext = Buffer.concat([decipher.update(ciphertext), decipher.final()]);
+  } catch {
+    throw new Error('Wrong passphrase or tampered encrypted backup vault.');
+  }
+
+  const actualChecksum = crypto.createHash('sha256').update(plaintext).digest();
+  const expectedChecksum = Buffer.from(envelope.checksumSha256, 'hex');
+  if (actualChecksum.length !== expectedChecksum.length || !crypto.timingSafeEqual(actualChecksum, expectedChecksum)) {
+    throw new Error('Encrypted backup vault integrity check failed (SHA-256 checksum mismatch).');
+  }
+
+  try {
+    return JSON.parse(plaintext.toString('utf8')) as T;
+  } catch {
+    throw new Error('Decrypted backup vault payload is not valid JSON.');
+  }
+}
+
 export function backupRoutes() {
   const router = express.Router();
+  const vaultJson = express.json({ limit: '50mb' });
   router.get('/', (_req, res) => void res.json(backupState()));
   router.post('/', async (req, res) => {
     try {
@@ -167,6 +333,45 @@ export function backupRoutes() {
       res.set('Cache-Control', 'no-store').type('application/octet-stream').send(backup);
     } catch (error) {
       res.status(error instanceof BackupPolicyError ? 400 : 500).json({ error: error instanceof Error ? error.message : String(error) });
+    }
+  });
+  router.post('/export-encrypted', vaultJson, async (req, res) => {
+    try {
+      const body = (req.body ?? {}) as { passphrase?: unknown };
+      assertValidPassphrase(body.passphrase);
+      const rawBackup = await makeBackup({ allowUnencrypted: true });
+      const envelope = encryptBackupEnvelope(
+        { format: VAULT_ARCHIVE_FORMAT, backupZipB64: rawBackup.toString('base64') },
+        body.passphrase as string,
+      );
+      res.set('Cache-Control', 'no-store').json(envelope);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      const status = message.includes('Passphrase') || error instanceof BackupPolicyError ? 400 : 500;
+      res.status(status).json({ error: message });
+    }
+  });
+  router.post('/import-encrypted', vaultJson, async (req, res) => {
+    try {
+      const body = (req.body ?? {}) as { passphrase?: unknown; envelope?: EncryptedBackupEnvelope };
+      const decrypted = decryptBackupEnvelope<{ format?: string; backupZipB64?: string }>(
+        body.envelope as EncryptedBackupEnvelope,
+        body.passphrase as string,
+      );
+      if (!decrypted || decrypted.format !== VAULT_ARCHIVE_FORMAT || typeof decrypted.backupZipB64 !== 'string' || !decrypted.backupZipB64) {
+        throw new Error('Decrypted vault does not contain a valid U1 AI backup archive.');
+      }
+      const staged = await stageBackup(Buffer.from(decrypted.backupZipB64, 'base64'));
+      res.json({
+        ok: true,
+        restored: {
+          ...backupState(),
+          madeAt: staged.madeAt,
+          files: staged.files,
+        },
+      });
+    } catch (error) {
+      res.status(400).json({ error: error instanceof Error ? error.message : String(error) });
     }
   });
   router.post('/restore', express.raw({ type: 'application/octet-stream', limit: MAX + 1000 }), async (req, res) => {

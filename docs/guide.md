@@ -85,10 +85,10 @@ Type `/image`, or describe a picture and press *Make this as a picture*. Choose 
 
 ## Models
 
-- **Yours** lists what is installed, with what each model is like, its size, its speed here, and how often you kept its work.
+- **Yours** lists every model reported by your engine. Search by name or tag and filter by category. U1 keeps search models visible for inventory and offers **Save a copy** to preserve the original.
 - **Pull** offers the versions of a model, with their size and whether they fit your computer. You can paste a name or a link. *Pull a model* is in the model menu too.
 - **Can it do a job?** gives a model three small tasks with real files in an empty folder, and checks the files afterwards.
-- **Suggested** and **Hugging Face** show which size fits your computer. Downloads show their progress in the sidebar and continue while you chat.
+- **Model catalog** browses downloadable models and shows hardware-fit information. Downloads show their progress in the sidebar and continue while you chat.
 - **Tags** say what a model can do and how it was made, and each tag explains itself. *Uncensored*, *Abliterated* and *Heretic* models were changed to refuse less. They can give harmful or wrong answers more easily.
 - **Cloud** connects Anthropic and OpenAI with an API key. They bill you for each use. With a *monthly limit*, U1 stops using them when the estimated cost reaches your amount. The answer that crosses it is still finished. A Claude or ChatGPT subscription is separate and cannot be used here.
 
@@ -112,6 +112,7 @@ On a computer without a fast graphics chip, U1 thinks before an answer only when
 - **Library** has starters for the message box, 14 small tools that work offline, your pictures, popular online apps, and GitHub projects.
 - **Canvas** shows web pages, drawings and documents from a chat, live beside it. Edit the source, save versions, and download the result. A preview is in a closed frame and cannot reach U1 or your files.
 - **Scheduled prompts** ask something once, every hour, every day, on weekdays or every week, and save the answer as a chat. They can search the web first. They cannot change files or use tools. U1 has to be open. If it was closed at that time, it asks once when you open it again.
+- **Run history** lists recent scheduled, manual, and watch runs. If U1 restarts during a run, it recovers a reply already written to chat history or marks the run interrupted. It does not rerun the same occurrence automatically.
 - **Tasks that start by themselves** watch a file or folder, a web page, or a price. U1 looks every few seconds at files and every 15 minutes at pages and prices, and gives the model only what is new. A price only tells you something. U1 never buys or sells.
 - **Scheduled tasks on a folder**: choose a Git folder and a test command, and the model works in a temporary copy of the last commit. When the tests fail, it gets the output and corrects its work, at most twice. It stops after three hours. Your project changes only when you copy the result into it. The Mac stays awake during the task, but a closed lid or a sleeping Mac stops it from starting.
 
@@ -192,11 +193,11 @@ The app binds to 127.0.0.1 on port 4321. If the desktop app is running, use a di
 
 Run `./install-app.sh` from the project folder to build and replace `/Applications/U1 Ai.app`. It uses the cached Electron runtime or downloads it on first install. It stages and verifies the ad-hoc signed bundle before stopping the old app. If the old local.aether.autoupdate watcher is on the Mac, the script asks to remove it and keeps a copy in the backup. Updates in Settings replaced it.
 
-The existing desktop data location is `~/Library/Application Support/Aether/data`. The installer saves the previous bundle, data and the old watcher in a dated directory under `~/Library/Application Support/Aether/Backups`. For rollback, quit the app, move the new bundle aside and restore U1 Ai.previous as U1 Ai.app. Keep newer data unless a separate recovery is needed.
+The existing desktop data location is `~/Library/Application Support/Aether/data`. The installer saves the previous bundle, data and the old watcher in a dated directory under `~/Library/Application Support/Aether/Backups`. For rollback, quit the app, move the new bundle aside and restore U1 Ai.previous as U1 Ai.app. An older app cannot open the encrypted chat database. To roll back across the encryption upgrade, use the pre-upgrade data snapshot. Keep the newer data and its Keychain entry separately so you can return to it.
 
 ## Data and permissions
 
-Everything is in one data folder, without encryption by U1. Treat copies of it as private.
+U1 keeps live chats and settings in a local data folder. It uses macOS FileVault for disk protection when FileVault is enabled. The installed Mac app encrypts chat contents with a separate key in macOS Keychain and migrates existing chat rows on first launch. Record identifiers and timestamps remain visible to SQLite. The migration leaves settings in place. Older installer snapshots and earlier exports can still contain plaintext. The installed Mac app also uses Keychain to protect saved API credentials. New backup downloads require a password and are encrypted. Restore an encrypted-chat export using this version or newer. It is portable and does not contain your Keychain key. Existing backups can still be restored.
 
 | File | What it holds |
 | --- | --- |

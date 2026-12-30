@@ -5,6 +5,7 @@ import { money } from '../../shared/prices';
 import { api } from '../lib/api';
 import { pullsApi } from '../lib/pulls';
 import { BrandIcon } from './BrandIcon';
+import { BrandLogo } from './BrandLogo';
 
 const KEY_PAGES: Record<CloudProviderId, string> = {
   anthropic: 'https://platform.claude.com/settings/keys',
@@ -129,7 +130,7 @@ function Limits({ day, month, onSave }: { day: number; month: number; onSave: (l
       </div>
       <small>
         {spent && (spent.cost ? `About ${money(spent.today)} spent today and ${money(spent.cost)} this month, from the companies’ list prices. ` : 'Nothing spent this month. ')}
-        At a limit, U1 stops using these models. One answer can go a little over.
+        At a limit, cloud model requests pause automatically. One answer can go a little over.
       </small>
       {error && <p role="alert">{error}</p>}
     </form>
@@ -157,8 +158,8 @@ export function CloudModels({
   return (
     <div className="cloud">
       <p className="muted">
-        These models run on the company’s computers. It receives your messages, attached files and what U1 remembers, and bills your account for each
-        answer. A Claude, ChatGPT or Gemini subscription doesn’t include this. The key is stored only on this computer.
+        These models run on the provider’s servers. They receive your messages, attached files, and saved memory context, and bill your account for each
+        answer. A Claude, ChatGPT or Gemini subscription doesn’t include API usage. Your key stays stored locally on this computer.
       </p>
       {providers.map((provider) => (
         <Provider

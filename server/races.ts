@@ -1,3 +1,7 @@
+import { passport } from './passport.js';
+import { sandboxAvailable } from './sandbox.js';
+import { verificationPaths } from '../shared/raceEvidence.js';
+import { runsOnline } from '../shared/models.js';
 import crypto from 'node:crypto';
 import { execFile, spawn } from 'node:child_process';
 import fs from 'node:fs';
@@ -54,12 +58,22 @@ function races(): SavedRace[] {
 
 function persist(): void {
   const list = races();
-  list.splice(KEEP);
+  let finished = 0;
+  for (let i = 0; i < list.length; i++) {
+    if (list[i].entries.some((entry) => ACTIVE.has(entry.state))) continue;
+    if (++finished > KEEP) list.splice(i--, 1);
+  }
   fs.writeFileSync(FILE + '.tmp', JSON.stringify(list), { mode: 0o600 });
   fs.renameSync(FILE + '.tmp', FILE);
 }
 
 const visible = ({ contents: _contents, ...race }: SavedRace): Race => race;
+
+/** Find a locally saved result for task recovery without restarting its work. */
+export function findRace(id: string): Race | undefined {
+  const race = races().find((item) => item.id === id);
+  return race && visible(race);
+}
 
 /** A scheduled run may correct its own work this many times after a failed test. */
 const CORRECTIONS = 2;
@@ -76,6 +90,21 @@ function stayAwake(): () => void {
 async function runEntry(race: SavedRace, index: number, stop: AbortSignal): Promise<void> {
   const entry = race.entries[index];
   const signal = race.scheduled ? AbortSignal.any([stop, AbortSignal.timeout(SCHEDULED_MS)]) : stop;
+  try {
+    signal.throwIfAborted();
+    await runInCopy(race, index, signal);
+    signal.throwIfAborted();
+    entry.state = 'done';
+  } catch (error) {
+    entry.state = stop.aborted ? 'stopped' : 'failed';
+    if (!stop.aborted) entry.error = signal.aborted ? 'It took longer than three hours.' : plainFailure(error, entry.model);
+  } finally {
+    persist();
+  }
+}
+
+async function runInCopy(race: SavedRace, index: number, signal: AbortSignal): Promise<void> {
+  const entry = race.entries[index];
   const top = runGit(race.root, ['rev-parse', '--show-toplevel']).trim();
   const inside = path.relative(top, race.root);
   const parent = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'u1-race-')));
@@ -106,6 +135,8 @@ async function runEntry(race: SavedRace, index: number, stop: AbortSignal): Prom
   };
   const test = async (baseline = false) => {
     entry.state = 'testing';
+    if (!sandboxAvailable()) throw new Error('Automatic checks require the macOS command sandbox.');
+    persist();
     const modules = path.join(race.root, 'node_modules');
     if (fs.existsSync(modules) && !fs.existsSync(path.join(root, 'node_modules'))) {
       fs.symlinkSync(modules, path.join(root, 'node_modules'));
@@ -157,6 +188,8 @@ async function runEntry(race: SavedRace, index: number, stop: AbortSignal): Prom
       const message: ChatMessage = { id: crypto.randomUUID(), role: 'assistant', content: '', createdAt: Date.now(), streaming: true };
       conversation.messages.push({ id: crypto.randomUUID(), role: 'user', content, createdAt: Date.now() }, message);
       entry.state = 'answering';
+      persist();
+      const attemptStart = Date.now();
       try {
         await runAssistantTurn({
           conversation,
@@ -167,8 +200,11 @@ async function runEntry(race: SavedRace, index: number, stop: AbortSignal): Prom
           unattended: true,
           maxSteps: race.scheduled ? 40 : undefined,
         });
+        signal.throwIfAborted();
       } finally {
-        entry.durationMs = Date.now() - now;
+        const durationMs = Date.now() - attemptStart;
+        (entry.attempts ??= []).push({ durationMs, tokens: message.metrics?.totalTokens, estimatedUSD: message.metrics?.cost });
+        entry.durationMs = (entry.durationMs ?? 0) + durationMs;
         entry.answer = message.content.trim().slice(0, 20_000);
         entry.tokensPerSecond = message.metrics?.tokensPerSecond;
       }
@@ -194,12 +230,8 @@ async function runEntry(race: SavedRace, index: number, stop: AbortSignal): Prom
         }
         passed = await test();
       }
-      if (entry.test) store.recordModelResult(entry.model, passed ? 'testsPassed' : 'testsFailed');
+      if (entry.test && !verificationPaths(entry.files).length) store.recordModelResult(entry.model, passed ? 'testsPassed' : 'testsFailed');
     }
-    entry.state = 'done';
-  } catch (error) {
-    entry.state = stop.aborted ? 'stopped' : 'failed';
-    if (!stop.aborted) entry.error = signal.aborted ? 'It took longer than three hours.' : plainFailure(error, entry.model);
   } finally {
     sleep();
     fs.rmSync(parent, { recursive: true, force: true });
@@ -208,7 +240,6 @@ async function runEntry(race: SavedRace, index: number, stop: AbortSignal): Prom
     } catch {
       // Git removes the leftover entry by itself later.
     }
-    if (races().includes(race)) persist();
   }
 }
 
@@ -218,6 +249,10 @@ export function startRace(
   input: { root: string; task: string; models: string[]; testCommand: string; scheduled?: string },
 ): { race: Race; finished: Promise<Race> } {
   const root = validateWorkspaceRoot(input.root);
+  if (input.testCommand && !sandboxAvailable()) {
+    throw new Error('Automatic checks require the macOS command sandbox. Clear the test command to compare edits only.');
+  }
+  if (!input.scheduled && input.models.some(runsOnline)) throw new Error('Choose two local models for a race.');
   if (races().some((race) => race.root === root && race.entries.some((entry) => ACTIVE.has(entry.state)))) {
     throw new BusyError('Models are already working on this folder.');
   }
@@ -227,6 +262,13 @@ export function startRace(
     task: input.task,
     testCommand: input.testCommand,
     base: baseOf(root),
+    environment: {
+      platform: process.platform,
+      arch: process.arch,
+      node: process.version,
+      provider: store.getSettings().provider,
+      isolation: sandboxAvailable() ? 'macos-seatbelt' : 'none',
+    },
     createdAt: Date.now(),
     scheduled: input.scheduled,
     entries: input.models.map((model) => ({ model, state: 'waiting', files: [] })),
@@ -272,6 +314,10 @@ export function keepResult(race: SavedRace, index: number): void {
   }
 }
 
+export function listAllRaces(): Race[] {
+  return races().map(visible);
+}
+
 export function raceRoutes(turns: TurnManager): Router {
   const router = Router();
   router.get('/', (req, res) => {
@@ -303,6 +349,15 @@ export function raceRoutes(turns: TurnManager): Router {
     } catch (error) {
       res.status(error instanceof BusyError ? 409 : 400).json({ error: error instanceof Error ? error.message : String(error) });
     }
+  });
+
+  router.get('/:id/passport', (req, res) => {
+    const race = races().find((item) => item.id === req.params.id);
+    if (!race) return res.status(404).json({ error: 'Race not found.' });
+    if (race.entries.some((entry) => ACTIVE.has(entry.state))) {
+      return res.status(409).json({ error: 'Wait for both results before exporting.' });
+    }
+    res.set('Cache-Control', 'no-store').json(passport(race, race.contents));
   });
 
   router.post('/:id/:action', (req, res) => {

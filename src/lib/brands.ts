@@ -1,6 +1,14 @@
 /** Which company's own logo goes beside a model, connector, plugin or skill. The files are in src/assets/brands. */
 
-const loaders = import.meta.glob('../assets/brands/*.svg', { query: '?raw', import: 'default' }) as Record<string, () => Promise<string>>;
+/** Vite fills this in when it builds the app. Outside Vite, as in the tests, there are no logo files to load. */
+function brandFiles(): Record<string, () => Promise<string>> {
+  try {
+    return import.meta.glob('../assets/brands/*.svg', { query: '?raw', import: 'default' }) as Record<string, () => Promise<string>>;
+  } catch {
+    return {};
+  }
+}
+const loaders = brandFiles();
 
 export const BRAND_SLUGS = new Set(Object.keys(loaders).map((file) => file.replace(/^.*\/(.+)\.svg$/, '$1')));
 

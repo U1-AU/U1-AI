@@ -37,6 +37,7 @@ const FINDINGS = 5;
 const MODELS_AT = SCAN_START + FINDINGS * SCAN_STEP + 0.15;
 
 interface Props {
+  verifyInstalled: boolean;
   /** `model` is one to use or, if `download` is set, one to get first. Without a model, the person skipped. */
   onFinish: (choice: {
     settings: Partial<AppSettings>;
@@ -211,7 +212,7 @@ function ModelCard({
 }
 
 /** The first start: U1 looks at the computer, sets itself up for it, and suggests a model. */
-export function Setup({ onFinish }: Props) {
+export function Setup({ onFinish, verifyInstalled }: Props) {
   const [report, setReport] = useState<SetupReport | null>(null);
   const [choice, setChoice] = useState("");
   const [daily, setDaily] = useState(true);
@@ -257,15 +258,11 @@ export function Setup({ onFinish }: Props) {
     setError("");
     const local = !skip && choice !== CLOUD;
     try {
+      const installed = local && report?.installed.includes(choice);
+      if (installed && verifyInstalled) await api.probeSetupModel(choice);
       await onFinish({
-        settings: {
-          setupDone: true,
-          dailyChecks: daily && !skip,
-          ...(report && { maxParallelTurns: report.parallel }),
-          ...(local && { defaultModel: choice }),
-        },
-        download:
-          local && !report?.installed.includes(choice) ? choice : undefined,
+        settings: { setupDone: true, dailyChecks: daily && !skip, ...(report && { maxParallelTurns: report.parallel }), ...(installed && { defaultModel: choice }) },
+        download: local && !installed ? choice : undefined,
         cloud: !skip && choice === CLOUD,
       });
     } catch (failure) {
@@ -611,7 +608,11 @@ export function Setup({ onFinish }: Props) {
                 ? "Continue to add a key"
                 : downloads
                   ? `Download ${choice} and start`
-                  : "Start"}
+                  : verifyInstalled
+                    ? busy
+                      ? "Checking the model…"
+                      : "Check and start"
+                    : "Start"}
               <ArrowRight aria-hidden="true" />
             </button>
           </div>

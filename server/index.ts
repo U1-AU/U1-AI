@@ -186,6 +186,8 @@ for (const routes of [
 // Serve built frontend in production
 const distDir = path.join(store.getProjectRoot(), 'dist');
 if (fs.existsSync(distDir)) {
+  // Only the dedicated HTTPS companion may install its root-scoped worker.
+  app.get('/phone-sw.js', (_req, res) => { res.sendStatus(404); });
   app.use(express.static(distDir));
   app.get('/{*splat}', (req, res, next) => {
     if (req.path.startsWith('/api/')) return next();

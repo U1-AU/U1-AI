@@ -7,6 +7,7 @@ import {
   type HfMediaModelEntry,
   type OllamaLibraryEntry,
 } from '../lib/sources';
+import { BrandLogo } from './BrandLogo';
 
 type SourceTab = 'ollama' | 'media' | 'servers' | 'import';
 type Toast = (message: string, kind?: 'info' | 'success' | 'error') => void;
@@ -193,7 +194,10 @@ export function ModelSourcesView({
             {libItems
               ? libItems.map((item, index) => (
                   <article key={item.name} className="hub-card found" style={{ '--i': Math.min(index, 12) } as React.CSSProperties}>
-                    <b>{item.name}</b>
+                    <b style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                      <BrandLogo id={item.name} name={item.name} size={18} />
+                      <span>{item.name}</span>
+                    </b>
                     <small>{[item.pulls && `${item.pulls} pulls`, item.tagsCount].filter(Boolean).join(' · ') || 'Ollama library'}</small>
                     {item.description && <p>{item.description}</p>}
                     {(item.capabilities.length > 0 || item.sizes.length > 0) && (
@@ -227,13 +231,13 @@ export function ModelSourcesView({
 
       {source === 'media' && (
         <>
-          <p className="muted">Image, video, speech, music, detection and 3D models on Hugging Face. Ollama cannot run these directly, so open them to inspect or copy their name.</p>
+          <p className="muted">Image, video, speech, music, detection and 3D models from the catalog. Ollama cannot run these directly, so open them to inspect or copy their name.</p>
           <label className="hub-search">
             <Search />
             <input
               aria-label="Search media models"
               spellCheck={false}
-              placeholder="Search Hugging Face media models"
+              placeholder="Search media models"
               value={mediaQuery}
               onChange={(e) => setMediaQuery(e.target.value)}
             />
@@ -251,7 +255,10 @@ export function ModelSourcesView({
             {mediaItems
               ? mediaItems.map((item, index) => (
                   <article key={item.id} className="hub-card found" style={{ '--i': Math.min(index, 12) } as React.CSSProperties}>
-                    <b>{item.id.split('/').slice(1).join('/') || item.id}</b>
+                    <b style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                      <BrandLogo id={item.author || item.id} name={item.id.split('/').slice(1).join('/') || item.id} size={18} />
+                      <span>{item.id.split('/').slice(1).join('/') || item.id}</span>
+                    </b>
                     <small>{item.author} · {item.library}</small>
                     <p>
                       <span><Download /> {compact.format(item.downloads)}</span>
@@ -266,7 +273,7 @@ export function ModelSourcesView({
                       >
                         Copy name
                       </button>
-                      <a href={item.url} target="_blank" rel="noreferrer" aria-label={`Open ${item.id} on Hugging Face`}>
+                      <a href={item.url} target="_blank" rel="noreferrer" aria-label={`Open ${item.id} at its source`}>
                         <ExternalLink />
                       </a>
                     </p>
@@ -302,7 +309,10 @@ export function ModelSourcesView({
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
-              <b>OmniRoute Multi-Provider Gateway (`auto` routing)</b>
+              <b style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                <BrandLogo id="omniroute" name="OmniRoute" size={20} />
+                <span>OmniRoute Multi-Provider Gateway (auto routing)</span>
+              </b>
               <span className="tag" data-kind={servers?.find((s) => s.id === 'omniroute')?.online ? 'can' : undefined}>
                 {servers?.find((s) => s.id === 'omniroute')?.online
                   ? `Online · ${servers.find((s) => s.id === 'omniroute')?.modelCount ?? 0} models`
@@ -357,6 +367,7 @@ export function ModelSourcesView({
                 <li key={srv.id} style={{ justifyContent: 'space-between', textAlign: 'left' }}>
                   <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 2 }}>
                     <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                      <BrandLogo id={srv.id} name={srv.name} size={18} />
                       <b>{srv.name}</b>
                       <span className="tag" data-kind={srv.online ? 'can' : undefined}>
                         {srv.online ? `Online · ${srv.modelCount} model${srv.modelCount === 1 ? '' : 's'}` : 'Not running'}

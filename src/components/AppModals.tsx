@@ -216,7 +216,7 @@ export function AppModals(props: AppModalsProps) {
       />
       {settings && (props.setupOpen || !settings.setupDone) && (
         <Suspense fallback={null}>
-          <Setup onFinish={props.onFinishSetup} />
+          <Setup verifyInstalled={settings.provider === 'ollama'} onFinish={props.onFinishSetup} />
         </Suspense>
       )}
       <Toasts items={props.toasts} onDismiss={props.onDismissToast} />

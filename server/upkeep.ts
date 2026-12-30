@@ -274,7 +274,7 @@ export function prepare(kind: UpkeepKind, goal?: string): UpkeepChange {
 }
 
 /** Files that decide how U1 protects itself, or how it is tested and installed */
-const SENSITIVE = /^(?:[^/]*\.sh|package(?:-lock)?\.json|electron\/.*|tests\/.*|server\/(?:sandbox|security|secrets|door|risk|connections|upkeep|workspace)\.ts)$/;
+const SENSITIVE = /^(?:[^/]*\.sh|package(?:-lock)?\.json|electron\/.*|tests\/.*|server\/(?:sandbox|security|secrets|door|risk|connections|upkeep|workspace|chats|chatCipher|backup|restore|store)\.ts)$/;
 
 const AUTHOR = ['-c', 'core.hooksPath=/dev/null', '-c', 'user.name=U1 AI', '-c', 'user.email=u1@localhost', '-c', 'commit.gpgsign=false'];
 
@@ -293,6 +293,15 @@ function merge(change: UpkeepChange): void {
 function commitAll(change: UpkeepChange): void {
   runGit(change.folder, ['add', '--all']);
   if (edited(change.folder)) runGit(change.folder, [...AUTHOR, 'commit', '--quiet', '-m', change.title]);
+}
+
+/** Compatibility gate for accidental downgrades. Candidate code still needs review. */
+export function requireChatStorageSupport(encrypted: boolean, manifest: string): void {
+  if (!encrypted) return;
+  const candidate = JSON.parse(manifest) as { u1ChatStorageFormat?: number } | null;
+  if (candidate?.u1ChatStorageFormat !== 1) {
+    throw new Error('This update cannot open encrypted chats. Keep the current build or choose a compatible update.');
+  }
 }
 
 /** Runs every check on a change, in its own copy. Only what passes can be installed. */
@@ -317,6 +326,9 @@ export async function test(id: string): Promise<void> {
     const commit = head(change.folder);
     if (change.kind !== 'check' && commit === change.base) {
       return fail(change, change.kind === 'update' ? 'U1 already has the newest version.' : 'Nothing has been changed yet.');
+    }
+    if (change.kind !== 'check') {
+      requireChatStorageSupport(store.chatsEncrypted, fs.readFileSync(path.join(change.folder, 'package.json'), 'utf8'));
     }
     const totals = runGit(change.folder, ['diff', '--no-renames', '--numstat', change.base, commit]).split('\n').filter(Boolean).map((line) => line.split('\t'));
     change.files = totals.length;
@@ -374,6 +386,7 @@ export function install(id: string, onQuit = false): void {
     save();
     throw new Error('This change was edited after its tests. Test it again.');
   }
+  requireChatStorageSupport(store.chatsEncrypted, runGit(change.folder, ['show', `${change.commit}:package.json`]));
   if (edited(folder)) throw new Error('The project has changes that are not saved in Git. Commit them first.');
   if (head(folder) !== change.base) {
     fail(change, 'The project moved on since this was tested. Discard it and prepare it again.');

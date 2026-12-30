@@ -53,7 +53,7 @@ function Card({ model, computer, installed, job, onPull }: { model: Recommended;
           </ul>
           <WhatItIsLike model={model.id} />
           <a className="link" href={model.link} target="_blank" rel="noreferrer">
-            {model.link.includes('huggingface') ? 'See it on Hugging Face' : 'See it on Ollama'} <ExternalLink />
+            {model.link.includes('huggingface') ? 'Open model page' : 'See it on Ollama'} <ExternalLink />
           </a>
         </div>
       )}

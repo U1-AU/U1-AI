@@ -116,7 +116,7 @@ function Card({
     try {
       const found = await api.getHuggingFaceModel(model.id);
       if (found.model && found.files) setDetails({ model: found.model, files: found.files });
-      else setError(found.error ?? 'Hugging Face did not answer. Try again in a minute.');
+      else setError(found.error ?? 'The model catalog did not answer. Try again in a minute.');
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : String(failure));
     }
@@ -140,7 +140,7 @@ function Card({
         <span title="Likes">
           <Heart /> {compact.format(model.likes)}
         </span>
-        <a href={`https://huggingface.co/${model.id}`} target="_blank" rel="noreferrer" aria-label={`Open ${model.name} on Hugging Face`}>
+        <a href={`https://huggingface.co/${model.id}`} target="_blank" rel="noreferrer" aria-label={`Open ${model.name} at its source`}>
           <ExternalLink />
         </a>
       </p>
@@ -192,7 +192,7 @@ export function HuggingFaceHub({
   const [query, setQuery] = useState('');
   const [picked, setPicked] = useState<HubFilter[]>([]);
   const [sort, setSort] = useState<HuggingFaceSort>('trending');
-  const [fitsOnly, setFitsOnly] = useState(true);
+  const [fitsOnly, setFitsOnly] = useState(false);
   const [models, setModels] = useState<HuggingFaceModel[]>();
   const [error, setError] = useState('');
   const latest = useRef(0);
@@ -213,7 +213,7 @@ export function HuggingFaceHub({
     // A slow answer to an earlier search must not replace a newer one.
     if (request !== latest.current) return;
     setModels(result);
-    setError(/fetch failed|network|timeout/i.test(failure) ? 'Hugging Face could not be reached. Check your internet connection.' : failure);
+    setError(/fetch failed|network|timeout/i.test(failure) ? 'The model catalog could not be reached. Check your internet connection.' : failure);
   }, []);
   useEffect(() => {
     const timer = setTimeout(() => void load(query.trim(), picked, sort, fitsOnly), query ? 350 : 0);
@@ -224,7 +224,7 @@ export function HuggingFaceHub({
     <div className="hub">
       <label className="hub-search">
         <Search />
-        <input aria-label="Search Hugging Face" spellCheck={false} placeholder="Search Hugging Face" value={query} onChange={(event) => setQuery(event.target.value)} />
+        <input aria-label="Search model catalog" spellCheck={false} placeholder="Search model catalog" value={query} onChange={(event) => setQuery(event.target.value)} />
         {!models && <LoaderCircle className="animate-spin" />}
       </label>
       <div className="chips" role="group" aria-label="Kind">
