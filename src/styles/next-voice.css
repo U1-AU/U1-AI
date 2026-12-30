@@ -1,0 +1,371 @@
+/*
+  Voice conversation: a glowing orb that follows the voice, a wave of bars under it,
+  and one clear line that says what U1 is doing. Comes after next.css and live.css,
+  so it reshapes the older .voice-screen rules.
+
+  The page sets two numbers while you talk:
+  --level on .voice-screen (0 to 1, how loud it is now) and --bar on each wave bar.
+*/
+
+@property --orb-turn { syntax: '<angle>'; initial-value: 0deg; inherits: false; }
+
+.voice-screen {
+  --level: 0;
+  --orb: clamp(150px, 27vmin, 250px);
+  --orb-a: var(--live-1);
+  --orb-b: var(--live-2);
+  --orb-c: var(--live-3);
+  --orb-depth: #05060a99;
+  --end: #ff3b4f;
+  overflow: hidden;
+  padding: 18px 22px 30px;
+  background: radial-gradient(95% 75% at 50% 40%, color-mix(in srgb, var(--live-1) 16%, var(--bg-void)), var(--bg-void) 74%);
+  color: var(--text);
+  font-family: var(--font-ui);
+  outline: none;
+}
+:root[data-theme='light'] .voice-screen {
+  --orb-depth: #1a20402e;
+  background: radial-gradient(95% 75% at 50% 40%, color-mix(in srgb, var(--live-1) 9%, var(--bg-void)), var(--bg-void) 74%);
+}
+.voice-screen > :not(.voice-sky) {
+  position: relative;
+  z-index: 1;
+}
+.voice-screen :is(button, select):focus-visible {
+  outline: 2px solid var(--live-2);
+  outline-offset: 3px;
+}
+
+/* Colour of each phase */
+.voice-screen:is([data-phase='listening'], [data-phase='hearing']) {
+  --orb-a: var(--live-3);
+  --orb-b: var(--live-2);
+  --orb-c: color-mix(in srgb, var(--live-3) 55%, #ffffff);
+}
+.voice-screen:is([data-phase='thinking'], [data-phase='writing']) {
+  --orb-a: var(--live-1);
+  --orb-b: color-mix(in srgb, var(--live-1) 55%, #ffffff);
+  --orb-c: var(--live-2);
+}
+.voice-screen[data-phase='failed'] {
+  --orb-a: #ff5d73;
+  --orb-b: #ff9aa8;
+  --orb-c: #c23a55;
+}
+
+/* Soft light behind everything */
+.voice-sky {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.voice-sky i {
+  position: absolute;
+  width: 58vmax;
+  height: 58vmax;
+  border-radius: 50%;
+  filter: blur(100px);
+  opacity: calc(0.1 + var(--level) * 0.12);
+  mix-blend-mode: screen;
+  transition: opacity 0.6s ease, background-color 1.2s ease;
+  animation: voiceDrift 30s ease-in-out infinite alternate;
+}
+.voice-sky i:nth-child(1) { left: -20vmax; top: -22vmax; background: var(--orb-a); }
+.voice-sky i:nth-child(2) { right: -24vmax; top: 14vh; background: var(--orb-b); animation-duration: 38s; animation-delay: -10s; }
+.voice-sky i:nth-child(3) { left: 22vw; bottom: -38vmax; background: var(--orb-c); animation-duration: 46s; animation-delay: -20s; opacity: 0.07; }
+:root[data-theme='light'] .voice-sky i { mix-blend-mode: multiply; opacity: calc(0.06 + var(--level) * 0.08); }
+@keyframes voiceDrift {
+  50% { translate: 7vw 5vh; scale: 1.1; }
+  100% { translate: -5vw 9vh; scale: 0.95; }
+}
+
+/* Top bar */
+.voice-screen header {
+  min-height: 40px;
+  gap: 12px;
+  font-size: 13px;
+  color: var(--text-2);
+}
+.voice-model,
+.voice-pick select {
+  height: 34px;
+  border-radius: 999px;
+  background: var(--glass);
+  box-shadow: var(--glass-edge);
+  backdrop-filter: blur(14px);
+}
+.voice-model {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 60vw;
+  padding: 0 14px 0 12px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.voice-model i {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--orb-a);
+  box-shadow: 0 0 10px var(--orb-a);
+  animation: voiceBlink 2.4s ease-in-out infinite;
+}
+.voice-screen:is([data-phase='paused'], [data-phase='failed']) .voice-model i { animation: none; opacity: 0.5; box-shadow: none; }
+@keyframes voiceBlink { 50% { opacity: 0.35; } }
+.voice-pick {
+  position: relative;
+  display: inline-flex;
+  margin-left: auto;
+}
+.voice-pick select {
+  appearance: none;
+  max-width: 220px;
+  padding: 0 32px 0 14px;
+  border: 0;
+  font: inherit;
+  color: var(--text);
+  cursor: pointer;
+}
+.voice-pick select:hover { background: var(--raised-hover); }
+.voice-pick select option { background: var(--panel-raised); color: var(--text); }
+.voice-pick svg {
+  position: absolute;
+  top: 50%;
+  right: 11px;
+  width: 15px;
+  height: 15px;
+  translate: 0 -50%;
+  color: var(--text-3);
+  pointer-events: none;
+}
+
+/* The stage: the halo far behind, the orb in front */
+.voice-stage {
+  display: grid;
+  place-items: center;
+  min-height: calc(var(--orb) * 1.5);
+}
+.voice-stage .halo {
+  opacity: 0.5;
+  mask-image: radial-gradient(closest-side, #000 40%, transparent);
+}
+:root[data-theme='light'] .voice-stage .halo { opacity: 0.4; filter: saturate(1.4); }
+.voice-screen:is([data-phase='paused'], [data-phase='failed']) .voice-stage .halo { opacity: 0.2; }
+
+.voice-orb {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: var(--orb);
+  height: var(--orb);
+  transform: translate(-50%, -50%) scale(calc(1 + var(--level) * 0.16));
+  transition: transform 0.12s linear, filter 0.6s ease, opacity 0.6s ease;
+}
+.voice-orb i {
+  position: absolute;
+  border-radius: 50%;
+}
+.voice-orb-glow {
+  inset: -45%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--orb-b) 55%, transparent), color-mix(in srgb, var(--orb-a) 18%, transparent) 42%, transparent 68%);
+  filter: blur(26px);
+  opacity: calc(0.45 + var(--level) * 0.55);
+  transition: opacity 0.15s linear;
+}
+:root[data-theme='light'] .voice-orb-glow { opacity: calc(0.3 + var(--level) * 0.45); }
+.voice-orb-core {
+  inset: 15%;
+  background:
+    radial-gradient(circle at 34% 28%, #ffffffb3, #ffffff00 30%),
+    radial-gradient(circle at 60% 75%, color-mix(in srgb, var(--orb-c) 70%, transparent), transparent 55%),
+    conic-gradient(from var(--orb-turn), var(--orb-a), var(--orb-b), var(--orb-c), var(--orb-a));
+  box-shadow:
+    inset 0 -14px 34px var(--orb-depth),
+    inset 0 8px 22px #ffffff40,
+    0 0 calc(24px + var(--level) * 70px) color-mix(in srgb, var(--orb-b) 65%, transparent);
+  animation: orbTurn 16s linear infinite;
+  transition: box-shadow 0.15s linear;
+}
+.voice-orb-ring {
+  background: conic-gradient(from 0deg, var(--orb-a), var(--orb-b), var(--orb-c), var(--orb-a));
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 1.5px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 1.5px));
+  transition: scale 0.12s linear, opacity 0.4s ease;
+  animation: orbSpin 18s linear infinite;
+}
+.voice-orb-ring:nth-of-type(2) { inset: 6%; opacity: 0.85; scale: calc(1 + var(--level) * 0.05); }
+.voice-orb-ring:nth-of-type(3) { inset: -6%; opacity: 0.5; scale: calc(1 + var(--level) * 0.14); animation-direction: reverse; animation-duration: 26s; }
+.voice-orb-ring:nth-of-type(4) { inset: -18%; opacity: 0.26; scale: calc(1 + var(--level) * 0.26); animation-duration: 34s; }
+@keyframes orbSpin { to { rotate: 360deg; } }
+@keyframes orbTurn { to { --orb-turn: 360deg; } }
+@keyframes orbBreathe { 50% { scale: 1.06; } }
+
+/* Listening: cyan, breathing */
+.voice-screen:is([data-phase='listening'], [data-phase='hearing']) .voice-orb-core {
+  animation: orbTurn 16s linear infinite, orbBreathe 3.4s ease-in-out infinite;
+}
+.voice-screen[data-phase='hearing'] .voice-orb-glow { opacity: calc(0.65 + var(--level) * 0.35); }
+
+/* Thinking: slow violet turn, with an arc that circles the orb */
+.voice-screen:is([data-phase='thinking'], [data-phase='writing']) .voice-orb-core { animation-duration: 6s; }
+.voice-screen:is([data-phase='thinking'], [data-phase='writing']) .voice-orb-ring {
+  background: conic-gradient(from 0deg, transparent, var(--orb-a) 30%, var(--orb-b) 45%, transparent 60%);
+  animation-duration: 5s;
+}
+.voice-screen:is([data-phase='thinking'], [data-phase='writing']) .voice-orb-ring:nth-of-type(3) { animation-duration: 8s; }
+.voice-screen:is([data-phase='thinking'], [data-phase='writing']) .voice-orb-ring:nth-of-type(4) { animation-duration: 12s; }
+
+/* Speaking: the full spectrum, rings and bars carried by the voice */
+.voice-screen[data-phase='speaking'] .voice-orb-core { animation-duration: 9s; }
+.voice-screen[data-phase='speaking'] .voice-orb-ring:nth-of-type(3) { opacity: calc(0.45 + var(--level) * 0.5); }
+.voice-screen[data-phase='speaking'] .voice-orb-ring:nth-of-type(4) { opacity: calc(0.2 + var(--level) * 0.5); }
+
+/* Starting: a quiet pulse while the microphone turns on */
+.voice-screen[data-phase='starting'] .voice-orb { animation: orbWake 1.8s ease-in-out infinite; }
+@keyframes orbWake { 50% { opacity: 0.6; } }
+
+/* Paused and failed: still and faded */
+.voice-screen:is([data-phase='paused'], [data-phase='failed']) .voice-orb {
+  opacity: 0.6;
+  filter: saturate(0.35);
+}
+.voice-screen[data-phase='failed'] .voice-orb { filter: saturate(0.8); }
+.voice-screen:is([data-phase='paused'], [data-phase='failed']) :is(.voice-orb i, .voice-sky i) { animation-play-state: paused; }
+
+/* The wave of bars */
+.voice-wave {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 56px;
+  margin: 2px 0 18px;
+}
+.voice-wave i {
+  --bar: 0.06;
+  width: 4px;
+  height: 100%;
+  border-radius: 4px;
+  background: linear-gradient(90deg, var(--orb-a), var(--orb-b) 50%, var(--orb-c)) no-repeat;
+  background-size: calc(28 * 8px) 100%;
+  background-position: calc(var(--i) * -8px) 0;
+  opacity: calc(0.4 + var(--bar) * 0.6);
+  transform: scaleY(var(--bar));
+  transition: transform 0.09s linear, opacity 0.09s linear;
+}
+.voice-screen[data-phase='speaking'] .voice-wave i {
+  background-image: var(--spectrum);
+  box-shadow: 0 0 calc(var(--bar) * 14px) color-mix(in srgb, var(--live-2) 60%, transparent);
+}
+.voice-screen:is([data-phase='paused'], [data-phase='failed']) .voice-wave i {
+  background: var(--text-3);
+  opacity: 0.35;
+}
+
+/* What U1 is doing, what it heard and what it says */
+.voice-screen h2 {
+  min-height: 1.3em;
+  font-family: var(--font-display);
+  font-size: clamp(22px, 3vw, 30px);
+  font-weight: 500;
+  line-height: 1.25;
+  letter-spacing: -0.025em;
+  color: var(--text);
+}
+.voice-screen h2 span { display: inline-block; }
+.voice-screen > p {
+  max-width: 560px;
+  color: var(--text-2);
+  font-size: 15px;
+  line-height: 1.5;
+}
+.voice-screen > p[role='alert'] {
+  padding: 10px 16px;
+  border-radius: var(--radius-m);
+  background: color-mix(in srgb, #ff5d73 12%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, #ff5d73 30%, transparent);
+  color: var(--text);
+}
+.voice-reply {
+  width: min(680px, 92vw);
+  height: 96px;
+  margin: 12px 0 22px;
+  color: var(--text);
+  font-size: 16.5px;
+  line-height: 1.6;
+  opacity: 0;
+  translate: 0 6px;
+  transition: opacity 0.45s ease, translate 0.45s var(--spring);
+  mask-image: linear-gradient(transparent, #000 26px);
+}
+.voice-reply[data-shown='true'] {
+  opacity: 1;
+  translate: 0 0;
+}
+
+/* Controls */
+.voice-screen footer {
+  align-items: center;
+  gap: 14px;
+}
+.voice-screen footer .voice-pill {
+  height: 48px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--glass);
+  box-shadow: var(--glass-edge);
+  backdrop-filter: blur(14px);
+  color: var(--text);
+  font-weight: 500;
+  transition: background 0.2s ease, transform 0.25s var(--spring);
+}
+.voice-screen footer .voice-pill:hover:enabled { background: var(--raised-hover); }
+.voice-screen footer .voice-pill:active:enabled { transform: scale(0.96); }
+.voice-screen footer .voice-pill[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--live-2) 20%, var(--glass));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--live-2) 45%, transparent);
+}
+.voice-screen footer .voice-end {
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 28%, color-mix(in srgb, var(--end) 70%, #ffffff), var(--end) 62%);
+  box-shadow: 0 12px 30px -10px color-mix(in srgb, var(--end) 75%, transparent), inset 0 1px 0 #ffffff59;
+  color: #ffffff;
+  transition: transform 0.25s var(--spring), box-shadow 0.2s ease;
+}
+.voice-screen footer .voice-end:hover:enabled {
+  background: radial-gradient(circle at 35% 28%, color-mix(in srgb, var(--end) 60%, #ffffff), color-mix(in srgb, var(--end) 88%, #000000) 62%);
+  box-shadow: 0 14px 36px -8px color-mix(in srgb, var(--end) 85%, transparent), inset 0 1px 0 #ffffff59;
+  transform: scale(1.06);
+}
+.voice-screen footer .voice-end:active { transform: scale(0.94); }
+.voice-screen footer .voice-end svg { width: 24px; height: 24px; }
+
+@media (max-height: 640px) {
+  .voice-screen { --orb: clamp(110px, 22vmin, 170px); padding-bottom: 18px; }
+  .voice-wave { height: 40px; margin-bottom: 10px; }
+  .voice-reply { height: 72px; margin-bottom: 14px; }
+}
+
+/* No motion: everything stands still, the orb at rest */
+:root[data-reduced-motion='true'] .voice-screen :is(.voice-sky i, .voice-model i, .voice-orb, .voice-orb i, .voice-wave i, .voice-reply, footer button) {
+  animation: none !important;
+  transition: none !important;
+}
+:root[data-reduced-motion='true'] .voice-screen .voice-orb { transform: translate(-50%, -50%); }
+@media (prefers-reduced-motion: reduce) {
+  .voice-screen :is(.voice-sky i, .voice-model i, .voice-orb, .voice-orb i, .voice-wave i, .voice-reply, footer button) {
+    animation: none !important;
+    transition: none !important;
+  }
+  .voice-screen .voice-orb { transform: translate(-50%, -50%); }
+}

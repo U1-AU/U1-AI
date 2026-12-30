@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { Loader2, Search } from 'lucide-react';
+import { Loader2, Plug, Search } from 'lucide-react';
 import { CONNECTOR_GROUPS, startsProgram, SUGGESTED_CONNECTORS, type SuggestedConnector } from '../../shared/connectors';
 import type { FoundConnector, McpServerConfig } from '../../shared/types';
 import { api } from '../lib/api';
 import { BrandLogo } from './BrandLogo';
 import { sure } from './Sure';
+import { BrandIcon } from './BrandIcon';
 
 interface Draft {
   name: string;
@@ -231,7 +232,7 @@ export function Connectors({
       {list.map((item, index) => (
         <li key={item.target} style={{ '--i': Math.min(index, 12) } as React.CSSProperties}>
           <label>
-            <BrandLogo id={item.name} name={item.name} size={26} />
+            <span className="brand-tile"><BrandIcon of={[item.name, item.target, item.page, item.maker]} size={20} fallback={<Plug />} /></span>
             <b>{item.name}</b>
           </label>
           <p>{item.about}</p>
@@ -263,7 +264,7 @@ export function Connectors({
           {servers.map((server) => (
             <li key={server.id} data-state={!server.enabled ? 'off' : (server.status ?? 'untested')}>
               <div>
-                <BrandLogo id={server.name} name={server.name} size={26} />
+                <span className="brand-tile"><BrandIcon of={[server.name, server.url, server.command, server.args?.join(" ")]} size={20} fallback={<Plug />} /></span>
                 <span>
                   <b>{server.name}</b>
                   <small role="status">{busy === server.id ? 'Connecting. The first time can take a minute.' : stateOf(server)}</small>

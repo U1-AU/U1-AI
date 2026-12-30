@@ -10,6 +10,7 @@ import { holds, PluginDetails, type RunPlugin } from './InstalledPlugins';
 import { OWN_PACKS, addPack, partsOf, type OwnPack } from '../lib/packs';
 import { ProgressBar } from './ProgressBar';
 import { sure } from './Sure';
+import { BrandIcon } from './BrandIcon';
 
 type Toast = (message: string, kind?: 'info' | 'success' | 'error') => void;
 
@@ -101,7 +102,7 @@ function Detail({ plugin, library, installed, run, onBack, onToast }: { plugin: 
       <button type="button" className="btn quiet" onClick={onBack}>
         <ArrowLeft /> All plugins
       </button>
-      <h3>{plugin.name}</h3>
+      <h3 className="store-name"><BrandIcon of={[plugin.name, plugin.by]} size={22} />{plugin.name}</h3>
       <p>{installed?.about || plugin.about}</p>
       <p className="muted">
         By {plugin.by}
@@ -335,7 +336,7 @@ export function PluginStore({ library, installed, run, onToast }: { library: Lib
           {!plugins && !error && Array.from({ length: 6 }, (_, index) => <li key={index} className="skeleton" />)}
           {found.slice(0, shown).map((plugin, index) => (
             <li key={plugin.id} style={{ '--i': Math.min(index % PAGE, 10) } as CSSProperties}>
-              <b>{plugin.name}</b>
+              <b className="store-name"><BrandIcon of={[plugin.name, plugin.by]} size={18} />{plugin.name}</b>
               <p>{plugin.about}</p>
               <span className="item-actions">
                 <button type="button" className="btn" onClick={() => setOpen(plugin)}>

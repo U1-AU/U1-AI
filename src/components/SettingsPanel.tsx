@@ -10,7 +10,10 @@ import { AllowedCommands, SearchSettings } from './WebSettings';
 import { HandsSettings } from './HandsSettings';
 import { PhoneSettings } from './PhoneSettings';
 import { BrainSettings } from './BrainSettings';
-import { PARTS, PartContext, SettingsPart, onWantedPart, type Part } from './SettingsPart';
+import { PART_GROUPS, PART_INFO, PARTS, PartContext, SettingsPart, onWantedPart, type Part } from './SettingsPart';
+import { motion } from 'framer-motion';
+import { Search } from 'lucide-react';
+import { radioKeys } from '../lib/focus';
 
 const THEMES = [
   ['system', 'Match system'],
@@ -48,7 +51,7 @@ function useSearch(query: string) {
       for (const part of list.current?.querySelectorAll<HTMLElement>('.settings-part') ?? []) {
         const whole = !words.length || fits(part.dataset.part ?? '');
         let shown = 0;
-        for (const row of [...part.children].slice(1)) {
+        for (const row of [...(part.querySelector('.settings-group')?.children ?? [])]) {
           const show = whole || fits(row.textContent);
           row.toggleAttribute('data-miss', !show);
           if (show) shown += 1;
@@ -118,33 +121,54 @@ export function SettingsPanel({
     <PartContext.Provider value={{ part, searching: Boolean(query.trim()) }}>
     <div className="settings custom-scroll" ref={page}>
       <nav aria-label="Settings">
-        <input type="search" aria-label="Search settings" placeholder="Search settings" value={query} onChange={(event) => setQuery(event.target.value)} />
-        {PARTS.map((name) => (
-          <button key={name} type="button" aria-current={(!query.trim() && part === name) || undefined} onClick={() => show(name)}>
-            {name}
-          </button>
+        <label className="settings-search">
+          <Search aria-hidden="true" />
+          <input type="search" aria-label="Search settings" placeholder="Search settings" value={query} onChange={(event) => setQuery(event.target.value)} />
+        </label>
+        {PART_GROUPS.map((group) => (
+          <div key={group} className="settings-nav-group" role="group" aria-label={group}>
+            <span className="settings-nav-label">{group}</span>
+            {PARTS.filter((name) => PART_INFO[name].group === group).map((name) => {
+              const Icon = PART_INFO[name].icon;
+              const current = !query.trim() && part === name;
+              return (
+                <button key={name} type="button" aria-current={current || undefined} onClick={() => show(name)}>
+                  {current && <motion.i layoutId="settings-here" transition={{ type: 'spring', stiffness: 480, damping: 36 }} />}
+                  <Icon aria-hidden="true" />
+                  <span>{name}</span>
+                </button>
+              );
+            })}
+          </div>
         ))}
       </nav>
       <div className="settings-parts" ref={list}>
       <SettingsPart name="Appearance">
-      <Row label="Theme">
-        <select value={settings.theme} onChange={(e) => void onUpdate({ theme: e.target.value as AppSettings['theme'] })}>
-          {THEMES.map(([id, label]) => (
-            <option key={id} value={id}>
+      <div className="setting setting-wide">
+        <span>
+          Theme
+          <small>Light, dark, or the same as your Mac.</small>
+        </span>
+        <div className="theme-tiles" role="radiogroup" aria-label="Theme" onKeyDown={radioKeys}>
+          {THEMES.map(([id, label], index) => (
+            <button key={id} type="button" role="radio" aria-checked={settings.theme === id} tabIndex={settings.theme === id || (index === 0 && !THEMES.some(([theme]) => theme === settings.theme)) ? 0 : -1} className="theme-tile" data-look={id} onClick={() => void onUpdate({ theme: id })}>
+              <span className="theme-preview" aria-hidden="true"><i /><i /><i /></span>
               {label}
-            </option>
+            </button>
           ))}
-        </select>
-      </Row>
-      <Row label="Accent colour">
-        <select value={settings.accent} onChange={(e) => void onUpdate({ accent: e.target.value as AccentTheme })}>
-          {ACCENTS.map(([id, label]) => (
-            <option key={id} value={id}>
-              {label}
-            </option>
+        </div>
+      </div>
+      <div className="setting">
+        <span>
+          Accent colour
+          <small>The colour of links, selection and focus.</small>
+        </span>
+        <div className="swatches" role="radiogroup" aria-label="Accent colour" onKeyDown={radioKeys}>
+          {ACCENTS.map(([id, label], index) => (
+            <button key={id} type="button" role="radio" aria-checked={settings.accent === id} tabIndex={settings.accent === id || (index === 0 && !ACCENTS.some(([accent]) => accent === settings.accent)) ? 0 : -1} aria-label={label} title={label} className="swatch" data-accent={id} onClick={() => void onUpdate({ accent: id })} />
           ))}
-        </select>
-      </Row>
+        </div>
+      </div>
       <Row label="Reduce motion" hint="Keep visual effects still. Always respects your Mac's reduced-motion setting.">
         <input type="checkbox" role="switch" checked={Boolean(settings.reduceMotion)} onChange={(event) => void onUpdate({ reduceMotion: event.target.checked })} />
       </Row>

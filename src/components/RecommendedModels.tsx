@@ -6,6 +6,7 @@ import type { DownloadJob } from '../../shared/types';
 import { ProgressBar } from './ProgressBar';
 import { Tags } from './ModelTags';
 import { WhatItIsLike } from './WhatItIsLike';
+import { BrandIcon } from './BrandIcon';
 
 const kindTag = (model: Recommended) => (model.kind ? tagById(model.kind.toLowerCase()) : undefined);
 
@@ -17,7 +18,7 @@ function Card({ model, computer, installed, job, onPull }: { model: Recommended;
   return (
     <li className="pick" data-open={open}>
       <header>
-        <h4>{model.title}</h4>
+        <h4><BrandIcon of={[model.id, model.title]} size={18} /> {model.title}</h4>
         <button type="button" aria-expanded={open} aria-label={`About ${model.title}`} title="About this model" onClick={() => setOpen(!open)}>
           <Info />
         </button>

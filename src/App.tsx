@@ -31,6 +31,7 @@ import { isSoundEnabled, setSoundEnabled, setSpeechActive, sounds } from './lib/
 import { Halo } from './components/Halo';
 import { ShieldCheck, X } from 'lucide-react';
 import { Sidebar } from './components/Sidebar';
+import { ShortcutsSheet } from './components/ShortcutsSheet';
 import { ChatHeader, type DockTab, type StudioView } from './components/ChatHeader';
 import { ModelPicker } from './components/ModelPicker';
 import { CodeScreen } from './components/code/CodeScreen';
@@ -391,6 +392,7 @@ export default function App() {
     onNewChat: () => startNew(),
     onStopAll: () => stopAllRef.current(),
     onSelectStudioView: (view) => handleSelectStudioView(view),
+    onSettings: () => openDockRef.current('system'),
   });
 
   const activeConv = useMemo(
@@ -471,6 +473,7 @@ export default function App() {
     setLibraryTab(tab);
     openDock('apps');
   };
+  const openDockRef = useRef<(tab: DockTab) => void>(() => {});
   const openDock = (tab:DockTab) => {
     setPluginsTab(undefined);
     setModelsTab(undefined);
@@ -478,6 +481,7 @@ export default function App() {
     setDockOpen(true);
     if(narrow()) setSidebarOpen(false);
   };
+  openDockRef.current = openDock;
   const project = settings?.projects?.find(item=>item.id===activeConv?.projectId);
   const localOnly = Boolean(project?.localOnly);
   const isOnline = (name: string) => isModelOnline(name, models);
@@ -925,6 +929,20 @@ export default function App() {
       const res = await api.sendFeedback(activeConvId, msgId, feedback);
       if (res.modelStats) setModelStats(res.modelStats);
     },
+    react: async (msgId, reaction) => {
+      if (!activeConvId) return;
+      const message = activeConv?.messages.find((m) => m.id === msgId);
+      // A glad reaction on an answer with no rating yet also counts as a good answer.
+      const glad = reaction && reaction !== '👀' && !message?.feedback ? 'up' : undefined;
+      setConversations((prev) =>
+        prev.map((c) =>
+          c.id !== activeConvId ? c : { ...c, messages: c.messages.map((m) => (m.id === msgId ? { ...m, reaction: reaction ?? undefined, ...(glad && { feedback: glad }) } : m)) },
+        ),
+      );
+      if (reaction) sounds.react();
+      const res = await api.sendFeedback(activeConvId, msgId, glad, reaction);
+      if (res.modelStats) setModelStats(res.modelStats);
+    },
     saveMemory: async (text) => {
       const saved = await api.addMemory(text, 'preference');
       setMemories((prev) => (prev.some((m) => m.id === saved.id) ? prev : [saved, ...prev]));
@@ -1351,6 +1369,8 @@ export default function App() {
     >
 
       <DropOverlay visible={windowDragging} />
+      <div className="u1-field" aria-hidden="true"><i /><i /><i /></div>
+      <ShortcutsSheet />
 
       {/* Left Sidebar */}
       <Sidebar
@@ -1365,6 +1385,8 @@ export default function App() {
         onSelect={openChat}
         onNewChat={startNew}
         onSearch={() => setPaletteOpen(true)}
+        theme={settings?.theme}
+        onTheme={(theme) => void applyUpdateSettings({ theme })}
         models={models.length}
         workspaceReady={Boolean(settings)}
         projects={settings?.projects??[]}
@@ -1564,6 +1586,7 @@ export default function App() {
         otherModels={otherModels}
         activeModel={activeModel}
         activeConv={activeConv}
+        conversations={conversations}
         activeWorkspace={activeWorkspace}
         studioView={studioView}
         sidebarOpen={sidebarOpen}

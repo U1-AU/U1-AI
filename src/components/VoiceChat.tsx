@@ -1,8 +1,11 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
-import { Mic, MicOff, Volume2, VolumeX, X } from 'lucide-react';
+import { ChevronDown, Mic, MicOff, PhoneOff, Volume2, VolumeX } from 'lucide-react';
+import { AnimatePresence, motion } from 'framer-motion';
 import { sounds } from '../lib/sounds';
 import { nextSentences, SpeechDetector } from '../lib/speech';
+import { reducedMotion } from '../lib/theme';
+import { keepFocusIn, useReturnFocus } from '../lib/focus';
 import { Halo, type HaloMood } from './Halo';
 
 type Phase = 'starting' | 'listening' | 'hearing' | 'writing' | 'thinking' | 'speaking' | 'paused' | 'failed';
@@ -27,6 +30,25 @@ const MOODS: Record<Phase, HaloMood> = {
   speaking: 'speaking',
   paused: 'idle',
   failed: 'idle',
+};
+
+/** How many bars the wave under the orb has */
+const BARS = 28;
+/** Each bar's own height, so that the wave looks like a voice and not a row of equal blocks */
+const SHAPE = Array.from({ length: BARS }, (_, i) => {
+  const fromMiddle = Math.abs(i - (BARS - 1) / 2) / ((BARS - 1) / 2);
+  return (0.55 + 0.45 * Math.cos(fromMiddle * Math.PI * 0.5)) * (0.78 + 0.22 * Math.abs(Math.sin(i * 2.17)));
+});
+/** How strongly the wave moves on its own in each phase, with no sound */
+const IDLE: Record<Phase, number> = {
+  starting: 0.08,
+  listening: 0.12,
+  hearing: 0.1,
+  writing: 0.16,
+  thinking: 0.18,
+  speaking: 0.08,
+  paused: 0,
+  failed: 0,
 };
 
 function loudness(analyser: AnalyserNode, samples: Float32Array<ArrayBuffer>): number {
@@ -317,27 +339,128 @@ export function VoiceChat({
     if (recorder.current?.state === 'recording') recorder.current.stop();
   };
 
+  // The loudness changes twenty times a second, so it goes straight to the page instead of through React.
+  const screen = useRef<HTMLDivElement>(null);
+  // The keyboard stays in the voice screen while it is open, and goes back to where it was after.
+  useReturnFocus(true, screen);
+  const bars = useRef<Array<HTMLElement | null>>([]);
+  useEffect(() => {
+    const root = screen.current;
+    if (!root) return;
+    root.focus({ preventScroll: true });
+    // Recent loudness, newest first. The middle bars show the newest and the outer bars the older ones.
+    const history = new Array<number>(Math.ceil(BARS / 2)).fill(0);
+    let smooth = 0;
+    let frame = 0;
+    let lastShift = 0;
+    const draw = (time: number) => {
+      frame = requestAnimationFrame(draw);
+      const state = now.current.phase;
+      if (reducedMotion()) {
+        root.style.setProperty('--level', '0');
+        bars.current.forEach((bar, i) => bar?.style.setProperty('--bar', String(0.14 * SHAPE[i])));
+        return;
+      }
+      const live = state === 'paused' || state === 'failed' ? 0 : Math.min(1, level.current ?? 0);
+      smooth += (live - smooth) * 0.25;
+      root.style.setProperty('--level', smooth.toFixed(3));
+      if (time - lastShift > 55) {
+        history.pop();
+        history.unshift(live);
+        lastShift = time;
+      }
+      const idle = IDLE[state];
+      const middle = (BARS - 1) / 2;
+      bars.current.forEach((bar, i) => {
+        if (!bar) return;
+        const away = Math.min(history.length - 1, Math.round(Math.abs(i - middle)));
+        const wave = idle * (0.5 + 0.5 * Math.sin(time / 420 - i * 0.42));
+        const value = Math.max(0.06, Math.min(1, (wave + history[away] * 1.25) * SHAPE[i]));
+        bar.style.setProperty('--bar', value.toFixed(3));
+      });
+    };
+    frame = requestAnimationFrame(draw);
+    return () => cancelAnimationFrame(frame);
+  }, []);
+
+  // Keep the newest words of the answer in view.
+  const replyBox = useRef<HTMLDivElement>(null);
+  const showing = speech.current.active || phase === 'speaking' ? reply.slice(-600) : '';
+  useEffect(() => {
+    const box = replyBox.current;
+    if (box) box.scrollTop = box.scrollHeight;
+  }, [showing]);
+
   return createPortal(
-    <div className="voice-screen" role="dialog" aria-modal="true" aria-label="Voice conversation" data-phase={phase}>
+    <div ref={screen} tabIndex={-1} onKeyDown={(event) => keepFocusIn(event, screen.current)} className="voice-screen" role="dialog" aria-modal="true" aria-label="Voice conversation" data-phase={phase} data-mood={MOODS[phase]}>
+      <div className="voice-sky" aria-hidden="true">
+        <i />
+        <i />
+        <i />
+      </div>
       <header>
-        <span>{model}</span>
-        <button type="button" className="btn quiet" aria-label="End voice conversation" onClick={onClose}>
-          <X />
-        </button>
+        <span className="voice-model">
+          <i aria-hidden="true" />
+          {model}
+        </span>
+        {voices.length > 0 && (
+          <span className="voice-pick">
+            <select
+              aria-label="Voice"
+              value={voice}
+              onChange={(event) => {
+                setVoice(event.target.value);
+                localStorage.setItem('u1-voice', event.target.value);
+              }}
+            >
+              <option value="">Standard voice</option>
+              {voices.map((item) => (
+                <option key={item.name} value={item.name}>
+                  {item.name}
+                </option>
+              ))}
+            </select>
+            <ChevronDown aria-hidden="true" />
+          </span>
+        )}
       </header>
       <div className="voice-stage">
         <Halo mood={MOODS[phase]} level={level} />
+        <div className="voice-orb" aria-hidden="true">
+          <i className="voice-orb-glow" />
+          <i className="voice-orb-ring" />
+          <i className="voice-orb-ring" />
+          <i className="voice-orb-ring" />
+          <i className="voice-orb-core" />
+        </div>
       </div>
-      <h2 aria-live="polite">{LABELS[phase]}</h2>
+      <div className="voice-wave" aria-hidden="true">
+        {SHAPE.map((_, i) => (
+          <i key={i} ref={(bar) => void (bars.current[i] = bar)} style={{ '--i': i } as CSSProperties} />
+        ))}
+      </div>
+      <h2 aria-live="polite">
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.span key={phase} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.22 }}>
+            {LABELS[phase]}
+          </motion.span>
+        </AnimatePresence>
+      </h2>
       {problem ? <p role="alert">{problem}</p> : <p className="voice-heard">{heard && `“${heard}”`}</p>}
-      <div className="voice-reply custom-scroll">{speech.current.active || phase === 'speaking' ? reply.slice(-600) : ''}</div>
+      <div ref={replyBox} className="voice-reply custom-scroll" data-shown={Boolean(showing)}>
+        {showing}
+      </div>
       <footer>
-        <button type="button" aria-pressed={phase === 'paused'} disabled={phase === 'failed' || phase === 'starting'} onClick={pause}>
+        <button type="button" className="voice-pill" aria-pressed={phase === 'paused'} disabled={phase === 'failed' || phase === 'starting'} onClick={pause}>
           {phase === 'paused' ? <MicOff /> : <Mic />}
           {phase === 'paused' ? 'Continue' : 'Pause'}
         </button>
+        <button type="button" className="voice-end" aria-label="End voice conversation" title="End voice conversation (Esc)" onClick={onClose}>
+          <PhoneOff />
+        </button>
         <button
           type="button"
+          className="voice-pill"
           aria-pressed={muted}
           onClick={() => {
             speech.current.player?.pause();
@@ -348,23 +471,6 @@ export function VoiceChat({
           {muted ? <VolumeX /> : <Volume2 />}
           {muted ? 'Voice off' : 'Voice on'}
         </button>
-        {voices.length > 0 && (
-          <select
-            aria-label="Voice"
-            value={voice}
-            onChange={(event) => {
-              setVoice(event.target.value);
-              localStorage.setItem('u1-voice', event.target.value);
-            }}
-          >
-            <option value="">Standard voice</option>
-            {voices.map((item) => (
-              <option key={item.name} value={item.name}>
-                {item.name}
-              </option>
-            ))}
-          </select>
-        )}
       </footer>
     </div>,
     document.body,

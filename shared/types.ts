@@ -355,6 +355,8 @@ export interface ChatMessage {
   streaming?: boolean;
   error?: string;
   feedback?: 'up' | 'down';
+  /** An emoji reaction to an answer. A glad one also counts as a good answer. */
+  reaction?: Reaction;
   /** The answer ended early, so its text is incomplete */
   interrupted?: 'stopped' | 'restart';
   /** Every answer to the same prompt. The message fields mirror the selected one. */
@@ -1176,3 +1178,7 @@ export type CompareEvent = { side: CompareSide } & (
   | { type: 'done'; durationMs: number; tokensPerSecond?: number; cost?: number }
   | { type: 'error'; error: string }
 );
+
+/** The reactions an answer can get, in the order the bar shows them */
+export const REACTIONS = ['👍', '❤️', '😂', '🤯', '🔥', '👀'] as const;
+export type Reaction = (typeof REACTIONS)[number];

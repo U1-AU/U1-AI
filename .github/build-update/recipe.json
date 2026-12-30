@@ -16,14 +16,14 @@
       "name": "code",
       "path": "/?key=pictures-only-demo-key-with-no-real-data",
       "click": [
-        ".view-switch button:nth-of-type(2)"
+        ".sb-modes button:has-text(\"Code\")"
       ]
     },
     {
       "name": "models",
       "path": "/?key=pictures-only-demo-key-with-no-real-data",
       "click": [
-        ".rail-nav button:has-text('Models')"
+        ".sb-item:has-text(\"Models\")"
       ]
     },
     {
@@ -36,9 +36,10 @@
       "path": "/?key=pictures-only-demo-key-with-no-real-data",
       "required": true,
       "click": [
-        ".rail-nav button:has-text(\"Mission\")",
-        "[role=tab]:has-text(\"Operations & Suites\")",
-        "[role=tab]:has-text(\"Voice & Camera\")",
+        ".sb-item:has-text(\"More\")",
+        ".sb-item:has-text(\"Mission control\")",
+        "[role=tab]:has-text(\"Tools\")",
+        "[role=tab]:has-text(\"Voice and camera\")",
         "button:has-text(\"Analyze Sample\")"
       ],
       "visible": [
@@ -53,9 +54,10 @@
       "path": "/?key=pictures-only-demo-key-with-no-real-data",
       "required": true,
       "click": [
-        ".rail-nav button:has-text(\"Mission\")",
-        "[role=tab]:has-text(\"Operations & Suites\")",
-        "[role=tab]:has-text(\"Devices & Mesh\")"
+        ".sb-item:has-text(\"More\")",
+        ".sb-item:has-text(\"Mission control\")",
+        "[role=tab]:has-text(\"Tools\")",
+        "[role=tab]:has-text(\"Devices and mesh\")"
       ],
       "visible": [
         "h3:has-text(\"Host & Hardware Telemetry\")",
@@ -71,9 +73,10 @@
       "path": "/?key=pictures-only-demo-key-with-no-real-data",
       "required": true,
       "click": [
-        ".rail-nav button:has-text(\"Mission\")",
-        "[role=tab]:has-text(\"Operations & Suites\")",
-        "[role=tab]:has-text(\"Ecosystem & Store\")"
+        ".sb-item:has-text(\"More\")",
+        ".sb-item:has-text(\"Mission control\")",
+        "[role=tab]:has-text(\"Tools\")",
+        "[role=tab]:has-text(\"Ecosystem and store\")"
       ],
       "visible": [
         "text=Ecosystem Platform Control Center",
