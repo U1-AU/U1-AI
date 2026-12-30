@@ -4,13 +4,16 @@ import {
   Briefcase,
   Building2,
   CheckCircle2,
+  Cpu,
   FileCode2,
   FlaskConical,
   Gauge,
+  Globe,
   HardDrive,
   HeartPulse,
   Layers,
   Leaf,
+  Mic,
   ShieldAlert,
   ShieldCheck,
   Sparkles,
@@ -45,10 +48,22 @@ const AppOptimizerPanel = lazy(() =>
 const CodingAssistantPanel = lazy(() =>
   import('./suites/CodingAssistantPanel').then((m) => ({ default: m.CodingAssistantPanel })),
 );
+const RealtimeMultimodalPanel = lazy(() =>
+  import('./suites/RealtimeMultimodalPanel').then((m) => ({ default: m.RealtimeMultimodalPanel })),
+);
+const HardwareMeshPanel = lazy(() =>
+  import('./suites/HardwareMeshPanel').then((m) => ({ default: m.HardwareMeshPanel })),
+);
+const EcosystemPlatformPanel = lazy(() =>
+  import('./suites/EcosystemPlatformPanel').then((m) => ({ default: m.EcosystemPlatformPanel })),
+);
 
 type SuiteSection =
   | 'optimizer'
   | 'coding'
+  | 'realtime'
+  | 'hardware'
+  | 'ecosystem'
   | 'security'
   | 'studio'
   | 'ops'
@@ -61,6 +76,9 @@ type SuiteSection =
 const SUITE_SECTIONS: Array<{ id: SuiteSection; label: string; icon: typeof ShieldCheck }> = [
   { id: 'optimizer', label: 'App Optimizer', icon: Gauge },
   { id: 'coding', label: 'Coding Assistant', icon: Terminal },
+  { id: 'realtime', label: 'Voice & Camera', icon: Mic },
+  { id: 'hardware', label: 'Devices & Mesh', icon: Cpu },
+  { id: 'ecosystem', label: 'Ecosystem & Store', icon: Globe },
   { id: 'security', label: 'Security & Storage', icon: ShieldCheck },
   { id: 'studio', label: 'Studio & Research', icon: FlaskConical },
   { id: 'ops', label: 'Ops & Workflows', icon: Activity },
@@ -235,6 +253,9 @@ export function MissionSuitesTab() {
       <Suspense fallback={<div className="mc-callout">Loading suite…</div>}>
         {section === 'optimizer' && <AppOptimizerPanel />}
         {section === 'coding' && <CodingAssistantPanel />}
+        {section === 'realtime' && <RealtimeMultimodalPanel />}
+        {section === 'hardware' && <HardwareMeshPanel />}
+        {section === 'ecosystem' && <EcosystemPlatformPanel />}
         {section === 'studio' && <StudioResearchSuitePanel />}
         {section === 'ops' && <OpsIntelSuitePanel />}
         {section === 'life' && <LifeLearningSuitePanel />}

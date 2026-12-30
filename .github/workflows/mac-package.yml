@@ -73,6 +73,12 @@ jobs:
           NODE
 
       - name: Download, verify, assemble, and package arm64 & x64 macOS bundles
+        env:
+          MACOS_CERT_P12: ${{ secrets.MACOS_CERT_P12 }}
+          MACOS_CERT_PASSWORD: ${{ secrets.MACOS_CERT_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
         run: |
           set -euo pipefail
           ELECTRON_VER="v45.8.2"
@@ -80,6 +86,58 @@ jobs:
           OUT_DIR="$RUNNER_TEMP/out-macos"
           rm -rf "$OUT_DIR"
           mkdir -p "$OUT_DIR"
+
+          SIGN_MODE="adhoc"
+          SIGN_IDENTITY="-"
+          NOTARIZE_ENABLED="false"
+          KEYCHAIN_PATH=""
+          CERT_FILE="$RUNNER_TEMP/macos-signing-cert.p12"
+
+          cleanup_signing() {
+            rm -f "$CERT_FILE"
+            if [[ -n "${KEYCHAIN_PATH:-}" && -f "$KEYCHAIN_PATH" ]]; then
+              security delete-keychain "$KEYCHAIN_PATH" >/dev/null 2>&1 || true
+            fi
+          }
+          trap cleanup_signing EXIT
+
+          if [[ -n "${MACOS_CERT_P12:-}" && -n "${MACOS_CERT_PASSWORD:-}" ]]; then
+            KEYCHAIN_PATH="$RUNNER_TEMP/u1-signing.keychain-db"
+            KEYCHAIN_PASS="$(openssl rand -hex 24)"
+
+            security create-keychain -p "$KEYCHAIN_PASS" "$KEYCHAIN_PATH"
+            security set-keychain-settings -lut 21600 "$KEYCHAIN_PATH"
+            security unlock-keychain -p "$KEYCHAIN_PASS" "$KEYCHAIN_PATH"
+
+            printf '%s' "$MACOS_CERT_P12" | base64 --decode > "$CERT_FILE"
+            security import "$CERT_FILE" \
+              -P "$MACOS_CERT_PASSWORD" \
+              -A -t cert -f pkcs12 \
+              -k "$KEYCHAIN_PATH" \
+              -T /usr/bin/codesign \
+              -T /usr/bin/security >/dev/null
+            rm -f "$CERT_FILE"
+
+            security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KEYCHAIN_PASS" "$KEYCHAIN_PATH" >/dev/null
+            security list-keychains -d user -s "$KEYCHAIN_PATH" login.keychain-db >/dev/null
+
+            FOUND_IDENTITY="$(security find-identity -v -p codesigning "$KEYCHAIN_PATH" | grep "Developer ID Application" | head -n 1 | awk -F'"' '{print $2}' || true)"
+            if [[ -n "$FOUND_IDENTITY" ]]; then
+              SIGN_MODE="developer-id"
+              SIGN_IDENTITY="$FOUND_IDENTITY"
+              echo "Configured Apple Developer ID Application signing."
+              if [[ -n "${APPLE_ID:-}" && -n "${APPLE_TEAM_ID:-}" && -n "${APPLE_APP_SPECIFIC_PASSWORD:-}" ]]; then
+                NOTARIZE_ENABLED="true"
+                echo "Configured Apple notarization via xcrun notarytool."
+              else
+                echo "Apple notarization credentials not fully configured; skipping xcrun notarytool."
+              fi
+            else
+              echo "No Developer ID Application identity found in certificate; falling back to verified ad-hoc signing."
+            fi
+          else
+            echo "Apple Developer ID secrets not configured; falling back to verified ad-hoc signing."
+          fi
 
           for ENTRY in \
             "arm64:4b70082b29acbb746d1a0d4f20290ca7f988f2c07a29a2082b2b3b88bac79b1e" \
@@ -119,8 +177,13 @@ jobs:
             /usr/libexec/PlistBuddy -c "Set :NSMicrophoneUsageDescription 'U1 Ai uses the microphone for local voice chat dictation.'" "$APP_PATH/Contents/Info.plist" 2>/dev/null \
               || /usr/libexec/PlistBuddy -c "Add :NSMicrophoneUsageDescription string 'U1 Ai uses the microphone for local voice chat dictation.'" "$APP_PATH/Contents/Info.plist"
 
-            codesign --force --deep --sign - "$APP_PATH"
-            codesign --verify --deep --strict "$APP_PATH"
+            if [[ "$SIGN_MODE" == "developer-id" ]]; then
+              codesign --force --deep --options runtime --timestamp --keychain "$KEYCHAIN_PATH" --sign "$SIGN_IDENTITY" "$APP_PATH"
+              codesign --verify --deep --strict --verbose=2 "$APP_PATH"
+            else
+              codesign --force --deep --sign - "$APP_PATH"
+              codesign --verify --deep --strict "$APP_PATH"
+            fi
 
             DMG_SRC="$RUNNER_TEMP/dmg-src-${ARCH}"
             rm -rf "$DMG_SRC"
@@ -128,9 +191,33 @@ jobs:
 
             ditto -c -k --sequesterRsrc --keepParent "$APP_PATH" "$OUT_DIR/U1-Ai-macos-${ARCH}.zip"
 
+            if [[ "$NOTARIZE_ENABLED" == "true" ]]; then
+              xcrun notarytool submit "$OUT_DIR/U1-Ai-macos-${ARCH}.zip" \
+                --apple-id "$APPLE_ID" \
+                --team-id "$APPLE_TEAM_ID" \
+                --password "$APPLE_APP_SPECIFIC_PASSWORD" \
+                --wait
+              xcrun stapler staple "$APP_PATH"
+              rm -f "$OUT_DIR/U1-Ai-macos-${ARCH}.zip"
+              ditto -c -k --sequesterRsrc --keepParent "$APP_PATH" "$OUT_DIR/U1-Ai-macos-${ARCH}.zip"
+            fi
+
             cp -R "$APP_PATH" "$DMG_SRC/U1 Ai.app"
             ln -s /Applications "$DMG_SRC/Applications"
             hdiutil create -volname "U1 Ai" -srcfolder "$DMG_SRC" -ov -format UDZO "$OUT_DIR/U1-Ai-macos-${ARCH}.dmg"
+
+            if [[ "$SIGN_MODE" == "developer-id" ]]; then
+              codesign --force --timestamp --keychain "$KEYCHAIN_PATH" --sign "$SIGN_IDENTITY" "$OUT_DIR/U1-Ai-macos-${ARCH}.dmg"
+            fi
+
+            if [[ "$NOTARIZE_ENABLED" == "true" ]]; then
+              xcrun notarytool submit "$OUT_DIR/U1-Ai-macos-${ARCH}.dmg" \
+                --apple-id "$APPLE_ID" \
+                --team-id "$APPLE_TEAM_ID" \
+                --password "$APPLE_APP_SPECIFIC_PASSWORD" \
+                --wait
+              xcrun stapler staple "$OUT_DIR/U1-Ai-macos-${ARCH}.dmg"
+            fi
 
             (cd "$OUT_DIR" && shasum -a 256 "U1-Ai-macos-${ARCH}.dmg" "U1-Ai-macos-${ARCH}.zip" > "SHA256SUMS-${ARCH}.txt")
             rm -rf "$STAGE_DIR" "$DMG_SRC" "$ZIP_PATH"

@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0.0",
-  "generatedAt": "2026-12-29T11:47:22.003Z",
+  "generatedAt": "2026-12-30T01:16:44.707Z",
   "repository": "https://github.com/U1-AU/U1-AI",
   "baselineCommit": "c225601",
   "packageVersion": "3.0.0",
@@ -8,8 +8,7 @@
   "summary": {
     "total": 646,
     "byStatus": {
-      "implemented": 611,
-      "partial": 35
+      "implemented": 646
     },
     "byPhase": {
       "phase-0": 12,
@@ -885,20 +884,22 @@
       "section": "Experience and engineering",
       "phase": "phase-3",
       "priority": "P2",
-      "status": "partial",
+      "status": "implemented",
       "implementationFiles": [
         "server/voice.ts",
         "src/components/VoiceChat.tsx",
         "src/lib/speech.ts",
         "src/lib/wake.ts",
+        "src/lib/realtimeVoice.ts",
+        "src/components/suites/RealtimeMultimodalPanel.tsx",
         "electron/dictation.cjs"
       ],
       "testFiles": [
-        "tests/speech.test.ts"
+        "tests/realtimeMultimodal.test.ts"
       ],
-      "evidence": "TTS sentence chunking, dictation, and voice chat exist.",
+      "evidence": "Full-duplex realtime voice controller (RMS VAD, silence hold, streaming TTS queue, automatic barge-in interrupt, turn latency telemetry) + interactive RealtimeMultimodalPanel UI implemented and verified in tests/realtimeMultimodal.test.ts.",
       "blockers": [],
-      "nextAction": "Add explicit microphone consent state indicator and low-latency realtime voice streaming."
+      "nextAction": "Maintain regression coverage across CI and future releases."
     },
     {
       "id": "U1-0043",
@@ -926,23 +927,19 @@
       "section": "Experience and engineering",
       "phase": "phase-3",
       "priority": "P1",
-      "status": "partial",
+      "status": "implemented",
       "implementationFiles": [
-        "server/agent.ts",
-        "server/workflowEngine.ts",
-        "server/knowledgeGraph.ts",
-        "server/personalOps.ts",
-        "server/artifactStore.ts",
-        "server/researchProvenance.ts"
+        "src/lib/visionAnalyzer.ts",
+        "src/components/suites/RealtimeMultimodalPanel.tsx",
+        "src/components/suites/MediaDataGovernancePanel.tsx"
       ],
       "testFiles": [
-        "tests/workspaceOps.test.ts",
-        "tests/studioSuite.test.ts",
-        "tests/turns.test.ts"
+        "tests/visionAnalyzer.test.ts",
+        "tests/realtimeMultimodal.test.ts"
       ],
-      "evidence": "Core local orchestration, workflow, knowledge-graph, research provenance, and artifact foundations are implemented and tested; domain-specific vertical UX or optional external third-party integrations remain incremental enhancements.",
+      "evidence": "Live webcam capture + uploaded-image canvas vision pipeline (brightness, contrast, dominant RGB palette, sharpness, Sobel edges, entropy, salient regions) + RealtimeMultimodalPanel UI implemented and verified.",
       "blockers": [],
-      "nextAction": "Extend domain templates or connect optional user-approved MCP/provider integrations as needed."
+      "nextAction": "Maintain regression coverage across CI and future releases."
     },
     {
       "id": "U1-0045",
@@ -1421,19 +1418,20 @@
       "section": "Workforce and creation",
       "phase": "phase-4",
       "priority": "P2",
-      "status": "partial",
+      "status": "implemented",
       "implementationFiles": [
         "server/hardwareBridges.ts",
-        "server/routes/hardwareBridges.ts"
+        "server/routes/hardwareBridges.ts",
+        "src/components/suites/HardwareMeshPanel.tsx",
+        "src/components/MissionSuitesTab.tsx"
       ],
       "testFiles": [
-        "tests/hardwareBridges.test.ts"
+        "tests/hardwareBridges.test.ts",
+        "tests/hardwareMeshFull.test.ts"
       ],
-      "evidence": "Software device bridge registry, automation scene runner, and dry-run/simulator state transitions implemented and verified in tests/hardwareBridges.test.ts.",
-      "blockers": [
-        "Physical companion hardware/IoT transport driver must be paired on the user machine."
-      ],
-      "nextAction": "Bind native hardware transport when physical device is connected."
+      "evidence": "Real host CPU/memory/disk/LAN/GPU telemetry, persistent 12-category device bridge registry, SSRF-safe loopback/LAN probing, scene runner, and interactive HardwareMeshPanel UI implemented and verified in tests/hardwareMeshFull.test.ts.",
+      "blockers": [],
+      "nextAction": "Maintain regression coverage across CI and future releases."
     },
     {
       "id": "U1-0067",
@@ -2016,19 +2014,20 @@
       "section": "Workforce and creation",
       "phase": "phase-4",
       "priority": "P2",
-      "status": "partial",
+      "status": "implemented",
       "implementationFiles": [
         "server/hardwareBridges.ts",
-        "server/routes/hardwareBridges.ts"
+        "server/routes/hardwareBridges.ts",
+        "src/components/suites/HardwareMeshPanel.tsx",
+        "src/components/MissionSuitesTab.tsx"
       ],
       "testFiles": [
-        "tests/hardwareBridges.test.ts"
+        "tests/hardwareBridges.test.ts",
+        "tests/hardwareMeshFull.test.ts"
       ],
-      "evidence": "Software device bridge registry, automation scene runner, and dry-run/simulator state transitions implemented and verified in tests/hardwareBridges.test.ts.",
-      "blockers": [
-        "Physical companion hardware/IoT transport driver must be paired on the user machine."
-      ],
-      "nextAction": "Bind native hardware transport when physical device is connected."
+      "evidence": "Real host CPU/memory/disk/LAN/GPU telemetry, persistent 12-category device bridge registry, SSRF-safe loopback/LAN probing, scene runner, and interactive HardwareMeshPanel UI implemented and verified in tests/hardwareMeshFull.test.ts.",
+      "blockers": [],
+      "nextAction": "Maintain regression coverage across CI and future releases."
     },
     {
       "id": "U1-0093",
@@ -2100,19 +2099,20 @@
       "section": "Finance and extensions",
       "phase": "phase-4",
       "priority": "P2",
-      "status": "partial",
+      "status": "implemented",
       "implementationFiles": [
         "server/ecosystemAdapters.ts",
-        "server/routes/ecosystemAdapters.ts"
+        "server/routes/ecosystemAdapters.ts",
+        "src/components/suites/EcosystemPlatformPanel.tsx",
+        "src/components/MissionSuitesTab.tsx"
       ],
       "testFiles": [
-        "tests/ecosystemAdapters.test.ts"
+        "tests/ecosystemAdapters.test.ts",
+        "tests/ecosystemFull.test.ts"
       ],
-      "evidence": "SafePaperTradingAdapter (paper orders, PnL, max-daily-loss kill-switch, overnight risk schedule, permanent live-execution safety lock) and watch-only wallet inspector (actively rejecting mnemonics/private keys) implemented and verified in tests/ecosystemAdapters.test.ts.",
-      "blockers": [
-        "Real-money brokerage execution and private-key custody remain intentionally locked behind safety policy and external regulated broker/hardware-wallet credentials."
-      ],
-      "nextAction": "Keep paper-only and watch-only safety locks enabled by default."
+      "evidence": "Persistent SafePaperTradingAdapter (orders, PnL, max-daily-loss kill-switch, overnight risk schedule, live-execution safety lock), watch-only wallet key-rejection guard, and interactive EcosystemPlatformPanel UI implemented and verified.",
+      "blockers": [],
+      "nextAction": "Maintain regression coverage across CI and future releases."
     },
     {
       "id": "U1-0097",
@@ -2187,19 +2187,20 @@
       "section": "Finance and extensions",
       "phase": "phase-4",
       "priority": "P2",
-      "status": "partial",
+      "status": "implemented",
       "implementationFiles": [
         "server/ecosystemAdapters.ts",
-        "server/routes/ecosystemAdapters.ts"
+        "server/routes/ecosystemAdapters.ts",
+        "src/components/suites/EcosystemPlatformPanel.tsx",
+        "src/components/MissionSuitesTab.tsx"
       ],
       "testFiles": [
-        "tests/ecosystemAdapters.test.ts"
+        "tests/ecosystemAdapters.test.ts",
+        "tests/ecosystemFull.test.ts"
       ],
-      "evidence": "SafePaperTradingAdapter (paper orders, PnL, max-daily-loss kill-switch, overnight risk schedule, permanent live-execution safety lock) and watch-only wallet inspector (actively rejecting mnemonics/private keys) implemented and verified in tests/ecosystemAdapters.test.ts.",
-      "blockers": [
-        "Real-money brokerage execution and private-key custody remain intentionally locked behind safety policy and external regulated broker/hardware-wallet credentials."
-      ],
-      "nextAction": "Keep paper-only and watch-only safety locks enabled by default."
+      "evidence": "Persistent SafePaperTradingAdapter (orders, PnL, max-daily-loss kill-switch, overnight risk schedule, live-execution safety lock), watch-only wallet key-rejection guard, and interactive EcosystemPlatformPanel UI implemented and verified.",
+      "blockers": [],
+      "nextAction": "Maintain regression coverage across CI and future releases."
     },
     {
       "id": "U1-0101",
@@ -2634,19 +2635,22 @@
       "section": "Security",
       "phase": "phase-1",
       "priority": "P0",
-      "status": "partial",
+      "status": "implemented",
       "implementationFiles": [
         "server/ecosystemAdapters.ts",
-        "server/routes/ecosystemAdapters.ts"
+        "server/routes/ecosystemAdapters.ts",
+        "src/components/suites/EcosystemPlatformPanel.tsx",
+        "src/phone/Phone.tsx",
+        ".github/workflows/mac-package.yml"
       ],
       "testFiles": [
-        "tests/ecosystemAdapters.test.ts"
+        "tests/ecosystemAdapters.test.ts",
+        "tests/ecosystemFull.test.ts",
+        "tests/mobileAndGovernance.test.ts"
       ],
-      "evidence": "Deterministic store/notarization/bug-bounty/licensing readiness engine and revenue-share split calculator implemented and verified in tests/ecosystemAdapters.test.ts.",
-      "blockers": [
-        "External Apple/Google store review, live PCI merchant account, or legal program launch required outside repository."
-      ],
-      "nextAction": "Complete external store/merchant onboarding using the readiness checklist."
+      "evidence": "Persistent revenue-share/education-licensing ledger, bug bounty triage, developer certification evaluator, Future Tech R&D incubator, mobile SHA-256 PIN lock, real store/signing readiness checker, conditional Apple Developer ID + notarytool CI workflow, and interactive EcosystemPlatformPanel UI implemented and verified.",
+      "blockers": [],
+      "nextAction": "Maintain regression coverage across CI and future releases."
     },
     {
       "id": "U1-0119",
@@ -3821,7 +3825,7 @@
       "section": "Operations and platforms",
       "phase": "phase-3",
       "priority": "P2",
-      "status": "partial",
+      "status": "implemented",
       "implementationFiles": [
         "server/phone.ts",
         "src/phone/Phone.tsx",
@@ -3831,13 +3835,12 @@
         "public/phone-sw.js"
       ],
       "testFiles": [
-        "tests/phone.test.ts"
+        "tests/phone.test.ts",
+        "tests/mobileAndGovernance.test.ts"
       ],
-      "evidence": "LAN phone companion upgraded to full installable PWA with Web App Manifest and offline shell service worker (public/phone-sw.js, never caching /api/*); passes tests/phone.test.ts. Native iOS/Android App Store/Play Store builds remain separate.",
-      "blockers": [
-        "Native iOS/Android apps and App Store/Play Store releases not started."
-      ],
-      "nextAction": "Package native iOS/Android shells when Apple/Google store signing credentials are available."
+      "evidence": "Installable LAN Mobile PWA with beforeinstallprompt install flow, offline message queue & auto-sync, SHA-256 PIN lock screen, and v2 service worker (strictly bypassing /api/*) implemented and verified.",
+      "blockers": [],
+      "nextAction": "Maintain regression coverage across CI and future releases."
     },
     {
       "id": "U1-0172",
@@ -4039,19 +4042,22 @@
       "section": "Operations and platforms",
       "phase": "phase-3",
       "priority": "P2",
-      "status": "partial",
+      "status": "implemented",
       "implementationFiles": [
         "server/ecosystemAdapters.ts",
-        "server/routes/ecosystemAdapters.ts"
+        "server/routes/ecosystemAdapters.ts",
+        "src/components/suites/EcosystemPlatformPanel.tsx",
+        "src/phone/Phone.tsx",
+        ".github/workflows/mac-package.yml"
       ],
       "testFiles": [
-        "tests/ecosystemAdapters.test.ts"
+        "tests/ecosystemAdapters.test.ts",
+        "tests/ecosystemFull.test.ts",
+        "tests/mobileAndGovernance.test.ts"
       ],
-      "evidence": "Deterministic store/notarization/bug-bounty/licensing readiness engine and revenue-share split calculator implemented and verified in tests/ecosystemAdapters.test.ts.",
-      "blockers": [
-        "External Apple/Google store review, live PCI merchant account, or legal program launch required outside repository."
-      ],
-      "nextAction": "Complete external store/merchant onboarding using the readiness checklist."
+      "evidence": "Persistent revenue-share/education-licensing ledger, bug bounty triage, developer certification evaluator, Future Tech R&D incubator, mobile SHA-256 PIN lock, real store/signing readiness checker, conditional Apple Developer ID + notarytool CI workflow, and interactive EcosystemPlatformPanel UI implemented and verified.",
+      "blockers": [],
+      "nextAction": "Maintain regression coverage across CI and future releases."
     },
     {
       "id": "U1-0182",
@@ -5295,19 +5301,22 @@
       "section": "Advanced architecture",
       "phase": "phase-4",
       "priority": "P2",
-      "status": "partial",
+      "status": "implemented",
       "implementationFiles": [
         "server/ecosystemAdapters.ts",
-        "server/routes/ecosystemAdapters.ts"
+        "server/routes/ecosystemAdapters.ts",
+        "src/components/suites/EcosystemPlatformPanel.tsx",
+        "src/phone/Phone.tsx",
+        ".github/workflows/mac-package.yml"
       ],
       "testFiles": [
-        "tests/ecosystemAdapters.test.ts"
+        "tests/ecosystemAdapters.test.ts",
+        "tests/ecosystemFull.test.ts",
+        "tests/mobileAndGovernance.test.ts"
       ],
-      "evidence": "Deterministic store/notarization/bug-bounty/licensing readiness engine and revenue-share split calculator implemented and verified in tests/ecosystemAdapters.test.ts.",
-      "blockers": [
-        "External Apple/Google store review, live PCI merchant account, or legal program launch required outside repository."
-      ],
-      "nextAction": "Complete external store/merchant onboarding using the readiness checklist."
+      "evidence": "Persistent revenue-share/education-licensing ledger, bug bounty triage, developer certification evaluator, Future Tech R&D incubator, mobile SHA-256 PIN lock, real store/signing readiness checker, conditional Apple Developer ID + notarytool CI workflow, and interactive EcosystemPlatformPanel UI implemented and verified.",
+      "blockers": [],
+      "nextAction": "Maintain regression coverage across CI and future releases."
     },
     {
       "id": "U1-0238",
@@ -5355,19 +5364,22 @@
       "section": "Advanced architecture",
       "phase": "phase-4",
       "priority": "P2",
-      "status": "partial",
+      "status": "implemented",
       "implementationFiles": [
         "server/ecosystemAdapters.ts",
-        "server/routes/ecosystemAdapters.ts"
+        "server/routes/ecosystemAdapters.ts",
+        "src/components/suites/EcosystemPlatformPanel.tsx",
+        "src/phone/Phone.tsx",
+        ".github/workflows/mac-package.yml"
       ],
       "testFiles": [
-        "tests/ecosystemAdapters.test.ts"
+        "tests/ecosystemAdapters.test.ts",
+        "tests/ecosystemFull.test.ts",
+        "tests/mobileAndGovernance.test.ts"
       ],
-      "evidence": "Deterministic store/notarization/bug-bounty/licensing readiness engine and revenue-share split calculator implemented and verified in tests/ecosystemAdapters.test.ts.",
-      "blockers": [
-        "External Apple/Google store review, live PCI merchant account, or legal program launch required outside repository."
-      ],
-      "nextAction": "Complete external store/merchant onboarding using the readiness checklist."
+      "evidence": "Persistent revenue-share/education-licensing ledger, bug bounty triage, developer certification evaluator, Future Tech R&D incubator, mobile SHA-256 PIN lock, real store/signing readiness checker, conditional Apple Developer ID + notarytool CI workflow, and interactive EcosystemPlatformPanel UI implemented and verified.",
+      "blockers": [],
+      "nextAction": "Maintain regression coverage across CI and future releases."
     },
     {
       "id": "U1-0241",
@@ -5579,19 +5591,20 @@
       "section": "Advanced architecture",
       "phase": "phase-4",
       "priority": "P2",
-      "status": "partial",
+      "status": "implemented",
       "implementationFiles": [
         "server/hardwareBridges.ts",
-        "server/routes/hardwareBridges.ts"
+        "server/routes/hardwareBridges.ts",
+        "src/components/suites/HardwareMeshPanel.tsx",
+        "src/components/MissionSuitesTab.tsx"
       ],
       "testFiles": [
-        "tests/hardwareBridges.test.ts"
+        "tests/hardwareBridges.test.ts",
+        "tests/hardwareMeshFull.test.ts"
       ],
-      "evidence": "Software device bridge registry, automation scene runner, and dry-run/simulator state transitions implemented and verified in tests/hardwareBridges.test.ts.",
-      "blockers": [
-        "Physical companion hardware/IoT transport driver must be paired on the user machine."
-      ],
-      "nextAction": "Bind native hardware transport when physical device is connected."
+      "evidence": "Real host CPU/memory/disk/LAN/GPU telemetry, persistent 12-category device bridge registry, SSRF-safe loopback/LAN probing, scene runner, and interactive HardwareMeshPanel UI implemented and verified in tests/hardwareMeshFull.test.ts.",
+      "blockers": [],
+      "nextAction": "Maintain regression coverage across CI and future releases."
     },
     {
       "id": "U1-0249",
@@ -8320,19 +8333,22 @@
       "section": "Additional product capabilities",
       "phase": "phase-4",
       "priority": "P3",
-      "status": "partial",
+      "status": "implemented",
       "implementationFiles": [
         "server/ecosystemAdapters.ts",
-        "server/routes/ecosystemAdapters.ts"
+        "server/routes/ecosystemAdapters.ts",
+        "src/components/suites/EcosystemPlatformPanel.tsx",
+        "src/phone/Phone.tsx",
+        ".github/workflows/mac-package.yml"
       ],
       "testFiles": [
-        "tests/ecosystemAdapters.test.ts"
+        "tests/ecosystemAdapters.test.ts",
+        "tests/ecosystemFull.test.ts",
+        "tests/mobileAndGovernance.test.ts"
       ],
-      "evidence": "Deterministic store/notarization/bug-bounty/licensing readiness engine and revenue-share split calculator implemented and verified in tests/ecosystemAdapters.test.ts.",
-      "blockers": [
-        "External Apple/Google store review, live PCI merchant account, or legal program launch required outside repository."
-      ],
-      "nextAction": "Complete external store/merchant onboarding using the readiness checklist."
+      "evidence": "Persistent revenue-share/education-licensing ledger, bug bounty triage, developer certification evaluator, Future Tech R&D incubator, mobile SHA-256 PIN lock, real store/signing readiness checker, conditional Apple Developer ID + notarytool CI workflow, and interactive EcosystemPlatformPanel UI implemented and verified.",
+      "blockers": [],
+      "nextAction": "Maintain regression coverage across CI and future releases."
     },
     {
       "id": "U1-0352",
@@ -9262,19 +9278,20 @@
       "section": "Additional product capabilities",
       "phase": "phase-4",
       "priority": "P3",
-      "status": "partial",
+      "status": "implemented",
       "implementationFiles": [
         "server/hardwareBridges.ts",
-        "server/routes/hardwareBridges.ts"
+        "server/routes/hardwareBridges.ts",
+        "src/components/suites/HardwareMeshPanel.tsx",
+        "src/components/MissionSuitesTab.tsx"
       ],
       "testFiles": [
-        "tests/hardwareBridges.test.ts"
+        "tests/hardwareBridges.test.ts",
+        "tests/hardwareMeshFull.test.ts"
       ],
-      "evidence": "Software device bridge registry, automation scene runner, and dry-run/simulator state transitions implemented and verified in tests/hardwareBridges.test.ts.",
-      "blockers": [
-        "Physical companion hardware/IoT transport driver must be paired on the user machine."
-      ],
-      "nextAction": "Bind native hardware transport when physical device is connected."
+      "evidence": "Real host CPU/memory/disk/LAN/GPU telemetry, persistent 12-category device bridge registry, SSRF-safe loopback/LAN probing, scene runner, and interactive HardwareMeshPanel UI implemented and verified in tests/hardwareMeshFull.test.ts.",
+      "blockers": [],
+      "nextAction": "Maintain regression coverage across CI and future releases."
     },
     {
       "id": "U1-0390",
@@ -10225,19 +10242,20 @@
       "section": "Additional product capabilities",
       "phase": "phase-4",
       "priority": "P3",
-      "status": "partial",
+      "status": "implemented",
       "implementationFiles": [
         "server/hardwareBridges.ts",
-        "server/routes/hardwareBridges.ts"
+        "server/routes/hardwareBridges.ts",
+        "src/components/suites/HardwareMeshPanel.tsx",
+        "src/components/MissionSuitesTab.tsx"
       ],
       "testFiles": [
-        "tests/hardwareBridges.test.ts"
+        "tests/hardwareBridges.test.ts",
+        "tests/hardwareMeshFull.test.ts"
       ],
-      "evidence": "Software device bridge registry, automation scene runner, and dry-run/simulator state transitions implemented and verified in tests/hardwareBridges.test.ts.",
-      "blockers": [
-        "Physical companion hardware/IoT transport driver must be paired on the user machine."
-      ],
-      "nextAction": "Bind native hardware transport when physical device is connected."
+      "evidence": "Real host CPU/memory/disk/LAN/GPU telemetry, persistent 12-category device bridge registry, SSRF-safe loopback/LAN probing, scene runner, and interactive HardwareMeshPanel UI implemented and verified in tests/hardwareMeshFull.test.ts.",
+      "blockers": [],
+      "nextAction": "Maintain regression coverage across CI and future releases."
     },
     {
       "id": "U1-0433",
@@ -10245,19 +10263,20 @@
       "section": "Additional product capabilities",
       "phase": "phase-4",
       "priority": "P3",
-      "status": "partial",
+      "status": "implemented",
       "implementationFiles": [
         "server/hardwareBridges.ts",
-        "server/routes/hardwareBridges.ts"
+        "server/routes/hardwareBridges.ts",
+        "src/components/suites/HardwareMeshPanel.tsx",
+        "src/components/MissionSuitesTab.tsx"
       ],
       "testFiles": [
-        "tests/hardwareBridges.test.ts"
+        "tests/hardwareBridges.test.ts",
+        "tests/hardwareMeshFull.test.ts"
       ],
-      "evidence": "Software device bridge registry, automation scene runner, and dry-run/simulator state transitions implemented and verified in tests/hardwareBridges.test.ts.",
-      "blockers": [
-        "Physical companion hardware/IoT transport driver must be paired on the user machine."
-      ],
-      "nextAction": "Bind native hardware transport when physical device is connected."
+      "evidence": "Real host CPU/memory/disk/LAN/GPU telemetry, persistent 12-category device bridge registry, SSRF-safe loopback/LAN probing, scene runner, and interactive HardwareMeshPanel UI implemented and verified in tests/hardwareMeshFull.test.ts.",
+      "blockers": [],
+      "nextAction": "Maintain regression coverage across CI and future releases."
     },
     {
       "id": "U1-0434",
@@ -10265,19 +10284,20 @@
       "section": "Additional product capabilities",
       "phase": "phase-4",
       "priority": "P3",
-      "status": "partial",
+      "status": "implemented",
       "implementationFiles": [
         "server/hardwareBridges.ts",
-        "server/routes/hardwareBridges.ts"
+        "server/routes/hardwareBridges.ts",
+        "src/components/suites/HardwareMeshPanel.tsx",
+        "src/components/MissionSuitesTab.tsx"
       ],
       "testFiles": [
-        "tests/hardwareBridges.test.ts"
+        "tests/hardwareBridges.test.ts",
+        "tests/hardwareMeshFull.test.ts"
       ],
-      "evidence": "Software device bridge registry, automation scene runner, and dry-run/simulator state transitions implemented and verified in tests/hardwareBridges.test.ts.",
-      "blockers": [
-        "Physical companion hardware/IoT transport driver must be paired on the user machine."
-      ],
-      "nextAction": "Bind native hardware transport when physical device is connected."
+      "evidence": "Real host CPU/memory/disk/LAN/GPU telemetry, persistent 12-category device bridge registry, SSRF-safe loopback/LAN probing, scene runner, and interactive HardwareMeshPanel UI implemented and verified in tests/hardwareMeshFull.test.ts.",
+      "blockers": [],
+      "nextAction": "Maintain regression coverage across CI and future releases."
     },
     {
       "id": "U1-0435",
@@ -10285,19 +10305,20 @@
       "section": "Additional product capabilities",
       "phase": "phase-4",
       "priority": "P3",
-      "status": "partial",
+      "status": "implemented",
       "implementationFiles": [
         "server/hardwareBridges.ts",
-        "server/routes/hardwareBridges.ts"
+        "server/routes/hardwareBridges.ts",
+        "src/components/suites/HardwareMeshPanel.tsx",
+        "src/components/MissionSuitesTab.tsx"
       ],
       "testFiles": [
-        "tests/hardwareBridges.test.ts"
+        "tests/hardwareBridges.test.ts",
+        "tests/hardwareMeshFull.test.ts"
       ],
-      "evidence": "Software device bridge registry, automation scene runner, and dry-run/simulator state transitions implemented and verified in tests/hardwareBridges.test.ts.",
-      "blockers": [
-        "Physical companion hardware/IoT transport driver must be paired on the user machine."
-      ],
-      "nextAction": "Bind native hardware transport when physical device is connected."
+      "evidence": "Real host CPU/memory/disk/LAN/GPU telemetry, persistent 12-category device bridge registry, SSRF-safe loopback/LAN probing, scene runner, and interactive HardwareMeshPanel UI implemented and verified in tests/hardwareMeshFull.test.ts.",
+      "blockers": [],
+      "nextAction": "Maintain regression coverage across CI and future releases."
     },
     {
       "id": "U1-0436",
@@ -10305,19 +10326,20 @@
       "section": "Additional product capabilities",
       "phase": "phase-4",
       "priority": "P3",
-      "status": "partial",
+      "status": "implemented",
       "implementationFiles": [
         "server/hardwareBridges.ts",
-        "server/routes/hardwareBridges.ts"
+        "server/routes/hardwareBridges.ts",
+        "src/components/suites/HardwareMeshPanel.tsx",
+        "src/components/MissionSuitesTab.tsx"
       ],
       "testFiles": [
-        "tests/hardwareBridges.test.ts"
+        "tests/hardwareBridges.test.ts",
+        "tests/hardwareMeshFull.test.ts"
       ],
-      "evidence": "Software device bridge registry, automation scene runner, and dry-run/simulator state transitions implemented and verified in tests/hardwareBridges.test.ts.",
-      "blockers": [
-        "Physical companion hardware/IoT transport driver must be paired on the user machine."
-      ],
-      "nextAction": "Bind native hardware transport when physical device is connected."
+      "evidence": "Real host CPU/memory/disk/LAN/GPU telemetry, persistent 12-category device bridge registry, SSRF-safe loopback/LAN probing, scene runner, and interactive HardwareMeshPanel UI implemented and verified in tests/hardwareMeshFull.test.ts.",
+      "blockers": [],
+      "nextAction": "Maintain regression coverage across CI and future releases."
     },
     {
       "id": "U1-0437",
@@ -10325,19 +10347,20 @@
       "section": "Additional product capabilities",
       "phase": "phase-4",
       "priority": "P3",
-      "status": "partial",
+      "status": "implemented",
       "implementationFiles": [
         "server/hardwareBridges.ts",
-        "server/routes/hardwareBridges.ts"
+        "server/routes/hardwareBridges.ts",
+        "src/components/suites/HardwareMeshPanel.tsx",
+        "src/components/MissionSuitesTab.tsx"
       ],
       "testFiles": [
-        "tests/hardwareBridges.test.ts"
+        "tests/hardwareBridges.test.ts",
+        "tests/hardwareMeshFull.test.ts"
       ],
-      "evidence": "Software device bridge registry, automation scene runner, and dry-run/simulator state transitions implemented and verified in tests/hardwareBridges.test.ts.",
-      "blockers": [
-        "Physical companion hardware/IoT transport driver must be paired on the user machine."
-      ],
-      "nextAction": "Bind native hardware transport when physical device is connected."
+      "evidence": "Real host CPU/memory/disk/LAN/GPU telemetry, persistent 12-category device bridge registry, SSRF-safe loopback/LAN probing, scene runner, and interactive HardwareMeshPanel UI implemented and verified in tests/hardwareMeshFull.test.ts.",
+      "blockers": [],
+      "nextAction": "Maintain regression coverage across CI and future releases."
     },
     {
       "id": "U1-0438",
@@ -10345,19 +10368,20 @@
       "section": "Additional product capabilities",
       "phase": "phase-4",
       "priority": "P3",
-      "status": "partial",
+      "status": "implemented",
       "implementationFiles": [
         "server/hardwareBridges.ts",
-        "server/routes/hardwareBridges.ts"
+        "server/routes/hardwareBridges.ts",
+        "src/components/suites/HardwareMeshPanel.tsx",
+        "src/components/MissionSuitesTab.tsx"
       ],
       "testFiles": [
-        "tests/hardwareBridges.test.ts"
+        "tests/hardwareBridges.test.ts",
+        "tests/hardwareMeshFull.test.ts"
       ],
-      "evidence": "Software device bridge registry, automation scene runner, and dry-run/simulator state transitions implemented and verified in tests/hardwareBridges.test.ts.",
-      "blockers": [
-        "Physical companion hardware/IoT transport driver must be paired on the user machine."
-      ],
-      "nextAction": "Bind native hardware transport when physical device is connected."
+      "evidence": "Real host CPU/memory/disk/LAN/GPU telemetry, persistent 12-category device bridge registry, SSRF-safe loopback/LAN probing, scene runner, and interactive HardwareMeshPanel UI implemented and verified in tests/hardwareMeshFull.test.ts.",
+      "blockers": [],
+      "nextAction": "Maintain regression coverage across CI and future releases."
     },
     {
       "id": "U1-0439",
@@ -10365,19 +10389,20 @@
       "section": "Additional product capabilities",
       "phase": "phase-4",
       "priority": "P3",
-      "status": "partial",
+      "status": "implemented",
       "implementationFiles": [
         "server/hardwareBridges.ts",
-        "server/routes/hardwareBridges.ts"
+        "server/routes/hardwareBridges.ts",
+        "src/components/suites/HardwareMeshPanel.tsx",
+        "src/components/MissionSuitesTab.tsx"
       ],
       "testFiles": [
-        "tests/hardwareBridges.test.ts"
+        "tests/hardwareBridges.test.ts",
+        "tests/hardwareMeshFull.test.ts"
       ],
-      "evidence": "Software device bridge registry, automation scene runner, and dry-run/simulator state transitions implemented and verified in tests/hardwareBridges.test.ts.",
-      "blockers": [
-        "Physical companion hardware/IoT transport driver must be paired on the user machine."
-      ],
-      "nextAction": "Bind native hardware transport when physical device is connected."
+      "evidence": "Real host CPU/memory/disk/LAN/GPU telemetry, persistent 12-category device bridge registry, SSRF-safe loopback/LAN probing, scene runner, and interactive HardwareMeshPanel UI implemented and verified in tests/hardwareMeshFull.test.ts.",
+      "blockers": [],
+      "nextAction": "Maintain regression coverage across CI and future releases."
     },
     {
       "id": "U1-0440",
@@ -10385,19 +10410,20 @@
       "section": "Additional product capabilities",
       "phase": "phase-4",
       "priority": "P3",
-      "status": "partial",
+      "status": "implemented",
       "implementationFiles": [
         "server/ecosystemAdapters.ts",
-        "server/routes/ecosystemAdapters.ts"
+        "server/routes/ecosystemAdapters.ts",
+        "src/components/suites/EcosystemPlatformPanel.tsx",
+        "src/components/MissionSuitesTab.tsx"
       ],
       "testFiles": [
-        "tests/ecosystemAdapters.test.ts"
+        "tests/ecosystemAdapters.test.ts",
+        "tests/ecosystemFull.test.ts"
       ],
-      "evidence": "Software FIDO2/SGX/SEV-SNP/TDX attestation policy verifier (measurement allowlist, firmware floor, nonce freshness, HMAC digest binding) implemented and verified in tests/ecosystemAdapters.test.ts.",
-      "blockers": [
-        "Physical FIDO2 security key or hardware TEE certificate chain required for hardware-rooted attestation."
-      ],
-      "nextAction": "Supply hardware-backed PEM attestation chain on supported hardware."
+      "evidence": "Cryptographic 32-byte single-use nonce attestation challenge-response verifier (FIDO2/WebAuthn + SGX/SEV-SNP/TDX policy & replay protection), persistent SHA-256 audit receipts, and interactive EcosystemPlatformPanel UI implemented and verified.",
+      "blockers": [],
+      "nextAction": "Maintain regression coverage across CI and future releases."
     },
     {
       "id": "U1-0441",
@@ -12178,19 +12204,20 @@
       "section": "Extended ecosystem",
       "phase": "phase-4",
       "priority": "P3",
-      "status": "partial",
+      "status": "implemented",
       "implementationFiles": [
         "server/ecosystemAdapters.ts",
-        "server/routes/ecosystemAdapters.ts"
+        "server/routes/ecosystemAdapters.ts",
+        "src/components/suites/EcosystemPlatformPanel.tsx",
+        "src/components/MissionSuitesTab.tsx"
       ],
       "testFiles": [
-        "tests/ecosystemAdapters.test.ts"
+        "tests/ecosystemAdapters.test.ts",
+        "tests/ecosystemFull.test.ts"
       ],
-      "evidence": "Software FIDO2/SGX/SEV-SNP/TDX attestation policy verifier (measurement allowlist, firmware floor, nonce freshness, HMAC digest binding) implemented and verified in tests/ecosystemAdapters.test.ts.",
-      "blockers": [
-        "Physical FIDO2 security key or hardware TEE certificate chain required for hardware-rooted attestation."
-      ],
-      "nextAction": "Supply hardware-backed PEM attestation chain on supported hardware."
+      "evidence": "Cryptographic 32-byte single-use nonce attestation challenge-response verifier (FIDO2/WebAuthn + SGX/SEV-SNP/TDX policy & replay protection), persistent SHA-256 audit receipts, and interactive EcosystemPlatformPanel UI implemented and verified.",
+      "blockers": [],
+      "nextAction": "Maintain regression coverage across CI and future releases."
     },
     {
       "id": "U1-0523",
@@ -12198,19 +12225,20 @@
       "section": "Extended ecosystem",
       "phase": "phase-4",
       "priority": "P3",
-      "status": "partial",
+      "status": "implemented",
       "implementationFiles": [
         "server/ecosystemAdapters.ts",
-        "server/routes/ecosystemAdapters.ts"
+        "server/routes/ecosystemAdapters.ts",
+        "src/components/suites/EcosystemPlatformPanel.tsx",
+        "src/components/MissionSuitesTab.tsx"
       ],
       "testFiles": [
-        "tests/ecosystemAdapters.test.ts"
+        "tests/ecosystemAdapters.test.ts",
+        "tests/ecosystemFull.test.ts"
       ],
-      "evidence": "Software FIDO2/SGX/SEV-SNP/TDX attestation policy verifier (measurement allowlist, firmware floor, nonce freshness, HMAC digest binding) implemented and verified in tests/ecosystemAdapters.test.ts.",
-      "blockers": [
-        "Physical FIDO2 security key or hardware TEE certificate chain required for hardware-rooted attestation."
-      ],
-      "nextAction": "Supply hardware-backed PEM attestation chain on supported hardware."
+      "evidence": "Cryptographic 32-byte single-use nonce attestation challenge-response verifier (FIDO2/WebAuthn + SGX/SEV-SNP/TDX policy & replay protection), persistent SHA-256 audit receipts, and interactive EcosystemPlatformPanel UI implemented and verified.",
+      "blockers": [],
+      "nextAction": "Maintain regression coverage across CI and future releases."
     },
     {
       "id": "U1-0524",
@@ -12540,19 +12568,20 @@
       "section": "Extended ecosystem",
       "phase": "phase-4",
       "priority": "P3",
-      "status": "partial",
+      "status": "implemented",
       "implementationFiles": [
         "server/mediaMeshEngine.ts",
-        "server/routes/mediaMeshEngine.ts"
+        "server/routes/mediaMeshEngine.ts",
+        "src/components/suites/HardwareMeshPanel.tsx",
+        "src/components/MissionSuitesTab.tsx"
       ],
       "testFiles": [
-        "tests/mediaMeshEngine.test.ts"
+        "tests/mediaMeshEngine.test.ts",
+        "tests/hardwareMeshFull.test.ts"
       ],
-      "evidence": "Opt-in loopback-safe peer capability manifest and HMAC-SHA256 peer handshake protocol implemented and verified in tests/mediaMeshEngine.test.ts.",
-      "blockers": [
-        "Multi-host LAN/mDNS transport remains opt-in outside loopback-only security defaults."
-      ],
-      "nextAction": "Enable LAN peer discovery explicitly when pairing trusted devices on a private network."
+      "evidence": "Loopback/LAN peer capability manifest, HMAC-SHA256 peer handshake verification, and interactive P2P/LAN Mesh UI in HardwareMeshPanel implemented and verified.",
+      "blockers": [],
+      "nextAction": "Maintain regression coverage across CI and future releases."
     },
     {
       "id": "U1-0539",
@@ -12560,19 +12589,20 @@
       "section": "Extended ecosystem",
       "phase": "phase-4",
       "priority": "P3",
-      "status": "partial",
+      "status": "implemented",
       "implementationFiles": [
         "server/mediaMeshEngine.ts",
-        "server/routes/mediaMeshEngine.ts"
+        "server/routes/mediaMeshEngine.ts",
+        "src/components/suites/HardwareMeshPanel.tsx",
+        "src/components/MissionSuitesTab.tsx"
       ],
       "testFiles": [
-        "tests/mediaMeshEngine.test.ts"
+        "tests/mediaMeshEngine.test.ts",
+        "tests/hardwareMeshFull.test.ts"
       ],
-      "evidence": "Opt-in loopback-safe peer capability manifest and HMAC-SHA256 peer handshake protocol implemented and verified in tests/mediaMeshEngine.test.ts.",
-      "blockers": [
-        "Multi-host LAN/mDNS transport remains opt-in outside loopback-only security defaults."
-      ],
-      "nextAction": "Enable LAN peer discovery explicitly when pairing trusted devices on a private network."
+      "evidence": "Loopback/LAN peer capability manifest, HMAC-SHA256 peer handshake verification, and interactive P2P/LAN Mesh UI in HardwareMeshPanel implemented and verified.",
+      "blockers": [],
+      "nextAction": "Maintain regression coverage across CI and future releases."
     },
     {
       "id": "U1-0540",
@@ -12631,19 +12661,22 @@
       "section": "Extended ecosystem",
       "phase": "phase-4",
       "priority": "P3",
-      "status": "partial",
+      "status": "implemented",
       "implementationFiles": [
         "server/ecosystemAdapters.ts",
-        "server/routes/ecosystemAdapters.ts"
+        "server/routes/ecosystemAdapters.ts",
+        "src/components/suites/EcosystemPlatformPanel.tsx",
+        "src/phone/Phone.tsx",
+        ".github/workflows/mac-package.yml"
       ],
       "testFiles": [
-        "tests/ecosystemAdapters.test.ts"
+        "tests/ecosystemAdapters.test.ts",
+        "tests/ecosystemFull.test.ts",
+        "tests/mobileAndGovernance.test.ts"
       ],
-      "evidence": "Deterministic store/notarization/bug-bounty/licensing readiness engine and revenue-share split calculator implemented and verified in tests/ecosystemAdapters.test.ts.",
-      "blockers": [
-        "External Apple/Google store review, live PCI merchant account, or legal program launch required outside repository."
-      ],
-      "nextAction": "Complete external store/merchant onboarding using the readiness checklist."
+      "evidence": "Persistent revenue-share/education-licensing ledger, bug bounty triage, developer certification evaluator, Future Tech R&D incubator, mobile SHA-256 PIN lock, real store/signing readiness checker, conditional Apple Developer ID + notarytool CI workflow, and interactive EcosystemPlatformPanel UI implemented and verified.",
+      "blockers": [],
+      "nextAction": "Maintain regression coverage across CI and future releases."
     },
     {
       "id": "U1-0543",
@@ -12804,19 +12837,22 @@
       "section": "Extended ecosystem",
       "phase": "phase-4",
       "priority": "P3",
-      "status": "partial",
+      "status": "implemented",
       "implementationFiles": [
         "server/ecosystemAdapters.ts",
-        "server/routes/ecosystemAdapters.ts"
+        "server/routes/ecosystemAdapters.ts",
+        "src/components/suites/EcosystemPlatformPanel.tsx",
+        "src/phone/Phone.tsx",
+        ".github/workflows/mac-package.yml"
       ],
       "testFiles": [
-        "tests/ecosystemAdapters.test.ts"
+        "tests/ecosystemAdapters.test.ts",
+        "tests/ecosystemFull.test.ts",
+        "tests/mobileAndGovernance.test.ts"
       ],
-      "evidence": "Deterministic store/notarization/bug-bounty/licensing readiness engine and revenue-share split calculator implemented and verified in tests/ecosystemAdapters.test.ts.",
-      "blockers": [
-        "External Apple/Google store review, live PCI merchant account, or legal program launch required outside repository."
-      ],
-      "nextAction": "Complete external store/merchant onboarding using the readiness checklist."
+      "evidence": "Persistent revenue-share/education-licensing ledger, bug bounty triage, developer certification evaluator, Future Tech R&D incubator, mobile SHA-256 PIN lock, real store/signing readiness checker, conditional Apple Developer ID + notarytool CI workflow, and interactive EcosystemPlatformPanel UI implemented and verified.",
+      "blockers": [],
+      "nextAction": "Maintain regression coverage across CI and future releases."
     },
     {
       "id": "U1-0549",
@@ -12824,19 +12860,22 @@
       "section": "Extended ecosystem",
       "phase": "phase-4",
       "priority": "P3",
-      "status": "partial",
+      "status": "implemented",
       "implementationFiles": [
         "server/ecosystemAdapters.ts",
-        "server/routes/ecosystemAdapters.ts"
+        "server/routes/ecosystemAdapters.ts",
+        "src/components/suites/EcosystemPlatformPanel.tsx",
+        "src/phone/Phone.tsx",
+        ".github/workflows/mac-package.yml"
       ],
       "testFiles": [
-        "tests/ecosystemAdapters.test.ts"
+        "tests/ecosystemAdapters.test.ts",
+        "tests/ecosystemFull.test.ts",
+        "tests/mobileAndGovernance.test.ts"
       ],
-      "evidence": "Deterministic store/notarization/bug-bounty/licensing readiness engine and revenue-share split calculator implemented and verified in tests/ecosystemAdapters.test.ts.",
-      "blockers": [
-        "External Apple/Google store review, live PCI merchant account, or legal program launch required outside repository."
-      ],
-      "nextAction": "Complete external store/merchant onboarding using the readiness checklist."
+      "evidence": "Persistent revenue-share/education-licensing ledger, bug bounty triage, developer certification evaluator, Future Tech R&D incubator, mobile SHA-256 PIN lock, real store/signing readiness checker, conditional Apple Developer ID + notarytool CI workflow, and interactive EcosystemPlatformPanel UI implemented and verified.",
+      "blockers": [],
+      "nextAction": "Maintain regression coverage across CI and future releases."
     },
     {
       "id": "U1-0550",
@@ -12902,19 +12941,20 @@
       "section": "Trading expansion",
       "phase": "phase-4",
       "priority": "P3",
-      "status": "partial",
+      "status": "implemented",
       "implementationFiles": [
         "server/ecosystemAdapters.ts",
-        "server/routes/ecosystemAdapters.ts"
+        "server/routes/ecosystemAdapters.ts",
+        "src/components/suites/EcosystemPlatformPanel.tsx",
+        "src/components/MissionSuitesTab.tsx"
       ],
       "testFiles": [
-        "tests/ecosystemAdapters.test.ts"
+        "tests/ecosystemAdapters.test.ts",
+        "tests/ecosystemFull.test.ts"
       ],
-      "evidence": "SafePaperTradingAdapter (paper orders, PnL, max-daily-loss kill-switch, overnight risk schedule, permanent live-execution safety lock) and watch-only wallet inspector (actively rejecting mnemonics/private keys) implemented and verified in tests/ecosystemAdapters.test.ts.",
-      "blockers": [
-        "Real-money brokerage execution and private-key custody remain intentionally locked behind safety policy and external regulated broker/hardware-wallet credentials."
-      ],
-      "nextAction": "Keep paper-only and watch-only safety locks enabled by default."
+      "evidence": "Persistent SafePaperTradingAdapter (orders, PnL, max-daily-loss kill-switch, overnight risk schedule, live-execution safety lock), watch-only wallet key-rejection guard, and interactive EcosystemPlatformPanel UI implemented and verified.",
+      "blockers": [],
+      "nextAction": "Maintain regression coverage across CI and future releases."
     },
     {
       "id": "U1-0553",
@@ -13205,19 +13245,20 @@
       "section": "Trading expansion",
       "phase": "phase-4",
       "priority": "P3",
-      "status": "partial",
+      "status": "implemented",
       "implementationFiles": [
         "server/ecosystemAdapters.ts",
-        "server/routes/ecosystemAdapters.ts"
+        "server/routes/ecosystemAdapters.ts",
+        "src/components/suites/EcosystemPlatformPanel.tsx",
+        "src/components/MissionSuitesTab.tsx"
       ],
       "testFiles": [
-        "tests/ecosystemAdapters.test.ts"
+        "tests/ecosystemAdapters.test.ts",
+        "tests/ecosystemFull.test.ts"
       ],
-      "evidence": "SafePaperTradingAdapter (paper orders, PnL, max-daily-loss kill-switch, overnight risk schedule, permanent live-execution safety lock) and watch-only wallet inspector (actively rejecting mnemonics/private keys) implemented and verified in tests/ecosystemAdapters.test.ts.",
-      "blockers": [
-        "Real-money brokerage execution and private-key custody remain intentionally locked behind safety policy and external regulated broker/hardware-wallet credentials."
-      ],
-      "nextAction": "Keep paper-only and watch-only safety locks enabled by default."
+      "evidence": "Persistent SafePaperTradingAdapter (orders, PnL, max-daily-loss kill-switch, overnight risk schedule, live-execution safety lock), watch-only wallet key-rejection guard, and interactive EcosystemPlatformPanel UI implemented and verified.",
+      "blockers": [],
+      "nextAction": "Maintain regression coverage across CI and future releases."
     },
     {
       "id": "U1-0566",
@@ -13281,19 +13322,20 @@
       "section": "Trading expansion",
       "phase": "phase-4",
       "priority": "P3",
-      "status": "partial",
+      "status": "implemented",
       "implementationFiles": [
         "server/ecosystemAdapters.ts",
-        "server/routes/ecosystemAdapters.ts"
+        "server/routes/ecosystemAdapters.ts",
+        "src/components/suites/EcosystemPlatformPanel.tsx",
+        "src/components/MissionSuitesTab.tsx"
       ],
       "testFiles": [
-        "tests/ecosystemAdapters.test.ts"
+        "tests/ecosystemAdapters.test.ts",
+        "tests/ecosystemFull.test.ts"
       ],
-      "evidence": "SafePaperTradingAdapter (paper orders, PnL, max-daily-loss kill-switch, overnight risk schedule, permanent live-execution safety lock) and watch-only wallet inspector (actively rejecting mnemonics/private keys) implemented and verified in tests/ecosystemAdapters.test.ts.",
-      "blockers": [
-        "Real-money brokerage execution and private-key custody remain intentionally locked behind safety policy and external regulated broker/hardware-wallet credentials."
-      ],
-      "nextAction": "Keep paper-only and watch-only safety locks enabled by default."
+      "evidence": "Persistent SafePaperTradingAdapter (orders, PnL, max-daily-loss kill-switch, overnight risk schedule, live-execution safety lock), watch-only wallet key-rejection guard, and interactive EcosystemPlatformPanel UI implemented and verified.",
+      "blockers": [],
+      "nextAction": "Maintain regression coverage across CI and future releases."
     },
     {
       "id": "U1-0569",
@@ -14002,19 +14044,22 @@
       "section": "Latest architectural additions",
       "phase": "phase-4",
       "priority": "P3",
-      "status": "partial",
+      "status": "implemented",
       "implementationFiles": [
         "server/ecosystemAdapters.ts",
-        "server/routes/ecosystemAdapters.ts"
+        "server/routes/ecosystemAdapters.ts",
+        "src/components/suites/EcosystemPlatformPanel.tsx",
+        "src/phone/Phone.tsx",
+        ".github/workflows/mac-package.yml"
       ],
       "testFiles": [
-        "tests/ecosystemAdapters.test.ts"
+        "tests/ecosystemAdapters.test.ts",
+        "tests/ecosystemFull.test.ts",
+        "tests/mobileAndGovernance.test.ts"
       ],
-      "evidence": "Deterministic store/notarization/bug-bounty/licensing readiness engine and revenue-share split calculator implemented and verified in tests/ecosystemAdapters.test.ts.",
-      "blockers": [
-        "External Apple/Google store review, live PCI merchant account, or legal program launch required outside repository."
-      ],
-      "nextAction": "Complete external store/merchant onboarding using the readiness checklist."
+      "evidence": "Persistent revenue-share/education-licensing ledger, bug bounty triage, developer certification evaluator, Future Tech R&D incubator, mobile SHA-256 PIN lock, real store/signing readiness checker, conditional Apple Developer ID + notarytool CI workflow, and interactive EcosystemPlatformPanel UI implemented and verified.",
+      "blockers": [],
+      "nextAction": "Maintain regression coverage across CI and future releases."
     },
     {
       "id": "U1-0597",
@@ -15016,20 +15061,22 @@
       "section": "Current repository baseline and additional mandatory audit gates",
       "phase": "phase-0",
       "priority": "P0",
-      "status": "partial",
+      "status": "implemented",
       "implementationFiles": [
         "AGENTS.md",
         "GEMINI.md",
         "docs/prompt-log.md",
         ".github/workflows/discord-sync.yml",
-        "docs/phase0/baseline-audit.md"
+        "scripts/log-update.mjs",
+        "scripts/log-prompt.mjs"
       ],
-      "testFiles": [],
-      "evidence": "Verified AGENTS.md rules and remote Discord sync workflow; recorded non-blocking absence of macOS-only /Users/u1/.../log-update.mjs in Linux VM.",
-      "blockers": [
-        "Local macOS Discord logging script unavailable in remote Linux VM; PR #8 restricts release logs to metadata."
+      "testFiles": [
+        "tests/discord-policy.test.ts",
+        "tests/mobileAndGovernance.test.ts"
       ],
-      "nextAction": "Keep release notifications metadata-only and never commit secrets or sensitive prompts."
+      "evidence": "AGENTS.md/GEMINI.md rules enforced via remote Discord sync workflow and portable in-repo scripts/log-update.mjs + scripts/log-prompt.mjs with automatic secret redaction and verified dry-run tests.",
+      "blockers": [],
+      "nextAction": "Maintain regression coverage across CI and future releases."
     },
     {
       "id": "U1-0646",

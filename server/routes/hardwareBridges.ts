@@ -1,14 +1,17 @@
-import express, { type Router } from 'express';
+import express, { type Request, type Response, type Router } from 'express';
 import { z } from 'zod';
 import {
+  DEVICE_CATEGORIES,
   DEVICE_KINDS,
   DeviceBridgeRegistry,
   analyzeMocapKeyframes,
+  collectHostHardwareTelemetry,
   estimateBimBom,
   generateParametricStl,
   optimizeFleetRoute,
   validateGcode,
 } from '../hardwareBridges.js';
+import { DATA_DIR } from '../store.js';
 
 const stateValueSchema = z.union([z.string(), z.number().finite(), z.boolean()]);
 const stateRecordSchema = z.record(z.string(), stateValueSchema);
@@ -18,10 +21,28 @@ const registerDeviceSchema = z.object({
   name: z.string().trim().min(1).max(160),
   kind: z.enum(DEVICE_KINDS),
   room: z.string().trim().min(1).max(120).optional(),
+  endpoint: z.string().trim().max(300).optional(),
+  notes: z.string().trim().max(500).optional(),
   capabilities: z.array(z.string().trim().min(1).max(80)).max(64).optional(),
   state: stateRecordSchema.optional(),
   online: z.boolean().optional(),
   adapterId: z.string().trim().min(1).max(120).optional(),
+});
+
+const updateDeviceSchema = z.object({
+  name: z.string().trim().min(1).max(160).optional(),
+  room: z.string().trim().max(120).optional(),
+  endpoint: z.string().trim().max(300).optional(),
+  notes: z.string().trim().max(500).optional(),
+  capabilities: z.array(z.string().trim().min(1).max(80)).max(64).optional(),
+  state: stateRecordSchema.optional(),
+  online: z.boolean().optional(),
+  adapterId: z.string().trim().max(120).optional(),
+});
+
+const probeDeviceSchema = z.object({
+  endpoint: z.string().trim().min(1).max(300).optional(),
+  timeoutMs: z.number().int().min(100).max(4000).optional(),
 });
 
 const sceneConditionSchema = z.object({
@@ -123,10 +144,25 @@ const mocapSchema = z.object({
     .max(5000),
 });
 
-export function hardwareBridgesRoutes(registry: DeviceBridgeRegistry = new DeviceBridgeRegistry()): Router {
+function paramId(req: Request): string {
+  return Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+}
+
+export function hardwareBridgesRoutes(
+  registry: DeviceBridgeRegistry = new DeviceBridgeRegistry({ dataDir: DATA_DIR }),
+): Router {
   const router = express.Router();
 
-  router.get('/api/bridges/devices', (req, res) => {
+  const handleGetTelemetry = async (_req: Request, res: Response) => {
+    try {
+      const telemetry = await collectHostHardwareTelemetry();
+      res.json(telemetry);
+    } catch (err) {
+      res.status(500).json({ error: err instanceof Error ? err.message : String(err) });
+    }
+  };
+
+  const handleListDevices = (req: Request, res: Response) => {
     const kindRaw = typeof req.query.kind === 'string' ? req.query.kind : undefined;
     const room = typeof req.query.room === 'string' ? req.query.room : undefined;
     const capability = typeof req.query.capability === 'string' ? req.query.capability : undefined;
@@ -148,12 +184,14 @@ export function hardwareBridgesRoutes(registry: DeviceBridgeRegistry = new Devic
     const devices = registry.queryDevices({ kind, room, online, capability });
     res.json({
       devices,
+      categories: DEVICE_CATEGORIES,
       scenes: registry.listScenes(),
       auditCount: registry.getAuditTrail().length,
+      recentAudits: registry.getAuditTrail(10),
     });
-  });
+  };
 
-  router.post('/api/bridges/devices', (req, res) => {
+  const handleRegisterDevice = (req: Request, res: Response) => {
     const parsed = registerDeviceSchema.safeParse(req.body ?? {});
     if (!parsed.success) {
       res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Invalid device payload.' });
@@ -166,6 +204,8 @@ export function hardwareBridgesRoutes(registry: DeviceBridgeRegistry = new Devic
       ? registry.updateDevice(existing.id, {
           name: data.name,
           room: data.room,
+          endpoint: data.endpoint,
+          notes: data.notes,
           capabilities: data.capabilities,
           state: data.state,
           online: data.online,
@@ -174,9 +214,65 @@ export function hardwareBridgesRoutes(registry: DeviceBridgeRegistry = new Devic
       : registry.registerDevice(data);
 
     res.status(existing ? 200 : 201).json({ device });
-  });
+  };
 
-  router.post('/api/bridges/scenes/run', (req, res) => {
+  const handlePatchDevice = (req: Request, res: Response) => {
+    const id = paramId(req);
+    const parsed = updateDeviceSchema.safeParse(req.body ?? {});
+    if (!parsed.success) {
+      res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Invalid device update payload.' });
+      return;
+    }
+
+    if (!registry.getDevice(id)) {
+      res.status(404).json({ error: `Device not found: ${id}` });
+      return;
+    }
+
+    try {
+      const device = registry.updateDevice(id, parsed.data);
+      res.json({ device });
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : String(err) });
+    }
+  };
+
+  const handleDeleteDevice = (req: Request, res: Response) => {
+    const id = paramId(req);
+    const deleted = registry.deleteDevice(id);
+    if (!deleted) {
+      res.status(404).json({ error: `Device not found: ${id}` });
+      return;
+    }
+    res.json({ deleted: true, id });
+  };
+
+  const handleProbeDevice = async (req: Request, res: Response) => {
+    const id = paramId(req);
+    const parsed = probeDeviceSchema.safeParse(req.body ?? {});
+    if (!parsed.success) {
+      res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Invalid probe payload.' });
+      return;
+    }
+
+    if (!registry.getDevice(id)) {
+      res.status(404).json({ error: `Device not found: ${id}` });
+      return;
+    }
+
+    try {
+      const probe = await registry.probeLocalDevice(id, parsed.data);
+      if (probe.blocked) {
+        res.status(403).json({ error: probe.reason, probe, device: probe.device });
+        return;
+      }
+      res.json({ probe, device: probe.device });
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : String(err) });
+    }
+  };
+
+  const handleRunScene = (req: Request, res: Response) => {
     const parsed = runSceneSchema.safeParse(req.body ?? {});
     if (!parsed.success) {
       res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Invalid scene execution payload.' });
@@ -203,7 +299,25 @@ export function hardwareBridgesRoutes(registry: DeviceBridgeRegistry = new Devic
     } catch (err) {
       res.status(400).json({ error: err instanceof Error ? err.message : String(err) });
     }
-  });
+  };
+
+  // Canonical /api/hardware-bridges/* endpoints
+  router.get('/api/hardware-bridges/telemetry', handleGetTelemetry);
+  router.get('/api/hardware-bridges/devices', handleListDevices);
+  router.post('/api/hardware-bridges/devices', handleRegisterDevice);
+  router.patch('/api/hardware-bridges/devices/:id', handlePatchDevice);
+  router.delete('/api/hardware-bridges/devices/:id', handleDeleteDevice);
+  router.post('/api/hardware-bridges/devices/:id/probe', handleProbeDevice);
+  router.post('/api/hardware-bridges/scenes/run', handleRunScene);
+
+  // Preserved /api/bridges/* endpoints for 100% backward compatibility
+  router.get('/api/bridges/telemetry', handleGetTelemetry);
+  router.get('/api/bridges/devices', handleListDevices);
+  router.post('/api/bridges/devices', handleRegisterDevice);
+  router.patch('/api/bridges/devices/:id', handlePatchDevice);
+  router.delete('/api/bridges/devices/:id', handleDeleteDevice);
+  router.post('/api/bridges/devices/:id/probe', handleProbeDevice);
+  router.post('/api/bridges/scenes/run', handleRunScene);
 
   router.post('/api/bridges/cad/stl', (req, res) => {
     const parsed = stlRequestSchema.safeParse(req.body ?? {});
