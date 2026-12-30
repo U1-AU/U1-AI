@@ -8,6 +8,8 @@ export interface AppShortcutHandlers {
   onNewChat: () => void;
   onStopAll: () => void;
   onSelectStudioView: (view: StudioView) => void;
+  /** Opens Settings, as in other Mac apps */
+  onSettings?: () => void;
 }
 
 export function useAppShortcuts(handlers: AppShortcutHandlers): void {
@@ -37,6 +39,9 @@ export function useAppShortcuts(handlers: AppShortcutHandlers): void {
       } else if (e.key === '.') {
         e.preventDefault();
         latest.current.onStopAll();
+      } else if (e.key === ',' && latest.current.onSettings) {
+        e.preventDefault();
+        latest.current.onSettings();
       } else if (e.key === '1') {
         e.preventDefault();
         latest.current.onSelectStudioView('chat');

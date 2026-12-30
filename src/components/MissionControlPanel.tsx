@@ -87,6 +87,7 @@ import {
   type TrustStatusResponse,
 } from '../lib/missionApi';
 import { MissionSuitesTab } from './MissionSuitesTab';
+import '../styles/next-mission.css';
 
 export interface MissionControlPanelProps {
   onToast?: (message: string, kind?: 'info' | 'success' | 'error') => void;
@@ -101,18 +102,18 @@ interface TabDef {
 }
 
 const TABS: readonly TabDef[] = [
-  { id: 'overview', label: 'Overview & Safety', shortLabel: 'Overview' },
-  { id: 'privacy', label: 'Privacy Lens & Cortex', shortLabel: 'Privacy & Cortex' },
-  { id: 'evidence', label: 'Evidence Lab', shortLabel: 'Evidence Lab' },
-  { id: 'risk', label: 'Simulation Risk Lab', shortLabel: 'Risk Lab' },
-  { id: 'suites', label: 'Operations & Suites', shortLabel: 'Suites' },
+  { id: 'overview', label: 'Safety', shortLabel: 'Safety' },
+  { id: 'privacy', label: 'Privacy and memory', shortLabel: 'Privacy' },
+  { id: 'evidence', label: 'Code checks', shortLabel: 'Code checks' },
+  { id: 'risk', label: 'Trading practice', shortLabel: 'Trading' },
+  { id: 'suites', label: 'Tools', shortLabel: 'Tools' },
 ] as const;
 
 const CRISIS_REGIONS: readonly CrisisRegion[] = ['AU', 'US', 'UK', 'NZ', 'GLOBAL'];
 const CORTEX_SOURCES: readonly { value: CortexSource; label: string }[] = [
-  { value: 'explicit_user', label: 'Explicit user' },
-  { value: 'project_config', label: 'Project config' },
-  { value: 'accepted_review', label: 'Accepted review' },
+  { value: 'explicit_user', label: 'You told U1' },
+  { value: 'project_config', label: 'Project settings' },
+  { value: 'accepted_review', label: 'A review you accepted' },
 ];
 const EVIDENCE_OUTCOMES: readonly EvidenceOutcome[] = [
   'not_evaluated',
@@ -127,7 +128,7 @@ const EVIDENCE_OUTCOMES: readonly EvidenceOutcome[] = [
 ];
 
 const STATIC_RISK_DISCLAIMER =
-  'Simulation and deterministic risk checks are safety guardrails only. They do not guarantee execution quality or profitability, do not predict market outcomes, and are not personalised financial advice.';
+  'Practice runs and these checks are safety rails only. They cannot promise a good trade or a profit, they do not predict the market, and they are not financial advice.';
 
 const SCOPED_CSS = `
 .mc-root {
@@ -684,7 +685,7 @@ const SCOPED_CSS = `
 
 function formatErr(err: unknown): string {
   if (err instanceof MissionApiError) {
-    return `${err.message} (HTTP ${err.status})`;
+    return err.message;
   }
   return err instanceof Error ? err.message : String(err);
 }
@@ -781,6 +782,46 @@ function safeExternalUrl(raw?: string): string | null {
   }
 }
 
+const PLAIN_STATUS: Record<string, string> = {
+  active: 'Running',
+  running: 'Running',
+  paused: 'Paused',
+  completed: 'Done',
+  killed: 'Stopped',
+  failed: 'Failed',
+  cancelled: 'Cancelled',
+  pending: 'Waiting',
+  queued: 'Waiting',
+  ready: 'Ready',
+  blocked: 'Blocked',
+  interrupted: 'Interrupted',
+  awaiting_approval: 'Needs your OK',
+  engaged: 'Stopped',
+  released: 'Released',
+  simulation: 'Practice',
+  live: 'Real money',
+  allow: 'Allowed',
+  block: 'Blocked',
+  warn: 'Allowed with a warning',
+  not_evaluated: 'Not checked',
+  incomplete: 'Incomplete',
+  timed_out: 'Ran out of time',
+  regression: 'Broke something',
+  fail_to_pass: 'Fixed',
+  pass_to_pass: 'Still working',
+  baseline_unknown: 'No before picture',
+  review_required: 'Needs a review',
+};
+
+/** Turns a raw status word into plain words for people. */
+function plainStatus(value: string | null | undefined): string {
+  if (!value) return '—';
+  const known = PLAIN_STATUS[value];
+  if (known) return known;
+  const words = value.replace(/[_-]+/g, ' ').trim();
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
 type BannerState = {
   tone: 'neutral' | 'good' | 'warn' | 'bad';
   message: string;
@@ -792,7 +833,7 @@ export function MissionControlPanel({ onToast }: MissionControlPanelProps) {
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const [banner, setBanner] = useState<BannerState>({
     tone: 'neutral',
-    message: 'Mission Control ready. All data reflects live server state.',
+    message: 'Everything here is up to date.',
   });
 
   const notify = useCallback(
@@ -828,7 +869,7 @@ export function MissionControlPanel({ onToast }: MissionControlPanelProps) {
   const [graphBusyId, setGraphBusyId] = useState<string | null>(null);
   const [expandedGraphs, setExpandedGraphs] = useState<Record<string, boolean>>({});
   const [killDraftId, setKillDraftId] = useState<string | null>(null);
-  const [killReason, setKillReason] = useState('Stopped by operator in Mission Control');
+  const [killReason, setKillReason] = useState('Stopped from Mission Control');
   const [approverId, setApproverId] = useState('human-operator');
   const [approverReason, setApproverReason] = useState('Approved in Mission Control');
 
@@ -914,7 +955,7 @@ export function MissionControlPanel({ onToast }: MissionControlPanelProps) {
     const reason = stopReason.trim();
     const actor = stopActor.trim();
     if (!reason || !actor) {
-      notify('Enter both an actor and reason to engage Emergency Stop.', 'error');
+      notify('Say why you are stopping U1 first.', 'error');
       return;
     }
     setStopBusy(true);
@@ -926,11 +967,11 @@ export function MissionControlPanel({ onToast }: MissionControlPanelProps) {
       setTrustStatus((prev) => (prev ? { ...prev, emergencyStop: result.status } : prev));
       void loadTrustStatus();
       notify(
-        `Emergency Stop engaged. Confirmation code issued (${result.notifiedSubscribers} subscriber(s) notified).`,
+        'U1 is stopped. Keep the unlock code shown below so you can start it again.',
         'success',
       );
     } catch (err) {
-      notify(`Failed to engage Emergency Stop: ${formatErr(err)}`, 'error');
+      notify(`Could not stop U1: ${formatErr(err)}`, 'error');
     } finally {
       setStopBusy(false);
     }
@@ -941,7 +982,7 @@ export function MissionControlPanel({ onToast }: MissionControlPanelProps) {
     const actor = releaseActor.trim();
     const code = releaseCode.trim();
     if (!actor || !code) {
-      notify('Enter both actor and confirmation code to release Emergency Stop.', 'error');
+      notify('Enter the unlock code to start U1 again.', 'error');
       return;
     }
     setStopBusy(true);
@@ -951,9 +992,9 @@ export function MissionControlPanel({ onToast }: MissionControlPanelProps) {
       setReleaseCode('');
       setTrustStatus((prev) => (prev ? { ...prev, emergencyStop: result.status } : prev));
       void loadTrustStatus();
-      notify('Emergency Stop released.', 'success');
+      notify('U1 is running again.', 'success');
     } catch (err) {
-      notify(`Failed to release Emergency Stop: ${formatErr(err)}`, 'error');
+      notify(`Could not start U1 again: ${formatErr(err)}`, 'error');
     } finally {
       setStopBusy(false);
     }
@@ -965,9 +1006,9 @@ export function MissionControlPanel({ onToast }: MissionControlPanelProps) {
       await navigator.clipboard.writeText(lastIssuedCode);
       setCodeCopied(true);
       setTimeout(() => setCodeCopied(false), 1800);
-      notify('Confirmation code copied to clipboard.', 'info');
+      notify('Unlock code copied.', 'info');
     } catch {
-      notify('Clipboard unavailable. Select and copy the confirmation code manually.', 'error');
+      notify('Could not copy. Select the unlock code and copy it yourself.', 'error');
     }
   };
 
@@ -980,19 +1021,19 @@ export function MissionControlPanel({ onToast }: MissionControlPanelProps) {
     try {
       if (action === 'pause') {
         await pauseCollectiveGraph(graphId, { actor: 'human', reason: 'Paused from Mission Control' });
-        notify(`Task graph "${graphId}" paused.`, 'success');
+        notify('Plan paused.', 'success');
       } else if (action === 'resume') {
         await resumeCollectiveGraph(graphId, 'human');
-        notify(`Task graph "${graphId}" resumed.`, 'success');
+        notify('Plan running again.', 'success');
       } else {
-        const cleanReason = reasonText?.trim() || 'Killed by operator';
+        const cleanReason = reasonText?.trim() || 'Stopped from Mission Control';
         await killCollectiveGraph(graphId, cleanReason, 'human');
         setKillDraftId(null);
-        notify(`Task graph "${graphId}" killed.`, 'success');
+        notify('Plan stopped for good.', 'success');
       }
       await loadCollectiveGraphs();
     } catch (err) {
-      notify(`Graph ${action} failed: ${formatErr(err)}`, 'error');
+      notify(`Could not ${action === 'kill' ? 'stop' : action} the plan: ${formatErr(err)}`, 'error');
     } finally {
       setGraphBusyId(null);
     }
@@ -1001,7 +1042,7 @@ export function MissionControlPanel({ onToast }: MissionControlPanelProps) {
   const handleApproveNode = async (graphId: string, nodeId: string) => {
     const id = approverId.trim();
     if (!id) {
-      notify('Enter a human approver ID before approving a node.', 'error');
+      notify('Add your name under Advanced before you approve a step.', 'error');
       return;
     }
     setGraphBusyId(graphId);
@@ -1011,10 +1052,10 @@ export function MissionControlPanel({ onToast }: MissionControlPanelProps) {
         id,
         ...(approverReason.trim() ? { reason: approverReason.trim() } : {}),
       });
-      notify(`Node "${nodeId}" approved by ${id}.`, 'success');
+      notify('Step approved.', 'success');
       await loadCollectiveGraphs();
     } catch (err) {
-      notify(`Node approval failed: ${formatErr(err)}`, 'error');
+      notify(`Could not approve the step: ${formatErr(err)}`, 'error');
     } finally {
       setGraphBusyId(null);
     }
@@ -1076,7 +1117,7 @@ export function MissionControlPanel({ onToast }: MissionControlPanelProps) {
     const trimmedScope = cortexFilterScope.trim();
     if (trimmedScope && trimmedScope !== 'global' && !/^project:[A-Za-z0-9._-]{1,120}$/.test(trimmedScope)) {
       setCortexLoading(false);
-      setCortexError('Filter scope must be empty (all), "global", or "project:<id>".');
+      setCortexError('Leave the filter empty to see everything, or type global, or project: followed by a project name.');
       return;
     }
     try {
@@ -1101,7 +1142,7 @@ export function MissionControlPanel({ onToast }: MissionControlPanelProps) {
     event.preventDefault();
     const destination = dlpDestination.trim();
     if (!destination) {
-      setDlpError('Destination is required.');
+      setDlpError('Enter where the text would be sent.');
       return;
     }
     setDlpBusy(true);
@@ -1122,13 +1163,15 @@ export function MissionControlPanel({ onToast }: MissionControlPanelProps) {
       });
       setDlpResult(res);
       notify(
-        `Preflight decision: ${res.decision} (${res.findings.length} finding(s)).`,
+        res.allowed
+          ? `Safe to send${res.findings.length ? `, with ${res.findings.length} thing(s) to note` : ''}.`
+          : `Not safe to send: ${res.findings.length} problem(s) found.`,
         res.allowed ? 'success' : 'error',
       );
     } catch (err) {
       const msg = formatErr(err);
       setDlpError(msg);
-      notify(`Preflight failed: ${msg}`, 'error');
+      notify(`Could not check the text: ${msg}`, 'error');
     } finally {
       setDlpBusy(false);
     }
@@ -1139,11 +1182,11 @@ export function MissionControlPanel({ onToast }: MissionControlPanelProps) {
     const scope = cortexAddScope.trim();
     const key = cortexAddKey.trim();
     if (!scope || (scope !== 'global' && !/^project:[A-Za-z0-9._-]{1,120}$/.test(scope))) {
-      setCortexError('Scope must be "global" or "project:<id>" (alphanumeric, ".", "_", "-").');
+      setCortexError('Choose where this applies: global, or project: followed by a project name (letters, numbers, dots, dashes).');
       return;
     }
     if (!key) {
-      setCortexError('Memory key is required.');
+      setCortexError('Give the memory a short name.');
       return;
     }
 
@@ -1152,12 +1195,12 @@ export function MissionControlPanel({ onToast }: MissionControlPanelProps) {
       try {
         const candidate = JSON.parse(cortexAddValue) as unknown;
         if (candidate === null) {
-          setCortexError('JSON value cannot be null.');
+          setCortexError('The structured value cannot be empty.');
           return;
         }
         parsedValue = candidate as CortexValue;
       } catch {
-        setCortexError('Value is not valid JSON. Switch format to Text or fix the JSON.');
+        setCortexError('That structured value has a typo. Switch to plain text or fix it.');
         return;
       }
     }
@@ -1173,18 +1216,18 @@ export function MissionControlPanel({ onToast }: MissionControlPanelProps) {
         ...(cortexAddNote.trim() ? { note: cortexAddNote.trim() } : {}),
       });
       if (!res.stored) {
-        notify(`Memory entry was not stored (${res.reason ?? 'disabled'}).`, 'info');
+        notify(`U1 did not save this memory (${res.reason ?? 'memory is turned off'}).`, 'info');
       } else {
         setCortexAddKey('');
         setCortexAddValue('');
         setCortexAddNote('');
-        notify(`Stored Cortex entry "${key}" in ${scope}.`, 'success');
+        notify(`Saved "${key}" to memory.`, 'success');
       }
       await Promise.all([loadCortexEntries(), loadTrustStatus()]);
     } catch (err) {
       const msg = formatErr(err);
       setCortexError(msg);
-      notify(`Failed to store Cortex entry: ${msg}`, 'error');
+      notify(`Could not save to memory: ${msg}`, 'error');
     } finally {
       setCortexAddBusy(false);
     }
@@ -1195,12 +1238,12 @@ export function MissionControlPanel({ onToast }: MissionControlPanelProps) {
     setCortexError(null);
     try {
       await deleteCortex(entry.id);
-      notify(`Deleted Cortex entry "${entry.key}".`, 'success');
+      notify(`Forgot "${entry.key}".`, 'success');
       await Promise.all([loadCortexEntries(), loadTrustStatus()]);
     } catch (err) {
       const msg = formatErr(err);
       setCortexError(msg);
-      notify(`Failed to delete Cortex entry: ${msg}`, 'error');
+      notify(`Could not forget that memory: ${msg}`, 'error');
     } finally {
       setCortexDeletingId(null);
     }
@@ -1215,14 +1258,14 @@ export function MissionControlPanel({ onToast }: MissionControlPanelProps) {
       setCrisisResult(res);
       notify(
         res.detected
-          ? `Crisis support resources returned for ${res.region} (severity: ${res.severity}).`
-          : `No crisis indicators detected (${res.region}).`,
+          ? 'Support contacts are shown below.'
+          : 'No signs that someone needs urgent help.',
         res.detected ? 'info' : 'success',
       );
     } catch (err) {
       const msg = formatErr(err);
       setCrisisError(msg);
-      notify(`Crisis check failed: ${msg}`, 'error');
+      notify(`Could not run the check: ${msg}`, 'error');
     } finally {
       setCrisisBusy(false);
     }
@@ -1283,7 +1326,7 @@ export function MissionControlPanel({ onToast }: MissionControlPanelProps) {
     event.preventDefault();
     const root = evRoot.trim();
     if (!root) {
-      setEvIndexError('Enter a valid workspace root directory path.');
+      setEvIndexError('Enter the folder that holds your project.');
       return;
     }
     setEvIndexBusy(true);
@@ -1292,13 +1335,13 @@ export function MissionControlPanel({ onToast }: MissionControlPanelProps) {
       const res = await indexWorkspace(root, { topSymbolsLimit: 20 });
       setEvIndexResult(res);
       notify(
-        `Indexed ${res.stats.fileCount} files (${res.stats.symbolCount} symbols) in ${res.sync.durationMs} ms.`,
+        `Read ${res.stats.fileCount} files.`,
         'success',
       );
     } catch (err) {
       const msg = formatErr(err);
       setEvIndexError(msg);
-      notify(`Workspace indexing failed: ${msg}`, 'error');
+      notify(`Could not read the project: ${msg}`, 'error');
     } finally {
       setEvIndexBusy(false);
     }
@@ -1308,7 +1351,7 @@ export function MissionControlPanel({ onToast }: MissionControlPanelProps) {
     event.preventDefault();
     const query = evQuery.trim();
     if (!query) {
-      setEvSearchError('Enter a symbol or keyword query.');
+      setEvSearchError('Type a word or a name to look for.');
       return;
     }
     setEvSearchBusy(true);
@@ -1320,11 +1363,11 @@ export function MissionControlPanel({ onToast }: MissionControlPanelProps) {
         maxChars: 8000,
       });
       setEvSearchResult(res);
-      notify(`Found ${res.symbols.length} symbol match(es) for "${query}".`, 'info');
+      notify(`Found ${res.symbols.length} match(es) for "${query}".`, 'info');
     } catch (err) {
       const msg = formatErr(err);
       setEvSearchError(msg);
-      notify(`Evidence search failed: ${msg}`, 'error');
+      notify(`Search did not work: ${msg}`, 'error');
     } finally {
       setEvSearchBusy(false);
     }
@@ -1342,13 +1385,13 @@ export function MissionControlPanel({ onToast }: MissionControlPanelProps) {
       const result = await verifyPassportById(id, secret);
       setPassportVerifyResults((prev) => ({ ...prev, [id]: result }));
       notify(
-        result.valid ? `Passport "${id}" passed integrity check.` : `Passport "${id}" failed integrity check.`,
+        result.valid ? 'This record has not been changed.' : 'This record may have been changed.',
         result.valid ? 'success' : 'error',
       );
     } catch (err) {
       const msg = formatErr(err);
       setPassportVerifyErrors((prev) => ({ ...prev, [id]: msg }));
-      notify(`Verification failed: ${msg}`, 'error');
+      notify(`Could not check the record: ${msg}`, 'error');
     } finally {
       setVerifyingPassportId(null);
     }
@@ -1358,7 +1401,7 @@ export function MissionControlPanel({ onToast }: MissionControlPanelProps) {
     event.preventDefault();
     const id = manualVerifyId.trim();
     if (!id) {
-      setManualVerifyError('Enter a passport ID to verify.');
+      setManualVerifyError('Enter the record number to check.');
       return;
     }
     setManualVerifyBusy(true);
@@ -1367,14 +1410,14 @@ export function MissionControlPanel({ onToast }: MissionControlPanelProps) {
       const result = await verifyPassportById(id, manualVerifySecret.trim() || undefined);
       setManualVerifyResult(result);
       notify(
-        result.valid ? `Passport "${id}" is valid.` : `Passport "${id}" failed verification.`,
+        result.valid ? 'This record has not been changed.' : 'This record may have been changed.',
         result.valid ? 'success' : 'error',
       );
     } catch (err) {
       const msg = formatErr(err);
       setManualVerifyError(msg);
       setManualVerifyResult(null);
-      notify(`Verification failed: ${msg}`, 'error');
+      notify(`Could not check the record: ${msg}`, 'error');
     } finally {
       setManualVerifyBusy(false);
     }
@@ -1421,7 +1464,7 @@ export function MissionControlPanel({ onToast }: MissionControlPanelProps) {
     const drawdownPct = Number(riskDrawdownPct || '0');
 
     if (!symbol) {
-      setRiskError('Trade symbol is required.');
+      setRiskError('Enter a ticker, such as AAPL.');
       return;
     }
     const positiveNumbers = [
@@ -1433,11 +1476,11 @@ export function MissionControlPanel({ onToast }: MissionControlPanelProps) {
       equityUsd,
     ];
     if (positiveNumbers.some((n) => !Number.isFinite(n) || n <= 0)) {
-      setRiskError('Notional, equity, and all risk limits must be finite positive numbers.');
+      setRiskError('Trade size, account size and every limit need to be numbers above zero.');
       return;
     }
     if (maxPositionPct > 100 || maxDailyLossPct > 100 || maxDrawdownPct > 100) {
-      setRiskError('Percentage limits must be between 0 and 100.');
+      setRiskError('Percent limits need to be between 0 and 100.');
       return;
     }
     if (
@@ -1447,7 +1490,7 @@ export function MissionControlPanel({ onToast }: MissionControlPanelProps) {
       !Number.isFinite(drawdownPct) ||
       drawdownPct < 0
     ) {
-      setRiskError('Current position must be finite; daily loss and drawdown percentages cannot be negative.');
+      setRiskError('Check the numbers: today\'s loss and the drop from the peak cannot be below zero.');
       return;
     }
 
@@ -1486,14 +1529,14 @@ export function MissionControlPanel({ onToast }: MissionControlPanelProps) {
       setRiskResult(res);
       notify(
         res.allowed
-          ? `Risk check passed (${res.executionMode} mode).`
-          : `Risk check blocked (${res.violations.length} violation(s)).`,
+          ? `This trade is within your limits (${plainStatus(res.executionMode).toLowerCase()}).`
+          : `This trade breaks ${res.violations.length} of your limits.`,
         res.allowed ? 'success' : 'error',
       );
     } catch (err) {
       const msg = formatErr(err);
       setRiskError(msg);
-      notify(`Risk check failed: ${msg}`, 'error');
+      notify(`Could not run the check: ${msg}`, 'error');
     } finally {
       setRiskBusy(false);
     }
@@ -1553,14 +1596,14 @@ export function MissionControlPanel({ onToast }: MissionControlPanelProps) {
             Mission Control
           </h2>
           <p className="mc-subtitle">
-            Live trust controls, durable DAG governance, scoped Cortex memory, evidence verification, and simulation risk gating.
+            Safety switches, approvals, memory and a record of what U1 did.
           </p>
         </div>
         <div className="mc-actions">
           {trustStatus && (
             <span className="mc-badge" data-tone={isStopEngaged ? 'bad' : 'good'}>
               {isStopEngaged ? <OctagonX size={13} aria-hidden="true" /> : <CheckCircle2 size={13} aria-hidden="true" />}
-              {isStopEngaged ? 'Emergency Stop Engaged' : 'System Standby'}
+              {isStopEngaged ? 'U1 is stopped' : 'All good'}
             </span>
           )}
           <button
@@ -1639,7 +1682,7 @@ export function MissionControlPanel({ onToast }: MissionControlPanelProps) {
               <div className="mc-card-head">
                 <h3 className="mc-card-title">
                   <ShieldCheck size={16} aria-hidden="true" />
-                  Trust Center Status
+                  Safety at a glance
                 </h3>
                 <button
                   type="button"
@@ -1654,70 +1697,74 @@ export function MissionControlPanel({ onToast }: MissionControlPanelProps) {
 
               {trustError && (
                 <div className="mc-callout" data-tone="bad" role="alert">
-                  <strong>Could not load trust status.</strong>
+                  <strong>Could not load the safety summary.</strong>
                   <span>{trustError}</span>
                 </div>
               )}
 
               {trustLoading && !trustStatus && (
-                <div className="mc-empty">Loading live trust status…</div>
+                <div className="mc-empty">Loading…</div>
               )}
 
               {trustStatus && (
                 <>
                   <div className="mc-grid-stats">
                     <div className="mc-stat">
-                      <span className="mc-stat-label">Emergency Stop</span>
+                      <span className="mc-stat-label">Emergency stop</span>
                       <span className="mc-stat-value">
-                        {trustStatus.emergencyStop.engaged ? 'Engaged' : 'Standby'}
+                        {trustStatus.emergencyStop.engaged ? 'On, U1 is stopped' : 'Off'}
                       </span>
                     </div>
                     <div className="mc-stat">
-                      <span className="mc-stat-label">DLP Preflight</span>
+                      <span className="mc-stat-label">Private info check</span>
                       <span className="mc-stat-value">
-                        {trustStatus.privacyLens.dlpEnabled ? 'Enabled' : 'Disabled'}
+                        {trustStatus.privacyLens.dlpEnabled ? 'On' : 'Off'}
                       </span>
                     </div>
                     <div className="mc-stat">
-                      <span className="mc-stat-label">Risk Gate Default</span>
-                      <span className="mc-stat-value">{trustStatus.financialRiskGate.defaultMode}</span>
+                      <span className="mc-stat-label">Trading starts in</span>
+                      <span className="mc-stat-value">{plainStatus(trustStatus.financialRiskGate.defaultMode)}</span>
                     </div>
                     <div className="mc-stat">
-                      <span className="mc-stat-label">Cortex Active</span>
+                      <span className="mc-stat-label">Things U1 remembers</span>
                       <span className="mc-stat-value">
-                        {trustStatus.cortex.enabled ? trustStatus.cortex.activeEntries : 'Opted out'}
+                        {trustStatus.cortex.enabled ? trustStatus.cortex.activeEntries : 'Memory off'}
                       </span>
                     </div>
                     <div className="mc-stat">
-                      <span className="mc-stat-label">Cortex Conflicts</span>
+                      <span className="mc-stat-label">Memories that disagree</span>
                       <span className="mc-stat-value">{trustStatus.cortex.conflictCount}</span>
-                    </div>
-                    <div className="mc-stat">
-                      <span className="mc-stat-label">Halt Subscribers</span>
-                      <span className="mc-stat-value">{trustStatus.emergencyStop.subscriberCount}</span>
                     </div>
                   </div>
 
                   <div className="mc-actions">
                     <span className="mc-badge" data-tone={trustStatus.privacyLens.blocksLocalToCloudViolations ? 'good' : 'warn'}>
-                      Local→Cloud Block: {trustStatus.privacyLens.blocksLocalToCloudViolations ? 'On' : 'Off'}
+                      {trustStatus.privacyLens.blocksLocalToCloudViolations
+                        ? 'Local-only work stays on this computer'
+                        : 'Local-only work can reach the cloud'}
                     </span>
                     <span className="mc-badge" data-tone={trustStatus.financialRiskGate.requiresExplicitLiveApproval ? 'good' : 'warn'}>
-                      Live Approval Gate: {trustStatus.financialRiskGate.requiresExplicitLiveApproval ? 'Required' : 'Off'}
-                    </span>
-                    <span className="mc-badge" data-tone="accent">
-                      Crisis Regions: {trustStatus.humanSafety.supportedRegions.join(', ')}
+                      {trustStatus.financialRiskGate.requiresExplicitLiveApproval
+                        ? 'Real-money trades need your OK'
+                        : 'Real-money trades do not ask first'}
                     </span>
                   </div>
 
-                  {Object.keys(trustStatus.cortex.byScope).length > 0 && (
-                    <div className="mc-hint">
-                      Cortex scopes:{' '}
-                      {Object.entries(trustStatus.cortex.byScope)
-                        .map(([scope, count]) => `${scope} (${count})`)
-                        .join(', ')}
+                  <details className="mc-advanced">
+                    <summary>Advanced</summary>
+                    <div className="mc-advanced-body">
+                      <span>People and apps told when U1 stops: {trustStatus.emergencyStop.subscriberCount}</span>
+                      <span>Support contacts for: {trustStatus.humanSafety.supportedRegions.join(', ')}</span>
+                      {Object.keys(trustStatus.cortex.byScope).length > 0 && (
+                        <span>
+                          Memory by place:{' '}
+                          {Object.entries(trustStatus.cortex.byScope)
+                            .map(([scope, count]) => `${scope} (${count})`)
+                            .join(', ')}
+                        </span>
+                      )}
                     </div>
-                  )}
+                  </details>
                 </>
               )}
             </article>
@@ -1731,19 +1778,19 @@ export function MissionControlPanel({ onToast }: MissionControlPanelProps) {
                   ) : (
                     <OctagonX size={16} aria-hidden="true" />
                   )}
-                  Emergency Stop Control
+                  Emergency stop
                 </h3>
                 <span className="mc-badge" data-tone={isStopEngaged ? 'bad' : 'good'}>
-                  {isStopEngaged ? 'Halted' : 'Ready'}
+                  {isStopEngaged ? 'Stopped' : 'Ready'}
                 </span>
               </div>
 
               {isStopEngaged && trustStatus && (
                 <div className="mc-callout" data-tone="bad" role="alert">
-                  <strong>All guarded executions are halted.</strong>
+                  <strong>U1 has stopped everything it was doing.</strong>
                   <span>
-                    Engaged by <strong className="mc-mono">{trustStatus.emergencyStop.actor ?? 'unknown'}</strong> at{' '}
-                    {formatTime(trustStatus.emergencyStop.engagedAt)} — {trustStatus.emergencyStop.reason ?? 'No reason recorded'}.
+                    Stopped {formatTime(trustStatus.emergencyStop.engagedAt)}: {trustStatus.emergencyStop.reason ?? 'no reason given'}.
+                    {trustStatus.emergencyStop.actor ? ` By ${trustStatus.emergencyStop.actor}.` : ''}
                   </span>
                 </div>
               )}
@@ -1751,7 +1798,7 @@ export function MissionControlPanel({ onToast }: MissionControlPanelProps) {
               {lastIssuedCode && (
                 <div className="mc-callout" data-tone="warn">
                   <div className="mc-item-head">
-                    <strong>Release Confirmation Code</strong>
+                    <strong>Your unlock code</strong>
                     <button type="button" className="mc-btn mc-btn-sm" onClick={() => void copyStopCode()}>
                       {codeCopied ? <Check size={12} aria-hidden="true" /> : <Copy size={12} aria-hidden="true" />}
                       {codeCopied ? 'Copied' : 'Copy'}
@@ -1759,44 +1806,47 @@ export function MissionControlPanel({ onToast }: MissionControlPanelProps) {
                   </div>
                   <code className="mc-mono">{lastIssuedCode}</code>
                   <span className="mc-hint">
-                    Save this code to release Emergency Stop. It is only returned once when engaged.
+                    Keep this code. You need it to start U1 again, and it is only shown once.
                   </span>
                 </div>
               )}
 
               {!isStopEngaged ? (
                 <form className="mc-form" onSubmit={(e) => void handleEngageStop(e)}>
-                  <div className="mc-row">
+                  <p className="mc-card-desc">
+                    Stops everything U1 is doing right away. You get a code to start it again.
+                  </p>
+                  <div className="mc-field">
+                    <label className="mc-label" htmlFor={`${uid}-stop-reason`}>
+                      Why are you stopping U1?
+                    </label>
+                    <input
+                      id={`${uid}-stop-reason`}
+                      className="mc-input"
+                      placeholder="For example, it keeps repeating the same step"
+                      value={stopReason}
+                      onChange={(e) => setStopReason(e.target.value)}
+                      required
+                    />
+                  </div>
+                  <details className="mc-advanced">
+                    <summary>Advanced</summary>
                     <div className="mc-field mc-field-sm">
                       <label className="mc-label" htmlFor={`${uid}-stop-actor`}>
-                        Operator / Actor
+                        Who is stopping it
                       </label>
                       <input
                         id={`${uid}-stop-actor`}
                         className="mc-input"
                         value={stopActor}
                         onChange={(e) => setStopActor(e.target.value)}
-                        required
                       />
                     </div>
-                    <div className="mc-field">
-                      <label className="mc-label" htmlFor={`${uid}-stop-reason`}>
-                        Stop Reason
-                      </label>
-                      <input
-                        id={`${uid}-stop-reason`}
-                        className="mc-input"
-                        placeholder="e.g. Investigating unexpected tool loop"
-                        value={stopReason}
-                        onChange={(e) => setStopReason(e.target.value)}
-                        required
-                      />
-                    </div>
-                  </div>
+                  </details>
                   <div className="mc-actions">
                     <button type="submit" className="mc-btn mc-btn-danger" disabled={stopBusy}>
                       <OctagonX size={14} aria-hidden="true" />
-                      {stopBusy ? 'Engaging…' : 'Engage Emergency Stop'}
+                      {stopBusy ? 'Stopping…' : 'Stop U1 now'}
                     </button>
                   </div>
                 </form>
@@ -1804,40 +1854,40 @@ export function MissionControlPanel({ onToast }: MissionControlPanelProps) {
                 <form className="mc-form" onSubmit={(e) => void handleReleaseStop(e)}>
                   {!lastIssuedCode && (
                     <p className="mc-hint">
-                      Emergency Stop was engaged outside this panel session. Enter the issued confirmation code below to release.
+                      U1 was stopped somewhere else. Enter the unlock code you were given to start it again.
                     </p>
                   )}
-                  <div className="mc-row">
+                  <div className="mc-field">
+                    <label className="mc-label" htmlFor={`${uid}-rel-code`}>
+                      Unlock code
+                    </label>
+                    <input
+                      id={`${uid}-rel-code`}
+                      className="mc-input mc-mono"
+                      placeholder="ESTOP-XXXXXXXX"
+                      value={releaseCode}
+                      onChange={(e) => setReleaseCode(e.target.value)}
+                      required
+                    />
+                  </div>
+                  <details className="mc-advanced">
+                    <summary>Advanced</summary>
                     <div className="mc-field mc-field-sm">
                       <label className="mc-label" htmlFor={`${uid}-rel-actor`}>
-                        Release Actor
+                        Who is starting it again
                       </label>
                       <input
                         id={`${uid}-rel-actor`}
                         className="mc-input"
                         value={releaseActor}
                         onChange={(e) => setReleaseActor(e.target.value)}
-                        required
                       />
                     </div>
-                    <div className="mc-field">
-                      <label className="mc-label" htmlFor={`${uid}-rel-code`}>
-                        Confirmation Code
-                      </label>
-                      <input
-                        id={`${uid}-rel-code`}
-                        className="mc-input mc-mono"
-                        placeholder="ESTOP-XXXXXXXX"
-                        value={releaseCode}
-                        onChange={(e) => setReleaseCode(e.target.value)}
-                        required
-                      />
-                    </div>
-                  </div>
+                  </details>
                   <div className="mc-actions">
                     <button type="submit" className="mc-btn mc-btn-good" disabled={stopBusy}>
                       <CheckCircle2 size={14} aria-hidden="true" />
-                      {stopBusy ? 'Releasing…' : 'Release Emergency Stop'}
+                      {stopBusy ? 'Starting…' : 'Start U1 again'}
                     </button>
                   </div>
                 </form>
@@ -1847,7 +1897,7 @@ export function MissionControlPanel({ onToast }: MissionControlPanelProps) {
                 <>
                   <hr className="mc-divider" />
                   <div className="mc-hint">
-                    Recent events ({trustStatus.emergencyStop.history.length}):
+                    Recent stops and starts
                   </div>
                   <ul className="mc-list">
                     {trustStatus.emergencyStop.history
@@ -1857,12 +1907,13 @@ export function MissionControlPanel({ onToast }: MissionControlPanelProps) {
                         <li key={`${ev.timestamp}-${i}`} className="mc-item">
                           <div className="mc-item-head">
                             <span className="mc-badge" data-tone={ev.type === 'engaged' ? 'bad' : 'good'}>
-                              {ev.type}
+                              {plainStatus(ev.type)}
                             </span>
                             <span className="mc-hint">{formatTime(ev.timestamp)}</span>
                           </div>
                           <span>
-                            <strong className="mc-mono">{ev.actor}</strong>: {ev.reason}
+                            {ev.reason}
+                            {ev.actor ? <span className="mc-hint"> · by {ev.actor}</span> : null}
                           </span>
                         </li>
                       ))}
@@ -1872,16 +1923,16 @@ export function MissionControlPanel({ onToast }: MissionControlPanelProps) {
             </article>
           </div>
 
-          {/* Collective Task DAGs */}
+          {/* Shared task plans (collective task graphs) */}
           <article className="mc-card">
             <div className="mc-card-head">
               <div>
                 <h3 className="mc-card-title">
                   <GitBranch size={16} aria-hidden="true" />
-                  Collective Task DAGs
+                  Shared task plans
                 </h3>
                 <p className="mc-card-desc">
-                  Event-sourced task graphs with tamper-evident SHA-256 receipt chain verification and human approval gates.
+                  Bigger jobs U1 splits into steps. Pause or stop a plan, and approve steps that wait for you.
                 </p>
               </div>
               <button
@@ -1891,26 +1942,26 @@ export function MissionControlPanel({ onToast }: MissionControlPanelProps) {
                 disabled={graphsLoading}
               >
                 <RefreshCw size={12} aria-hidden="true" className={graphsLoading ? 'mc-spin' : undefined} />
-                Refresh DAGs
+                Refresh
               </button>
             </div>
 
             {graphsError && (
               <div className="mc-callout" data-tone="bad" role="alert">
-                <strong>Could not load task graphs.</strong>
+                <strong>Could not load your plans.</strong>
                 <span>{graphsError}</span>
               </div>
             )}
 
             {graphsLoading && graphs.length === 0 && (
-              <div className="mc-empty">Loading Collective task graphs…</div>
+              <div className="mc-empty">Loading plans…</div>
             )}
 
             {!graphsLoading && !graphsError && graphs.length === 0 && (
               <div className="mc-empty">
                 <GitBranch size={20} aria-hidden="true" />
-                <strong>No durable task graphs recorded yet.</strong>
-                <span>Graphs created via POST /api/collective/graphs will appear here with live controls.</span>
+                <strong>No plans yet.</strong>
+                <span>When U1 splits a big job into steps, the plan shows up here.</span>
               </div>
             )}
 
@@ -1929,31 +1980,18 @@ export function MissionControlPanel({ onToast }: MissionControlPanelProps) {
                       <div className="mc-item-head">
                         <div className="mc-item-title">
                           <span>{g.title}</span>
-                          <span className="mc-badge mc-mono">{g.id}</span>
                           <span className="mc-badge" data-tone={graphStatusTone(g.status)}>
-                            {g.status}
+                            {plainStatus(g.status)}
                           </span>
-                          {chain ? (
-                            <span className="mc-badge" data-tone={chain.valid ? 'good' : 'bad'}>
-                              {chain.valid ? (
-                                <CheckCircle2 size={12} aria-hidden="true" />
-                              ) : (
-                                <XCircle size={12} aria-hidden="true" />
-                              )}
-                              {chain.valid
-                                ? `Receipt chain valid (${chain.count})`
-                                : `Chain broken at #${chain.brokenAt ?? '?'}`}
+                          {chain && !chain.valid && (
+                            <span className="mc-badge" data-tone="bad">
+                              <XCircle size={12} aria-hidden="true" />
+                              History may have been changed
                             </span>
-                          ) : detailErr ? (
-                            <span className="mc-badge" data-tone="warn">
-                              Receipt check error
-                            </span>
-                          ) : (
-                            <span className="mc-badge">Verifying chain…</span>
                           )}
                           {awaitingCount > 0 && (
                             <span className="mc-badge" data-tone="warn">
-                              {awaitingCount} awaiting approval
+                              {awaitingCount} waiting for your OK
                             </span>
                           )}
                         </div>
@@ -1989,7 +2027,7 @@ export function MissionControlPanel({ onToast }: MissionControlPanelProps) {
                               onClick={() => setKillDraftId(killDraftId === g.id ? null : g.id)}
                             >
                               <Skull size={12} aria-hidden="true" />
-                              Kill
+                              Stop for good
                             </button>
                           )}
                           <button
@@ -2001,15 +2039,15 @@ export function MissionControlPanel({ onToast }: MissionControlPanelProps) {
                             }
                           >
                             {isExpanded ? <ChevronUp size={12} aria-hidden="true" /> : <ChevronDown size={12} aria-hidden="true" />}
-                            Nodes ({g.totalNodes})
+                            Steps ({g.totalNodes})
                           </button>
                         </div>
                       </div>
 
                       <div className="mc-actions">
                         <span className="mc-hint">
-                          Concurrency: {g.maxConcurrency} · Spent: {formatUsd(g.spentUsd)}
-                          {g.budgetCapUsd !== null ? ` / ${formatUsd(g.budgetCapUsd)}` : ''} · Updated:{' '}
+                          Spent {formatUsd(g.spentUsd)}
+                          {g.budgetCapUsd !== null ? ` of ${formatUsd(g.budgetCapUsd)}` : ''} · Updated{' '}
                           {formatTime(g.updatedAt)}
                         </span>
                       </div>
@@ -2019,22 +2057,41 @@ export function MissionControlPanel({ onToast }: MissionControlPanelProps) {
                           .filter(([, count]) => count > 0)
                           .map(([status, count]) => (
                             <span key={status} className="mc-badge" data-tone={nodeStatusTone(status)}>
-                              {status}: {count}
+                              {plainStatus(status)}: {count}
                             </span>
                           ))}
                       </div>
 
                       {g.killReason && (
                         <div className="mc-callout" data-tone="bad">
-                          Kill reason: {g.killReason}
+                          Why it was stopped: {g.killReason}
                         </div>
                       )}
 
                       {detailErr && (
                         <div className="mc-callout" data-tone="warn">
-                          Detail fetch error: {detailErr}
+                          Could not load the steps for this plan.
                         </div>
                       )}
+
+                      <details className="mc-advanced">
+                        <summary>Advanced</summary>
+                        <div className="mc-advanced-body">
+                          <span>Plan id: <code className="mc-mono">{g.id}</code></span>
+                          <span>Steps that can run at once: {g.maxConcurrency}</span>
+                          <span>
+                            History check:{' '}
+                            {chain
+                              ? chain.valid
+                                ? `${chain.count} receipts, none changed`
+                                : `receipt chain broken at #${chain.brokenAt ?? '?'}`
+                              : detailErr
+                                ? 'could not run'
+                                : 'checking…'}
+                          </span>
+                          {detailErr && <span>Error: {detailErr}</span>}
+                        </div>
+                      </details>
 
                       {killDraftId === g.id && (
                         <form
@@ -2046,7 +2103,7 @@ export function MissionControlPanel({ onToast }: MissionControlPanelProps) {
                           }}
                         >
                           <label className="mc-label" htmlFor={`${uid}-kill-${g.id}`}>
-                            Confirm kill reason for &ldquo;{g.title}&rdquo;
+                            Stop &ldquo;{g.title}&rdquo; for good? It cannot be restarted. Say why:
                           </label>
                           <div className="mc-row">
                             <input
@@ -2057,7 +2114,7 @@ export function MissionControlPanel({ onToast }: MissionControlPanelProps) {
                               required
                             />
                             <button type="submit" className="mc-btn mc-btn-danger mc-btn-sm" disabled={isBusy}>
-                              Confirm Kill
+                              Stop for good
                             </button>
                             <button
                               type="button"
@@ -2074,30 +2131,33 @@ export function MissionControlPanel({ onToast }: MissionControlPanelProps) {
                         <>
                           <hr className="mc-divider" />
                           {detail.nodes.some((n) => n.status === 'awaiting_approval') && (
-                            <div className="mc-row">
-                              <div className="mc-field mc-field-sm">
-                                <label className="mc-label" htmlFor={`${uid}-appr-id-${g.id}`}>
-                                  Human Approver ID
-                                </label>
-                                <input
-                                  id={`${uid}-appr-id-${g.id}`}
-                                  className="mc-input"
-                                  value={approverId}
-                                  onChange={(e) => setApproverId(e.target.value)}
-                                />
+                            <details className="mc-advanced">
+                              <summary>Advanced: approval details</summary>
+                              <div className="mc-row">
+                                <div className="mc-field mc-field-sm">
+                                  <label className="mc-label" htmlFor={`${uid}-appr-id-${g.id}`}>
+                                    Your name
+                                  </label>
+                                  <input
+                                    id={`${uid}-appr-id-${g.id}`}
+                                    className="mc-input"
+                                    value={approverId}
+                                    onChange={(e) => setApproverId(e.target.value)}
+                                  />
+                                </div>
+                                <div className="mc-field">
+                                  <label className="mc-label" htmlFor={`${uid}-appr-reason-${g.id}`}>
+                                    Note
+                                  </label>
+                                  <input
+                                    id={`${uid}-appr-reason-${g.id}`}
+                                    className="mc-input"
+                                    value={approverReason}
+                                    onChange={(e) => setApproverReason(e.target.value)}
+                                  />
+                                </div>
                               </div>
-                              <div className="mc-field">
-                                <label className="mc-label" htmlFor={`${uid}-appr-reason-${g.id}`}>
-                                  Approval Reason
-                                </label>
-                                <input
-                                  id={`${uid}-appr-reason-${g.id}`}
-                                  className="mc-input"
-                                  value={approverReason}
-                                  onChange={(e) => setApproverReason(e.target.value)}
-                                />
-                              </div>
-                            </div>
+                            </details>
                           )}
                           <ul className="mc-list">
                             {detail.nodes.map((node) => (
@@ -2105,10 +2165,8 @@ export function MissionControlPanel({ onToast }: MissionControlPanelProps) {
                                 <div className="mc-item-head">
                                   <div className="mc-item-title">
                                     <span>{node.title}</span>
-                                    <span className="mc-badge mc-mono">{node.id}</span>
-                                    <span className="mc-badge">{node.role}</span>
                                     <span className="mc-badge" data-tone={nodeStatusTone(node.status)}>
-                                      {node.status}
+                                      {plainStatus(node.status)}
                                     </span>
                                   </div>
                                   {node.status === 'awaiting_approval' && (
@@ -2119,20 +2177,27 @@ export function MissionControlPanel({ onToast }: MissionControlPanelProps) {
                                       onClick={() => void handleApproveNode(g.id, node.id)}
                                     >
                                       <CheckCircle2 size={12} aria-hidden="true" />
-                                      Approve (Human)
+                                      Approve
                                     </button>
                                   )}
                                 </div>
-                                <span className="mc-hint">
-                                  Retries: {node.retryCount}/{node.maxRetries}
-                                  {node.dependsOn.length > 0 ? ` · Depends on: ${node.dependsOn.join(', ')}` : ''}
-                                  {node.approvedBy ? ` · Approved by: ${node.approvedBy}` : ''}
-                                </span>
+                                {node.approvedBy && (
+                                  <span className="mc-hint">Approved by {node.approvedBy}</span>
+                                )}
                                 {node.errorMessage && (
                                   <span className="mc-hint" style={{ color: 'var(--bad)' }}>
-                                    Error: {node.errorMessage}
+                                    Something went wrong: {node.errorMessage}
                                   </span>
                                 )}
+                                <details className="mc-advanced">
+                                  <summary>Advanced</summary>
+                                  <div className="mc-advanced-body">
+                                    <span>Step id: <code className="mc-mono">{node.id}</code></span>
+                                    <span>Role: {node.role}</span>
+                                    <span>Tries: {node.retryCount} of {node.maxRetries}</span>
+                                    {node.dependsOn.length > 0 && <span>Waits for: {node.dependsOn.join(', ')}</span>}
+                                  </div>
+                                </details>
                               </li>
                             ))}
                           </ul>
@@ -2145,22 +2210,22 @@ export function MissionControlPanel({ onToast }: MissionControlPanelProps) {
             )}
           </article>
 
-          {/* Intelligence Router Policies & Benchmarks */}
+          {/* Model choice (Intelligence Router policies and benchmarks) */}
           <article className="mc-card">
             <div className="mc-card-head">
               <div>
                 <h3 className="mc-card-title">
                   <Route size={16} aria-hidden="true" />
-                  Intelligence Router Policies &amp; Benchmarks
+                  How U1 picks a model
                 </h3>
                 <p className="mc-card-desc">
-                  Active routing policy definitions and recorded real-world model telemetry (zero synthetic priors).
+                  The rules U1 uses to choose a model for each job, and how each model has really done so far.
                 </p>
               </div>
               <div className="mc-actions">
                 {activeDefaultPolicy && (
                   <span className="mc-badge" data-tone="accent">
-                    Default: {activeDefaultPolicy}
+                    In use: {policies.find((p) => p.name === activeDefaultPolicy)?.label ?? activeDefaultPolicy}
                   </span>
                 )}
                 <button
@@ -2170,20 +2235,20 @@ export function MissionControlPanel({ onToast }: MissionControlPanelProps) {
                   disabled={routerLoading}
                 >
                   <RefreshCw size={12} aria-hidden="true" className={routerLoading ? 'mc-spin' : undefined} />
-                  Refresh Router
+                  Refresh
                 </button>
               </div>
             </div>
 
             {routerError && (
               <div className="mc-callout" data-tone="bad" role="alert">
-                <strong>Could not load router policies or benchmarks.</strong>
+                <strong>Could not load model choice.</strong>
                 <span>{routerError}</span>
               </div>
             )}
 
             {routerLoading && policies.length === 0 && (
-              <div className="mc-empty">Loading Intelligence Router configuration…</div>
+              <div className="mc-empty">Loading…</div>
             )}
 
             {policies.length > 0 && (
@@ -2197,22 +2262,25 @@ export function MissionControlPanel({ onToast }: MissionControlPanelProps) {
                         <div className="mc-actions">
                           {isDefault && (
                             <span className="mc-badge" data-tone="accent">
-                              Active
+                              In use
                             </span>
                           )}
                           <span className="mc-badge" data-tone={policy.allowCloud ? 'warn' : 'good'}>
-                            {policy.allowCloud ? 'Cloud allowed' : 'Local only'}
+                            {policy.allowCloud ? 'Can use the cloud' : 'This computer only'}
                           </span>
                         </div>
                       </div>
                       <span className="mc-hint">{policy.description}</span>
-                      <div className="mc-weight-row">
-                        {Object.entries(policy.weights).map(([k, v]) => (
-                          <span key={k} className="mc-badge mc-mono">
-                            {k}: {(v * 100).toFixed(0)}%
-                          </span>
-                        ))}
-                      </div>
+                      <details className="mc-advanced">
+                        <summary>Advanced</summary>
+                        <div className="mc-weight-row">
+                          {Object.entries(policy.weights).map(([k, v]) => (
+                            <span key={k} className="mc-badge mc-mono">
+                              {k}: {(v * 100).toFixed(0)}%
+                            </span>
+                          ))}
+                        </div>
+                      </details>
                     </div>
                   );
                 })}
@@ -2224,19 +2292,19 @@ export function MissionControlPanel({ onToast }: MissionControlPanelProps) {
             <div className="mc-card-head">
               <strong style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13 }}>
                 <BarChart3 size={14} aria-hidden="true" />
-                Recorded Model Benchmarks
+                How each model has done
               </strong>
               <span className="mc-hint">
-                {modelsTracked} model(s) tracked · {totalSamples} observed sample(s)
+                {modelsTracked} model(s) · {totalSamples} job(s) so far
               </span>
             </div>
 
             {!routerLoading && !routerError && benchmarks.length === 0 && (
               <div className="mc-empty">
                 <BarChart3 size={20} aria-hidden="true" />
-                <strong>No recorded model benchmarks yet.</strong>
+                <strong>Nothing to show yet.</strong>
                 <span>
-                  This panel never fabricates metrics. Observed runs posted to /api/router/benchmarks will appear here.
+                  Results appear here once U1 has finished some real jobs. Nothing is made up.
                 </span>
               </div>
             )}
@@ -2244,17 +2312,17 @@ export function MissionControlPanel({ onToast }: MissionControlPanelProps) {
             {benchmarks.length > 0 && (
               <div className="mc-table-wrap">
                 <table className="mc-table">
-                  <caption>Observed model outcomes reported by /api/router/benchmarks</caption>
+                  <caption>Results from real jobs</caption>
                   <thead>
                     <tr>
                       <th scope="col">Model</th>
-                      <th scope="col">Samples</th>
-                      <th scope="col">Success Rate</th>
-                      <th scope="col">Avg Latency</th>
-                      <th scope="col">P95 Latency</th>
-                      <th scope="col">Total Cost</th>
-                      <th scope="col">Cost / Success</th>
-                      <th scope="col">Calibration</th>
+                      <th scope="col">Jobs</th>
+                      <th scope="col">Worked</th>
+                      <th scope="col">Usual wait</th>
+                      <th scope="col">Slow wait</th>
+                      <th scope="col">Total cost</th>
+                      <th scope="col">Cost per good job</th>
+                      <th scope="col">Sure when right</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -2262,7 +2330,7 @@ export function MissionControlPanel({ onToast }: MissionControlPanelProps) {
                       <tr key={b.modelId}>
                         <td className="mc-mono">{b.modelId}</td>
                         <td>
-                          {b.sampleCount} ({b.successCount} ok / {b.failureCount} fail)
+                          {b.sampleCount} ({b.successCount} worked, {b.failureCount} did not)
                         </td>
                         <td>{formatPct(b.measuredSuccessRate)}</td>
                         <td>{b.measuredLatencyMs.toFixed(1)} ms</td>
@@ -2300,26 +2368,44 @@ export function MissionControlPanel({ onToast }: MissionControlPanelProps) {
                 <div>
                   <h3 className="mc-card-title">
                     <EyeOff size={16} aria-hidden="true" />
-                    Privacy Lens DLP Preflight
+                    Check text before it leaves
                   </h3>
                   <p className="mc-card-desc">
-                    Inspect outbound payloads against local-only policies and secret detectors before dispatch.
+                    Paste some text and U1 looks for passwords, keys, card numbers and other private details before anything is sent.
                   </p>
                 </div>
               </div>
 
               <form className="mc-form" onSubmit={(e) => void handleRunPreflight(e)}>
+                <div className="mc-field">
+                  <label className="mc-label" htmlFor={`${uid}-dlp-payload`}>
+                    Text to check
+                  </label>
+                  <span id={`${uid}-dlp-hint`} className="mc-hint">
+                    The check runs on this computer. Nothing is sent anywhere.
+                  </span>
+                  <textarea
+                    id={`${uid}-dlp-payload`}
+                    className="mc-textarea"
+                    aria-describedby={`${uid}-dlp-hint`}
+                    placeholder="Paste a message, a file or settings to check for passwords, keys, card numbers or tax file numbers…"
+                    value={dlpPayload}
+                    onChange={(e) => setDlpPayload(e.target.value)}
+                  />
+                </div>
+
+                <details className="mc-advanced">
+                  <summary>Advanced</summary>
                 <div className="mc-row">
                   <div className="mc-field">
                     <label className="mc-label" htmlFor={`${uid}-dlp-dest`}>
-                      Destination
+                      Where it would be sent
                     </label>
                     <input
                       id={`${uid}-dlp-dest`}
                       className="mc-input"
                       value={dlpDestination}
                       onChange={(e) => setDlpDestination(e.target.value)}
-                      required
                     />
                   </div>
                   <div className="mc-field mc-field-sm">
@@ -2338,7 +2424,7 @@ export function MissionControlPanel({ onToast }: MissionControlPanelProps) {
 
                 <div className="mc-field">
                   <label className="mc-label" htmlFor={`${uid}-dlp-cats`}>
-                    Data categories (comma-separated, optional)
+                    Kinds of information, separated by commas (optional)
                   </label>
                   <input
                     id={`${uid}-dlp-cats`}
@@ -2357,7 +2443,7 @@ export function MissionControlPanel({ onToast }: MissionControlPanelProps) {
                       checked={dlpIsLocal}
                       onChange={(e) => setDlpIsLocal(e.target.checked)}
                     />
-                    <span>Local destination</span>
+                    <span>It stays on this computer</span>
                   </label>
                   <label className="mc-check" htmlFor={`${uid}-dlp-proj-local`}>
                     <input
@@ -2366,7 +2452,7 @@ export function MissionControlPanel({ onToast }: MissionControlPanelProps) {
                       checked={dlpProjectLocalOnly}
                       onChange={(e) => setDlpProjectLocalOnly(e.target.checked)}
                     />
-                    <span>projectLocalOnly</span>
+                    <span>This project must stay on this computer</span>
                   </label>
                   <label className="mc-check" htmlFor={`${uid}-dlp-override`}>
                     <input
@@ -2375,31 +2461,15 @@ export function MissionControlPanel({ onToast }: MissionControlPanelProps) {
                       checked={dlpExplicitOverride}
                       onChange={(e) => setDlpExplicitOverride(e.target.checked)}
                     />
-                    <span>Explicit override</span>
+                    <span>I have said this is OK to send</span>
                   </label>
                 </div>
-
-                <div className="mc-field">
-                  <label className="mc-label" htmlFor={`${uid}-dlp-payload`}>
-                    Payload to inspect
-                  </label>
-                  <span id={`${uid}-dlp-hint`} className="mc-hint">
-                    Sent only to your local server endpoint /api/trust/preflight.
-                  </span>
-                  <textarea
-                    id={`${uid}-dlp-payload`}
-                    className="mc-textarea"
-                    aria-describedby={`${uid}-dlp-hint`}
-                    placeholder="Paste sample text, headers, or JSON to check for API keys, JWTs, TFNs, cards, or private keys…"
-                    value={dlpPayload}
-                    onChange={(e) => setDlpPayload(e.target.value)}
-                  />
-                </div>
+                </details>
 
                 <div className="mc-actions">
                   <button type="submit" className="mc-btn mc-btn-primary" disabled={dlpBusy}>
                     <ShieldCheck size={14} aria-hidden="true" />
-                    {dlpBusy ? 'Inspecting…' : 'Run Preflight'}
+                    {dlpBusy ? 'Checking…' : 'Check text'}
                   </button>
                 </div>
               </form>
@@ -2415,21 +2485,23 @@ export function MissionControlPanel({ onToast }: MissionControlPanelProps) {
                   <hr className="mc-divider" />
                   <div className="mc-actions">
                     <span className="mc-badge" data-tone={dlpResult.allowed ? 'good' : 'bad'}>
-                      {dlpResult.allowed ? 'Allowed' : 'Blocked'} · {dlpResult.decision}
+                      {dlpResult.allowed ? 'Safe to send' : 'Not safe to send'}
                     </span>
-                    <span className="mc-badge" data-tone={dlpResult.highConfidenceCount > 0 ? 'bad' : 'good'}>
-                      High-confidence findings: {dlpResult.highConfidenceCount}
-                    </span>
+                    {dlpResult.highConfidenceCount > 0 && (
+                      <span className="mc-badge" data-tone="bad">
+                        {dlpResult.highConfidenceCount} clear match(es)
+                      </span>
+                    )}
                     {dlpResult.requiresReview && (
                       <span className="mc-badge" data-tone="warn">
-                        Review required
+                        Take a look first
                       </span>
                     )}
                   </div>
 
                   {dlpResult.blockedReasons.length > 0 && (
                     <div className="mc-callout" data-tone="bad">
-                      <strong>Blocked reasons</strong>
+                      <strong>Why it was stopped</strong>
                       <ul className="mc-sublist">
                         {dlpResult.blockedReasons.map((r, i) => (
                           <li key={i}>{r}</li>
@@ -2440,7 +2512,7 @@ export function MissionControlPanel({ onToast }: MissionControlPanelProps) {
 
                   {dlpResult.warnings.length > 0 && (
                     <div className="mc-callout" data-tone="warn">
-                      <strong>Warnings</strong>
+                      <strong>Worth knowing</strong>
                       <ul className="mc-sublist">
                         {dlpResult.warnings.map((w, i) => (
                           <li key={i}>{w}</li>
@@ -2450,9 +2522,9 @@ export function MissionControlPanel({ onToast }: MissionControlPanelProps) {
                   )}
 
                   <div>
-                    <strong className="mc-label">Findings ({dlpResult.findings.length})</strong>
+                    <strong className="mc-label">What U1 found ({dlpResult.findings.length})</strong>
                     {dlpResult.findings.length === 0 ? (
-                      <p className="mc-hint">No secret or sensitive-pattern matches detected.</p>
+                      <p className="mc-hint">Nothing private found.</p>
                     ) : (
                       <ul className="mc-list" style={{ marginTop: 6 }}>
                         {dlpResult.findings.map((f, i) => (
@@ -2460,15 +2532,19 @@ export function MissionControlPanel({ onToast }: MissionControlPanelProps) {
                             <div className="mc-item-head">
                               <span className="mc-item-title">
                                 <span>{f.label}</span>
-                                <span className="mc-badge mc-mono">{f.kind}</span>
                               </span>
                               <span className="mc-badge" data-tone={f.confidence === 'high' ? 'bad' : 'warn'}>
-                                {f.confidence}
+                                {f.confidence === 'high' ? 'Clear match' : 'Possible match'}
                               </span>
                             </div>
-                            <span className="mc-hint mc-mono">
-                              Span [{f.start}..{f.end}] · Masked: {f.maskedPreview}
-                            </span>
+                            <span className="mc-hint mc-mono">{f.maskedPreview}</span>
+                            <details className="mc-advanced">
+                              <summary>Advanced</summary>
+                              <div className="mc-advanced-body mc-mono">
+                                <span>Type: {f.kind}</span>
+                                <span>Characters {f.start} to {f.end}</span>
+                              </div>
+                            </details>
                           </li>
                         ))}
                       </ul>
@@ -2476,8 +2552,8 @@ export function MissionControlPanel({ onToast }: MissionControlPanelProps) {
                   </div>
 
                   <div className="mc-field">
-                    <span className="mc-label">Redacted preview</span>
-                    <pre className="mc-code">{dlpResult.redactedPreview || '(empty payload)'}</pre>
+                    <span className="mc-label">Your text with private parts hidden</span>
+                    <pre className="mc-code">{dlpResult.redactedPreview || '(no text)'}</pre>
                   </div>
                 </div>
               )}
@@ -2489,17 +2565,17 @@ export function MissionControlPanel({ onToast }: MissionControlPanelProps) {
                 <div>
                   <h3 className="mc-card-title">
                     <HeartHandshake size={16} aria-hidden="true" />
-                    Regional Crisis Support Lookup
+                    Support contacts
                   </h3>
                   <p className="mc-card-desc">
-                    Check human-safety referral routing across AU, US, UK, NZ, and GLOBAL directories.
+                    See which help lines U1 would suggest if a message sounds like someone needs support.
                   </p>
                 </div>
               </div>
 
               <div className="mc-callout">
                 <span>
-                  Informational referral check only — not a substitute for qualified professional medical, mental health, or emergency services.
+                  This only suggests where to get help. It does not replace a doctor, counsellor or emergency services.
                 </span>
               </div>
 
@@ -2516,7 +2592,7 @@ export function MissionControlPanel({ onToast }: MissionControlPanelProps) {
                   >
                     {CRISIS_REGIONS.map((r) => (
                       <option key={r} value={r}>
-                        {r}
+                        {r === 'GLOBAL' ? 'Anywhere else' : r}
                       </option>
                     ))}
                   </select>
@@ -2524,12 +2600,12 @@ export function MissionControlPanel({ onToast }: MissionControlPanelProps) {
 
                 <div className="mc-field">
                   <label className="mc-label" htmlFor={`${uid}-crisis-text`}>
-                    Sample message to check
+                    Message to check
                   </label>
                   <textarea
                     id={`${uid}-crisis-text`}
                     className="mc-textarea"
-                    placeholder="Enter text to evaluate crisis referral triggers…"
+                    placeholder="Type or paste a message…"
                     value={crisisText}
                     onChange={(e) => setCrisisText(e.target.value)}
                   />
@@ -2538,7 +2614,7 @@ export function MissionControlPanel({ onToast }: MissionControlPanelProps) {
                 <div className="mc-actions">
                   <button type="submit" className="mc-btn mc-btn-primary" disabled={crisisBusy}>
                     <HeartHandshake size={14} aria-hidden="true" />
-                    {crisisBusy ? 'Checking…' : 'Check Support Resources'}
+                    {crisisBusy ? 'Checking…' : 'Find support contacts'}
                   </button>
                 </div>
               </form>
@@ -2554,21 +2630,26 @@ export function MissionControlPanel({ onToast }: MissionControlPanelProps) {
                   <hr className="mc-divider" />
                   <div className="mc-actions">
                     <span className="mc-badge" data-tone={crisisResult.detected ? 'warn' : 'good'}>
-                      {crisisResult.detected ? 'Support referral triggered' : 'No indicators detected'}
+                      {crisisResult.detected ? 'This message may need support' : 'No signs of urgent need'}
                     </span>
-                    <span className="mc-badge">Region: {crisisResult.region}</span>
-                    <span className="mc-badge">Severity: {crisisResult.severity}</span>
+                    <span className="mc-badge">Region: {crisisResult.region === 'GLOBAL' ? 'anywhere' : crisisResult.region}</span>
                   </div>
 
-                  {crisisResult.categories.length > 0 && (
-                    <div className="mc-weight-row">
-                      {crisisResult.categories.map((cat) => (
-                        <span key={cat} className="mc-badge mc-mono">
-                          {cat}
-                        </span>
-                      ))}
+                  <details className="mc-advanced">
+                    <summary>Advanced</summary>
+                    <div className="mc-advanced-body">
+                      <span>How serious: {plainStatus(crisisResult.severity)}</span>
+                      {crisisResult.categories.length > 0 && (
+                        <div className="mc-weight-row">
+                          {crisisResult.categories.map((cat) => (
+                            <span key={cat} className="mc-badge mc-mono">
+                              {cat}
+                            </span>
+                          ))}
+                        </div>
+                      )}
                     </div>
-                  )}
+                  </details>
 
                   {crisisResult.supportMessage && (
                     <div className="mc-callout" data-tone="warn">
@@ -2594,7 +2675,7 @@ export function MissionControlPanel({ onToast }: MissionControlPanelProps) {
                               <span className="mc-badge mc-mono">{res.contact}</span>
                             </div>
                             <span className="mc-hint">
-                              {res.description} · Availability: {res.availability}
+                              {res.description} · {res.availability}
                             </span>
                             {safeUrl && (
                               <a
@@ -2613,12 +2694,12 @@ export function MissionControlPanel({ onToast }: MissionControlPanelProps) {
                     </ul>
                   ) : (
                     <p className="mc-hint">
-                      No crisis referral resources were returned for this input.
+                      No support contacts for this message.
                     </p>
                   )}
 
                   <div className="mc-callout">
-                    <strong>Informational Referral Disclaimer</strong>
+                    <strong>Please note</strong>
                     <span>{crisisResult.disclaimer}</span>
                   </div>
                 </div>
@@ -2626,22 +2707,22 @@ export function MissionControlPanel({ onToast }: MissionControlPanelProps) {
             </article>
           </div>
 
-          {/* Scoped Cortex Memory Inspector */}
+          {/* What U1 remembers (Cortex memory) */}
           <article className="mc-card">
             <div className="mc-card-head">
               <div>
                 <h3 className="mc-card-title">
                   <Database size={16} aria-hidden="true" />
-                  Scoped Cortex Memory Inspector
+                  What U1 remembers
                 </h3>
                 <p className="mc-card-desc">
-                  Inspect, create, and delete provenance-tagged memory entries scoped to <code className="mc-mono">global</code> or <code className="mc-mono">project:&lt;id&gt;</code>.
+                  See, add or forget the things U1 keeps in mind, for everything or for one project.
                 </p>
               </div>
               <div className="mc-actions">
                 {cortexEnabled !== null && (
                   <span className="mc-badge" data-tone={cortexEnabled ? 'good' : 'warn'}>
-                    Store: {cortexEnabled ? 'Enabled' : 'Opted out'}
+                    {cortexEnabled ? 'Memory on' : 'Memory off'}
                   </span>
                 )}
                 <button
@@ -2651,7 +2732,7 @@ export function MissionControlPanel({ onToast }: MissionControlPanelProps) {
                   disabled={cortexLoading}
                 >
                   <RefreshCw size={12} aria-hidden="true" className={cortexLoading ? 'mc-spin' : undefined} />
-                  Refresh Memory
+                  Refresh
                 </button>
               </div>
             </div>
@@ -2671,13 +2752,13 @@ export function MissionControlPanel({ onToast }: MissionControlPanelProps) {
             >
               <div className="mc-field">
                 <label className="mc-label" htmlFor={`${uid}-cx-filter`}>
-                  Scope filter (blank = all, or global / project:&lt;id&gt;)
+                  Show memories for (leave empty for all)
                 </label>
                 <input
                   id={`${uid}-cx-filter`}
                   list={`${uid}-cortex-scopes`}
                   className="mc-input mc-mono"
-                  placeholder="All scopes"
+                  placeholder="Everything"
                   value={cortexFilterScope}
                   onChange={(e) => setCortexFilterScope(e.target.value)}
                 />
@@ -2689,7 +2770,7 @@ export function MissionControlPanel({ onToast }: MissionControlPanelProps) {
                   checked={cortexIncludeGlobal}
                   onChange={(e) => setCortexIncludeGlobal(e.target.checked)}
                 />
-                <span>Include global</span>
+                <span>Include memories for everything</span>
               </label>
               <label className="mc-check" htmlFor={`${uid}-cx-inc-exp`}>
                 <input
@@ -2698,21 +2779,21 @@ export function MissionControlPanel({ onToast }: MissionControlPanelProps) {
                   checked={cortexIncludeExpired}
                   onChange={(e) => setCortexIncludeExpired(e.target.checked)}
                 />
-                <span>Include expired</span>
+                <span>Include old ones</span>
               </label>
               <button type="submit" className="mc-btn" disabled={cortexLoading}>
-                Apply Filter
+                Show
               </button>
             </form>
 
             <hr className="mc-divider" />
 
             <form className="mc-form" onSubmit={(e) => void handleAddCortex(e)}>
-              <strong className="mc-label">Add Memory Entry</strong>
+              <strong className="mc-label">Add something to remember</strong>
               <div className="mc-row">
                 <div className="mc-field mc-field-sm">
                   <label className="mc-label" htmlFor={`${uid}-cx-scope`}>
-                    Scope
+                    Applies to
                   </label>
                   <input
                     id={`${uid}-cx-scope`}
@@ -2726,12 +2807,12 @@ export function MissionControlPanel({ onToast }: MissionControlPanelProps) {
                 </div>
                 <div className="mc-field mc-field-sm">
                   <label className="mc-label" htmlFor={`${uid}-cx-key`}>
-                    Key
+                    Name
                   </label>
                   <input
                     id={`${uid}-cx-key`}
                     className="mc-input mc-mono"
-                    placeholder="e.g. coding.style"
+                    placeholder="For example, coding.style"
                     value={cortexAddKey}
                     onChange={(e) => setCortexAddKey(e.target.value)}
                     required
@@ -2739,7 +2820,7 @@ export function MissionControlPanel({ onToast }: MissionControlPanelProps) {
                 </div>
                 <div className="mc-field mc-field-sm">
                   <label className="mc-label" htmlFor={`${uid}-cx-source`}>
-                    Source provenance
+                    Where it came from
                   </label>
                   <select
                     id={`${uid}-cx-source`}
@@ -2756,7 +2837,7 @@ export function MissionControlPanel({ onToast }: MissionControlPanelProps) {
                 </div>
                 <div className="mc-field mc-field-sm">
                   <label className="mc-label" htmlFor={`${uid}-cx-fmt`}>
-                    Value format
+                    Kind
                   </label>
                   <select
                     id={`${uid}-cx-fmt`}
@@ -2764,20 +2845,20 @@ export function MissionControlPanel({ onToast }: MissionControlPanelProps) {
                     value={cortexAddFormat}
                     onChange={(e) => setCortexAddFormat(e.target.value as 'text' | 'json')}
                   >
-                    <option value="text">Text</option>
-                    <option value="json">JSON</option>
+                    <option value="text">Plain text</option>
+                    <option value="json">Structured (JSON)</option>
                   </select>
                 </div>
               </div>
               <div className="mc-row">
                 <div className="mc-field">
                   <label className="mc-label" htmlFor={`${uid}-cx-val`}>
-                    Value
+                    What to remember
                   </label>
                   <input
                     id={`${uid}-cx-val`}
                     className="mc-input"
-                    placeholder={cortexAddFormat === 'json' ? '{"strict": true}' : 'Preference or fact value'}
+                    placeholder={cortexAddFormat === 'json' ? '{"strict": true}' : 'A preference or a fact'}
                     value={cortexAddValue}
                     onChange={(e) => setCortexAddValue(e.target.value)}
                     required
@@ -2790,14 +2871,14 @@ export function MissionControlPanel({ onToast }: MissionControlPanelProps) {
                   <input
                     id={`${uid}-cx-note`}
                     className="mc-input"
-                    placeholder="Optional provenance note"
+                    placeholder="Why U1 should remember this"
                     value={cortexAddNote}
                     onChange={(e) => setCortexAddNote(e.target.value)}
                   />
                 </div>
                 <button type="submit" className="mc-btn mc-btn-primary" disabled={cortexAddBusy}>
                   <Plus size={14} aria-hidden="true" />
-                  {cortexAddBusy ? 'Saving…' : 'Add Entry'}
+                  {cortexAddBusy ? 'Saving…' : 'Remember'}
                 </button>
               </div>
             </form>
@@ -2810,13 +2891,13 @@ export function MissionControlPanel({ onToast }: MissionControlPanelProps) {
 
             {cortexBypassed && (
               <div className="mc-callout" data-tone="warn">
-                Temporary session mode bypassed Cortex memory retrieval.
+                This is a temporary chat, so U1 is not using its memory.
               </div>
             )}
 
             {cortexConflicts.length > 0 && (
               <div className="mc-callout" data-tone="warn">
-                <strong>{cortexConflicts.length} scope/key conflict(s) detected</strong>
+                <strong>{cortexConflicts.length} memory(ies) disagree with each other</strong>
                 <ul className="mc-sublist">
                   {cortexConflicts.map((c) => (
                     <li key={`${c.scope}:${c.key}`}>
@@ -2828,14 +2909,14 @@ export function MissionControlPanel({ onToast }: MissionControlPanelProps) {
             )}
 
             {cortexLoading && cortexEntries.length === 0 && (
-              <div className="mc-empty">Loading Cortex memory entries…</div>
+              <div className="mc-empty">Loading memories…</div>
             )}
 
             {!cortexLoading && !cortexError && cortexEntries.length === 0 && (
               <div className="mc-empty">
                 <Database size={20} aria-hidden="true" />
-                <strong>No Cortex entries found for this scope filter.</strong>
-                <span>Add an explicit entry above to verify scoped provenance storage.</span>
+                <strong>Nothing remembered here yet.</strong>
+                <span>Add something above and it shows up here.</span>
               </div>
             )}
 
@@ -2846,29 +2927,39 @@ export function MissionControlPanel({ onToast }: MissionControlPanelProps) {
                     <div className="mc-item-head">
                       <div className="mc-item-title">
                         <span className="mc-mono">{entry.key}</span>
-                        <span className="mc-badge mc-mono" data-tone={entry.scope === 'global' ? 'accent' : 'neutral'}>
-                          {entry.scope}
+                        <span className="mc-badge" data-tone={entry.scope === 'global' ? 'accent' : 'neutral'}>
+                          {entry.scope === 'global' ? 'Everything' : entry.scope.replace(/^project:/, 'Project ')}
                         </span>
-                        <span className="mc-badge">{entry.source}</span>
-                        <span className="mc-badge">Confidence: {formatPct(entry.confidence)}</span>
+                        <span className="mc-badge">
+                          {CORTEX_SOURCES.find((s) => s.value === entry.source)?.label ?? plainStatus(entry.source)}
+                        </span>
                       </div>
                       <button
                         type="button"
                         className="mc-btn mc-btn-sm mc-btn-danger"
                         disabled={cortexDeletingId === entry.id}
-                        aria-label={`Delete memory entry ${entry.key} in ${entry.scope}`}
+                        aria-label={`Forget ${entry.key}`}
                         onClick={() => void handleDeleteCortex(entry)}
                       >
                         <Trash2 size={12} aria-hidden="true" />
-                        {cortexDeletingId === entry.id ? 'Deleting…' : 'Delete'}
+                        {cortexDeletingId === entry.id ? 'Forgetting…' : 'Forget'}
                       </button>
                     </div>
                     <pre className="mc-code">{formatCortexValue(entry.value)}</pre>
                     <span className="mc-hint">
-                      Updated: {formatTime(entry.updatedAt)}
-                      {entry.expiresAt ? ` · Expires: ${formatTime(entry.expiresAt)}` : ''}
-                      {entry.note ? ` · Note: ${entry.note}` : ''}
+                      Updated {formatTime(entry.updatedAt)}
+                      {entry.expiresAt ? ` · Forgotten after ${formatTime(entry.expiresAt)}` : ''}
+                      {entry.note ? ` · ${entry.note}` : ''}
                     </span>
+                    <details className="mc-advanced">
+                      <summary>Advanced</summary>
+                      <div className="mc-advanced-body">
+                        <span>Memory id: <code className="mc-mono">{entry.id}</code></span>
+                        <span>Applies to: <code className="mc-mono">{entry.scope}</code></span>
+                        <span>Source: <code className="mc-mono">{entry.source}</code></span>
+                        <span>How sure U1 is: {formatPct(entry.confidence)}</span>
+                      </div>
+                    </details>
                   </li>
                 ))}
               </ul>
@@ -2893,10 +2984,10 @@ export function MissionControlPanel({ onToast }: MissionControlPanelProps) {
                 <div>
                   <h3 className="mc-card-title">
                     <FolderSearch size={16} aria-hidden="true" />
-                    Workspace Code Indexer
+                    Read a project
                   </h3>
                   <p className="mc-card-desc">
-                    Trigger incremental AST/symbol indexing via <code className="mc-mono">POST /api/evidence/index</code>.
+                    U1 reads your project&rsquo;s code so it can find things and back up what it says.
                   </p>
                 </div>
               </div>
@@ -2904,12 +2995,12 @@ export function MissionControlPanel({ onToast }: MissionControlPanelProps) {
               <form className="mc-form" onSubmit={(e) => void handleIndexWorkspace(e)}>
                 <div className="mc-field">
                   <label className="mc-label" htmlFor={`${uid}-ev-root`}>
-                    Workspace root path
+                    Project folder
                   </label>
                   <input
                     id={`${uid}-ev-root`}
                     className="mc-input mc-mono"
-                    placeholder="/absolute/path/to/workspace"
+                    placeholder="For example, /Users/you/Projects/my-app"
                     value={evRoot}
                     onChange={(e) => setEvRoot(e.target.value)}
                     required
@@ -2918,7 +3009,7 @@ export function MissionControlPanel({ onToast }: MissionControlPanelProps) {
                 <div className="mc-actions">
                   <button type="submit" className="mc-btn mc-btn-primary" disabled={evIndexBusy}>
                     <FolderSearch size={14} aria-hidden="true" />
-                    {evIndexBusy ? 'Indexing…' : 'Index Workspace'}
+                    {evIndexBusy ? 'Reading…' : 'Read project'}
                   </button>
                 </div>
               </form>
@@ -2933,30 +3024,34 @@ export function MissionControlPanel({ onToast }: MissionControlPanelProps) {
                 <div className="mc-form">
                   <div className="mc-grid-stats">
                     <div className="mc-stat">
-                      <span className="mc-stat-label">Files Indexed</span>
+                      <span className="mc-stat-label">Files read</span>
                       <span className="mc-stat-value">{evIndexResult.stats.fileCount}</span>
                     </div>
                     <div className="mc-stat">
-                      <span className="mc-stat-label">Symbols</span>
+                      <span className="mc-stat-label">Names found</span>
                       <span className="mc-stat-value">{evIndexResult.stats.symbolCount}</span>
                     </div>
                     <div className="mc-stat">
-                      <span className="mc-stat-label">Import Edges</span>
-                      <span className="mc-stat-value">{evIndexResult.stats.edgeCount}</span>
-                    </div>
-                    <div className="mc-stat">
-                      <span className="mc-stat-label">Sync Time</span>
-                      <span className="mc-stat-value">{evIndexResult.sync.durationMs} ms</span>
+                      <span className="mc-stat-label">Took</span>
+                      <span className="mc-stat-value">{(evIndexResult.sync.durationMs / 1000).toFixed(1)} s</span>
                     </div>
                   </div>
-                  <span className="mc-hint mc-mono">
-                    Root: {evIndexResult.root} · +{evIndexResult.sync.added} added, ~{evIndexResult.sync.updated} updated, =
-                    {evIndexResult.sync.unchanged} unchanged, -{evIndexResult.sync.removed} removed, {evIndexResult.sync.skipped}{' '}
-                    skipped
+                  <span className="mc-hint">
+                    {evIndexResult.sync.added} new, {evIndexResult.sync.updated} changed, {evIndexResult.sync.removed} removed
                   </span>
+                  <details className="mc-advanced">
+                    <summary>Advanced</summary>
+                    <div className="mc-advanced-body mc-mono">
+                      <span>Folder: {evIndexResult.root}</span>
+                      <span>Links between files: {evIndexResult.stats.edgeCount}</span>
+                      <span>
+                        Unchanged {evIndexResult.sync.unchanged} · skipped {evIndexResult.sync.skipped} · {evIndexResult.sync.durationMs} ms
+                      </span>
+                    </div>
+                  </details>
                   {evIndexResult.topSymbols.length > 0 && (
                     <div>
-                      <span className="mc-label">Top Symbols ({evIndexResult.topSymbols.length})</span>
+                      <span className="mc-label">Most used names ({evIndexResult.topSymbols.length})</span>
                       <ul className="mc-list" style={{ marginTop: 6 }}>
                         {evIndexResult.topSymbols.slice(0, 8).map((sym, i) => (
                           <li key={`${sym.file}:${sym.line}:${sym.name}:${i}`} className="mc-item">
@@ -2964,7 +3059,7 @@ export function MissionControlPanel({ onToast }: MissionControlPanelProps) {
                               <span className="mc-item-title">
                                 <span className="mc-mono">{sym.name}</span>
                                 <span className="mc-badge">{sym.kind}</span>
-                                {sym.exported && <span className="mc-badge" data-tone="accent">exported</span>}
+                                {sym.exported && <span className="mc-badge" data-tone="accent">shared</span>}
                               </span>
                               <span className="mc-hint mc-mono">
                                 {sym.file}:{sym.line}
@@ -2979,7 +3074,7 @@ export function MissionControlPanel({ onToast }: MissionControlPanelProps) {
               ) : (
                 !evIndexError && (
                   <div className="mc-empty">
-                    <span>No workspace indexed in this session yet. Enter an allowed root path above to index.</span>
+                    <span>No project read yet. Enter a project folder above.</span>
                   </div>
                 )
               )}
@@ -2991,10 +3086,10 @@ export function MissionControlPanel({ onToast }: MissionControlPanelProps) {
                 <div>
                   <h3 className="mc-card-title">
                     <Search size={16} aria-hidden="true" />
-                    Symbol Search &amp; Context Snippets
+                    Search the project
                   </h3>
                   <p className="mc-card-desc">
-                    Query indexed symbols and bounded context excerpts via <code className="mc-mono">GET /api/evidence/search</code>.
+                    Find a name or word in the project you read, with the lines of code around it.
                   </p>
                 </div>
               </div>
@@ -3003,12 +3098,12 @@ export function MissionControlPanel({ onToast }: MissionControlPanelProps) {
                 <div className="mc-row">
                   <div className="mc-field">
                     <label className="mc-label" htmlFor={`${uid}-ev-query`}>
-                      Symbol or keyword query
+                      What to look for
                     </label>
                     <input
                       id={`${uid}-ev-query`}
                       className="mc-input"
-                      placeholder="e.g. EmergencyStopController"
+                      placeholder="For example, EmergencyStopController"
                       value={evQuery}
                       onChange={(e) => setEvQuery(e.target.value)}
                       required
@@ -3030,11 +3125,11 @@ export function MissionControlPanel({ onToast }: MissionControlPanelProps) {
               {evSearchResult ? (
                 <div className="mc-form">
                   <span className="mc-hint mc-mono">
-                    {evSearchResult.symbols.length} symbol match(es) in {evSearchResult.root}
+                    {evSearchResult.symbols.length} match(es)
                   </span>
 
                   {evSearchResult.symbols.length === 0 ? (
-                    <div className="mc-empty">No matching symbols found for &ldquo;{evSearchResult.query}&rdquo;.</div>
+                    <div className="mc-empty">Nothing found for &ldquo;{evSearchResult.query}&rdquo;.</div>
                   ) : (
                     <ul className="mc-list">
                       {evSearchResult.symbols.map((sym, i) => (
@@ -3043,14 +3138,20 @@ export function MissionControlPanel({ onToast }: MissionControlPanelProps) {
                             <span className="mc-item-title">
                               <span className="mc-mono">{sym.name}</span>
                               <span className="mc-badge">{sym.kind}</span>
-                              {sym.exported && <span className="mc-badge" data-tone="accent">exported</span>}
+                              {sym.exported && <span className="mc-badge" data-tone="accent">shared</span>}
                             </span>
-                            <span className="mc-badge mc-mono">score {sym.score.toFixed(1)}</span>
                           </div>
                           <span className="mc-hint mc-mono">
-                            {sym.file}:{sym.line} · sha256:{shortHash(sym.fileHash)}
+                            {sym.file}:{sym.line}
                           </span>
                           {sym.signature && <pre className="mc-code">{sym.signature}</pre>}
+                          <details className="mc-advanced">
+                            <summary>Advanced</summary>
+                            <div className="mc-advanced-body mc-mono">
+                              <span>Match score {sym.score.toFixed(1)}</span>
+                              <span>File fingerprint {shortHash(sym.fileHash)}</span>
+                            </div>
+                          </details>
                         </li>
                       ))}
                     </ul>
@@ -3061,12 +3162,11 @@ export function MissionControlPanel({ onToast }: MissionControlPanelProps) {
                       <hr className="mc-divider" />
                       <div className="mc-item-head">
                         <strong className="mc-label">
-                          Context Snippets ({evSearchResult.contextPack.snippets.length})
+                          Code around the matches ({evSearchResult.contextPack.snippets.length})
                         </strong>
-                        <span className="mc-hint mc-mono">
-                          {evSearchResult.contextPack.totalChars}/{evSearchResult.contextPack.maxChars} chars
-                          {evSearchResult.contextPack.truncated ? ' (truncated)' : ''}
-                        </span>
+                        {evSearchResult.contextPack.truncated && (
+                          <span className="mc-hint">Some was left out to keep it short</span>
+                        )}
                       </div>
                       <ul className="mc-list">
                         {evSearchResult.contextPack.snippets.map((sn, i) => (
@@ -3075,10 +3175,10 @@ export function MissionControlPanel({ onToast }: MissionControlPanelProps) {
                               <span className="mc-mono" style={{ fontSize: 12, fontWeight: 600 }}>
                                 {sn.file}:{sn.startLine}-{sn.endLine}
                               </span>
-                              <span className="mc-hint mc-mono">hash:{shortHash(sn.hash)}</span>
+                              <span className="mc-hint mc-mono" title={`Fingerprint ${sn.hash}`}>{shortHash(sn.hash, 8)}</span>
                             </div>
                             {sn.matchedSymbols.length > 0 && (
-                              <span className="mc-hint">Matched: {sn.matchedSymbols.join(', ')}</span>
+                              <span className="mc-hint">Matches: {sn.matchedSymbols.join(', ')}</span>
                             )}
                             <pre className="mc-code">{sn.snippet}</pre>
                           </li>
@@ -3090,23 +3190,23 @@ export function MissionControlPanel({ onToast }: MissionControlPanelProps) {
               ) : (
                 !evSearchError && (
                   <div className="mc-empty">
-                    <span>Index a workspace or enter a search query above (uses the last indexed root if blank).</span>
+                    <span>Read a project, then search it here.</span>
                   </div>
                 )
               )}
             </article>
           </div>
 
-          {/* Evidence Passports & Integrity Verifier */}
+          {/* Work records (evidence passports) and the check that they were not changed */}
           <article className="mc-card">
             <div className="mc-card-head">
               <div>
                 <h3 className="mc-card-title">
                   <FileCheck2 size={16} aria-hidden="true" />
-                  Evidence Passports &amp; Integrity Verifier
+                  Work records
                 </h3>
                 <p className="mc-card-desc">
-                  Inspect recorded verification passports and validate SHA-256 manifest digests and optional HMAC-SHA256 signatures.
+                  A record of each code change U1 made and whether the tests passed. Check that a record has not been changed since.
                 </p>
               </div>
               <button
@@ -3116,44 +3216,46 @@ export function MissionControlPanel({ onToast }: MissionControlPanelProps) {
                 disabled={passportsLoading}
               >
                 <RefreshCw size={12} aria-hidden="true" className={passportsLoading ? 'mc-spin' : undefined} />
-                Refresh Passports
+                Refresh
               </button>
             </div>
 
-            {/* Direct Verify by ID */}
-            <form className="mc-row" onSubmit={(e) => void handleManualVerify(e)}>
-              <div className="mc-field mc-field-sm">
-                <label className="mc-label" htmlFor={`${uid}-mv-id`}>
-                  Verify passport by ID
-                </label>
-                <input
-                  id={`${uid}-mv-id`}
-                  className="mc-input mc-mono"
-                  placeholder="passport-id"
-                  value={manualVerifyId}
-                  onChange={(e) => setManualVerifyId(e.target.value)}
-                  required
-                />
-              </div>
-              <div className="mc-field mc-field-sm">
-                <label className="mc-label" htmlFor={`${uid}-mv-sec`}>
-                  HMAC secret key (optional)
-                </label>
-                <input
-                  id={`${uid}-mv-sec`}
-                  type="password"
-                  className="mc-input"
-                  autoComplete="off"
-                  placeholder="Required only for signed check"
-                  value={manualVerifySecret}
-                  onChange={(e) => setManualVerifySecret(e.target.value)}
-                />
-              </div>
-              <button type="submit" className="mc-btn" disabled={manualVerifyBusy}>
-                <ShieldCheck size={14} aria-hidden="true" />
-                {manualVerifyBusy ? 'Verifying…' : 'Verify ID'}
-              </button>
-            </form>
+            {/* Check one record by its number */}
+            <details className="mc-advanced">
+              <summary>Advanced: check a record by its number</summary>
+              <form className="mc-row" onSubmit={(e) => void handleManualVerify(e)}>
+                <div className="mc-field mc-field-sm">
+                  <label className="mc-label" htmlFor={`${uid}-mv-id`}>
+                    Record number
+                  </label>
+                  <input
+                    id={`${uid}-mv-id`}
+                    className="mc-input mc-mono"
+                    placeholder="passport-id"
+                    value={manualVerifyId}
+                    onChange={(e) => setManualVerifyId(e.target.value)}
+                  />
+                </div>
+                <div className="mc-field mc-field-sm">
+                  <label className="mc-label" htmlFor={`${uid}-mv-sec`}>
+                    Signing key (optional)
+                  </label>
+                  <input
+                    id={`${uid}-mv-sec`}
+                    type="password"
+                    className="mc-input"
+                    autoComplete="off"
+                    placeholder="Only for signed records"
+                    value={manualVerifySecret}
+                    onChange={(e) => setManualVerifySecret(e.target.value)}
+                  />
+                </div>
+                <button type="submit" className="mc-btn" disabled={manualVerifyBusy}>
+                  <ShieldCheck size={14} aria-hidden="true" />
+                  {manualVerifyBusy ? 'Checking…' : 'Check record'}
+                </button>
+              </form>
+            </details>
 
             {manualVerifyError && (
               <div className="mc-callout" data-tone="bad" role="alert">
@@ -3164,17 +3266,8 @@ export function MissionControlPanel({ onToast }: MissionControlPanelProps) {
             {manualVerifyResult && (
               <div className="mc-callout" data-tone={manualVerifyResult.valid ? 'good' : 'bad'}>
                 <strong>
-                  Verification {manualVerifyResult.valid ? 'PASSED' : 'FAILED'}
+                  {manualVerifyResult.valid ? 'This record has not been changed.' : 'This record may have been changed.'}
                 </strong>
-                <span className="mc-mono">
-                  digestValid: {String(manualVerifyResult.digestValid)} · signatureValid:{' '}
-                  {manualVerifyResult.signatureValid === null
-                    ? 'unsigned / skipped'
-                    : String(manualVerifyResult.signatureValid)}
-                </span>
-                <span className="mc-mono">
-                  expected: {manualVerifyResult.expectedDigest} · actual: {manualVerifyResult.actualDigest}
-                </span>
                 {manualVerifyResult.errors.length > 0 && (
                   <ul className="mc-sublist">
                     {manualVerifyResult.errors.map((err, i) => (
@@ -3182,6 +3275,22 @@ export function MissionControlPanel({ onToast }: MissionControlPanelProps) {
                     ))}
                   </ul>
                 )}
+                <details className="mc-advanced">
+                  <summary>Advanced</summary>
+                  <div className="mc-advanced-body mc-mono">
+                    <span>Contents match: {manualVerifyResult.digestValid ? 'yes' : 'no'}</span>
+                    <span>
+                      Signature:{' '}
+                      {manualVerifyResult.signatureValid === null
+                        ? 'not signed or not checked'
+                        : manualVerifyResult.signatureValid
+                          ? 'good'
+                          : 'does not match'}
+                    </span>
+                    <span>Expected {manualVerifyResult.expectedDigest}</span>
+                    <span>Found {manualVerifyResult.actualDigest}</span>
+                  </div>
+                </details>
               </div>
             )}
 
@@ -3197,7 +3306,7 @@ export function MissionControlPanel({ onToast }: MissionControlPanelProps) {
             >
               <div className="mc-field mc-field-sm">
                 <label className="mc-label" htmlFor={`${uid}-pf-outcome`}>
-                  Filter by outcome
+                  Show
                 </label>
                 <select
                   id={`${uid}-pf-outcome`}
@@ -3205,28 +3314,28 @@ export function MissionControlPanel({ onToast }: MissionControlPanelProps) {
                   value={passportOutcomeFilter}
                   onChange={(e) => setPassportOutcomeFilter(e.target.value as EvidenceOutcome | '')}
                 >
-                  <option value="">All outcomes</option>
+                  <option value="">All results</option>
                   {EVIDENCE_OUTCOMES.map((o) => (
                     <option key={o} value={o}>
-                      {o}
+                      {plainStatus(o)}
                     </option>
                   ))}
                 </select>
               </div>
               <div className="mc-field mc-field-sm">
                 <label className="mc-label" htmlFor={`${uid}-pf-commit`}>
-                  Filter by base commit
+                  Starting version (optional)
                 </label>
                 <input
                   id={`${uid}-pf-commit`}
                   className="mc-input mc-mono"
-                  placeholder="Optional commit SHA"
+                  placeholder="Commit id"
                   value={passportCommitFilter}
                   onChange={(e) => setPassportCommitFilter(e.target.value)}
                 />
               </div>
               <button type="submit" className="mc-btn" disabled={passportsLoading}>
-                Apply Filters
+                Show
               </button>
             </form>
 
@@ -3237,14 +3346,14 @@ export function MissionControlPanel({ onToast }: MissionControlPanelProps) {
             )}
 
             {passportsLoading && passports.length === 0 && (
-              <div className="mc-empty">Loading Evidence Passports…</div>
+              <div className="mc-empty">Loading records…</div>
             )}
 
             {!passportsLoading && !passportsError && passports.length === 0 && (
               <div className="mc-empty">
                 <FileCheck2 size={20} aria-hidden="true" />
-                <strong>No Evidence Passports stored yet.</strong>
-                <span>Passports saved via POST /api/evidence/passports will appear here for inspection and integrity checks.</span>
+                <strong>No work records yet.</strong>
+                <span>When U1 changes code and runs the tests, a record shows up here.</span>
               </div>
             )}
 
@@ -3257,55 +3366,38 @@ export function MissionControlPanel({ onToast }: MissionControlPanelProps) {
                     <li key={p.id} className="mc-item">
                       <div className="mc-item-head">
                         <div className="mc-item-title">
-                          <span className="mc-mono">{p.id}</span>
+                          <span>{p.changedFiles.length} file(s) changed</span>
                           <span className="mc-badge" data-tone={outcomeTone(p.outcome)}>
                             {p.outcomeLabel}
                           </span>
-                          <span className="mc-badge" data-tone={p.signature ? 'accent' : 'neutral'}>
-                            {p.signature ? `Signed (${p.signature.algorithm})` : 'Unsigned'}
-                          </span>
+                          {p.signature && (
+                            <span className="mc-badge" data-tone="accent">
+                              Signed
+                            </span>
+                          )}
                         </div>
                         <span className="mc-hint">{formatTime(p.createdAt)}</span>
                       </div>
 
-                      <div className="mc-hint mc-mono">
-                        Commit: {shortHash(p.baseCommit, 12)} · Model: {p.model.provider}/{p.model.model} · Files:{' '}
-                        {p.changedFiles.length} · Digest: {shortHash(p.manifestDigest, 16)}
-                        {p.baselineCheck ? ` · Baseline exit: ${String(p.baselineCheck.exitCode)}` : ''}
-                        {p.candidateCheck ? ` · Candidate exit: ${String(p.candidateCheck.exitCode)}` : ''}
+                      <div className="mc-hint">
+                        Made with {p.model.model}
                       </div>
 
                       {p.warningSignals.length > 0 && (
                         <div className="mc-callout" data-tone="warn">
-                          <strong>{p.warningSignals.length} heuristic warning signal(s)</strong>
+                          <strong>{p.warningSignals.length} thing(s) worth a second look</strong>
                           <span>{p.warningDisclaimer}</span>
                           <ul className="mc-sublist">
                             {p.warningSignals.map((w, i) => (
                               <li key={i}>
-                                <code className="mc-mono">{w.path}</code> ({w.severity}): {w.message}
+                                <code className="mc-mono">{w.path}</code>: {w.message}
                               </li>
                             ))}
                           </ul>
                         </div>
                       )}
 
-                      <div className="mc-row">
-                        <div className="mc-field mc-field-sm">
-                          <label className="mc-label" htmlFor={`${uid}-ps-${p.id}`}>
-                            Optional HMAC secret key for verification
-                          </label>
-                          <input
-                            id={`${uid}-ps-${p.id}`}
-                            type="password"
-                            className="mc-input"
-                            autoComplete="off"
-                            placeholder="Leave blank for digest-only check"
-                            value={passportSecrets[p.id] ?? ''}
-                            onChange={(e) =>
-                              setPassportSecrets((prev) => ({ ...prev, [p.id]: e.target.value }))
-                            }
-                          />
-                        </div>
+                      <div className="mc-actions">
                         <button
                           type="button"
                           className="mc-btn mc-btn-sm"
@@ -3313,9 +3405,39 @@ export function MissionControlPanel({ onToast }: MissionControlPanelProps) {
                           onClick={() => void handleVerifyPassport(p.id)}
                         >
                           <ShieldCheck size={13} aria-hidden="true" />
-                          {verifyingPassportId === p.id ? 'Verifying…' : 'Verify Integrity'}
+                          {verifyingPassportId === p.id ? 'Checking…' : 'Check it was not changed'}
                         </button>
                       </div>
+
+                      <details className="mc-advanced">
+                        <summary>Advanced</summary>
+                        <div className="mc-advanced-body mc-mono">
+                          <span>Record number: {p.id}</span>
+                          <span>Starting version: {shortHash(p.baseCommit, 12)}</span>
+                          <span>Model: {p.model.provider}/{p.model.model}</span>
+                          <span>Fingerprint: {shortHash(p.manifestDigest, 16)}</span>
+                          {p.signature && <span>Signed with {p.signature.algorithm}</span>}
+                          {p.baselineCheck && <span>Tests before: exit {String(p.baselineCheck.exitCode)}</span>}
+                          {p.candidateCheck && <span>Tests after: exit {String(p.candidateCheck.exitCode)}</span>}
+                          {p.warningSignals.length > 0 && <span>Warning levels: {p.warningSignals.map((w) => w.severity).join(', ')}</span>}
+                        </div>
+                        <div className="mc-field mc-field-sm">
+                          <label className="mc-label" htmlFor={`${uid}-ps-${p.id}`}>
+                            Signing key (optional)
+                          </label>
+                          <input
+                            id={`${uid}-ps-${p.id}`}
+                            type="password"
+                            className="mc-input"
+                            autoComplete="off"
+                            placeholder="Leave empty to check the contents only"
+                            value={passportSecrets[p.id] ?? ''}
+                            onChange={(e) =>
+                              setPassportSecrets((prev) => ({ ...prev, [p.id]: e.target.value }))
+                            }
+                          />
+                        </div>
+                      </details>
 
                       {verifyErr && (
                         <div className="mc-callout" data-tone="bad" role="alert">
@@ -3325,10 +3447,14 @@ export function MissionControlPanel({ onToast }: MissionControlPanelProps) {
 
                       {verifyRes && (
                         <div className="mc-callout" data-tone={verifyRes.valid ? 'good' : 'bad'}>
-                          <strong>Integrity check: {verifyRes.valid ? 'VALID' : 'INVALID'}</strong>
-                          <span className="mc-mono">
-                            digestValid: {String(verifyRes.digestValid)} · signatureValid:{' '}
-                            {verifyRes.signatureValid === null ? 'unsigned / skipped' : String(verifyRes.signatureValid)}
+                          <strong>{verifyRes.valid ? 'Not changed since it was made.' : 'This record may have been changed.'}</strong>
+                          <span className="mc-hint">
+                            Contents {verifyRes.digestValid ? 'match' : 'do not match'}
+                            {verifyRes.signatureValid === null
+                              ? ''
+                              : verifyRes.signatureValid
+                                ? ' · signature good'
+                                : ' · signature does not match'}
                           </span>
                           {verifyRes.errors.length > 0 && (
                             <ul className="mc-sublist">
@@ -3358,7 +3484,7 @@ export function MissionControlPanel({ onToast }: MissionControlPanelProps) {
       >
         <div className="mc-panel-body">
           <div className="mc-callout" data-tone="warn">
-            <strong>Simulation-Only Safety Gate</strong>
+            <strong>Practice only, no real money</strong>
             <span>{riskResult?.disclaimer ?? STATIC_RISK_DISCLAIMER}</span>
           </div>
 
@@ -3367,16 +3493,15 @@ export function MissionControlPanel({ onToast }: MissionControlPanelProps) {
               <div>
                 <h3 className="mc-card-title">
                   <Scale size={16} aria-hidden="true" />
-                  Deterministic Trade Risk Validator
+                  Check a trade against your limits
                 </h3>
                 <p className="mc-card-desc">
-                  Evaluates order proposals against hard position, loss, drawdown, and Emergency Stop rules via{' '}
-                  <code className="mc-mono">POST /api/trust/risk-check</code>. Defaults strictly to{' '}
-                  <code className="mc-mono">simulation</code>.
+                  Before U1 places a trade, it checks the size, your losses today, the drop from your peak and the emergency stop.
+                  It starts in practice mode.
                 </p>
               </div>
               <span className="mc-badge" data-tone={riskMode === 'simulation' ? 'accent' : 'bad'}>
-                Mode: {riskMode}
+                {riskMode === 'simulation' ? 'Practice' : 'Real money'}
               </span>
             </div>
 
@@ -3384,7 +3509,7 @@ export function MissionControlPanel({ onToast }: MissionControlPanelProps) {
               <div className="mc-row">
                 <div className="mc-field mc-field-sm">
                   <label className="mc-label" htmlFor={`${uid}-rk-sym`}>
-                    Symbol
+                    Ticker
                   </label>
                   <input
                     id={`${uid}-rk-sym`}
@@ -3396,7 +3521,7 @@ export function MissionControlPanel({ onToast }: MissionControlPanelProps) {
                 </div>
                 <div className="mc-field mc-field-sm">
                   <label className="mc-label" htmlFor={`${uid}-rk-side`}>
-                    Side
+                    Buy or sell
                   </label>
                   <select
                     id={`${uid}-rk-side`}
@@ -3404,13 +3529,13 @@ export function MissionControlPanel({ onToast }: MissionControlPanelProps) {
                     value={riskSide}
                     onChange={(e) => setRiskSide(e.target.value as TradeSide)}
                   >
-                    <option value="buy">buy</option>
-                    <option value="sell">sell</option>
+                    <option value="buy">Buy</option>
+                    <option value="sell">Sell</option>
                   </select>
                 </div>
                 <div className="mc-field mc-field-sm">
                   <label className="mc-label" htmlFor={`${uid}-rk-notional`}>
-                    Order Notional (USD)
+                    Trade size (US dollars)
                   </label>
                   <input
                     id={`${uid}-rk-notional`}
@@ -3425,7 +3550,7 @@ export function MissionControlPanel({ onToast }: MissionControlPanelProps) {
                 </div>
                 <div className="mc-field mc-field-sm">
                   <label className="mc-label" htmlFor={`${uid}-rk-mode`}>
-                    Execution Mode
+                    Mode
                   </label>
                   <select
                     id={`${uid}-rk-mode`}
@@ -3433,15 +3558,15 @@ export function MissionControlPanel({ onToast }: MissionControlPanelProps) {
                     value={riskMode}
                     onChange={(e) => setRiskMode(e.target.value as TradeMode)}
                   >
-                    <option value="simulation">simulation (default)</option>
-                    <option value="live">live (strictly gated)</option>
+                    <option value="simulation">Practice (no real money)</option>
+                    <option value="live">Real money (asks you first)</option>
                   </select>
                 </div>
               </div>
 
               {riskMode === 'live' && (
                 <div className="mc-callout" data-tone="bad">
-                  <strong>Live mode is hard-blocked unless both gates pass.</strong>
+                  <strong>Real-money trades stay blocked until you tick both boxes.</strong>
                   <div className="mc-checkbox-row">
                     <label className="mc-check" htmlFor={`${uid}-rk-live-appr`}>
                       <input
@@ -3450,7 +3575,7 @@ export function MissionControlPanel({ onToast }: MissionControlPanelProps) {
                         checked={riskLiveApproved}
                         onChange={(e) => setRiskLiveApproved(e.target.checked)}
                       />
-                      <span>Explicit human live-execution approval</span>
+                      <span>I approve trading with real money</span>
                     </label>
                     <label className="mc-check" htmlFor={`${uid}-rk-rules`}>
                       <input
@@ -3459,18 +3584,18 @@ export function MissionControlPanel({ onToast }: MissionControlPanelProps) {
                         checked={riskRulesVerified}
                         onChange={(e) => setRiskRulesVerified(e.target.checked)}
                       />
-                      <span>Provider rules verified</span>
+                      <span>I have checked my broker&rsquo;s rules allow this</span>
                     </label>
                   </div>
                 </div>
               )}
 
               <hr className="mc-divider" />
-              <span className="mc-label">Risk Limits</span>
+              <span className="mc-label">Your limits</span>
               <div className="mc-row">
                 <div className="mc-field mc-field-sm">
                   <label className="mc-label" htmlFor={`${uid}-rk-maxorder`}>
-                    Max Order (USD)
+                    Largest trade (US dollars)
                   </label>
                   <input
                     id={`${uid}-rk-maxorder`}
@@ -3485,7 +3610,7 @@ export function MissionControlPanel({ onToast }: MissionControlPanelProps) {
                 </div>
                 <div className="mc-field mc-field-sm">
                   <label className="mc-label" htmlFor={`${uid}-rk-maxpos`}>
-                    Max Position (%)
+                    Most of your account in one stock (%)
                   </label>
                   <input
                     id={`${uid}-rk-maxpos`}
@@ -3501,7 +3626,7 @@ export function MissionControlPanel({ onToast }: MissionControlPanelProps) {
                 </div>
                 <div className="mc-field mc-field-sm">
                   <label className="mc-label" htmlFor={`${uid}-rk-maxloss`}>
-                    Max Daily Loss (%)
+                    Most you can lose in a day (%)
                   </label>
                   <input
                     id={`${uid}-rk-maxloss`}
@@ -3517,7 +3642,7 @@ export function MissionControlPanel({ onToast }: MissionControlPanelProps) {
                 </div>
                 <div className="mc-field mc-field-sm">
                   <label className="mc-label" htmlFor={`${uid}-rk-maxdd`}>
-                    Max Drawdown (%)
+                    Largest drop from your peak (%)
                   </label>
                   <input
                     id={`${uid}-rk-maxdd`}
@@ -3534,11 +3659,11 @@ export function MissionControlPanel({ onToast }: MissionControlPanelProps) {
               </div>
 
               <hr className="mc-divider" />
-              <span className="mc-label">Simulated Portfolio State</span>
+              <span className="mc-label">Your account right now (practice numbers)</span>
               <div className="mc-row">
                 <div className="mc-field mc-field-sm">
                   <label className="mc-label" htmlFor={`${uid}-rk-eq`}>
-                    Equity (USD)
+                    Account size (US dollars)
                   </label>
                   <input
                     id={`${uid}-rk-eq`}
@@ -3553,7 +3678,7 @@ export function MissionControlPanel({ onToast }: MissionControlPanelProps) {
                 </div>
                 <div className="mc-field mc-field-sm">
                   <label className="mc-label" htmlFor={`${uid}-rk-curpos`}>
-                    Current Position (USD)
+                    Already own in this stock (US dollars)
                   </label>
                   <input
                     id={`${uid}-rk-curpos`}
@@ -3566,7 +3691,7 @@ export function MissionControlPanel({ onToast }: MissionControlPanelProps) {
                 </div>
                 <div className="mc-field mc-field-sm">
                   <label className="mc-label" htmlFor={`${uid}-rk-curloss`}>
-                    Daily Loss (%)
+                    Lost today (%)
                   </label>
                   <input
                     id={`${uid}-rk-curloss`}
@@ -3580,7 +3705,7 @@ export function MissionControlPanel({ onToast }: MissionControlPanelProps) {
                 </div>
                 <div className="mc-field mc-field-sm">
                   <label className="mc-label" htmlFor={`${uid}-rk-curdd`}>
-                    Drawdown (%)
+                    Down from your peak (%)
                   </label>
                   <input
                     id={`${uid}-rk-curdd`}
@@ -3594,27 +3719,29 @@ export function MissionControlPanel({ onToast }: MissionControlPanelProps) {
                 </div>
               </div>
 
+              <details className="mc-advanced">
+                <summary>Advanced</summary>
               <div className="mc-row">
                 <div className="mc-field mc-field-sm">
                   <label className="mc-label" htmlFor={`${uid}-rk-strat`}>
-                    Strategy ID (optional)
+                    Strategy name (optional)
                   </label>
                   <input
                     id={`${uid}-rk-strat`}
                     className="mc-input"
-                    placeholder="e.g. momentum-sim-v1"
+                    placeholder="For example, momentum-sim-v1"
                     value={riskStrategyId}
                     onChange={(e) => setRiskStrategyId(e.target.value)}
                   />
                 </div>
                 <div className="mc-field">
                   <label className="mc-label" htmlFor={`${uid}-rk-rat`}>
-                    Rationale (optional)
+                    Why this trade (optional)
                   </label>
                   <input
                     id={`${uid}-rk-rat`}
                     className="mc-input"
-                    placeholder="Optional note recorded with evaluation request"
+                    placeholder="A note kept with the check"
                     value={riskRationale}
                     onChange={(e) => setRiskRationale(e.target.value)}
                   />
@@ -3629,14 +3756,15 @@ export function MissionControlPanel({ onToast }: MissionControlPanelProps) {
                     checked={riskOverrideStop}
                     onChange={(e) => setRiskOverrideStop(e.target.checked)}
                   />
-                  <span>Simulate Emergency Stop engaged (server also enforces live stop state)</span>
+                  <span>Pretend the emergency stop is on (the real stop always counts)</span>
                 </label>
               </div>
+              </details>
 
               <div className="mc-actions">
                 <button type="submit" className="mc-btn mc-btn-primary" disabled={riskBusy}>
                   <Scale size={14} aria-hidden="true" />
-                  {riskBusy ? 'Validating…' : 'Validate Risk Proposal'}
+                  {riskBusy ? 'Checking…' : 'Check this trade'}
                 </button>
               </div>
             </form>
@@ -3657,22 +3785,22 @@ export function MissionControlPanel({ onToast }: MissionControlPanelProps) {
                     ) : (
                       <XCircle size={12} aria-hidden="true" />
                     )}
-                    {riskResult.allowed ? 'ALLOWED' : 'BLOCKED'} · executionMode: {riskResult.executionMode}
+                    {riskResult.allowed ? 'Within your limits' : 'Blocked'} · {plainStatus(riskResult.executionMode)}
                   </span>
-                  <span className="mc-hint">Evaluated: {formatTime(riskResult.evaluatedAt)}</span>
+                  <span className="mc-hint">Checked {formatTime(riskResult.evaluatedAt)}</span>
                 </div>
 
                 <div className="mc-grid-stats">
                   <div className="mc-stat">
-                    <span className="mc-stat-label">Order USD</span>
+                    <span className="mc-stat-label">Trade size</span>
                     <span className="mc-stat-value">{formatUsd(riskResult.metrics.orderUsd)}</span>
                   </div>
                   <div className="mc-stat">
-                    <span className="mc-stat-label">Projected Position</span>
+                    <span className="mc-stat-label">You would own</span>
                     <span className="mc-stat-value">{formatUsd(riskResult.metrics.projectedPositionUsd)}</span>
                   </div>
                   <div className="mc-stat">
-                    <span className="mc-stat-label">Projected Position %</span>
+                    <span className="mc-stat-label">Share of your account</span>
                     <span className="mc-stat-value">
                       {Number.isFinite(riskResult.metrics.projectedPositionPct)
                         ? `${riskResult.metrics.projectedPositionPct.toFixed(2)}%`
@@ -3680,38 +3808,46 @@ export function MissionControlPanel({ onToast }: MissionControlPanelProps) {
                     </span>
                   </div>
                   <div className="mc-stat">
-                    <span className="mc-stat-label">Daily Loss %</span>
+                    <span className="mc-stat-label">Lost today</span>
                     <span className="mc-stat-value">{riskResult.metrics.dailyLossPct.toFixed(2)}%</span>
                   </div>
                   <div className="mc-stat">
-                    <span className="mc-stat-label">Drawdown %</span>
+                    <span className="mc-stat-label">Down from peak</span>
                     <span className="mc-stat-value">{riskResult.metrics.drawdownPct.toFixed(2)}%</span>
                   </div>
                 </div>
 
                 {riskResult.violations.length === 0 ? (
                   <div className="mc-callout" data-tone="good">
-                    <strong>No deterministic violations.</strong>
-                    <span>All configured risk limits and mode gates passed for this simulation check.</span>
+                    <strong>Nothing breaks your limits.</strong>
+                    <span>This trade fits every limit you set.</span>
                   </div>
                 ) : (
                   <div className="mc-callout" data-tone="bad">
-                    <strong>{riskResult.violations.length} Deterministic Violation(s)</strong>
+                    <strong>This trade breaks {riskResult.violations.length} limit(s)</strong>
                     <ul className="mc-sublist">
                       {riskResult.violations.map((v, i) => (
                         <li key={`${v.code}-${i}`}>
-                          <code className="mc-mono">{v.code}</code>: {v.message}
+                          {v.message}
                           {v.limit !== undefined || v.observed !== undefined
-                            ? ` (observed: ${v.observed ?? '—'}, limit: ${v.limit ?? '—'})`
+                            ? ` (this trade: ${v.observed ?? '—'}, your limit: ${v.limit ?? '—'})`
                             : ''}
                         </li>
                       ))}
                     </ul>
+                    <details className="mc-advanced">
+                      <summary>Advanced</summary>
+                      <div className="mc-advanced-body mc-mono">
+                        {riskResult.violations.map((v, i) => (
+                          <span key={`${v.code}-code-${i}`}>{v.code}</span>
+                        ))}
+                      </div>
+                    </details>
                   </div>
                 )}
 
                 <div className="mc-callout">
-                  <strong>Non-Promissory Disclaimer</strong>
+                  <strong>Please note</strong>
                   <span>{riskResult.disclaimer}</span>
                 </div>
               </div>

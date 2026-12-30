@@ -90,51 +90,60 @@ function playTone(
  * Offline UI sound cue engine (100% offline Web Audio API).
  */
 export const sounds = {
+  /** A light upward glide: the message leaves. */
   send() {
-    playTone('interaction', 440, 587.33, 0.14, 0.04, 'sine', 0);
-    playTone('interaction', 659.25, 880, 0.18, 0.025, 'triangle', 0.045);
+    playTone('interaction', 523.25, 1046.5, 0.16, 0.034, 'sine', 0);
+    playTone('interaction', 1567.98, 2093, 0.12, 0.012, 'sine', 0.05);
   },
+  /** A soft three-note chime, a fifth and a ninth over the root: the answer is ready. */
   complete() {
-    playTone('completion', 523.25, 523.25, 0.22, 0.035, 'sine', 0);
-    playTone('completion', 783.99, 783.99, 0.34, 0.028, 'sine', 0.075);
+    playTone('completion', 659.25, 659.25, 0.26, 0.03, 'sine', 0);
+    playTone('completion', 987.77, 987.77, 0.32, 0.024, 'sine', 0.07);
+    playTone('completion', 1479.98, 1479.98, 0.42, 0.012, 'sine', 0.14);
   },
   toggle(on: boolean) {
-    playTone('interaction', on ? 520 : 380, on ? 680 : 290, 0.065, 0.028, 'triangle', 0);
+    playTone('interaction', on ? 587.33 : 440, on ? 783.99 : 349.23, 0.07, 0.026, 'sine', 0);
   },
   open() {
-    playTone('interaction', 330, 520, 0.12, 0.022, 'sine', 0);
+    playTone('interaction', 392, 587.33, 0.13, 0.02, 'sine', 0);
+    playTone('interaction', 1174.66, 1174.66, 0.1, 0.006, 'sine', 0.04);
   },
   voiceStart() {
-    playTone('voice', 523.25, 659.25, 0.12, 0.04, 'sine', 0);
-    playTone('voice', 783.99, 987.77, 0.16, 0.028, 'sine', 0.07);
+    playTone('voice', 523.25, 783.99, 0.14, 0.036, 'sine', 0);
+    playTone('voice', 1046.5, 1318.51, 0.18, 0.024, 'sine', 0.08);
   },
   voiceEnd() {
-    playTone('voice', 659.25, 440, 0.14, 0.03, 'sine', 0);
+    playTone('voice', 783.99, 493.88, 0.16, 0.028, 'sine', 0);
   },
   undo() {
-    playTone('interaction', 580, 340, 0.12, 0.032, 'triangle', 0);
+    playTone('interaction', 659.25, 392, 0.12, 0.028, 'sine', 0);
   },
   notify() {
-    playTone('approval', 698.46, 698.46, 0.16, 0.028, 'sine', 0);
-    playTone('approval', 1046.5, 1046.5, 0.22, 0.022, 'sine', 0.08);
+    playTone('approval', 783.99, 783.99, 0.18, 0.026, 'sine', 0);
+    playTone('approval', 1174.66, 1174.66, 0.26, 0.02, 'sine', 0.09);
   },
   power() {
-    playTone('interaction', 392, 587.33, 0.14, 0.032, 'sine', 0);
-    playTone('interaction', 587.33, 783.99, 0.18, 0.022, 'triangle', 0.045);
+    playTone('interaction', 349.23, 698.46, 0.18, 0.03, 'sine', 0);
+    playTone('interaction', 1046.5, 1396.91, 0.2, 0.014, 'sine', 0.06);
   },
   tick() {
     playTone('interaction', 640, 520, 0.04, 0.018, 'sine', 0);
   },
+  /** A small bright pop for a reaction on an answer */
+  react() {
+    playTone('interaction', 880, 1318.51, 0.07, 0.022, 'sine', 0);
+    playTone('interaction', 1760, 1760, 0.06, 0.008, 'sine', 0.035);
+  },
   alert() {
-    playTone('failure', 290, 210, 0.16, 0.038, 'triangle', 0);
-    playTone('failure', 220, 165, 0.2, 0.032, 'triangle', 0.09);
+    playTone('failure', 311.13, 233.08, 0.18, 0.034, 'triangle', 0);
+    playTone('failure', 233.08, 174.61, 0.22, 0.028, 'triangle', 0.1);
   },
   warning() {
-    playTone('failure', 740, 740, 0.12, 0.034, 'triangle', 0);
-    playTone('failure', 740, 740, 0.12, 0.034, 'triangle', 0.18);
-    playTone('failure', 554.37, 554.37, 0.26, 0.034, 'triangle', 0.36);
+    playTone('failure', 739.99, 739.99, 0.12, 0.03, 'sine', 0);
+    playTone('failure', 739.99, 739.99, 0.12, 0.03, 'sine', 0.18);
+    playTone('failure', 554.37, 554.37, 0.28, 0.03, 'sine', 0.36);
   },
   error() {
-    playTone('failure', 210, 145, 0.2, 0.04, 'triangle', 0);
+    playTone('failure', 233.08, 155.56, 0.22, 0.036, 'triangle', 0);
   },
 };

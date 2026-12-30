@@ -7,6 +7,7 @@ import { noteFor } from '../../shared/modelNotes';
 import { tagsOfInstalled, tagWords } from '../../shared/modelTags';
 import { formatBytes } from '../lib/utils';
 import { Tags } from './ModelTags';
+import { BrandIcon } from './BrandIcon';
 import { BrandLogo } from './BrandLogo';
 
 const EFFORTS: Array<[Effort, string, string]> = [
@@ -94,6 +95,7 @@ export function ModelPicker({
       >
         {!auto && <BrandLogo id={model?.cloud ?? active} name={model?.label ?? active} size={16} />}
         {fast && model?.fast && <Zap className="lit" aria-label="Fast" />}
+        {auto ? <Sparkles className="picker-auto" aria-hidden="true" /> : <BrandIcon of={[active, model?.family, model?.cloud]} size={16} />}
         <b>{auto ? 'Auto' : (model?.label ?? active)}</b>
         {level && <small>{effortLabel(level)}</small>}
         <ChevronDown />
@@ -127,7 +129,7 @@ export function ModelPicker({
                     <p className="muted">{title}</p>
                     {shown.map((item) => (
                       <button key={item.name} type="button" title={noteFor(item.name)?.about} onClick={pick(() => onSelect(item.name))}>
-                        <BrandLogo id={item.cloud ?? item.name} name={item.label ?? item.name} size={18} />
+                        <BrandIcon of={[item.name, item.label, item.family, item.cloud]} size={18} className="picker-brand" fallback={<i data-cloud={place} data-loaded={item.loaded} />} />
                         <span>
                           {item.label ?? item.name}
                           <Tags tags={tagsOf(item).filter((tag) => tag.kind !== 'made' && tag.id !== 'online')} max={4} />

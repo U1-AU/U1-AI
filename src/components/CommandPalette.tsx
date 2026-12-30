@@ -33,9 +33,11 @@ import {
   Wrench,
 } from 'lucide-react';
 import { api } from '../lib/api';
-import type { AppSettings, InstalledModel } from '../../shared/types';
+import type { AppSettings, Conversation, InstalledModel } from '../../shared/types';
 import type { DockTab } from './ChatHeader';
 import type { LibraryTab } from './LibraryPanel';
+import { BrandIcon } from './BrandIcon';
+import { useReturnFocus } from '../lib/focus';
 import { showSettingsPart, type Part } from './SettingsPart';
 
 interface Command {
@@ -48,12 +50,15 @@ interface Command {
   /** The part of a chat that matches */
   about?: string;
   icon: LucideIcon;
+  /** A company's logo, shown in place of the icon */
+  brand?: string;
   run: () => void;
 }
 
 /** Quick command palette for navigating screens, models, and actions. */
 export function CommandPalette({
   models,
+  recent = [],
   onClose,
   onSelectModel,
   onNewChat,
@@ -77,6 +82,8 @@ export function CommandPalette({
   onTheme,
 }: {
   models: InstalledModel[];
+  /** The latest chats, shown first before anything is typed */
+  recent?: Conversation[];
   onClose: () => void;
   onSelectModel: (name: string) => void;
   onNewChat: () => void;
@@ -102,6 +109,8 @@ export function CommandPalette({
   const [query, setQuery] = useState('');
   const [index, setIndex] = useState(0);
   const list = useRef<HTMLDivElement>(null);
+  // When the menu closes, the keyboard goes back to where it was.
+  useReturnFocus(true);
 
   const openSettingsPart = (part: Part) => {
     showSettingsPart(part);
@@ -228,6 +237,7 @@ export function CommandPalette({
       words: model.name,
       hint: model.loaded ? 'Loaded' : model.parameterSize,
       icon: Cpu,
+      brand: model.name,
       run: () => onSelectModel(model.name),
     })),
     ...([['system', 'Match system'], ['light', 'Light'], ['dark', 'Dark']] as const).map(([theme, label]) => ({
@@ -266,7 +276,8 @@ export function CommandPalette({
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [wanted]);
-  const found = [...chats, ...matching];
+  const recents: Command[] = wanted ? [] : recent.map((chat) => ({ id: 'recent ' + chat.id, group: 'Recent chats', label: chat.title, icon: chat.mode === 'chat' ? MessageSquare : Code2, run: () => onOpenChat(chat.id) }));
+  const found = [...recents, ...chats, ...matching];
   useEffect(() => {
     list.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' });
   }, [index, wanted]);
@@ -279,6 +290,7 @@ export function CommandPalette({
   return (
     <dialog
       className="palette"
+      aria-label="Search and commands"
       ref={(node) => {
         if (node && !node.open) node.showModal();
       }}
@@ -327,7 +339,7 @@ export function CommandPalette({
               onMouseMove={() => i !== index && setIndex(i)}
               onClick={() => run(item)}
             >
-              <item.icon />
+              {item.brand ? <BrandIcon of={item.brand} size={16} fallback={<item.icon />} /> : <item.icon />}
               <span>
                 {item.label}
                 {item.about && <em>{item.about}</em>}

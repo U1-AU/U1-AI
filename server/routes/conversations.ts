@@ -17,6 +17,7 @@ import {
     validateWorkspaceRoot
 } from '../workspace.js';
 import { turns } from '../answers.js';
+import { REACTIONS } from '../../shared/types.js';
 
 export const conversationsRoutes = express.Router();
 const router = conversationsRoutes;
@@ -33,14 +34,15 @@ router.post('/api/messages/:convId/:msgId/feedback', (req, res) => {
     res.status(404).json({ error: 'Message not found' });
     return;
   }
-  const schema = z.object({ feedback: z.enum(['up', 'down']).nullable() });
+  const schema = z.object({ feedback: z.enum(['up', 'down']).nullable().optional(), reaction: z.enum(REACTIONS).nullable().optional() });
   const parsed = schema.safeParse(req.body);
-  if (!parsed.success) {
+  if (!parsed.success || (parsed.data.feedback === undefined && parsed.data.reaction === undefined)) {
     res.status(400).json({ error: 'Invalid feedback' });
     return;
   }
   const previous = msg.feedback;
-  msg.feedback = parsed.data.feedback ?? undefined;
+  if (parsed.data.reaction !== undefined) msg.reaction = parsed.data.reaction ?? undefined;
+  if (parsed.data.feedback !== undefined) msg.feedback = parsed.data.feedback ?? undefined;
   store.saveConversation(conv);
   if (parsed.data.feedback) {
     store.recordModelFeedback(msg.metrics?.model || conv.model, parsed.data.feedback, previous);
@@ -154,7 +156,7 @@ router.post('/api/conversations/import', (req, res) => {
 
 /** A separate chat with the messages up to `end`. */
 function copyOf(source: Conversation, end: number, title: string): Conversation {
-  const kept = source.messages.slice(0, end).map((message) => ({ ...message, id: crypto.randomUUID(), toolCalls: undefined, feedback: undefined }));
+  const kept = source.messages.slice(0, end).map((message) => ({ ...message, id: crypto.randomUUID(), toolCalls: undefined, feedback: undefined, reaction: undefined }));
   // The summary only applies when the copy contains everything that it covers.
   const through = source.messages.findIndex((message) => message.id === source.compacted?.throughId);
   const now = Date.now();

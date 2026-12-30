@@ -12,13 +12,15 @@ import { formatBytes } from '../lib/utils';
 import { modelName, timeLeft } from '../../shared/progress';
 import { ProgressBar } from './ProgressBar';
 import { RecommendedModels } from './RecommendedModels';
+import { ComputerCheck } from './ComputerCheck';
 import { Files } from './HuggingFaceHub';
 import type { ModelOption } from '../../shared/pulls';
 import { pullsApi } from '../lib/pulls';
 import { ModelFacts, Tags } from './ModelTags';
 import { WhatItIsLike } from './WhatItIsLike';
 import { ModelScores } from './ModelScores';
-import { BrandLogo } from './BrandLogo';
+import { sure } from './Sure';
+import { BrandIcon } from './BrandIcon';
 
 const CloudModels = lazy(() => import('./CloudModels').then((m) => ({ default: m.CloudModels })));
 const UnifiedPullModels = lazy(() =>
@@ -204,10 +206,7 @@ function InstalledRow({
     <li className="model-row" data-open={open}>
       <div>
         <button type="button" className="model-name" aria-expanded={open} onClick={toggle}>
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-            <BrandLogo id={model.cloud ?? model.name} name={model.label ?? model.name} size={20} />
-            <span>{model.name}</span>
-          </span>
+          <span className="model-title"><BrandIcon of={[model.name, model.family]} size={18} />{model.name}</span>
           <small>{summary || (chats ? 'Available through the engine' : 'For search and retrieval')}</small>
           <Tags tags={tags} max={5} />
         </button>
@@ -505,6 +504,7 @@ export function ModelsPanel({ library, firstTab, settings, activeModel, diskFree
               />
             ) : (
               <>
+                <ComputerCheck hardware={library.hardware} installed={installedNames} downloads={downloads} onPull={(model) => void pull(model)} onUse={onSelectModel} />
                 <UnifiedPullModels
                   memoryBytes={memoryBytes}
                   downloads={downloads}

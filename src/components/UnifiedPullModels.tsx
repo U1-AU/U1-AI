@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import type { DownloadJob } from '../../shared/types';
 import { fitsMemory } from '../../shared/models';
+import { BrandIcon } from './BrandIcon';
 import { BrandLogo } from './BrandLogo';
 
 export type DiscoverSource = 'all' | 'ollama' | 'huggingface' | 'x' | 'open';

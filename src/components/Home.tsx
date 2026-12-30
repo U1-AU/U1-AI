@@ -1,6 +1,8 @@
 import { motion } from 'framer-motion';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { AlertCircle, ArrowRight, CalendarClock, CodeXml, Download, Gauge, MessageSquare, PanelLeft, Puzzle } from 'lucide-react';
+import { AlertCircle, ArrowRight, BookOpen, CalendarClock, CodeXml, Download, Gauge, GraduationCap, Image, Lightbulb, MessageSquare, PanelLeft, PenLine, Puzzle } from 'lucide-react';
+import { U1Logo } from './U1Logo';
+import { ComputerCheck } from './ComputerCheck';
 import { searchesOnly, tagsOfInstalled } from '../../shared/modelTags';
 import { CLOUD, runsOnline } from '../../shared/models';
 import { RECOMMENDED, suits } from '../../shared/recommended';
@@ -113,6 +115,22 @@ export interface HomeProps {
   onPull: (model: string) => void;
 }
 
+/** Ways to begin. Each puts a first line in the message box; Code opens the Code screen. */
+const STARTS = [
+  ['Write', PenLine, 'Help me write '],
+  ['Learn', GraduationCap, 'Teach me about '],
+  ['Code', CodeXml, ''],
+  ['Picture', Image, 'Make a picture of '],
+  ['Research', BookOpen, 'Research and compare '],
+  ['Plan', Lightbulb, 'Help me plan '],
+] as const;
+
+/** A greeting for the time of day on this computer. */
+function greeting(now = new Date()) {
+  const hour = now.getHours();
+  return hour < 5 ? 'Working late' : hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
+}
+
 /** The first screen: what runs, what waits, every model, and how this computer is doing. */
 export function Home(p: HomeProps) {
   const reduceMotion = useReducedMotionPreference();
@@ -121,6 +139,7 @@ export function Home(p: HomeProps) {
   const [spent, setSpent] = useState<Spending>();
   const [orbit, setOrbit] = useState(() => readPreference('orbit') !== 'off');
   const [compact, setCompact] = useState(() => readPreference('density') === 'compact');
+  const [today, setToday] = useState(() => readPreference('today') !== 'closed');
   const priority = choosePriority(p.conversations, p.turns, p.tasks);
   const running = Object.values(p.turns);
   const busy = running.length;
@@ -192,17 +211,50 @@ export function Home(p: HomeProps) {
             }}
           />
         </div>}
-        <motion.h1 initial={reduceMotion ? false : { opacity: 0, y: 10, filter: 'blur(8px)' }} animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }} transition={{ duration: reduceMotion ? 0 : 0.6, ease: [0.2, 0.8, 0.2, 1] }}>
-          How can I help you today?
+        <motion.h1 className="greet" initial={reduceMotion ? false : 'hidden'} animate="shown" variants={{ shown: { transition: { staggerChildren: 0.045 } } }}>
+          <span className="greet-mark" aria-hidden="true"><U1Logo size={40} /></span>
+          {greeting().split(' ').map((word, index) => (
+            <motion.span key={index} className="greet-word" variants={{ hidden: { opacity: 0, y: 14, filter: 'blur(10px)' }, shown: { opacity: 1, y: 0, filter: 'blur(0px)', transition: { duration: 0.55, ease: [0.2, 0.8, 0.2, 1] } } }}>
+              {word}{' '}
+            </motion.span>
+          ))}
         </motion.h1>
         {bodies.length ? p.composer : (
           <button type="button" className="btn primary home-first" onClick={() => p.onModels('suggested')}>
             <Download /> Pull your first model
           </button>
         )}
+        {bodies.length > 0 && <motion.div className="starts" role="group" aria-label="Start with" initial={reduceMotion ? false : 'hidden'} animate="shown" variants={{ shown: { transition: { staggerChildren: 0.05, delayChildren: 0.35 } } }}>
+          {STARTS.map(([label, Icon, text]) => (
+            <motion.button
+              key={label}
+              type="button"
+              className="start-chip"
+              variants={{ hidden: { opacity: 0, y: 8 }, shown: { opacity: 1, y: 0, transition: { type: 'spring', stiffness: 420, damping: 30 } } }}
+              whileHover={reduceMotion ? undefined : { y: -2 }}
+              whileTap={reduceMotion ? undefined : { scale: 0.97 }}
+              onClick={() => (label === 'Code' ? p.onCode() : window.dispatchEvent(new CustomEvent('u1:focus-composer', { detail: text })))}
+            >
+              <Icon aria-hidden="true" /> {label}
+            </motion.button>
+          ))}
+        </motion.div>}
       </div>
 
-      <h2 className="home-state">{headline(waiting.length, working.length + activeTasks.length, downloads.length, failed)}</h2>
+      <ComputerCheck
+        hardware={library.hardware}
+        installed={library.models.map((model) => model.name)}
+        downloads={library.downloads}
+        onPull={p.onPull}
+        onUse={p.onUseModel}
+        onMore={() => p.onModels('suggested')}
+      />
+
+      <details className="today" open={today} onToggle={(event) => { const open = (event.currentTarget as HTMLDetailsElement).open; setToday(open); writePreference('today', open ? 'open' : 'closed'); }}>
+      <summary>
+        <span className="today-label">Today</span>
+        <h2 className="home-state">{headline(waiting.length, working.length + activeTasks.length, downloads.length, failed)}</h2>
+      </summary>
       <div className="home-columns">
         <section aria-labelledby="home-now">
           <h2 id="home-now">Now</h2>
@@ -317,34 +369,6 @@ export function Home(p: HomeProps) {
           </p>
         </section>
 
-        <section aria-labelledby="home-pull">
-          <h2 id="home-pull">Pull something new</h2>
-          <ul>
-            {toPull.map((model) => (
-              <li key={model.id} className="home-pull">
-                <span>
-                  <b>{model.title}</b>
-                  <small>
-                    {model.sizeGb} GB. {model.usedFor.slice(0, 2).join(', ')}.
-                  </small>
-                </span>
-                <button type="button" className="btn" onClick={() => p.onPull(model.id)}>
-                  Pull
-                </button>
-              </li>
-            ))}
-            {!toPull.length && <li className="muted">You have every suggested model that fits.</li>}
-          </ul>
-          <p className="home-links">
-            <button type="button" className="link" onClick={() => p.onModels('suggested')}>
-              <Download /> More models
-            </button>
-            <button type="button" className="link" onClick={p.onPlugins}>
-              <Puzzle /> Plugins, skills and bots
-            </button>
-          </p>
-        </section>
-
         <section aria-labelledby="home-computer" className="home-computer">
           <h2 id="home-computer">System</h2>
           {telemetry ? (
@@ -397,6 +421,7 @@ export function Home(p: HomeProps) {
           </p>
         </section>
       </div>
+      </details>
     </div>
   );
 }

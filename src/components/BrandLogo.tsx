@@ -1,4 +1,6 @@
 import type { ReactNode } from 'react';
+import { brandOf } from '../lib/brands';
+import { BrandIcon } from './BrandIcon';
 
 export type CatalogBrandKey =
   // AI Companies & Models
@@ -1016,6 +1018,14 @@ export function computeFallbackBrand(nameOrId: string): FallbackBrandStyle {
 
 /** Crisp inline SVG brand badge for AI providers, models, apps, connectors, plugins, and skills. */
 export function BrandLogo({ id, name, size = 22, className }: BrandLogoProps) {
+  // The company's real logo comes first, from the app's own logo files.
+  if (brandOf(name, id)) {
+    return (
+      <span className={`brand-tile${className ? ` ${className}` : ''}`} style={{ width: size, height: size, flexShrink: 0 }}>
+        <BrandIcon of={[name, id]} size={Math.round(size * 0.72)} />
+      </span>
+    );
+  }
   const primary = id ?? name ?? '';
   const brandKey = resolveBrandKey(primary, name);
   const radius = Math.max(5, Math.round(size * 0.27));
