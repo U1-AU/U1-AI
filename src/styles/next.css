@@ -984,3 +984,4 @@ dialog.palette [role='option'][aria-selected='true'] > svg { color: var(--live-2
   .today > summary::after, .pc-picks li, .acct-item, .permission-button, .home-tools { transition: none !important; }
   .pc-picks li:hover { transform: none; }
 }
+.acct-item span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

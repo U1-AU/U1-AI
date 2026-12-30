@@ -66,7 +66,7 @@ export function AccountMenu(p: Props) {
     ['Models', Box, p.onModels, ''],
     ['Plugins', Puzzle, p.onPlugins, ''],
     ['Library', LayoutGrid, p.onLibrary, ''],
-    ['Search and commands', Command, p.onShortcuts, '⌘K'],
+    ['Command menu', Command, p.onShortcuts, '⌘K'],
     ['Keyboard shortcuts', Keyboard, openShortcuts, '⌘/'],
   ] as const;
 
