@@ -101,3 +101,24 @@ Be specific and candid. Optimize for decisions U1 AI can make, not a generic ove
 ```text
 Continue Mega Swarm from Codex and GitHub through Waves 3-7, verify all suites, auto-merge PRs, refresh standalone Mac app release, and sync metadata-only updates to Discord.
 ```
+
+## 2026-12-30 13:40 UTC — Mega Swarm Wave 13: Evidence Audit & P0 Safety Fixes
+- **Tool:** Claude Code
+- **Tags:** `swarm`, `verify`, `security`, `ledger`
+- **Outcome:** Verified Wave 12 against code and tests, added the ledger audit, made the emergency stop halt real work, widened the secret filter and closed IPv6/trailing-dot SSRF gaps. Opened as a pull request for review; not merged.
+
+```text
+continue on from codex and antigravity , swarm
+```
+
+## 2026-12-31 13:40 UTC — Mega Swarm Wave 14: P0 acceptance tests and Mac launch check
+- **Tool:** Claude Code
+- **Tags:** `swarm`, `verify`, `security`, `macos`
+- **Outcome:** Added ID-specific tests for 12 more P0 requirements, widened secret-file and prompt-injection guards, cleared the last npm advisory, and added a CI check that opens the packaged Mac app. Opened as a pull request for review; not merged.
+
+```text
+yes rebuuld and polish
+give me a new desktop app also ,
+finish eveyrhing and fix the ap it doesnt laucnh , instll the luncher my desktop anf finsih eveyrhing
+add the app inot the repo file son github
+```

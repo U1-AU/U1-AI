@@ -35,3 +35,13 @@ jobs:
       - name: Mac control can read the front window and the list of windows
         if: runner.os == 'macOS'
         run: node scripts/check-mac-control.mjs
+      - name: The packaged Mac app opens and serves its window
+        if: runner.os == 'macOS'
+        run: |
+          set -euo pipefail
+          python3 ./build-icon.py "$RUNNER_TEMP/AppIcon.icns"
+          ./scripts/prepare-mac-payload.sh "$RUNNER_TEMP/app-payload"
+          APP_PATH="$(./scripts/assemble-mac-app.sh x64 "$RUNNER_TEMP/app-payload" "$RUNNER_TEMP/AppIcon.icns" "$RUNNER_TEMP/build-x64" "$(node -p "require('./package.json').version")" | tail -n 1)"
+          codesign --force --deep --sign - "$APP_PATH"
+          codesign --verify --deep --strict "$APP_PATH"
+          ./scripts/smoke-mac-app.sh "$APP_PATH"

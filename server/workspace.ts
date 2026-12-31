@@ -60,11 +60,26 @@ const SENSITIVE_FILE_PATTERNS = [
   /\.pfx$/i,
   /\.keystore$/i,
   /^credentials\.json$/i,
+  // Files that tools keep tokens and passwords in (U1-0127).
+  /^\.npmrc$/i,
+  /^\.netrc$/i,
+  /^_netrc$/i,
+  /^\.pgpass$/i,
+  /^\.git-credentials$/i,
+  /^\.htpasswd$/i,
+  /^\.envrc$/i,
+  /^kubeconfig$/i,
+  /\.tfstate(\.backup)?$/i,
+  /\.tfvars$/i,
 ];
+
+/** Folders whose every file holds keys or cloud credentials, wherever they sit inside a project. */
+const SENSITIVE_DIR_NAMES = new Set(['.ssh', '.gnupg', '.aws', '.kube', '.docker']);
 
 export function isSensitiveFile(filePath: string): boolean {
   const base = path.basename(filePath);
-  return SENSITIVE_FILE_PATTERNS.some((re) => re.test(base));
+  if (SENSITIVE_FILE_PATTERNS.some((re) => re.test(base))) return true;
+  return filePath.split(/[\\/]/).slice(0, -1).some((part) => SENSITIVE_DIR_NAMES.has(part.toLowerCase()));
 }
 
 export function isInside(parentDir: string, candidate: string): boolean {
@@ -169,6 +184,9 @@ export function resolveSafePath(
 ): { absPath: string; relPath: string } {
   if (!relPath || typeof relPath !== 'string') {
     throw new Error('Relative file path is required.');
+  }
+  if (relPath.includes('\0')) {
+    throw new Error('File paths cannot contain a null character.');
   }
   const cleanRel = relPath.replace(/^\/+/, '').trim();
   const realRoot = fs.realpathSync(workspaceRoot);

@@ -42,35 +42,8 @@ jobs:
       - name: Prepare shared production app payload and icon
         run: |
           set -euo pipefail
-          SOURCE_COMMIT="$(git rev-parse --verify HEAD)"
-          SHARED_DIR="$RUNNER_TEMP/app-payload"
-          rm -rf "$SHARED_DIR"
-          mkdir -p "$SHARED_DIR"
-
           python3 ./build-icon.py "$RUNNER_TEMP/AppIcon.icns"
-          cp -R electron u1.mjs dist dist-server package.json package-lock.json node_modules "$SHARED_DIR/"
-          (cd "$SHARED_DIR" && npm prune --omit=dev --ignore-scripts --no-audit --no-fund --offline)
-
-          node - "$SHARED_DIR" "$SOURCE_COMMIT" <<'NODE'
-          const fs = require('node:fs');
-          const path = require('node:path');
-          const [appFiles, sourceCommit] = process.argv.slice(2);
-          const pkg = JSON.parse(fs.readFileSync(path.join(appFiles, 'package.json'), 'utf8'));
-          pkg.name = 'u1-ai';
-          pkg.productName = 'U1 Ai';
-          pkg.main = 'electron/main.cjs';
-          fs.writeFileSync(path.join(appFiles, 'package.json'), JSON.stringify(pkg, null, 2));
-          fs.writeFileSync(
-            path.join(appFiles, 'build-stamp.json'),
-            JSON.stringify({
-              buildId: String(Date.now()),
-              updatedAt: new Date().toISOString(),
-              kind: 'electron-release',
-              sourceCommit,
-              sourceDirty: false,
-            }, null, 2),
-          );
-          NODE
+          ./scripts/prepare-mac-payload.sh "$RUNNER_TEMP/app-payload"
 
       - name: Download, verify, assemble, and package arm64 & x64 macOS bundles
         env:
@@ -81,7 +54,6 @@ jobs:
           APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
         run: |
           set -euo pipefail
-          ELECTRON_VER="v45.8.2"
           VERSION="$(node -p "require('./package.json').version")"
           OUT_DIR="$RUNNER_TEMP/out-macos"
           rm -rf "$OUT_DIR"
@@ -139,43 +111,10 @@ jobs:
             echo "Apple Developer ID secrets not configured; falling back to verified ad-hoc signing."
           fi
 
-          for ENTRY in \
-            "arm64:4b70082b29acbb746d1a0d4f20290ca7f988f2c07a29a2082b2b3b88bac79b1e" \
-            "x64:5f24b6b10fdc4c40ca1ff4927cc4f7f29a3743f63230a4970d10c282f5b8ab2f"; do
-            ARCH="${ENTRY%%:*}"
-            ELECTRON_SHA="${ENTRY#*:}"
-            ZIP_PATH="$RUNNER_TEMP/electron-${ELECTRON_VER}-darwin-${ARCH}.zip"
-
-            curl -fSL --retry 3 "https://github.com/electron/electron/releases/download/${ELECTRON_VER}/electron-${ELECTRON_VER}-darwin-${ARCH}.zip" -o "$ZIP_PATH"
-            ACTUAL_SHA="$(shasum -a 256 "$ZIP_PATH" | cut -d ' ' -f 1)"
-            if [[ "$ACTUAL_SHA" != "$ELECTRON_SHA" ]]; then
-              echo "Electron SHA-256 mismatch for ${ARCH}: expected $ELECTRON_SHA, got $ACTUAL_SHA" >&2
-              exit 1
-            fi
-            echo "Verified Electron ${ELECTRON_VER} (${ARCH}): ${ACTUAL_SHA}"
-
-            STAGE_DIR="$RUNNER_TEMP/stage-${ARCH}"
-            APP_PATH="$STAGE_DIR/U1 Ai.app"
-            APP_FILES="$APP_PATH/Contents/Resources/app"
-            rm -rf "$STAGE_DIR"
-            mkdir -p "$STAGE_DIR"
-
-            unzip -q "$ZIP_PATH" -d "$STAGE_DIR"
-            mv "$STAGE_DIR/Electron.app" "$APP_PATH"
-            cp "$RUNNER_TEMP/AppIcon.icns" "$APP_PATH/Contents/Resources/AppIcon.icns"
-            rm -f "$APP_PATH/Contents/Resources/electron.icns" "$APP_PATH/Contents/Resources/default_app.asar"
-
-            cp -R "$RUNNER_TEMP/app-payload" "$APP_FILES"
-
-            /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName 'U1 Ai'" "$APP_PATH/Contents/Info.plist" 2>/dev/null \
-              || /usr/libexec/PlistBuddy -c "Add :CFBundleDisplayName string 'U1 Ai'" "$APP_PATH/Contents/Info.plist"
-            /usr/libexec/PlistBuddy -c "Set :CFBundleName 'U1 Ai'" "$APP_PATH/Contents/Info.plist"
-            /usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier local.aether.studio" "$APP_PATH/Contents/Info.plist"
-            /usr/libexec/PlistBuddy -c "Set :CFBundleIconFile AppIcon" "$APP_PATH/Contents/Info.plist"
-            /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $VERSION" "$APP_PATH/Contents/Info.plist"
-            /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $VERSION" "$APP_PATH/Contents/Info.plist"
-            /usr/libexec/PlistBuddy -c "Set :NSMicrophoneUsageDescription 'U1 Ai uses the microphone for local voice chat dictation.'" "$APP_PATH/Contents/Info.plist" 2>/dev/null \
-              || /usr/libexec/PlistBuddy -c "Add :NSMicrophoneUsageDescription string 'U1 Ai uses the microphone for local voice chat dictation.'" "$APP_PATH/Contents/Info.plist"
+          for ARCH in arm64 x64; do
+            APP_PATH="$(./scripts/assemble-mac-app.sh "$ARCH" "$RUNNER_TEMP/app-payload" "$RUNNER_TEMP/AppIcon.icns" "$RUNNER_TEMP/build-${ARCH}" "$VERSION" | tail -n 1)"
+            STAGE_DIR="$(dirname "$APP_PATH")"
+            ZIP_PATH=""
 
             if [[ "$SIGN_MODE" == "developer-id" ]]; then
               codesign --force --deep --options runtime --timestamp --keychain "$KEYCHAIN_PATH" --sign "$SIGN_IDENTITY" "$APP_PATH"
@@ -183,6 +122,10 @@ jobs:
             else
               codesign --force --deep --sign - "$APP_PATH"
               codesign --verify --deep --strict "$APP_PATH"
+            fi
+
+            if [[ "$ARCH" == "$(uname -m | sed 's/x86_64/x64/')" ]]; then
+              ./scripts/smoke-mac-app.sh "$APP_PATH"
             fi
 
             DMG_SRC="$RUNNER_TEMP/dmg-src-${ARCH}"
@@ -220,7 +163,7 @@ jobs:
             fi
 
             (cd "$OUT_DIR" && shasum -a 256 "U1-Ai-macos-${ARCH}.dmg" "U1-Ai-macos-${ARCH}.zip" > "SHA256SUMS-${ARCH}.txt")
-            rm -rf "$STAGE_DIR" "$DMG_SRC" "$ZIP_PATH"
+            rm -rf "$STAGE_DIR" "$DMG_SRC"
           done
 
           ls -lh "$OUT_DIR"

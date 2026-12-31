@@ -294,9 +294,15 @@ test('.github/workflows/mac-package.yml supports conditional Developer ID + nota
   assert.match(workflow, /codesign --force --deep --sign - "\$APP_PATH"/);
   assert.match(workflow, /codesign --verify --deep --strict "\$APP_PATH"/);
 
-  // Electron SHA-256 verification preserved
-  assert.match(workflow, /shasum -a 256 "\$ZIP_PATH"/);
-  assert.match(workflow, /Electron SHA-256 mismatch/);
+  // Electron SHA-256 verification preserved (Wave 14 moved the download into scripts/assemble-mac-app.sh)
+  assert.match(workflow, /scripts\/assemble-mac-app\.sh/);
+  const assemble = fs.readFileSync(path.join(root, 'scripts', 'assemble-mac-app.sh'), 'utf8');
+  assert.match(assemble, /shasum -a 256 "\$ZIP_PATH"/);
+  assert.match(assemble, /Electron SHA-256 mismatch/);
+  assert.match(assemble, /4b70082b29acbb746d1a0d4f20290ca7f988f2c07a29a2082b2b3b88bac79b1e/);
+  assert.match(assemble, /5f24b6b10fdc4c40ca1ff4927cc4f7f29a3743f63230a4970d10c282f5b8ab2f/);
+  // The release refuses an Intel build that does not open and serve its window
+  assert.match(workflow, /scripts\/smoke-mac-app\.sh "\$APP_PATH"/);
 
   // Never echoes secrets
   assert.equal(/echo[^\n]*\$(?:MACOS_CERT_P12|MACOS_CERT_PASSWORD|APPLE_APP_SPECIFIC_PASSWORD)/.test(workflow), false);

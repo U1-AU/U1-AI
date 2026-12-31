@@ -1,5 +1,25 @@
 # U1 AI — Phase 0, 1, 2 & 3 Changelog & Verified Evidence Log
 
+## 2026-12-31 — Mega Swarm Wave 14: P0 Acceptance Tests, Secret Files and a Mac Launch Check
+
+- **P0 acceptance tests (`tests/p0Wave14.test.ts`):** independent tests now name U1-0113, U1-0114, U1-0115, U1-0116, U1-0117, U1-0122, U1-0127, U1-0129, U1-0130, U1-0133, U1-0138 and U1-0639. The ledger audit now counts 21 of 57 P0 requirements with a test of their own (Wave 13: 9).
+- **File security (U1-0127):** `.npmrc`, `.netrc`, `.pgpass`, `.git-credentials`, `.htpasswd`, `.envrc`, `kubeconfig`, Terraform state and variable files, and every file inside `.ssh`, `.aws`, `.gnupg`, `.kube` or `.docker` folders are now treated as secrets (hidden from the agent, flagged before a commit). Paths with a null character are refused.
+- **Prompt injection (U1-0122):** `markOutside` now neutralises spaced (`< /outside-text>`), HTML-entity, full-width and invisible-character spellings of its closing tag.
+- **Dependencies (U1-0129):** `npm audit fix` moved `minimatch` to 11.0.31; `npm audit` reports 0 vulnerabilities.
+- **Mac app launch check:** `scripts/prepare-mac-payload.sh`, `scripts/assemble-mac-app.sh` and `scripts/smoke-mac-app.sh` build the same `U1 Ai.app` as the release and open it on a Mac. The Tests workflow now does this on every pull request, and the release workflow refuses to publish an Intel build that does not start and serve its window.
+- **README:** direct download links per Mac type, and the one-time "Open Anyway" step macOS asks for until releases are signed and notarized.
+
+## 2026-12-30 — Mega Swarm Wave 13: Evidence Audit & P0 Safety Fixes
+
+Wave 12 marked all 646 requirements implemented. Wave 13 checked that claim against the code and tests instead of the ledger, and fixed the P0 gaps it found.
+
+- **Ledger audit (U1-0646, U1-0193):** `server/ledgerAudit.ts` and `scripts/ledger-audit.ts` write `docs/phase0/ledger-audit.{md,json}`, which sorts every requirement by the evidence behind it: a test that names it, only a broad shared test, documentation only, a simulated device, or an outside approval. `tests/ledgerAudit.test.ts` fails when the report is stale or the ledger lists a missing file or a stale blocker. Result: 20 requirements have a test that names them, 540 rest on shared tests, 42 on documentation or configuration only, 20 on simulated devices and 24 on readiness logic that needs an outside account or review. The Codex feature ledger still rates 629 of the "implemented" requirements as unassessed.
+- **Emergency stop now stops work (U1-0141, P0):** it used to record the stop and notify no one. `server/emergencyHalt.ts` now aborts every running and queued answer, terminal and agent job and process group when the stop is engaged, and answers 423 to requests that would start new work until it is released. Stop requests always go through. Tests: `tests/emergencyHalt.test.ts`.
+- **Secret filter (U1-0121, U1-0135, P0):** the outbound DLP missed Stripe `sk_live_`/`rk_` keys, Google, Hugging Face, Groq, xAI and Slack keys, labelled AWS secret keys, Discord and Slack webhook URLs and database URLs with passwords. All are now detected and redacted. Tests: `tests/p0Acceptance.test.ts`.
+- **Network guard (U1-0126, U1-0131, U1-0132, P0):** IPv6 forms that carry a private IPv4 address (IPv4-compatible `::a.b.c.d`, 6to4 `2002::/16`, Teredo `2001::/32`) and the discard range `100::/64` are now private, and hostnames with a trailing dot are checked without it. Tests: `tests/p0Acceptance.test.ts`.
+- **Ledger correction (U1-0083):** removed the stale SEC-03 blocker; `image-size` is already overridden to 2.4.0.
+- **Not changed, still open:** the outbound DLP check runs in the Trust Centre preflight but is not applied to messages sent to cloud models; `npm audit` reports one moderate `minimatch` advisory (CI gates on high).
+
 ## 2026-12-29 — AUD-16..18 + Mega Swarm Waves 4 & 5 Complete (566 Implemented / 12 Honest Partial / 68 Blocked / 0 Missing)
 
 - **AUD-16..18 (PR #26, `main` @ `d4be10e`):** Modularised `src/App.tsx` (`src/lib/appHelpers.ts`, `src/lib/useTelemetryPolling.ts`, `src/lib/useAppShortcuts.ts`, `src/components/AppModals.tsx`) and byte-identically split `src/live.css` (4,183 → 1,592 lines) into ordered cascade modules (`src/styles/{panels,workspace,activities}.css`), added `npm run verify` + CI `npm audit --audit-level=high`, and assessed all 18 Codex audit gates (`AUD-01`–`AUD-18`) in `docs/engineering/feature-ledger.tsv` + `docs/engineering/release-evidence.md`.
