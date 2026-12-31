@@ -49,7 +49,16 @@
 ## Install
 
 ### Option 1: Standalone macOS App (Recommended)
-Download the latest standalone Apple Silicon (`arm64`) or Intel (`x64`) disk image directly from **[GitHub Releases (`latest`)](https://github.com/U1-AU/U1-AI/releases/tag/latest)**, open the `.dmg`, and drag **U1 Ai.app** into **Applications** (or Desktop).
+Download the disk image for your Mac from **[GitHub Releases (`latest`)](https://github.com/U1-AU/U1-AI/releases/tag/latest)**:
+
+- **Apple Silicon (M1 and later):** [U1-Ai-macos-arm64.dmg](https://github.com/U1-AU/U1-AI/releases/download/latest/U1-Ai-macos-arm64.dmg)
+- **Intel:** [U1-Ai-macos-x64.dmg](https://github.com/U1-AU/U1-AI/releases/download/latest/U1-Ai-macos-x64.dmg)
+
+Open the `.dmg` and drag **U1 Ai.app** into **Applications**. The app files are too large for the repository itself (GitHub refuses files over 100 MB), so every build is published to the `latest` release instead.
+
+**First launch.** Until the release is signed with an Apple Developer ID and notarized, macOS blocks the first open of an app downloaded from the internet. Open **U1 Ai** once, then go to **System Settings → Privacy & Security**, scroll to the message about U1 Ai and choose **Open Anyway**. After that it opens normally. Each release build is opened and checked on a Mac in CI before it is published (`scripts/smoke-mac-app.sh`).
+
+To sign and notarize releases, add the repository secrets `MACOS_CERT_P12`, `MACOS_CERT_PASSWORD`, `APPLE_ID`, `APPLE_TEAM_ID` and `APPLE_APP_SPECIFIC_PASSWORD`; `.github/workflows/mac-package.yml` uses them automatically.
 
 ### Option 2: Build from Source (macOS / Linux)
 Requires [Node.js](https://nodejs.org) 22.13+ and optional [Ollama](https://ollama.com/download) for local models:
