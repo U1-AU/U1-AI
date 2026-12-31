@@ -164,7 +164,7 @@ export function parseCrashDiagnostics(logText: string): CrashDiagnostic {
       stackFrames,
       recommendedActions: [
         'Verify no second U1 AI instance is already running on port 4321/5173.',
-        'Use startupGuard findAvailableLoopbackPort() or set PORT=<free-port>.',
+        'Quit the other program using this port, or set PORT=<free-port>.',
       ],
     };
   }
