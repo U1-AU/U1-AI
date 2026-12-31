@@ -70,6 +70,22 @@ const DEVICE_MODULES = ['server/hardwareBridges.ts'];
 const OUTSIDE_APPROVAL_MODULES = ['server/ecosystemAdapters.ts'];
 const TEST_GLOB = /^tests\/[^/]+\.test\.ts$/;
 
+const CODE_FILE = /^(server|src|shared)\/.*\.tsx?$/;
+/** Files that start the app or a tool, so nothing else imports them. */
+const ENTRY_POINTS = new Set(['server/index.ts', 'src/main.tsx', 'src/phone/main.tsx']);
+const moduleName = (file: string) => path.basename(file).replace(/\.tsx?$/, '');
+
+/** Names of the modules that some file of the app imports. */
+export function loadedModules(appSources: Map<string, string>): Set<string> {
+  const names = new Set<string>();
+  for (const source of appSources.values()) {
+    for (const match of source.matchAll(/(?:from\s*|import\(\s*)['"]([^'"]+)['"]/g)) {
+      names.add(path.basename(match[1]).replace(/\.(js|ts|tsx|cjs|mjs)$/, ''));
+    }
+  }
+  return names;
+}
+
 const splitList = (value: string | undefined) =>
   (value ?? '')
     .split(',')
@@ -135,8 +151,11 @@ export function auditLedger(input: {
   codexStatuses: Map<string, string>;
   testSources: Map<string, string>;
   fileExists: (relPath: string) => boolean;
+  /** Source of the app itself (not its tests). When given, modules that nothing loads are reported. */
+  appSources?: Map<string, string>;
 }): LedgerAuditReport {
-  const { rows, codexStatuses, testSources, fileExists } = input;
+  const { rows, codexStatuses, testSources, fileExists, appSources } = input;
+  const loaded = appSources ? loadedModules(appSources) : undefined;
   const cited = citedIdsByTestFile(testSources);
   const share = new Map<string, number>();
   for (const row of rows) for (const file of row.testFiles) share.set(file, (share.get(file) ?? 0) + 1);
@@ -154,6 +173,13 @@ export function auditLedger(input: {
     for (const file of row.testFiles) {
       if (!TEST_GLOB.test(file)) {
         integrity.push({ id: row.id, problem: `lists a test file that npm test never runs: ${file}` });
+      }
+    }
+    if (loaded) {
+      for (const file of row.implementationFiles) {
+        if (CODE_FILE.test(file) && !ENTRY_POINTS.has(file) && !loaded.has(moduleName(file))) {
+          integrity.push({ id: row.id, problem: `lists a module that the app never loads: ${file}` });
+        }
       }
     }
     if (row.status === 'implemented' && row.blockers.length) {
@@ -198,11 +224,21 @@ export function readLedgerAudit(root: string): LedgerAuditReport {
       .sort()
       .map((name) => [`tests/${name}`, fs.readFileSync(path.join(testDir, name), 'utf8')] as const),
   );
+  const appSources = new Map<string, string>();
+  const walk = (dir: string) => {
+    for (const entry of fs.readdirSync(path.join(root, dir), { withFileTypes: true })) {
+      const rel = `${dir}/${entry.name}`;
+      if (entry.isDirectory()) walk(rel);
+      else if (/\.(ts|tsx|cjs|mjs|js)$/.test(entry.name)) appSources.set(rel, fs.readFileSync(path.join(root, rel), 'utf8'));
+    }
+  };
+  for (const dir of ['server', 'src', 'shared', 'electron', 'scripts']) if (fs.existsSync(path.join(root, dir))) walk(dir);
   return auditLedger({
     rows: parseTraceabilityTsv(read('docs/phase0/traceability-ledger.tsv')),
     codexStatuses: parseCodexStatuses(read('docs/engineering/feature-ledger.tsv')),
     testSources,
     fileExists: (rel) => fs.existsSync(path.join(root, rel)),
+    appSources,
   });
 }
 
@@ -233,7 +269,7 @@ export function renderLedgerAuditMarkdown(report: LedgerAuditReport): string {
     '',
     ...(report.integrity.length
       ? report.integrity.map((f) => `- ${f.id} ${f.problem}`)
-      : ['None. Every listed file exists, and no implemented requirement still records a blocker.']),
+      : ['None. Every listed file exists and is loaded by the app, and no implemented requirement still records a blocker.']),
     '',
     '## P0 requirements without a test that names them',
     '',

@@ -8,8 +8,8 @@ The traceability ledger lists 646 requirements. This audit sorts each one by the
 
 | Evidence | All | P0 |
 | --- | ---: | ---: |
-| A test names this requirement | 32 | 21 |
-| Covered only by a broad test file shared with other requirements | 528 | 25 |
+| A test names this requirement | 39 | 28 |
+| Covered only by a broad test file shared with other requirements | 521 | 18 |
 | Only documentation or configuration is listed as the implementation | 42 | 10 |
 | Software bridge or simulation; a real device has not been connected | 20 | 0 |
 | Readiness logic only; needs an outside account, review or approval | 24 | 1 |
@@ -24,7 +24,7 @@ The traceability ledger lists 646 requirements. This audit sorts each one by the
 
 ## Integrity findings
 
-None. Every listed file exists, and no implemented requirement still records a blocker.
+None. Every listed file exists and is loaded by the app, and no implemented requirement still records a blocker.
 
 ## P0 requirements without a test that names them
 
@@ -45,16 +45,9 @@ None. Every listed file exists, and no implemented requirement still records a b
 | U1-0118 | Mobile security | needs-outside-approval | 25 |
 | U1-0119 | Tamper resistance | shared-test | 123 |
 | U1-0120 | Model supply chain | shared-test | 123 |
-| U1-0123 | Sandbox | shared-test | 123 |
-| U1-0124 | Terminal security | shared-test | 123 |
-| U1-0125 | Computer security | shared-test | 123 |
 | U1-0128 | GitHub security | shared-test | 123 |
 | U1-0134 | Memory security | shared-test | 123 |
-| U1-0136 | Privacy | shared-test | 123 |
-| U1-0137 | Media biometrics | shared-test | 123 |
 | U1-0139 | Monitoring | shared-test | 123 |
-| U1-0140 | Incident response | shared-test | 123 |
-| U1-0142 | Security centre | shared-test | 99 |
 | U1-0162 | Recovery | shared-test | 123 |
 | U1-0184 | Testing | docs-only | 51 |
 | U1-0190 | CI CD | docs-only | 51 |
