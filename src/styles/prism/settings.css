@@ -673,3 +673,4 @@
 :root[data-theme='light'] .stg input[type='range'] { background: #161c3a1f; }
 :root[data-theme='light'] .st-log { background: #f3f4f8; }
 :root[data-theme='light'] .st-accent-ring { box-shadow: 0 0 0 2px var(--text); }
+:root[data-theme='light'] .st-nav-item[aria-current] .st-nav-icon { color: #fff; background: linear-gradient(140deg, var(--iris), var(--blue)); }

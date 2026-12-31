@@ -42,7 +42,7 @@ export function Warnings({ telemetry, onOpen }: { telemetry: SystemTelemetry | n
     said.current = new Set(list.map((item) => item.id));
     if (!fresh.length) return;
     // News also stays in Settings, so its notice leaves by itself, as a host notice does.
-    for (const item of fresh) if (item.tone === 'news') window.setTimeout(() => setHidden((all) => new Set(all).add(item.id)), 12_000);
+    for (const item of fresh) if (item.tone !== 'bad') window.setTimeout(() => setHidden((all) => new Set(all).add(item.id)), item.tone === 'news' ? 12_000 : 20_000);
     if (fresh.some((item) => item.tone === 'bad')) sounds.warning();
     else sounds.notify();
     notify(fresh[0].tone === 'news' ? 'News from U1' : 'Warning from U1', fresh[0].text, () => {});
