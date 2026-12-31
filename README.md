@@ -1,48 +1,98 @@
 <h1 align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/images/u1-ai-horizontal-dark-background.svg">
-    <img src="docs/images/u1-ai-horizontal-light-background.svg" width="280" alt="U1 AI">
+    <img src="docs/images/u1-ai-horizontal-light-background.svg" width="300" alt="U1 AI">
   </picture>
 </h1>
 
+<h3 align="center">Your private AI workspace for the Mac: chat, code, models and automation, on your own computer.</h3>
+
 <p align="center">
-  <strong>Local-first AI workspace for macOS &amp; web.</strong><br>
-  Talk naturally with Chatbot models, auto-switch into project-aware Code mode for engineering jobs, discover &amp; compare models across sources, build custom web-researched bots, and run portable self-improving Brains.
+  <a href="https://github.com/U1-AU/U1-AI/releases/tag/latest"><img alt="Download for macOS" src="https://img.shields.io/badge/Download-macOS%20App-7b5cff?style=for-the-badge&logo=apple&logoColor=white"></a>
+  <a href="https://github.com/U1-AU/U1-AI/actions/workflows/tests.yml"><img alt="Tests" src="https://img.shields.io/github/actions/workflow/status/U1-AU/U1-AI/tests.yml?branch=main&style=for-the-badge&label=Tests&logo=githubactions&logoColor=white"></a>
+  <img alt="Local first" src="https://img.shields.io/badge/Local--first-127.0.0.1%20only-22c55e?style=for-the-badge&logo=lock&logoColor=white">
 </p>
 
 <p align="center">
-  <a href="https://github.com/U1-AU/U1-AI/releases/tag/latest"><strong>Download macOS App (.dmg)</strong></a> ·
-  <a href="#features">Features</a> ·
-  <a href="#install">Install</a> ·
-  <a href="docs/guide.md">User Guide</a> ·
-  <a href="#privacy--security">Privacy &amp; Security</a> ·
-  <a href="SECURITY.md">Security Policy</a>
+  <img alt="Electron" src="https://img.shields.io/badge/Electron-45-47848F?logo=electron&logoColor=white">
+  <img alt="React" src="https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black">
+  <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white">
+  <img alt="Node" src="https://img.shields.io/badge/Node-22%2B-5FA04E?logo=nodedotjs&logoColor=white">
+  <img alt="Ollama" src="https://img.shields.io/badge/Ollama-ready-000000?logo=ollama&logoColor=white">
+  <img alt="Platform" src="https://img.shields.io/badge/macOS-Apple%20Silicon%20%7C%20Intel-111111?logo=apple&logoColor=white">
 </p>
 
-![U1 AI workspace home screen](docs/images/home.webp)
-![Reviewed coding work and test result](docs/images/approved.webp)
+<p align="center">
+  <a href="#-features"><b>Features</b></a> ·
+  <a href="#-screenshots"><b>Screenshots</b></a> ·
+  <a href="#install"><b>Install</b></a> ·
+  <a href="docs/guide.md"><b>User Guide</b></a> ·
+  <a href="#privacy--security"><b>Privacy</b></a> ·
+  <a href="SECURITY.md"><b>Security</b></a>
+</p>
+
+<p align="center">
+  <img src="docs/redesign/dark-01-home.png" alt="U1 AI home screen with the model orbit" width="900">
+</p>
 
 ---
 
-## Features
+## ✨ Features
 
-### Intelligent Chat, Auto Chat ↔ Code & Self-Improving Brain
-- **Chatbot + Auto Project Switching** — Ask everyday questions on fast conversational **Chatbot** models; when a prompt requires a coding or project job, U1 AI detects your workspace stack (`TypeScript/React`, `Python`, `Rust`, `Go`, `Swift`, `Flutter`, etc.), switches into **Code** mode, and selects the best available coding model.
-- **Portable Brains (`Settings → Brain`)** — Build custom Brains with your own instructions and Chatbot/Coding model pairs, export/download as secret-redacted `.u1brain.json` bundles (SHA-256 verified), import presets, and sync Brain state.
-- **Continuous Self-Improvement** — Learns from real local outcomes (thumbs up/down, kept vs. rejected edits, passing vs. failing tests, and measured token throughput) to continuously improve routing decisions, paired with test-gated upkeep and live online GitHub update checks.
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>💬 Chat that switches to code by itself</h3>
+      Ask everyday questions on a fast chat model. When a request turns into a coding job, U1 AI reads your project's stack and moves to <b>Code</b> mode with your best coding model.
+    </td>
+    <td width="50%" valign="top">
+      <h3>🧠 Portable Brains</h3>
+      Build your own Brains with instructions and chat/coding model pairs. Export them as secret-free <code>.u1brain.json</code> files, checked by SHA-256, and import them anywhere.
+    </td>
+  </tr>
+  <tr>
+    <td valign="top">
+      <h3>🛰️ Every model in one search</h3>
+      Search <b>Ollama</b>, <b>Hugging Face</b>, <b>xAI</b> and open models together, filter by role, see what fits your RAM, and compare 2 to 4 models side by side.
+    </td>
+    <td valign="top">
+      <h3>🤖 Bots you describe</h3>
+      Type <i>"build a bot to…"</i> and U1 AI researches the job, designs the bot with safety limits and saves it, ready to launch.
+    </td>
+  </tr>
+  <tr>
+    <td valign="top">
+      <h3>🛡️ Safety you can see</h3>
+      An emergency stop that really stops answers and commands, a secret filter for outgoing text, a network guard against local-address tricks, and approval before risky steps.
+    </td>
+    <td valign="top">
+      <h3>🚀 Mission Control</h3>
+      Security self-tests, SBOMs, research with real citations, workflows and snapshots, media tools, analytics and a phone companion you pair over your own Wi-Fi.
+    </td>
+  </tr>
+</table>
 
-### Unified Pull Models & Performance Comparison
-- **One Search for Everything (`Models → Pull Models`)** — Search **Ollama**, **Hugging Face**, **X / xAI**, and **Open** models in a single hub with **Chatbot / Coding / Reasoning / Vision** role filters, RAM-fit badges, and **1 Day · 7 Days · 30 Days** trending windows.
-- **Model Comparison & Similar Performance (`Models → Compare`)** — Compare 2–4 models side-by-side on overall, coding, reasoning, speed, vision, context, and local RAM fit, plus cosine-similarity recommendations for models with similar performance.
+---
 
-### Dynamic Bots, Coding Assistant & Full-App Optimizer
-- **Grok-Style Dynamic Bot Builder** — No rigid pre-selected bot jobs. Describe any goal in the **Bots** tab — or type `build a bot to …` in any chat — and U1 AI researches the web, designs a custom autonomous bot with safety/risk guardrails, and saves it ready to launch.
-- **Project-Aware Coding Assistant** — Inspects repository stack, config files, and real `package.json` verify/test/build scripts, generates step-by-step engineering plans and risk checklists, and recommends your highest-performing coding model.
-- **Built-In Full-App Optimizer** — Measures real local hardware fit, response throughput, `dist/` bundle/chunk sizes, and runtime settings, offering 1-click reversible safe optimizations without touching spend or privacy limits.
+## 📸 Screenshots
 
-### Mission Control, Studio & Companion Experience
-- **Mission Control Operations Hub** — Security & Adversarial Guard Self-Test, CycloneDX 1.5 SBOM, Studio & Research Provenance (APA 7/BibTeX zero-fabrication citations, Mermaid repo diagrams), Workflows & Time Machine snapshots, Life/SM-2 Learning, Business/Stats/Legal tools, Enterprise RBAC/Sovereignty, Media Studio (`.cube` 3D LUTs, WAV/MIDI synth, procedural worlds), Live Workspace (floating mini-window, live annotation canvas, adaptive media ladder), and Local Vision Analyzer.
-- **Installable Phone Companion PWA** — Pair over your local network with offline shell support (`phone-manifest.webmanifest` + `phone-sw.js`).
+<table>
+  <tr>
+    <td><img src="docs/redesign/dark-02-chat.png" alt="Chat"><p align="center"><b>Chat</b></p></td>
+    <td><img src="docs/redesign/dark-03-models.png" alt="Models"><p align="center"><b>Models</b>: best picks for your Mac</p></td>
+  </tr>
+  <tr>
+    <td><img src="docs/redesign/dark-04-connectors.png" alt="Connectors"><p align="center"><b>Plugins and connectors</b></p></td>
+    <td><img src="docs/redesign/dark-09-mission.png" alt="Mission Control"><p align="center"><b>Mission Control</b></p></td>
+  </tr>
+  <tr>
+    <td><img src="docs/redesign/dark-07-command.png" alt="Command palette"><p align="center"><b>Command palette</b></p></td>
+    <td><img src="docs/redesign/dark-05-settings.png" alt="Settings"><p align="center"><b>Settings</b></p></td>
+  </tr>
+  <tr>
+    <td colspan="2"><img src="docs/redesign/light-01-home.png" alt="Light theme"><p align="center"><b>Light theme</b></p></td>
+  </tr>
+</table>
 
 ---
 
