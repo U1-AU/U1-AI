@@ -2714,14 +2714,16 @@
         "server/trustCenter.ts",
         "server/cortex.ts",
         "server/routes/trust.ts",
-        "server/index.ts"
+        "server/index.ts",
+        "server/cloudGuard.ts"
       ],
       "testFiles": [
         "tests/trustCenter.test.ts",
         "tests/cortex.test.ts",
-        "tests/p0Acceptance.test.ts"
+        "tests/p0Acceptance.test.ts",
+        "tests/cloudGuard.test.ts"
       ],
-      "evidence": "Privacy Lens preflight & DLP scanner, EmergencyStopController kill switch, simulation-only financial risk gate, verified AU/US/UK/NZ/Global crisis referral directory, and scoped Cortex memory with conflict resolution & temp-session isolation verified (11/11 tests). Wave 13: the outbound gateway now also detects Stripe, Google, Hugging Face, Groq, xAI and Slack keys, AWS secret keys, webhook URLs and connection strings with passwords; verified in tests/p0Acceptance.test.ts.",
+      "evidence": "Privacy Lens preflight & DLP scanner, EmergencyStopController kill switch, simulation-only financial risk gate, verified AU/US/UK/NZ/Global crisis referral directory, and scoped Cortex memory with conflict resolution & temp-session isolation verified (11/11 tests). Wave 13: the outbound gateway now also detects Stripe, Google, Hugging Face, Groq, xAI and Slack keys, AWS secret keys, webhook URLs and connection strings with passwords; verified in tests/p0Acceptance.test.ts. Wave 15: the secret filter now runs on every request to a model that runs online (server/cloudGuard.ts in streamProviderChat).",
       "blockers": [],
       "nextAction": "Expose Trust Centre & Cortex inspector in Mission Control UI."
     },
@@ -3043,14 +3045,16 @@
         "server/trustCenter.ts",
         "server/cortex.ts",
         "server/routes/trust.ts",
-        "server/index.ts"
+        "server/index.ts",
+        "server/cloudGuard.ts"
       ],
       "testFiles": [
         "tests/trustCenter.test.ts",
         "tests/cortex.test.ts",
-        "tests/p0Acceptance.test.ts"
+        "tests/p0Acceptance.test.ts",
+        "tests/cloudGuard.test.ts"
       ],
-      "evidence": "Privacy Lens preflight & DLP scanner, EmergencyStopController kill switch, simulation-only financial risk gate, verified AU/US/UK/NZ/Global crisis referral directory, and scoped Cortex memory with conflict resolution & temp-session isolation verified (11/11 tests). Wave 13: DLP detects Stripe, Google, Hugging Face, Groq, xAI and Slack keys, AWS secret keys, webhook URLs and connection strings with passwords; verified in tests/p0Acceptance.test.ts.",
+      "evidence": "Privacy Lens preflight & DLP scanner, EmergencyStopController kill switch, simulation-only financial risk gate, verified AU/US/UK/NZ/Global crisis referral directory, and scoped Cortex memory with conflict resolution & temp-session isolation verified (11/11 tests). Wave 13: DLP detects Stripe, Google, Hugging Face, Groq, xAI and Slack keys, AWS secret keys, webhook URLs and connection strings with passwords; verified in tests/p0Acceptance.test.ts. Wave 15: the secret filter now runs on every request to a model that runs online (server/cloudGuard.ts in streamProviderChat).",
       "blockers": [],
       "nextAction": "Expose Trust Centre & Cortex inspector in Mission Control UI."
     },
