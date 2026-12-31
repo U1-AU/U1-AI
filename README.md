@@ -1,14 +1,15 @@
-<h1 align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/images/u1-ai-horizontal-dark-background.svg">
-    <img src="docs/images/u1-ai-horizontal-light-background.svg" width="300" alt="U1 AI">
-  </picture>
-</h1>
+<p align="center">
+  <img src="docs/images/u1-ai-hero.svg" width="100%" alt="U1 AI">
+</p>
 
 <h3 align="center">Your private AI workspace for the Mac: chat, code, models and automation, on your own computer.</h3>
 
 <p align="center">
-  <a href="https://github.com/U1-AU/U1-AI/releases/tag/latest"><img alt="Download for macOS" src="https://img.shields.io/badge/Download-macOS%20App-7b5cff?style=for-the-badge&logo=apple&logoColor=white"></a>
+  <a href="https://github.com/U1-AU/U1-AI/releases/download/latest/U1-Ai-macos-arm64.dmg"><img alt="Download for Apple Silicon" src="https://img.shields.io/badge/%E2%AC%87%20Download-Apple%20Silicon-7b5cff?style=for-the-badge&logo=apple&logoColor=white"></a>
+  <a href="https://github.com/U1-AU/U1-AI/releases/download/latest/U1-Ai-macos-x64.dmg"><img alt="Download for Intel Macs" src="https://img.shields.io/badge/%E2%AC%87%20Download-Intel%20Mac-3d8bff?style=for-the-badge&logo=apple&logoColor=white"></a>
+</p>
+
+<p align="center">
   <a href="https://github.com/U1-AU/U1-AI/actions/workflows/tests.yml"><img alt="Tests" src="https://img.shields.io/github/actions/workflow/status/U1-AU/U1-AI/tests.yml?branch=main&style=for-the-badge&label=Tests&logo=githubactions&logoColor=white"></a>
   <img alt="Local first" src="https://img.shields.io/badge/Local--first-127.0.0.1%20only-22c55e?style=for-the-badge&logo=lock&logoColor=white">
 </p>
