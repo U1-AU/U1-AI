@@ -2,15 +2,15 @@
   "schemaVersion": "1.0.0",
   "total": 646,
   "byEvidenceClass": {
-    "id-tested": 20,
-    "shared-test": 540,
+    "id-tested": 32,
+    "shared-test": 528,
     "docs-only": 42,
     "needs-device": 20,
     "needs-outside-approval": 24
   },
   "p0ByEvidenceClass": {
-    "id-tested": 9,
-    "shared-test": 37,
+    "id-tested": 21,
+    "shared-test": 25,
     "docs-only": 10,
     "needs-device": 0,
     "needs-outside-approval": 1
@@ -922,7 +922,7 @@
       "id": "U1-0113",
       "title": "Encryption",
       "priority": "P0",
-      "evidenceClass": "shared-test",
+      "evidenceClass": "id-tested",
       "widestTestShare": 79,
       "codexStatus": "partial_verified_slice"
     },
@@ -930,7 +930,7 @@
       "id": "U1-0114",
       "title": "Key management",
       "priority": "P0",
-      "evidenceClass": "shared-test",
+      "evidenceClass": "id-tested",
       "widestTestShare": 79,
       "codexStatus": "partial_verified_slice"
     },
@@ -938,7 +938,7 @@
       "id": "U1-0115",
       "title": "Authentication",
       "priority": "P0",
-      "evidenceClass": "shared-test",
+      "evidenceClass": "id-tested",
       "widestTestShare": 36,
       "codexStatus": "unassessed"
     },
@@ -946,7 +946,7 @@
       "id": "U1-0116",
       "title": "App hardening",
       "priority": "P0",
-      "evidenceClass": "shared-test",
+      "evidenceClass": "id-tested",
       "widestTestShare": 123,
       "codexStatus": "unassessed"
     },
@@ -954,8 +954,8 @@
       "id": "U1-0117",
       "title": "Electron security",
       "priority": "P0",
-      "evidenceClass": "shared-test",
-      "widestTestShare": 3,
+      "evidenceClass": "id-tested",
+      "widestTestShare": 12,
       "codexStatus": "unassessed"
     },
     {
@@ -994,7 +994,7 @@
       "id": "U1-0122",
       "title": "Prompt injection",
       "priority": "P0",
-      "evidenceClass": "shared-test",
+      "evidenceClass": "id-tested",
       "widestTestShare": 123,
       "codexStatus": "unassessed"
     },
@@ -1034,7 +1034,7 @@
       "id": "U1-0127",
       "title": "File security",
       "priority": "P0",
-      "evidenceClass": "shared-test",
+      "evidenceClass": "id-tested",
       "widestTestShare": 36,
       "codexStatus": "unassessed"
     },
@@ -1050,7 +1050,7 @@
       "id": "U1-0129",
       "title": "Dependency supply chain",
       "priority": "P0",
-      "evidenceClass": "shared-test",
+      "evidenceClass": "id-tested",
       "widestTestShare": 14,
       "codexStatus": "unassessed"
     },
@@ -1058,7 +1058,7 @@
       "id": "U1-0130",
       "title": "Plugin security",
       "priority": "P0",
-      "evidenceClass": "shared-test",
+      "evidenceClass": "id-tested",
       "widestTestShare": 123,
       "codexStatus": "unassessed"
     },
@@ -1082,7 +1082,7 @@
       "id": "U1-0133",
       "title": "Database security",
       "priority": "P0",
-      "evidenceClass": "shared-test",
+      "evidenceClass": "id-tested",
       "widestTestShare": 79,
       "codexStatus": "unassessed"
     },
@@ -1122,7 +1122,7 @@
       "id": "U1-0138",
       "title": "Backup",
       "priority": "P0",
-      "evidenceClass": "shared-test",
+      "evidenceClass": "id-tested",
       "widestTestShare": 18,
       "codexStatus": "partial_verified_slice"
     },
@@ -5130,7 +5130,7 @@
       "id": "U1-0639",
       "title": "Implement encrypted local data storage with authenticated encryption, OS keychain-backed keys, tested migration, recovery and backups; never silently discard existing data",
       "priority": "P0",
-      "evidenceClass": "shared-test",
+      "evidenceClass": "id-tested",
       "widestTestShare": 79,
       "codexStatus": null
     },

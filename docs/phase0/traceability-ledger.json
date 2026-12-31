@@ -2534,9 +2534,10 @@
       "testFiles": [
         "tests/encryptedStorage.test.ts",
         "tests/secrets.test.ts",
-        "tests/chats.test.ts"
+        "tests/chats.test.ts",
+        "tests/p0Wave14.test.ts"
       ],
-      "evidence": "AES-256-GCM envelope encryption with AAD row binding, scrypt recovery-key wrapping, atomic SHA-256 migration & rollback, and non-destructive locked-key guards verified (9/9 tests).",
+      "evidence": "AES-256-GCM envelope encryption with AAD row binding, scrypt recovery-key wrapping, atomic SHA-256 migration & rollback, and non-destructive locked-key guards verified (9/9 tests). Wave 14: independent acceptance test in tests/p0Wave14.test.ts.",
       "blockers": [],
       "nextAction": "Wire automatic migration opt-in prompt in Settings UI."
     },
@@ -2555,9 +2556,10 @@
       "testFiles": [
         "tests/encryptedStorage.test.ts",
         "tests/secrets.test.ts",
-        "tests/chats.test.ts"
+        "tests/chats.test.ts",
+        "tests/p0Wave14.test.ts"
       ],
-      "evidence": "AES-256-GCM envelope encryption with AAD row binding, scrypt recovery-key wrapping, atomic SHA-256 migration & rollback, and non-destructive locked-key guards verified (9/9 tests).",
+      "evidence": "AES-256-GCM envelope encryption with AAD row binding, scrypt recovery-key wrapping, atomic SHA-256 migration & rollback, and non-destructive locked-key guards verified (9/9 tests). Wave 14: independent acceptance test in tests/p0Wave14.test.ts.",
       "blockers": [],
       "nextAction": "Wire automatic migration opt-in prompt in Settings UI."
     },
@@ -2575,9 +2577,10 @@
       ],
       "testFiles": [
         "tests/protection.test.ts",
-        "tests/phone.test.ts"
+        "tests/phone.test.ts",
+        "tests/p0Wave14.test.ts"
       ],
-      "evidence": "Timing-safe launch key cookie/header and paired phone tokens verified.",
+      "evidence": "Timing-safe launch key cookie/header and paired phone tokens verified. Wave 14: independent acceptance test in tests/p0Wave14.test.ts.",
       "blockers": [],
       "nextAction": "Add token expiry/revocation controls for paired remote devices."
     },
@@ -2599,9 +2602,10 @@
       "testFiles": [
         "tests/securitySuite.test.ts",
         "tests/trustCenter.test.ts",
-        "tests/protection.test.ts"
+        "tests/protection.test.ts",
+        "tests/p0Wave14.test.ts"
       ],
-      "evidence": "Implemented and verified in Wave 3A Security Suite (URL phishing/homograph analyzer, QuarantineStore, live adversarial guard harness, incident containment + SHA-256 redacted forensic bundle, cyber safety filter, CycloneDX 1.5 SBOM) plus loopback/CSP/SSRF/DLP guards.",
+      "evidence": "Implemented and verified in Wave 3A Security Suite (URL phishing/homograph analyzer, QuarantineStore, live adversarial guard harness, incident containment + SHA-256 redacted forensic bundle, cyber safety filter, CycloneDX 1.5 SBOM) plus loopback/CSP/SSRF/DLP guards. Wave 14: independent acceptance test in tests/p0Wave14.test.ts.",
       "blockers": [],
       "nextAction": "Maintain regression coverage across CI and future releases."
     },
@@ -2621,9 +2625,10 @@
       "testFiles": [
         "tests/packaged.test.ts",
         "tests/electron-permissions.test.ts",
-        "tests/startup.test.ts"
+        "tests/startup.test.ts",
+        "tests/p0Wave14.test.ts"
       ],
-      "evidence": "contextIsolation=true, nodeIntegration=false, sandbox=true, explicit capture consent, and authenticated readiness verified.",
+      "evidence": "contextIsolation=true, nodeIntegration=false, sandbox=true, explicit capture consent, and authenticated readiness verified. Wave 14: independent acceptance test in tests/p0Wave14.test.ts.",
       "blockers": [],
       "nextAction": "Require explicit per-session capture consent and tighten CSP."
     },
@@ -2738,9 +2743,10 @@
       "testFiles": [
         "tests/ecosystemResilience.test.ts",
         "tests/securitySuite.test.ts",
-        "tests/startupGuard.test.ts"
+        "tests/startupGuard.test.ts",
+        "tests/p0Wave14.test.ts"
       ],
-      "evidence": "Implemented and verified in Wave 5B Ecosystem Resilience Suite & Mission Control Suites UI (multi-model consensus synthesizer, high-resolution SpanProfiler, HMAC-signed short-lived scoped credentials with instant revocation, distributed WorkerPoolCoordinator with failover, media privacy/biometrics consent gate, marketplace manifest validator, public token risk scanner, external comms human-approval gate, DR backup round-trip verifier, and published arm64/x64 macOS DMG/ZIP releases).",
+      "evidence": "Implemented and verified in Wave 5B Ecosystem Resilience Suite & Mission Control Suites UI (multi-model consensus synthesizer, high-resolution SpanProfiler, HMAC-signed short-lived scoped credentials with instant revocation, distributed WorkerPoolCoordinator with failover, media privacy/biometrics consent gate, marketplace manifest validator, public token risk scanner, external comms human-approval gate, DR backup round-trip verifier, and published arm64/x64 macOS DMG/ZIP releases). Wave 14: markOutside now neutralises spaced, entity-encoded, full-width and invisible-character spellings of its tag.",
       "blockers": [],
       "nextAction": "Maintain regression coverage across npm run verify and CI."
     },
@@ -2853,9 +2859,10 @@
         "server/security.ts"
       ],
       "testFiles": [
-        "tests/protection.test.ts"
+        "tests/protection.test.ts",
+        "tests/p0Wave14.test.ts"
       ],
-      "evidence": "resolveSafePath blocks traversal and secret files (.env, etc.).",
+      "evidence": "resolveSafePath blocks traversal and secret files (.env, etc.). Wave 14: .npmrc, .netrc, .pgpass, .git-credentials, .htpasswd, .envrc, kubeconfig, Terraform state/vars and files inside .ssh/.aws/.gnupg/.kube/.docker folders are now sensitive; paths with a null character are refused.",
       "blockers": [],
       "nextAction": "Add symlink-race and archive-extraction fuzz tests."
     },
@@ -2897,9 +2904,10 @@
       ],
       "testFiles": [
         "tests/upkeep.test.ts",
-        "tests/saveAs.test.ts"
+        "tests/saveAs.test.ts",
+        "tests/p0Wave14.test.ts"
       ],
-      "evidence": "Overrode image-size to ^2.4.0; npm audit reports 0 vulnerabilities across all severities.",
+      "evidence": "Overrode image-size to ^2.4.0; npm audit reports 0 vulnerabilities across all severities. Wave 14: npm audit fix moved minimatch to 11.0.31 (0 vulnerabilities).",
       "blockers": [],
       "nextAction": "Add automated npm audit check and SBOM generation to CI."
     },
@@ -2921,9 +2929,10 @@
       "testFiles": [
         "tests/securitySuite.test.ts",
         "tests/trustCenter.test.ts",
-        "tests/protection.test.ts"
+        "tests/protection.test.ts",
+        "tests/p0Wave14.test.ts"
       ],
-      "evidence": "Implemented and verified in Wave 3A Security Suite (URL phishing/homograph analyzer, QuarantineStore, live adversarial guard harness, incident containment + SHA-256 redacted forensic bundle, cyber safety filter, CycloneDX 1.5 SBOM) plus loopback/CSP/SSRF/DLP guards.",
+      "evidence": "Implemented and verified in Wave 3A Security Suite (URL phishing/homograph analyzer, QuarantineStore, live adversarial guard harness, incident containment + SHA-256 redacted forensic bundle, cyber safety filter, CycloneDX 1.5 SBOM) plus loopback/CSP/SSRF/DLP guards. Wave 14: independent acceptance test in tests/p0Wave14.test.ts.",
       "blockers": [],
       "nextAction": "Maintain regression coverage across CI and future releases."
     },
@@ -2992,9 +3001,10 @@
       "testFiles": [
         "tests/encryptedStorage.test.ts",
         "tests/secrets.test.ts",
-        "tests/chats.test.ts"
+        "tests/chats.test.ts",
+        "tests/p0Wave14.test.ts"
       ],
-      "evidence": "AES-256-GCM envelope encryption with AAD row binding, scrypt recovery-key wrapping, atomic SHA-256 migration & rollback, and non-destructive locked-key guards verified (9/9 tests).",
+      "evidence": "AES-256-GCM envelope encryption with AAD row binding, scrypt recovery-key wrapping, atomic SHA-256 migration & rollback, and non-destructive locked-key guards verified (9/9 tests). Wave 14: independent acceptance test in tests/p0Wave14.test.ts.",
       "blockers": [],
       "nextAction": "Wire automatic migration opt-in prompt in Settings UI."
     },
@@ -3107,9 +3117,10 @@
       ],
       "testFiles": [
         "tests/backup.test.ts",
-        "tests/backup-policy.test.ts"
+        "tests/backup-policy.test.ts",
+        "tests/p0Wave14.test.ts"
       ],
-      "evidence": "Encrypted backups required by default with explicit consent gate for unencrypted exports (PR #7).",
+      "evidence": "Encrypted backups required by default with explicit consent gate for unencrypted exports (PR #7). Wave 14: independent acceptance test in tests/p0Wave14.test.ts.",
       "blockers": [],
       "nextAction": "Require encrypted backups by default and test full recovery workflow."
     },
@@ -14939,9 +14950,10 @@
       "testFiles": [
         "tests/encryptedStorage.test.ts",
         "tests/secrets.test.ts",
-        "tests/chats.test.ts"
+        "tests/chats.test.ts",
+        "tests/p0Wave14.test.ts"
       ],
-      "evidence": "AES-256-GCM envelope encryption with AAD row binding, scrypt recovery-key wrapping, atomic SHA-256 migration & rollback, and non-destructive locked-key guards verified (9/9 tests).",
+      "evidence": "AES-256-GCM envelope encryption with AAD row binding, scrypt recovery-key wrapping, atomic SHA-256 migration & rollback, and non-destructive locked-key guards verified (9/9 tests). Wave 14: independent acceptance test in tests/p0Wave14.test.ts.",
       "blockers": [],
       "nextAction": "Wire automatic migration opt-in prompt in Settings UI."
     },
