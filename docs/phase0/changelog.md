@@ -1,5 +1,10 @@
 # U1 AI — Phase 0, 1, 2 & 3 Changelog & Verified Evidence Log
 
+## 2026-12-31 — Mega Swarm Wave 15: Secret Filter for Cloud Models and a One-Step Mac Installer
+
+- **Secret filter on (U1-0121, U1-0135):** every request to a model that runs online now passes through `server/cloudGuard.ts`, which replaces API keys, tokens, private keys, card numbers, webhook URLs and passwords in connection strings with `[REDACTED:...]` in messages and tool arguments. Models on this computer still see the text as written. Tests: `tests/cloudGuard.test.ts`.
+- **Mac installer without a developer account:** `Install U1 AI.command` now runs `scripts/install-release-app.sh`, which downloads the newest release build for this Mac, checks it against the release SHA-256, installs it into `/Applications`, clears the download quarantine so macOS opens it without the Open Anyway step, and puts a U1 Ai launcher on the Desktop. Building from source stays available in `scripts/install-on-mac-desktop.sh`. Tests: `tests/installer.test.ts`.
+
 ## 2026-12-31 — Mega Swarm Wave 14: P0 Acceptance Tests, Secret Files and a Mac Launch Check
 
 - **P0 acceptance tests (`tests/p0Wave14.test.ts`):** independent tests now name U1-0113, U1-0114, U1-0115, U1-0116, U1-0117, U1-0122, U1-0127, U1-0129, U1-0130, U1-0133, U1-0138 and U1-0639. The ledger audit now counts 21 of 57 P0 requirements with a test of their own (Wave 13: 9).
