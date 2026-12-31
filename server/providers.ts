@@ -16,6 +16,7 @@ import { resultForModel } from './outside.js';
 import { costOf } from '../shared/prices.js';
 import { contextFor } from './contextSize.js';
 import { cloudProviderOf, localEfforts, MISSING_MODEL, runsOnline } from '../shared/models.js';
+import { redactForCloud } from './cloudGuard.js';
 import { streamCloudChat } from './cloud.js';
 import { patientPost } from './patient.js';
 import { getHardwareProfile } from './system.js';
@@ -695,6 +696,14 @@ export async function streamProviderChat(params: ChatParams): Promise<StreamTurn
     onThinking: delta => { note(delta); original.onThinking(delta); },
   };
   if (cloudProviderOf(params.model)) assertWithinLimit(params.model);
+  // Secret filter: a model that runs online never receives keys, tokens or passwords from the chat.
+  if (runsOnline(params.model)) {
+    const { messages, redacted } = redactForCloud(params.messages);
+    if (redacted) {
+      params = { ...params, messages };
+      console.warn(`Secret filter: removed ${redacted} secret${redacted === 1 ? '' : 's'} before sending to ${params.model}.`);
+    }
+  }
   const result = cloudProviderOf(params.model)
     ? await countedCloudChat(params)
     : params.settings.provider === 'local_api'
