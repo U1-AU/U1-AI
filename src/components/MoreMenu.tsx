@@ -27,7 +27,7 @@ export function MoreMenu({ items, label = 'More' }: { items: MenuItem[]; label?:
   return (
     <span
       ref={box}
-      className="answer-more"
+      className="chat-more"
       onKeyDown={(event) => {
         if (!open) return;
         if (event.key === 'Escape') {
@@ -43,6 +43,7 @@ export function MoreMenu({ items, label = 'More' }: { items: MenuItem[]; label?:
     >
       <button
         type="button"
+        className="chat-act"
         title={label}
         aria-label={label}
         aria-haspopup="menu"
@@ -55,7 +56,7 @@ export function MoreMenu({ items, label = 'More' }: { items: MenuItem[]; label?:
         <Ellipsis />
       </button>
       {open && (
-        <span role="menu" data-up={up}>
+        <span role="menu" className="chat-pop" data-up={up}>
           {items.map(({ icon: Icon, label: name, run }) => (
             <button
               key={name}

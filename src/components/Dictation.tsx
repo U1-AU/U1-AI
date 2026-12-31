@@ -10,6 +10,7 @@ declare global {
 }
 
 const BARS = 22;
+const WORDS = { opening: 'Opening the microphone', listening: 'Listening', writing: 'Writing it down' } as const;
 
 /** The strip that shows while U1 writes down what you say, for the app that you are in. */
 export function Dictation() {
@@ -18,6 +19,8 @@ export function Dictation() {
   const bars = useRef<HTMLSpanElement>(null);
   useEffect(() => {
     document.documentElement.classList.add('dictation-page');
+    // Each bar waits a little longer than the one before, so the wave travels while U1 writes.
+    bars.current?.childNodes.forEach((bar, index) => (bar as HTMLElement).style.setProperty('--at', String(index * 40)));
     let recording: Recording | undefined;
     const levels = Array.from({ length: BARS }, () => 0);
     window.u1Dictation = {
@@ -45,15 +48,14 @@ export function Dictation() {
   }, []);
   const tell = (what: 'finish' | 'cancel') => location.assign(`u1dictation:${what}`);
   return (
-    <main className="dictation" data-stage={stage} role="status">
-      {stage === 'said' ? <p>{said}</p> : <b>{{ opening: 'Opening the microphone', listening: 'Listening', writing: 'Writing it down' }[stage]}</b>}
-      {stage !== 'said' && (
-        <span className="dictation-bars" ref={bars} aria-hidden="true">
-          {Array.from({ length: BARS }, (_, index) => (
-            <i key={index} style={{ "--at": index * 40 } as React.CSSProperties} />
-          ))}
-        </span>
-      )}
+    <main className="ov-dictation" data-stage={stage} role="status">
+      <i className="ov-dictation-dot" aria-hidden="true" />
+      {stage === 'said' ? <p>{said}</p> : <b>{WORDS[stage]}</b>}
+      <span className="ov-dictation-bars" ref={bars} aria-hidden="true" hidden={stage === 'said'}>
+        {Array.from({ length: BARS }, (_, index) => (
+          <i key={index} />
+        ))}
+      </span>
       {stage === 'listening' && (
         <button type="button" data-main aria-label="Finish and write it" title="Finish (Option+Shift+Space)" onClick={() => tell('finish')}>
           <Check />

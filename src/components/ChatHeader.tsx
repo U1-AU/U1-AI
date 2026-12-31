@@ -1,5 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { Brain, Ellipsis, FolderOpen, Layers, PanelLeft } from 'lucide-react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { moveBetween } from '../lib/focus';
+import { Brain, Ellipsis, FolderClosed, FolderOpen, Layers, PanelLeft } from 'lucide-react';
 import { showSettingsPart } from './SettingsPart';
 import { UpdateReadyBanner } from './UpdateReadyBanner';
 
@@ -66,58 +68,81 @@ export function ChatHeader({
   }, []);
 
   return (
-    <header className="code-head">
+    <header className="chat-head">
       <SidebarButton onOpen={onOpenSidebar} />
-      <strong>{title}</strong>
-      {project && <span className="muted">{project}</span>}
-      <span className="grow" />
+      <div className="chat-head-title">
+        <motion.strong key={title} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} transition={{ type: 'spring', stiffness: 420, damping: 34 }}>
+          {title}
+        </motion.strong>
+        {project && (
+          <span className="chat-head-project">
+            <FolderClosed aria-hidden="true" />
+            {project}
+          </span>
+        )}
+      </div>
+      <span className="chat-head-grow" />
       <UpdateReadyBanner />
       <button
         type="button"
-        className="btn quiet"
-        title={`Active brain: ${brainName}${autoSwitchEnabled ? ' (Auto Chat↔Code)' : ''} — Click to open Brain settings`}
+        className="chat-head-btn"
+        title={`Brain: ${brainName}${autoSwitchEnabled ? ', switches between chat and code by itself' : ''}. Open Brain settings.`}
         aria-label={`Active brain: ${brainName}. Open Brain settings.`}
         onClick={() => showSettingsPart('Brain')}
       >
-        <Brain /> <span>Brain · {brainName}</span>
+        <Brain aria-hidden="true" /> <span>{brainName}</span>
       </button>
       {artifactCount > 0 && (
-        <button type="button" className="btn quiet" onClick={onCanvas}>
-          <Layers /> <span>Canvas</span>
+        <button type="button" className="chat-head-btn" onClick={onCanvas}>
+          <Layers aria-hidden="true" /> <span>Canvas</span>
+          <small className="num">{artifactCount}</small>
         </button>
       )}
-      <button
-        type="button"
-        className="btn quiet"
-        title="Open a workspace folder. This chat then switches to Code mode."
-        onClick={onOpenFolder}
-      >
-        <FolderOpen /> <span>Work in a folder</span>
+      <button type="button" className="chat-head-btn" title="Open a workspace folder. This chat then switches to Code mode." onClick={onOpenFolder}>
+        <FolderOpen aria-hidden="true" /> <span>Work in a folder</span>
       </button>
-      <div className="place">
-        <button type="button" aria-label="More actions" aria-expanded={open} onClick={() => setOpen(!open)}>
-          <Ellipsis />
+      <div className="chat-head-more">
+        <button type="button" className="chat-head-btn" data-icon aria-label="More actions" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}>
+          <Ellipsis aria-hidden="true" />
         </button>
-        {open && (
-          <>
-            <button className="menu-shade" aria-label="Close menu" onClick={() => setOpen(false)} />
-            <div className="menu more-menu">
-              {actions.map((action) => (
-                <button
-                  key={action.label}
-                  type="button"
-                  disabled={action.disabled}
-                  onClick={() => {
-                    setOpen(false);
-                    action.run();
-                  }}
-                >
-                  {action.label}
-                </button>
-              ))}
-            </div>
-          </>
-        )}
+        <AnimatePresence>
+          {open && (
+            <>
+              <button type="button" className="chat-shade" aria-label="Close menu" onClick={() => setOpen(false)} />
+              <motion.div
+                className="chat-pop chat-head-menu"
+                role="menu"
+                initial={{ opacity: 0, y: -6, scale: 0.97 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: -4, scale: 0.98, transition: { duration: 0.12 } }}
+                transition={{ type: 'spring', stiffness: 520, damping: 36 }}
+                onKeyDown={(event) => {
+                  if (event.key === 'Escape') setOpen(false);
+                  if (event.key === 'ArrowDown' || event.key === 'ArrowUp') moveBetween(event, [...event.currentTarget.querySelectorAll<HTMLElement>('[role="menuitem"]:not(:disabled)')]);
+                }}
+              >
+                {actions.map((action) => {
+                  const [label, keys] = action.label.split(/\s{2,}/);
+                  return (
+                    <button
+                      key={action.label}
+                      type="button"
+                      role="menuitem"
+                      disabled={action.disabled}
+                      onClick={() => {
+                        setOpen(false);
+                        action.run();
+                      }}
+                    >
+                      <span>{label}</span>
+                      {keys && <kbd>{keys}</kbd>}
+                    </button>
+                  );
+                })}
+              </motion.div>
+            </>
+          )}
+        </AnimatePresence>
       </div>
     </header>
   );

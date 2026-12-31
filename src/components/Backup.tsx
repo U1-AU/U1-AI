@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { Download, Lock, Upload } from 'lucide-react';
+import { Archive, Download, Lock, Upload } from 'lucide-react';
 import type { BackupState } from '../../shared/types';
 import { sure } from './Sure';
+import { Actions, Card, Field, Note, Row } from './settings/kit';
 
 const when = (time: number) => new Date(time).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
 
@@ -146,47 +147,45 @@ export function Backup() {
   };
 
   return (
-    <div className="backup">
-      <p className="muted">Backups include chats, settings, memories, study and practice data, studio files, analytics, spending history and pictures. API keys, sign-ins and paired phones are left out.</p>
-      {state.waiting ? (
-        <div className="backup-ready">
-          <p>
-            <b>Ready.</b> Quit U1 AI and open it again to use the data of {when(state.waiting)}.
-          </p>
-          <button type="button" className="btn" disabled={Boolean(busy)} onClick={() => void run('cancel', () => update('/waiting', { method: 'DELETE' }))}>
-            Keep what I have
-          </button>
-        </div>
-      ) : (
-        <>
+    <>
+      <Card title="Backup file" icon={Archive}>
+        <Note>Backups hold chats, settings, memories, study and practice data, studio files, analytics, spending history and pictures. API keys, sign-ins and paired phones are left out.</Note>
+        {state.waiting ? (
+          <div className="st-callout" data-tone="aqua">
+            <p>
+              <b>Ready.</b> Quit U1 AI and open it again to use the data of {when(state.waiting)}.
+            </p>
+            <button type="button" className="btn" disabled={Boolean(busy)} onClick={() => void run('cancel', () => update('/waiting', { method: 'DELETE' }))}>
+              Keep what I have
+            </button>
+          </div>
+        ) : (
           <form
-            className="stack-form"
+            className="st-form"
             onSubmit={(event) => {
               event.preventDefault();
               void save();
             }}
           >
-            <label>
-              Backup password (encrypted by default)
+            <Field label="Backup password" hint="The file is encrypted with it. Keep it safe: U1 can't reset it or open the file without it.">
               <input type="password" autoComplete="new-password" required maxLength={200} value={password} onChange={(event) => setPassword(event.target.value)} />
-            </label>
-            <small>Keep this password safe. U1 cannot reset it or open the file without it.</small>
-            <div className="form-actions">
-              <button className="btn" disabled={Boolean(busy) || !password.trim()}>
+            </Field>
+            <Actions>
+              <button className="btn primary" disabled={Boolean(busy) || !password.trim()}>
                 <Download /> {busy === 'save' ? 'Saving…' : 'Save encrypted backup'}
               </button>
-              <button type="button" className="btn quiet" disabled={Boolean(busy)} onClick={() => picker.current?.click()}>
+              <button type="button" className="btn" disabled={Boolean(busy)} onClick={() => picker.current?.click()}>
                 <Upload /> {busy === 'restore' ? 'Reading…' : 'Use a backup'}
               </button>
-            </div>
-            <button
-              type="button"
-              className="link"
-              disabled={Boolean(busy)}
-              onClick={() => void sure('Export without encryption?', 'Export unencrypted', 'Anyone who obtains this file can read your backed-up data without a password. Only continue if you accept this risk.').then((yes) => yes ? save(true) : undefined)}
-            >
-              Export unencrypted…
-            </button>
+              <button
+                type="button"
+                className="btn quiet"
+                disabled={Boolean(busy)}
+                onClick={() => void sure('Export without encryption?', 'Export unencrypted', 'Anyone who obtains this file can read your backed-up data without a password. Only continue if you accept this risk.').then((yes) => (yes ? save(true) : undefined))}
+              >
+                Export unencrypted…
+              </button>
+            </Actions>
             <input
               ref={picker}
               type="file"
@@ -200,92 +199,81 @@ export function Backup() {
               }}
             />
           </form>
-          {file && locked && (
-            <form
-              className="stack-form"
-              onSubmit={(event) => {
-                event.preventDefault();
-                void restore(file, opening);
-              }}
-            >
-              <label>
-                Password of {file.name}
-                <input autoFocus type="password" autoComplete="off" value={opening} onChange={(event) => setOpening(event.target.value)} />
-              </label>
-              <div className="form-actions">
-                <button className="btn primary" disabled={Boolean(busy) || !opening}>
-                  Open
-                </button>
-              </div>
-            </form>
-          )}
-          {state.before && (
+        )}
+        {!state.waiting && file && locked && (
+          <form
+            className="st-form"
+            onSubmit={(event) => {
+              event.preventDefault();
+              void restore(file, opening);
+            }}
+          >
+            <Field label={`Password of ${file.name}`}>
+              <input autoFocus type="password" autoComplete="off" value={opening} onChange={(event) => setOpening(event.target.value)} />
+            </Field>
+            <Actions>
+              <button className="btn primary" disabled={Boolean(busy) || !opening}>
+                Open
+              </button>
+            </Actions>
+          </form>
+        )}
+        {!state.waiting && state.before && (
+          <Row as="div" label="Go back" hint={`To the data from before ${when(state.before)}.`}>
             <button
               type="button"
-              className="link"
+              className="btn"
               disabled={Boolean(busy)}
               onClick={() => void sure('Go back to the data from before the last backup was used?', 'Go back', 'What you have now is kept, so you can change your mind.').then((yes) => (yes ? run('undo', () => update('/undo', { method: 'POST' })) : undefined))}
             >
-              Go back to the data from before {when(state.before)}
+              Go back
             </button>
-          )}
-        </>
-      )}
-      {error && <p role="alert">{error}</p>}
+          </Row>
+        )}
+        {error && <Note tone="bad" role="alert">{error}</Note>}
+      </Card>
 
-      <section className="stack-form" aria-labelledby="encrypted-vault-heading" style={{ marginTop: '1.5rem', paddingTop: '1.25rem', borderTop: '1px solid var(--border, rgba(255,255,255,0.12))' }}>
-        <h3 id="encrypted-vault-heading" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', margin: 0 }}>
-          <Lock size={16} /> Encrypted Backup Vault (AES-256-GCM)
-        </h3>
-        <p className="muted">Export or restore a portable, integrity-checked <code>.u1vault.json</code> vault encrypted with scrypt + AES-256-GCM.</p>
-        <label>
-          Vault passphrase (minimum 8 characters)
+      <Card title="Encrypted vault" icon={Lock}>
+        <Note>A portable, integrity-checked <code>.u1vault.json</code> file, locked with your passphrase (scrypt and AES-256-GCM).</Note>
+        <div className="st-form">
+          <Field label="Vault passphrase" hint="At least 8 characters.">
+            <input
+              type="password"
+              autoComplete="new-password"
+              minLength={8}
+              maxLength={200}
+              placeholder="At least 8 characters"
+              value={vaultPassphrase}
+              onChange={(event) => {
+                setVaultPassphrase(event.target.value);
+                if (vaultError) setVaultError('');
+              }}
+            />
+          </Field>
+          <Actions>
+            <button type="button" className="btn" disabled={Boolean(vaultBusy) || vaultPassphrase.length < 8} onClick={() => void exportVault()}>
+              <Download /> {vaultBusy === 'export' ? 'Encrypting…' : 'Download the vault'}
+            </button>
+            <button type="button" className="btn quiet" disabled={Boolean(vaultBusy) || vaultPassphrase.length < 8} onClick={() => vaultPicker.current?.click()}>
+              <Upload /> {vaultBusy === 'import' ? 'Restoring…' : 'Restore a vault'}
+            </button>
+          </Actions>
           <input
-            type="password"
-            autoComplete="new-password"
-            minLength={8}
-            maxLength={200}
-            placeholder="Enter at least 8 characters"
-            value={vaultPassphrase}
+            ref={vaultPicker}
+            type="file"
+            hidden
+            accept=".u1vault.json,application/json"
+            aria-label="Encrypted backup vault file"
             onChange={(event) => {
-              setVaultPassphrase(event.target.value);
-              if (vaultError) setVaultError('');
+              const chosen = event.target.files?.[0];
+              event.target.value = '';
+              if (chosen) void importVault(chosen);
             }}
           />
-        </label>
-        <div className="form-actions">
-          <button
-            type="button"
-            className="btn"
-            disabled={Boolean(vaultBusy) || vaultPassphrase.length < 8}
-            onClick={() => void exportVault()}
-          >
-            <Download /> {vaultBusy === 'export' ? 'Encrypting…' : 'Download Encrypted .u1vault.json'}
-          </button>
-          <button
-            type="button"
-            className="btn quiet"
-            disabled={Boolean(vaultBusy) || vaultPassphrase.length < 8}
-            onClick={() => vaultPicker.current?.click()}
-          >
-            <Upload /> {vaultBusy === 'import' ? 'Restoring…' : 'Restore Encrypted Vault'}
-          </button>
         </div>
-        <input
-          ref={vaultPicker}
-          type="file"
-          hidden
-          accept=".u1vault.json,application/json"
-          aria-label="Encrypted backup vault file"
-          onChange={(event) => {
-            const chosen = event.target.files?.[0];
-            event.target.value = '';
-            if (chosen) void importVault(chosen);
-          }}
-        />
-        {vaultSuccess && <p role="status">{vaultSuccess}</p>}
-        {vaultError && <p role="alert">{vaultError}</p>}
-      </section>
-    </div>
+        {vaultSuccess && <Note tone="good" role="status">{vaultSuccess}</Note>}
+        {vaultError && <Note tone="bad" role="alert">{vaultError}</Note>}
+      </Card>
+    </>
   );
 }

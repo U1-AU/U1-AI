@@ -1,5 +1,6 @@
-import { useEffect, useState, type CSSProperties } from 'react';
-import { ArrowLeft, Bot as BotIcon, Download, ExternalLink, LoaderCircle, PackagePlus, Search, Terminal, Wand2 } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { ArrowLeft, BookOpen, Bot as BotIcon, Download, ExternalLink, LoaderCircle, PackagePlus, Sparkles, Terminal, Wand2 } from 'lucide-react';
 import type { InstalledPlugin } from '../../shared/plugins';
 import type { Pack, PackItem, StorePlugin } from '../../shared/pulls';
 import type { Library } from '../lib/useLibrary';
@@ -10,7 +11,9 @@ import { holds, PluginDetails, type RunPlugin } from './InstalledPlugins';
 import { OWN_PACKS, addPack, partsOf, type OwnPack } from '../lib/packs';
 import { ProgressBar } from './ProgressBar';
 import { sure } from './Sure';
-import { BrandIcon } from './BrandIcon';
+import { Badge, Panel } from '../ui';
+import { errorText } from './catalog/discover';
+import { Card, Grid, LogoTile, Note, Pills, Placeholders, SearchField, Section } from './catalog/parts';
 
 type Toast = (message: string, kind?: 'info' | 'success' | 'error') => void;
 
@@ -20,7 +23,6 @@ const KINDS = {
   command: { one: 'command', many: 'commands', Icon: Terminal },
 } as const;
 const PAGE = 24;
-const say = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
 const ownParts = (library: Library, pack: string) => partsOf(library.extras, pack);
 
@@ -30,22 +32,28 @@ function ItemRow({ item, checked, own, onCheck }: { item: PackItem; checked: boo
   const { Icon, one } = KINDS[item.kind];
   const read = () => {
     setOpen(!open);
-    if (text === undefined) readItem(item).then((file) => setText([file.note, file.instructions].filter(Boolean).join('\n\n')), (error) => setText(say(error)));
+    if (text === undefined) readItem(item).then((file) => setText([file.note, file.instructions].filter(Boolean).join('\n\n')), (error) => setText(errorText(error)));
   };
   return (
-    <li>
-      <label>
+    <li className="cat-part" data-open={open || undefined}>
+      <label className="cat-part-pick">
         <input type="checkbox" checked={checked} onChange={onCheck} />
-        <Icon />
-        <span>
+        <span className="cat-part-icon" aria-hidden="true">
+          <Icon />
+        </span>
+        <span className="cat-part-name">
           {item.name}
           <small>{own ? `${one}, pulled` : one}</small>
         </span>
       </label>
-      <button type="button" className="link" aria-expanded={open} onClick={read}>
-        {open ? 'Close' : 'Read'}
+      <button type="button" className="btn quiet" aria-expanded={open} onClick={read}>
+        <BookOpen /> {open ? 'Close' : 'Read'}
       </button>
-      {open && <pre className="custom-scroll" tabIndex={0}>{text ?? 'Reading…'}</pre>}
+      {open && (
+        <pre className="cat-part-text custom-scroll" tabIndex={0}>
+          {text ?? 'Reading…'}
+        </pre>
+      )}
     </li>
   );
 }
@@ -67,7 +75,7 @@ function Detail({ plugin, library, installed, run, onBack, onToast }: { plugin: 
         // A large collection would fill every menu, so then the person picks.
         if (found.items.length <= 30) setPicked(new Set(found.items.map((item) => item.link)));
       },
-      (failure) => alive && setError(say(failure)),
+      (failure) => alive && setError(errorText(failure)),
     );
     return () => {
       alive = false;
@@ -89,7 +97,7 @@ function Detail({ plugin, library, installed, run, onBack, onToast }: { plugin: 
       for (const { kind, item } of own) library.setExtras(await api.deleteExtra(kind, item.id));
       onToast(`Removed ${plugin.name}`, 'success');
     } catch (failure) {
-      onToast(say(failure), 'error');
+      onToast(errorText(failure), 'error');
     }
   };
   const chosen = pack?.items.filter((item) => picked.has(item.link)) ?? [];
@@ -98,32 +106,31 @@ function Detail({ plugin, library, installed, run, onBack, onToast }: { plugin: 
     return count ? [`${count} ${count === 1 ? KINDS[kind].one : KINDS[kind].many}`] : [];
   });
   return (
-    <section className="pack">
-      <button type="button" className="btn quiet" onClick={onBack}>
+    <motion.section className="cat-detail" aria-label={plugin.name} initial={{ opacity: 0, x: 16 }} animate={{ opacity: 1, x: 0 }} transition={{ type: 'spring', stiffness: 420, damping: 36 }}>
+      <button type="button" className="btn quiet cat-back" onClick={onBack}>
         <ArrowLeft /> All plugins
       </button>
-      <h3 className="store-name"><BrandIcon of={[plugin.name, plugin.by]} size={22} />{plugin.name}</h3>
-      <p>{installed?.about || plugin.about}</p>
-      <p className="muted">
-        By {plugin.by}
-        {installed ? `. ${holds(installed)}` : counts.length > 0 && `. It has ${counts.join(', ')}`}.{' '}
-        <a className="link" href={plugin.link} target="_blank" rel="noreferrer">
-          See it on GitHub <ExternalLink />
-        </a>
-      </p>
-      {error && <p role="alert">{error}</p>}
-      {!pack && !error && (
-        <p className="muted">
-          <LoaderCircle className="animate-spin" /> Looking inside…
-        </p>
-      )}
-      {installed ? (
-        <PluginDetails plugin={installed} run={run} />
-      ) : (
-        <div className="plugin-install">
+      <header className="cat-detail-hero">
+        <LogoTile of={[plugin.name, plugin.by]} size="xl" />
+        <div>
+          <h3 className="display">{plugin.name}</h3>
+          <p>{installed?.about || plugin.about}</p>
+          <p className="cat-detail-meta">
+            <span>By {plugin.by}</span>
+            {installed ? <span>{holds(installed)}</span> : counts.length > 0 && <span>{counts.join(', ')}</span>}
+            <a className="link" href={plugin.link} target="_blank" rel="noreferrer">
+              See it on GitHub <ExternalLink />
+            </a>
+          </p>
+        </div>
+        {installed ? (
+          <Badge tone="aqua" dot>
+            Installed
+          </Badge>
+        ) : (
           <button
             type="button"
-            className="btn primary"
+            className="btn primary cat-detail-install"
             disabled={installing}
             onClick={async () => {
               setInstalling(true);
@@ -131,65 +138,74 @@ function Detail({ plugin, library, installed, run, onBack, onToast }: { plugin: 
               setInstalling(false);
             }}
           >
-            {installing ? <LoaderCircle className="animate-spin" /> : <PackagePlus />}
+            {installing ? <LoaderCircle className="cat-spin" /> : <PackagePlus />}
             {installing ? 'Installing…' : 'Install'}
           </button>
-          <p className="muted">Keeps the plugin as it was made, with its scripts and connectors. Nothing in it runs until you allow it.</p>
-        </div>
+        )}
+      </header>
+      {!installed && <Note>Install keeps the plugin as it was made, with its scripts and connectors. Nothing in it runs until you allow it.</Note>}
+      {error && <Note alert>{error}</Note>}
+      {!pack && !error && (
+        <p className="cat-loading" role="status">
+          <LoaderCircle className="cat-spin" aria-hidden="true" /> Looking inside…
+        </p>
       )}
-      {pack && pack.items.length > 0 && !installed && (
-        <details className="pack-parts" open={own.length > 0}>
-          <summary>Or pull single parts that you can change</summary>
-          {(
-            <>
-              <div className="pack-actions">
-                <button type="button" className="btn primary" disabled={Boolean(progress) || !chosen.length} onClick={() => void pull(chosen)}>
-                  <Download />
-                  {chosen.length === pack.items.length ? 'Pull everything' : `Pull ${chosen.length}`}
-                </button>
-                {own.length > 0 && (
-                  <>
-                    <button type="button" className="btn" disabled={Boolean(progress)} onClick={() => void pull(pack.items.filter(has), true)}>
-                      Update
-                    </button>
-                    <button type="button" className="btn quiet" disabled={Boolean(progress)} onClick={() => void remove()}>
-                      Remove
-                    </button>
-                  </>
-                )}
-                <button type="button" className="link" onClick={() => setPicked(new Set(chosen.length === pack.items.length ? [] : pack.items.map((item) => item.link)))}>
-                  {chosen.length === pack.items.length ? 'Choose none' : 'Choose all'}
-                </button>
-              </div>
-              {progress && (
-                <p className="pack-progress" role="status">
-                  <ProgressBar percent={(progress.done / progress.of) * 100} label={`Pulling ${plugin.name}`} />
-                  <small>
-                    {progress.done} of {progress.of}
-                  </small>
-                </p>
+      {installed ? (
+        <Panel>
+          <PluginDetails plugin={installed} run={run} />
+        </Panel>
+      ) : (
+        pack &&
+        pack.items.length > 0 && (
+          <details className="cat-disclosure ui-panel" open={own.length > 0}>
+            <summary>Or pull single parts that you can change</summary>
+            <div className="cat-pack-actions">
+              <button type="button" className="btn primary" disabled={Boolean(progress) || !chosen.length} onClick={() => void pull(chosen)}>
+                <Download />
+                {chosen.length === pack.items.length ? 'Pull everything' : `Pull ${chosen.length}`}
+              </button>
+              {own.length > 0 && (
+                <>
+                  <button type="button" className="btn" disabled={Boolean(progress)} onClick={() => void pull(pack.items.filter(has), true)}>
+                    Update
+                  </button>
+                  <button type="button" className="btn quiet" disabled={Boolean(progress)} onClick={() => void remove()}>
+                    Remove
+                  </button>
+                </>
               )}
-              <p className="muted">These are instructions that steer a model. They are written by others, so read a part before you rely on it. An update replaces your own changes.</p>
-              <ul className="pack-list">
-                {pack.items.map((item) => (
-                  <ItemRow
-                    key={item.link}
-                    item={item}
-                    own={has(item)}
-                    checked={picked.has(item.link)}
-                    onCheck={() => {
-                      const next = new Set(picked);
-                      if (!next.delete(item.link)) next.add(item.link);
-                      setPicked(next);
-                    }}
-                  />
-                ))}
-              </ul>
-            </>
-          )}
-        </details>
+              <button type="button" className="link" onClick={() => setPicked(new Set(chosen.length === pack.items.length ? [] : pack.items.map((item) => item.link)))}>
+                {chosen.length === pack.items.length ? 'Choose none' : 'Choose all'}
+              </button>
+            </div>
+            {progress && (
+              <p className="cat-pack-progress" role="status">
+                <ProgressBar percent={(progress.done / progress.of) * 100} label={`Pulling ${plugin.name}`} />
+                <small className="num">
+                  {progress.done} of {progress.of}
+                </small>
+              </p>
+            )}
+            <p className="cat-panel-text">These are instructions that steer a model. They are written by others, so read a part before you rely on it. An update replaces your own changes.</p>
+            <ul className="cat-parts">
+              {pack.items.map((item) => (
+                <ItemRow
+                  key={item.link}
+                  item={item}
+                  own={has(item)}
+                  checked={picked.has(item.link)}
+                  onCheck={() => {
+                    const next = new Set(picked);
+                    if (!next.delete(item.link)) next.add(item.link);
+                    setPicked(next);
+                  }}
+                />
+              ))}
+            </ul>
+          </details>
+        )
       )}
-    </section>
+    </motion.section>
   );
 }
 
@@ -203,7 +219,7 @@ function OwnPacks({ library, onToast }: { library: Library; onToast: Toast }) {
       library.setExtras(await addPack(pack, library.extras));
       onToast(`Added ${pack.name}. Skills are under Options in the message box, and bots are in the Bots tab.`, 'success');
     } catch (failure) {
-      onToast(say(failure), 'error');
+      onToast(errorText(failure), 'error');
     }
     setBusy('');
   };
@@ -213,52 +229,74 @@ function OwnPacks({ library, onToast }: { library: Library; onToast: Toast }) {
       for (const { kind, item } of ownParts(library, pack.name)) library.setExtras(await api.deleteExtra(kind, item.id));
       onToast(`Removed ${pack.name}`, 'success');
     } catch (failure) {
-      onToast(say(failure), 'error');
+      onToast(errorText(failure), 'error');
     }
   };
   return (
-    <>
-      <h3>Made for U1</h3>
-      <ul className="ext-grid own-packs">
-        {OWN_PACKS.map((pack) => {
+    <Section title="Made for U1" note="Sets of bots and skills that come with U1. Read them first, or add them with one press.">
+      <Grid label="Made for U1" className="cat-featured">
+        {OWN_PACKS.map((pack, index) => {
           const parts = [...pack.bots, ...pack.skills];
           const added = ownParts(library, pack.name);
           const missing = parts.filter((part) => !added.some(({ item }) => item.name === part.name)).length;
           return (
-            <li key={pack.name}>
-              <b>{pack.name}</b>
-              <p>{pack.about}</p>
-              <span className="item-actions">
-                {missing > 0 && (
-                  <button type="button" className="btn" disabled={Boolean(busy)} onClick={() => void add(pack)}>
-                    {busy === pack.name ? 'Adding…' : added.length ? `Add the other ${missing}` : 'Add'}
+            <Card
+              key={pack.name}
+              index={index}
+              className="cat-pack"
+              on={added.length > 0 ? missing === 0 : undefined}
+              logo={
+                <span className="cat-logo cat-pack-mark" data-size="l" aria-hidden="true">
+                  <Sparkles />
+                </span>
+              }
+              title={pack.name}
+              by={`${pack.bots.length} ${pack.bots.length === 1 ? 'bot' : 'bots'}, ${pack.skills.length} skills`}
+              side={
+                added.length > 0 && (
+                  <Badge tone="aqua" dot>
+                    {missing ? 'Partly added' : 'Added'}
+                  </Badge>
+                )
+              }
+              actions={
+                <>
+                  {missing > 0 && (
+                    <button type="button" className="btn primary" disabled={Boolean(busy)} onClick={() => void add(pack)}>
+                      {busy === pack.name ? 'Adding…' : added.length ? `Add the other ${missing}` : 'Add'}
+                    </button>
+                  )}
+                  {added.length > 0 && (
+                    <button type="button" className="btn quiet" disabled={Boolean(busy)} onClick={() => void remove(pack)}>
+                      Remove
+                    </button>
+                  )}
+                  <button type="button" className="btn quiet" aria-expanded={reading === pack.name} onClick={() => setReading(reading === pack.name ? undefined : pack.name)}>
+                    <BookOpen /> {reading === pack.name ? 'Close' : 'Read'}
                   </button>
-                )}
-                {added.length > 0 && (
-                  <button type="button" className="btn quiet" disabled={Boolean(busy)} onClick={() => void remove(pack)}>
-                    Remove
-                  </button>
-                )}
-                <button type="button" className="link" aria-expanded={reading === pack.name} onClick={() => setReading(reading === pack.name ? undefined : pack.name)}>
-                  {reading === pack.name ? 'Close' : `${pack.bots.length} ${pack.bots.length === 1 ? 'bot' : 'bots'}, ${pack.skills.length} skills`}
-                </button>
-              </span>
-              {reading === pack.name && (
-                <div className="own-pack-text">
-                  {parts.map((part) => (
-                    <details key={part.name}>
-                      <summary>{part.name}</summary>
-                      <p>{part.instructions}</p>
-                    </details>
-                  ))}
-                </div>
-              )}
-            </li>
+                </>
+              }
+              more={
+                <AnimatePresence initial={false}>
+                  {reading === pack.name && (
+                    <motion.div className="cat-card-more" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }}>
+                      {parts.map((part) => (
+                        <details key={part.name} className="cat-read">
+                          <summary>{part.name}</summary>
+                          <p>{part.instructions}</p>
+                        </details>
+                      ))}
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              }
+            >
+              <p className="cat-clamp">{pack.about}</p>
+            </Card>
           );
         })}
-      </ul>
-      <h3>Shared by others</h3>
-    </>
+      </Grid>
+    </Section>
   );
 }
 
@@ -272,7 +310,7 @@ export function PluginStore({ library, installed, run, onToast }: { library: Lib
   const [open, setOpen] = useState<StorePlugin>();
   const load = () => {
     setError('');
-    pullsApi.store().then(setPlugins, (failure) => setError(say(failure)));
+    pullsApi.store().then(setPlugins, (failure) => setError(errorText(failure)));
   };
   useEffect(load, []);
   const installedAs = (plugin: StorePlugin) => installed.find((item) => item.from === plugin.link && item.name.length > 0 && (!plugin.parts || String(item.parts) === String(plugin.parts)));
@@ -285,77 +323,85 @@ export function PluginStore({ library, installed, run, onToast }: { library: Lib
   const found = (plugins ?? [])
     .filter((plugin) => (group === 'Yours' ? isOwn(plugin) : !group || plugin.group === group) && words.every((word) => `${plugin.name} ${plugin.about} ${plugin.by}`.toLowerCase().includes(word)))
     .sort((a, b) => Number(b.name.toLowerCase().includes(words[0])) - Number(a.name.toLowerCase().includes(words[0])));
+  const lookInside = () => {
+    if (link) setOpen({ id: link, name: link.split('/').filter(Boolean).at(-1)!.replace(/\.git$/, '').replace(/[-_]+/g, ' '), about: 'From the link that you pasted.', by: link.split('github.com/')[1].split('/')[0], group: '', link });
+  };
   return (
     <>
-      <form
-        className="hub-search"
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (link) setOpen({ id: link, name: link.split('/').filter(Boolean).at(-1)!.replace(/\.git$/, '').replace(/[-_]+/g, ' '), about: 'From the link that you pasted.', by: link.split('github.com/')[1].split('/')[0], group: '', link });
+      <SearchField
+        label="Search plugins, or paste a GitHub link"
+        placeholder="Search plugins, or paste a GitHub link"
+        value={query}
+        onChange={(value) => {
+          setQuery(value);
+          setShown(PAGE);
         }}
+        onSubmit={lookInside}
       >
-        <Search />
-        <input
-          aria-label="Search plugins, or paste a GitHub link"
-          spellCheck={false}
-          placeholder="Search plugins, or paste a GitHub link"
-          value={query}
-          onChange={(event) => {
-            setQuery(event.target.value);
+        {link && <button className="btn primary">Look inside</button>}
+      </SearchField>
+      {!query && !group && <OwnPacks library={library} onToast={onToast} />}
+      <Section title="Shared by others" note="Plugins people publish on GitHub. U1 shows what is inside before anything is added.">
+        <Pills
+          label="Kind"
+          items={['', ...groups, 'Yours'].map((name) => ({ id: name, label: name || 'All' }))}
+          value={group}
+          onChange={(name) => {
+            setGroup(name);
             setShown(PAGE);
           }}
         />
-        {link && <button className="btn primary">Look inside</button>}
-      </form>
-      {!query && !group && <OwnPacks library={library} onToast={onToast} />}
-      <div className="chips" role="group" aria-label="Kind">
-        {['', ...groups, 'Yours'].map((name) => (
-          <button
-            key={name}
-            type="button"
-            aria-pressed={group === name}
-            onClick={() => {
-              setGroup(name);
-              setShown(PAGE);
-            }}
-          >
-            {name || 'All'}
-          </button>
-        ))}
-      </div>
-      {error && (
-        <p role="alert" className="muted">
-          {error}{' '}
-          <button type="button" className="link" onClick={load}>
-            Try again
-          </button>
-        </p>
-      )}
-      {!link && (
-        <ul className="ext-grid store-grid" aria-busy={!plugins && !error}>
-          {!plugins && !error && Array.from({ length: 6 }, (_, index) => <li key={index} className="skeleton" />)}
-          {found.slice(0, shown).map((plugin, index) => (
-            <li key={plugin.id} style={{ '--i': Math.min(index % PAGE, 10) } as CSSProperties}>
-              <b className="store-name"><BrandIcon of={[plugin.name, plugin.by]} size={18} />{plugin.name}</b>
-              <p>{plugin.about}</p>
-              <span className="item-actions">
-                <button type="button" className="btn" onClick={() => setOpen(plugin)}>
-                  {isOwn(plugin) ? 'Change' : 'Look inside'}
-                </button>
-                <small className="muted">
-                  {installedAs(plugin) ? 'Installed, by' : isOwn(plugin) ? 'Pulled, by' : 'By'} {plugin.by}
-                </small>
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
-      {!link && found.length > shown && (
-        <button type="button" className="btn store-more" onClick={() => setShown(shown + PAGE)}>
-          Show more of {found.length}
-        </button>
-      )}
-      {!link && plugins && !found.length && <p className="muted">{group === 'Yours' ? 'You have not installed or pulled a plugin from these lists yet.' : 'No plugin matches. Try one word, or paste a link to any plugin on GitHub.'}</p>}
+        {error && (
+          <Note alert>
+            {error}{' '}
+            <button type="button" className="link" onClick={load}>
+              Try again
+            </button>
+          </Note>
+        )}
+        {!link && (
+          <Grid busy={!plugins && !error} label="Plugins">
+            {!plugins && !error && <Placeholders />}
+            {found.slice(0, shown).map((plugin, index) => {
+              const inst = installedAs(plugin);
+              const own = isOwn(plugin);
+              return (
+                <Card
+                  key={plugin.id}
+                  index={index % PAGE}
+                  on={own || undefined}
+                  logo={<LogoTile of={[plugin.name, plugin.by]} size="l" />}
+                  title={plugin.name}
+                  by={`By ${plugin.by}`}
+                  side={
+                    own && (
+                      <Badge tone="aqua" dot>
+                        {inst ? 'Installed' : 'Pulled'}
+                      </Badge>
+                    )
+                  }
+                  badges={plugin.group && <Badge>{plugin.group}</Badge>}
+                  actions={
+                    <button type="button" className={own ? 'btn' : 'btn primary'} onClick={() => setOpen(plugin)}>
+                      {own ? 'Change' : 'Look inside'}
+                    </button>
+                  }
+                >
+                  <p className="cat-clamp">{plugin.about}</p>
+                </Card>
+              );
+            })}
+          </Grid>
+        )}
+        {!link && found.length > shown && (
+          <div className="cat-more-row">
+            <button type="button" className="btn" onClick={() => setShown(shown + PAGE)}>
+              Show more of {found.length}
+            </button>
+          </div>
+        )}
+        {!link && plugins && !found.length && <Note>{group === 'Yours' ? 'You have not installed or pulled a plugin from these lists yet.' : 'No plugin matches. Try one word, or paste a link to any plugin on GitHub.'}</Note>}
+      </Section>
     </>
   );
 }

@@ -3,9 +3,9 @@ import { ExternalLink, LoaderCircle, Plug, Puzzle, ShieldAlert } from 'lucide-re
 import type { InstalledPlugin, PluginConnector, PluginOnDisk } from '../../shared/plugins';
 import { pluginsApi, type PluginState } from '../lib/plugins';
 import { pluginScopeSummary, pluginSearchFields } from '../../shared/pluginScopes';
-import { BrandLogo } from './BrandLogo';
 import { sure } from './Sure';
-import { BrandIcon } from './BrandIcon';
+import { Badge } from '../ui';
+import { Card, Grid, LogoTile, Section } from './catalog/parts';
 
 export type RunPlugin = (work: () => Promise<PluginState>, done?: string) => Promise<boolean>;
 
@@ -49,26 +49,30 @@ function Connector({ plugin, connector, run }: { plugin: InstalledPlugin; connec
     setBusy(false);
   };
   return (
-    <li>
-      <label>
-        <BrandIcon of={[connector.name, connector.target]} size={18} fallback={<Plug />} />
-        <span>
-          {connector.name}
+    <li className="cat-row">
+      <div className="cat-row-main">
+        <LogoTile of={[connector.name, connector.target]} size="m" fallback={<Plug />} />
+        <span className="cat-row-name">
+          <b>{connector.name}</b>
           <small>{connector.problem ?? (program ? `Runs on your computer: ${connector.target}` : `Connects to ${connector.target}`)}</small>
         </span>
-      </label>
-      {connector.added ? (
-        <small>Added</small>
-      ) : (
-        !connector.problem && (
-          <button type="button" className="btn" disabled={busy} aria-expanded={connector.keys?.length ? asking : undefined} onClick={() => (connector.keys?.length ? setAsking(!asking) : void add())}>
-            {connector.keys?.length ? 'Add a key' : 'Add'}
-          </button>
-        )
-      )}
+        <span className="cat-row-actions">
+          {connector.added ? (
+            <Badge tone="aqua" dot>
+              Added
+            </Badge>
+          ) : (
+            !connector.problem && (
+              <button type="button" className="btn" disabled={busy} aria-expanded={connector.keys?.length ? asking : undefined} onClick={() => (connector.keys?.length ? setAsking(!asking) : void add())}>
+                {connector.keys?.length ? 'Add a key' : 'Add'}
+              </button>
+            )
+          )}
+        </span>
+      </div>
       {asking && (
         <form
-          className="stack-form"
+          className="cat-form cat-row-form"
           onSubmit={(event) => {
             event.preventDefault();
             void add();
@@ -77,13 +81,15 @@ function Connector({ plugin, connector, run }: { plugin: InstalledPlugin; connec
           {connector.keys!.map((key, index) => (
             <label key={key.name}>
               {key.label}
-              <input required autoFocus={!index} type="password" autoComplete="off" value={given[key.name] ?? ''} onChange={(event) => setGiven({ ...given, [key.name]: event.target.value })} />
+              <input className="cat-field" required autoFocus={!index} type="password" autoComplete="off" value={given[key.name] ?? ''} onChange={(event) => setGiven({ ...given, [key.name]: event.target.value })} />
             </label>
           ))}
           <small>It stays in a private file on this computer.</small>
-          <button className="btn primary" disabled={busy}>
-            Save and add
-          </button>
+          <div className="cat-form-actions">
+            <button className="btn primary" disabled={busy}>
+              Save and add
+            </button>
+          </div>
         </form>
       )}
     </li>
@@ -106,15 +112,15 @@ export function PluginDetails({ plugin, run }: { plugin: InstalledPlugin; run: R
   ] as const;
   const online = plugin.from.startsWith('http');
   return (
-    <div className="plugin-details">
+    <div className="cat-plugin-details">
       {lists.map(
         ([label, parts]) =>
           parts.length > 0 && (
-            <details key={label}>
+            <details key={label} className="cat-read">
               <summary>
-                {label} <small>{parts.length}</small>
+                {label} <span className="cat-count num">{parts.length}</span>
               </summary>
-              <ul>
+              <ul className="cat-read-list">
                 {parts.map((part) => (
                   <li key={part.name}>
                     <b>{label === 'Commands' ? `/${part.name}` : part.name}</b>
@@ -128,7 +134,7 @@ export function PluginDetails({ plugin, run }: { plugin: InstalledPlugin; run: R
       {plugin.connectors.length > 0 && (
         <>
           <h4>Connectors</h4>
-          <ul className="pack-list">
+          <ul className="cat-rows">
             {plugin.connectors.map((connector) => (
               <Connector key={connector.name} plugin={plugin} connector={connector} run={run} />
             ))}
@@ -136,9 +142,11 @@ export function PluginDetails({ plugin, run }: { plugin: InstalledPlugin; run: R
         </>
       )}
       {hooks.length > 0 && (
-        <section className="plugin-hooks" data-on={plugin.hooksOn}>
-          <label>
-            <ShieldAlert />
+        <section className="cat-hooks" data-on={plugin.hooksOn}>
+          <label className="cat-hooks-switch">
+            <span className="cat-hooks-icon" aria-hidden="true">
+              <ShieldAlert />
+            </span>
             <span>
               Runs by itself
               <small>{plugin.hooksOn ? 'On. An update that changes any file switches this off again.' : 'Off until you read it and switch it on.'}</small>
@@ -163,8 +171,10 @@ export function PluginDetails({ plugin, run }: { plugin: InstalledPlugin; run: R
           <ul>
             {hooks.map((hook, index) => (
               <li key={index}>
-                {MOMENTS[hook.event] ?? hook.event}
-                {hook.matcher && hook.event.endsWith('ToolUse') && ` (${hook.matcher.replace(/\|/g, ', ')})`}
+                <span>
+                  {MOMENTS[hook.event] ?? hook.event}
+                  {hook.matcher && hook.event.endsWith('ToolUse') && ` (${hook.matcher.replace(/\|/g, ', ')})`}
+                </span>
                 <code>{readable(hook.command)}</code>
               </li>
             ))}
@@ -172,18 +182,18 @@ export function PluginDetails({ plugin, run }: { plugin: InstalledPlugin; run: R
         </section>
       )}
       {(plugin.unused.length > 0 || hooks.length < plugin.hooks.length) && (
-        <p className="muted">
+        <p className="cat-note">
           Some entries are not used by this runtime ({[...plugin.unused, ...(hooks.length < plugin.hooks.length ? [count(plugin.hooks.length - hooks.length, 'other hook')] : [])].join(', ')}), so parts of this plugin may behave differently.
         </p>
       )}
-      <span className="item-actions">
+      <div className="cat-form-actions">
         <button type="button" className="btn" disabled={Boolean(busy)} onClick={() => void work('update', () => pluginsApi.update(plugin.id), `${plugin.title} has the newest files`)}>
-          {busy === 'update' && <LoaderCircle className="animate-spin" />}
+          {busy === 'update' && <LoaderCircle className="cat-spin" />}
           {online ? 'Update' : 'Copy again'}
         </button>
         <button
           type="button"
-          className="btn quiet"
+          className="btn quiet danger"
           disabled={Boolean(busy)}
           onClick={() => void sure(`Remove ${plugin.title}?`, 'Remove', 'Its skills, bots and connectors go too, with their keys. You can install it again.').then((yes) => (yes ? work('remove', () => pluginsApi.remove(plugin.id), `Removed ${plugin.title}`) : undefined))}
         >
@@ -194,7 +204,7 @@ export function PluginDetails({ plugin, run }: { plugin: InstalledPlugin; run: R
             See it on GitHub <ExternalLink />
           </a>
         )}
-      </span>
+      </div>
     </div>
   );
 }
@@ -208,65 +218,74 @@ export function InstalledPlugins({ installed, onDisk, matches, run }: { installe
   return (
     <>
       {shown.length > 0 && (
-        <ul className="ext-grid installed-plugins">
-          {shown.map((plugin) => (
-            <li key={plugin.id} data-on={plugin.enabled} data-open={open === plugin.id}>
-              <label>
-                <BrandIcon of={plugin.title} size={18} fallback={<Puzzle />} />
-                <b>{plugin.title}</b>
-                <input
-                  type="checkbox"
-                  role="switch"
-                  checked={plugin.enabled}
-                  onChange={() => void run(() => pluginsApi.change(plugin.id, { enabled: !plugin.enabled }))}
-                />
-              </label>
-              <p>{plugin.about}</p>
-              <small className="muted">
-                {MADE_FOR[plugin.madeFor]}
-                {plugin.version && `, version ${plugin.version}`}. {holds(plugin)}.
-              </small>
-              <small className="muted">{pluginScopeSummary(plugin)}</small>
-              {plugin.hooks.some((hook) => !hook.unused) && !plugin.hooksOn && open !== plugin.id && (
-                <button type="button" className="link" onClick={() => setOpen(plugin.id)}>
-                  It wants to run programs by itself. Look first
-                </button>
-              )}
-              <button type="button" className="link" aria-expanded={open === plugin.id} onClick={() => setOpen(open === plugin.id ? undefined : plugin.id)}>
-                {open === plugin.id ? 'Close' : 'Details'}
-              </button>
-              {open === plugin.id && <PluginDetails plugin={plugin} run={run} />}
-            </li>
-          ))}
-        </ul>
+        <Section title="Installed" note="Plugins kept as they were made, with their own skills, bots and connectors.">
+          <Grid label="Installed plugins" wide>
+            {shown.map((plugin, index) => {
+              const wants = plugin.hooks.some((hook) => !hook.unused) && !plugin.hooksOn;
+              return (
+                <Card
+                  key={plugin.id}
+                  index={index}
+                  on={plugin.enabled}
+                  className="cat-installed-plugin"
+                  logo={<LogoTile of={[plugin.title]} size="l" fallback={<Puzzle />} />}
+                  title={plugin.title}
+                  by={`${MADE_FOR[plugin.madeFor]}${plugin.version ? `, version ${plugin.version}` : ''}`}
+                  side={<input type="checkbox" role="switch" aria-label={`Use ${plugin.title}`} checked={plugin.enabled} onChange={() => void run(() => pluginsApi.change(plugin.id, { enabled: !plugin.enabled }))} />}
+                  badges={
+                    <>
+                      <Badge>{holds(plugin)}</Badge>
+                      {wants && open !== plugin.id && (
+                        <button type="button" className="cat-badge-btn" onClick={() => setOpen(plugin.id)}>
+                          <Badge tone="ember" dot>
+                            Wants to run programs, look first
+                          </Badge>
+                        </button>
+                      )}
+                    </>
+                  }
+                  facts={<small className="cat-quiet">{pluginScopeSummary(plugin)}</small>}
+                  actions={
+                    <button type="button" className="btn quiet" aria-expanded={open === plugin.id} onClick={() => setOpen(open === plugin.id ? undefined : plugin.id)}>
+                      {open === plugin.id ? 'Close' : 'Details'}
+                    </button>
+                  }
+                  more={open === plugin.id && <PluginDetails plugin={plugin} run={run} />}
+                >
+                  {plugin.about && <p className="cat-clamp">{plugin.about}</p>}
+                </Card>
+              );
+            })}
+          </Grid>
+        </Section>
       )}
       {others.length > 0 && (
-        <details className="on-disk">
-          <summary>
-            {count(others.length, 'compatible plugin')} detected on this device
-          </summary>
-          <ul className="pack-list">
+        <details className="cat-disclosure ui-panel">
+          <summary>{count(others.length, 'compatible plugin')} found on this computer</summary>
+          <ul className="cat-rows">
             {others.map((item) => (
-              <li key={item.path}>
-                <label>
-                  <BrandLogo id={item.name} name={item.name} size={22} />
-                  <span>
-                    {item.name}
-                    <small>Detected locally</small>
+              <li key={item.path} className="cat-row">
+                <div className="cat-row-main">
+                  <LogoTile of={[item.name]} size="m" fallback={<Puzzle />} />
+                  <span className="cat-row-name">
+                    <b>{item.name}</b>
+                    <small>Found on this computer</small>
                   </span>
-                </label>
-                <button
-                  type="button"
-                  className="btn"
-                  disabled={Boolean(copying)}
-                  onClick={async () => {
-                    setCopying(item.path);
-                    await run(() => pluginsApi.copy(item.path), `Installed ${item.name}`);
-                    setCopying('');
-                  }}
-                >
-                  {copying === item.path ? 'Importing…' : 'Import'}
-                </button>
+                  <span className="cat-row-actions">
+                    <button
+                      type="button"
+                      className="btn"
+                      disabled={Boolean(copying)}
+                      onClick={async () => {
+                        setCopying(item.path);
+                        await run(() => pluginsApi.copy(item.path), `Installed ${item.name}`);
+                        setCopying('');
+                      }}
+                    >
+                      {copying === item.path ? 'Importing…' : 'Import'}
+                    </button>
+                  </span>
+                </div>
               </li>
             ))}
           </ul>

@@ -1,8 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
-import { CheckCircle2, TriangleAlert } from 'lucide-react';
+import { Activity, Box, CheckCircle2, Cpu, FileClock, Gauge, Laptop, Leaf, Scale, ShieldCheck, SlidersHorizontal, Target, TriangleAlert } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 import type { FileCheckpointMeta, HardwareProfile, SpeedSample, SystemTelemetry, VoiceStatus, WorkloadProfile } from '../../shared/types';
 import { formatBytes } from '../lib/utils';
 import { ProgressBar } from './ProgressBar';
+import { BrandIcon } from './BrandIcon';
+import { Ring, Sparkline } from '../ui';
+import { Card, Item, Items, Note } from './settings/kit';
 
 interface SecurityReport {
   fileVault: boolean | null;
@@ -23,28 +27,17 @@ interface SystemPanelProps {
   onUnload: (model: string) => Promise<void>;
 }
 
-const MODES: Array<[CoolingPerfMode, string, string]> = [
-  ['quiet', 'Quiet', 'One chat at a time; smaller Ollama context, less thinking'],
-  ['balanced', 'Balanced', 'Up to two chats; no automatic second pass'],
-  ['focused', 'Focused', 'One chat at a time; keep your selected context and thinking'],
-  ['custom', 'Custom', 'Restore your saved answer settings'],
+const MODES: Array<[CoolingPerfMode, string, string, LucideIcon]> = [
+  ['quiet', 'Quiet', 'One chat at a time, a smaller Ollama context and less thinking.', Leaf],
+  ['balanced', 'Balanced', 'Up to two chats at once, with no automatic second pass.', Scale],
+  ['focused', 'Focused', 'One chat at a time, keeping your context and thinking.', Target],
+  ['custom', 'Custom', 'Your own saved answer settings.', SlidersHorizontal],
 ];
 
 const get = <T,>(path: string): Promise<T | null> =>
   fetch(path)
     .then((res) => (res.ok ? (res.json() as Promise<T>) : null))
     .catch(() => null);
-
-function Line({ values, max, label }: { values: number[]; max: number; label: string }) {
-  if (values.length < 2) return null;
-  const points = values.map((value, i) => `${((i / (values.length - 1)) * 300).toFixed(1)},${(46 - (value / max) * 42).toFixed(1)}`).join(' ');
-  return (
-    <svg className="line" viewBox="0 0 300 48" preserveAspectRatio="none" role="img" aria-label={label}>
-      <polygon points={`0,48 ${points} 300,48`} />
-      <polyline points={points} vectorEffect="non-scaling-stroke" />
-    </svg>
-  );
-}
 
 /** What this computer is doing for U1, and how well it is protected. */
 export function SystemPanel({ hardware, telemetry, cpuHistory, speedSamples, mode, onApplyPerfMode, onUnload }: SystemPanelProps) {
@@ -73,93 +66,107 @@ export function SystemPanel({ hardware, telemetry, cpuHistory, speedSamples, mod
     setRestoring(null);
   };
 
-  if (!telemetry) return <p className="connections-empty">Reading this computer…</p>;
+  if (!telemetry)
+    return (
+      <Card title="This computer right now" icon={Activity}>
+        <ProgressBar label="Reading this computer" />
+      </Card>
+    );
   const { thermal, runningModels } = telemetry;
   const diskUsed = telemetry.diskTotalBytes - telemetry.diskFreeBytes;
-  const share = (part: number, whole: number) => (whole > 0 ? Math.round((part / whole) * 100) : 0);
+  const share = (part: number, whole: number) => (whole > 0 ? part / whole : 0);
   const speeds = speedSamples.map((sample) => sample.tokPerSec);
   const average = speeds.reduce((sum, speed) => sum + speed, 0) / speeds.length;
   const meters: Array<[string, number, string]> = [
     ['Memory', share(telemetry.ramUsedBytes, telemetry.ramTotalBytes), `${formatBytes(telemetry.ramUsedBytes)} of ${formatBytes(telemetry.ramTotalBytes, 0)}`],
-    ['Processor', Math.round(telemetry.cpuPercent), `${hardware?.cpuCores ?? ''} cores`],
+    ['Processor', telemetry.cpuPercent / 100, `${hardware?.cpuCores ?? ''} cores`],
     ['Storage', share(diskUsed, telemetry.diskTotalBytes), `${formatBytes(telemetry.diskFreeBytes, 0)} free`],
   ];
+  const working = security?.checks.filter((check) => check.ok).length ?? 0;
 
   return (
-    <div className="system">
-      <section>
-        <div className="meters">
-          {meters.map(([name, percent, detail]) => (
-            <div key={name}>
-              <span className="ring" role="progressbar" aria-label={name} aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100} data-high={percent >= 90} style={{ '--p': percent } as React.CSSProperties}>
-                {percent}%
+    <>
+      <Card title="This computer right now" icon={Activity}>
+        <div className="st-meters">
+          {meters.map(([name, part, detail]) => (
+            <div key={name} className="st-meter">
+              <Ring share={part} size={58} label={name}>
+                {Math.round(part * 100)}%
+              </Ring>
+              <span>
+                <b>{name}</b>
+                <small>{detail}</small>
               </span>
-              <b>{name}</b>
-              <small>{detail}</small>
             </div>
           ))}
         </div>
-        <Line values={cpuHistory} max={100} label="Processor use over the last few minutes" />
-        <small>Processor use over the last few minutes</small>
-      </section>
+        <div className="st-chart">
+          <Sparkline values={cpuHistory} max={100} label="Processor use over the last few minutes" height={52} />
+          <small>Processor use over the last few minutes</small>
+        </div>
+      </Card>
 
-      <section>
-        <h3>In memory now</h3>
+      <Card title="In memory now" icon={Cpu}>
         {runningModels.length ? (
-          <ul>
+          <Items label="Models in memory">
             {runningModels.map((model) => (
-              <li key={model.name}>
-                <span>
-                  {model.name} <small>{formatBytes(model.sizeBytes)}</small>
-                </span>
-                <button type="button" className="link" onClick={() => void onUnload(model.name)}>
+              <Item key={model.name} icon={<BrandIcon of={model.name} size={16} fallback={<Box />} />} title={model.name} note={formatBytes(model.sizeBytes)}>
+                <button type="button" className="btn quiet" onClick={() => void onUnload(model.name)}>
                   Unload
                 </button>
-              </li>
+              </Item>
             ))}
-          </ul>
+          </Items>
         ) : (
-          <p>{telemetry.engineOnline ? 'No model. One loads when you send a message.' : 'Ollama is not running, so models on this computer can’t answer.'}</p>
+          <Note>{telemetry.engineOnline ? 'No model. One loads when you send a message.' : 'Ollama is not running, so models on this computer can’t answer.'}</Note>
         )}
         {speeds.length > 1 && (
-          <>
-            <Line values={speeds} max={Math.max(...speeds)} label="Speed of recent answers" />
-            <small>Recent answers averaged {average.toFixed(1)} tokens per second.</small>
-          </>
+          <div className="st-chart" data-tone="aqua">
+            <Sparkline values={speeds} max={Math.max(...speeds)} label="Speed of recent answers" height={44} />
+            <small>
+              Recent answers averaged <b className="num">{average.toFixed(1)}</b> tokens per second.
+            </small>
+          </div>
         )}
-      </section>
+      </Card>
 
-      <section>
-        <h3>Workload profile</h3>
-        <p>Applies to new chat turns. Does not change fans, clocks, provider prices or stop loaded models.</p>
-        <div className="modes">
-          {MODES.map(([id, name, detail]) => (
-            <button key={id} type="button" aria-pressed={mode === id} onClick={() => void onApplyPerfMode(id)}>
+      <Card title="Workload profile" icon={Gauge}>
+        <Note>Applies to new chat turns. It does not change fans, clocks or provider prices, and does not stop loaded models.</Note>
+        <div className="st-modes">
+          {MODES.map(([id, name, detail, Icon]) => (
+            <button key={id} type="button" className="st-mode" aria-pressed={mode === id} onClick={() => void onApplyPerfMode(id)}>
+              <span className="st-mode-icon" aria-hidden="true">
+                <Icon />
+              </span>
               <b>{name}</b>
               <small>{detail}</small>
             </button>
           ))}
         </div>
         {thermal && (
-          <p>
+          <Note>
             {thermal.powerSource === 'Battery' ? `On battery${thermal.batteryPercent === undefined ? '' : ` (${thermal.batteryPercent}%)`}, which can slow answers. ` : ''}
-            {thermal.cpuSpeedLimit === undefined ? 'CPU speed limit is not reported by this device.' : thermal.cpuSpeedLimit < 100 ? `Reported CPU speed limit: ${thermal.cpuSpeedLimit}%.` : 'No CPU speed restriction reported.'}
-          </p>
+            {thermal.cpuSpeedLimit === undefined ? 'This device does not report a processor speed limit.' : thermal.cpuSpeedLimit < 100 ? `Reported processor speed limit: ${thermal.cpuSpeedLimit}%.` : 'No processor speed limit reported.'}
+          </Note>
         )}
-      </section>
+      </Card>
 
-      <section>
-        <h3>Protections</h3>
+      <Card title="Protections" icon={ShieldCheck}>
         {security ? (
           <>
-            <p>FileVault {security.fileVault === true ? 'is on' : security.fileVault === false ? 'is off' : 'status is unavailable'}.
-               Enable disk encryption in macOS System Settings to protect the data volume.</p>
-            <p>{security.chatsEncrypted ? 'Live chat contents are encrypted with a key in the macOS Keychain.' : 'Live chats use this installation’s disk protection.'}</p>
-            <p>
-              {security.checks.filter((check) => check.ok).length} of {security.checks.length} worked when U1 tried them at{' '}
-              {new Date(security.checkedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}.
-            </p>
-            <ul className="checks">
+            <div className="st-callout" data-tone={working === security.checks.length ? 'aqua' : 'ember'}>
+              <p>
+                <b className="num">
+                  {working} of {security.checks.length}
+                </b>{' '}
+                protections worked when U1 tried them at {new Date(security.checkedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}.
+              </p>
+            </div>
+            <Note>
+              FileVault {security.fileVault === true ? 'is on' : security.fileVault === false ? 'is off. Turn on disk encryption in macOS System Settings to protect your data' : 'status is unavailable'}.{' '}
+              {security.chatsEncrypted ? 'Live chats are encrypted with a key in the macOS Keychain.' : 'Live chats use this installation’s disk protection.'}
+            </Note>
+            <ul className="st-checks">
               {security.checks.map((check) => (
                 <li key={check.id} data-ok={check.ok}>
                   {check.ok ? <CheckCircle2 aria-label="Works" /> : <TriangleAlert aria-label="Needs attention" />}
@@ -174,51 +181,50 @@ export function SystemPanel({ hardware, telemetry, cpuHistory, speedSamples, mod
         ) : (
           <ProgressBar label="Trying the protections" />
         )}
-      </section>
+      </Card>
 
       {versions.length > 0 && (
-        <section>
-          <h3>Files as they were before U1 changed them</h3>
-          <ul>
+        <Card title="Files as they were before U1 changed them" icon={FileClock}>
+          <Items label="Earlier versions of files">
             {versions.slice(0, 5).map((version) => (
-              <li key={version.id}>
-                <span>
-                  {version.relPath}
-                  <small>
-                    {version.summary}
-                    {version.restored ? ', put back' : ''}
-                  </small>
-                </span>
-                <button type="button" className="link" disabled={restoring === version.id} onClick={() => void restore(version.id)}>
+              <Item key={version.id} title={<code>{version.relPath}</code>} note={`${version.summary}${version.restored ? ', put back' : ''}`}>
+                <button type="button" className="btn quiet" disabled={restoring === version.id} onClick={() => void restore(version.id)}>
                   Put back
                 </button>
-              </li>
+              </Item>
             ))}
-          </ul>
-        </section>
+          </Items>
+        </Card>
       )}
 
       {hardware && (
-        <section>
-          <h3>{hardware.modelName}</h3>
-          <dl>
-            <dt>Processor</dt>
-            <dd>{hardware.cpuModel}</dd>
+        <Card title={hardware.modelName} icon={Laptop}>
+          <dl className="st-specs">
+            <div>
+              <dt>Processor</dt>
+              <dd>{hardware.cpuModel}</dd>
+            </div>
             {hardware.gpuSummary.map((gpu) => (
               <div key={gpu.name}>
                 <dt>Graphics</dt>
                 <dd>{[gpu.name, gpu.vram].filter(Boolean).join(', ')}</dd>
               </div>
             ))}
-            <dt>System</dt>
-            <dd>{hardware.osVersion}</dd>
-            <dt>Ollama</dt>
-            <dd>{telemetry.engineOnline ? (telemetry.engineVersion ?? 'Running') : 'Not running'}</dd>
-            <dt>Dictation</dt>
-            <dd>{voice?.available ? 'Ready, on this computer' : 'Needs whisper-cli, ffmpeg and a speech model'}</dd>
+            <div>
+              <dt>System</dt>
+              <dd>{hardware.osVersion}</dd>
+            </div>
+            <div>
+              <dt>Ollama</dt>
+              <dd>{telemetry.engineOnline ? (telemetry.engineVersion ?? 'Running') : 'Not running'}</dd>
+            </div>
+            <div>
+              <dt>Dictation</dt>
+              <dd>{voice?.available ? 'Ready, on this computer' : 'Needs whisper-cli, ffmpeg and a speech model'}</dd>
+            </div>
           </dl>
-        </section>
+        </Card>
       )}
-    </div>
+    </>
   );
 }

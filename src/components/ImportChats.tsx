@@ -3,6 +3,7 @@ import { Loader2 } from 'lucide-react';
 import type { Conversation, ImportedChat } from '../../shared/types';
 import { openExport } from '../lib/importChats';
 import { request } from '../lib/local';
+import { Actions, Note } from './settings/kit';
 
 const AT_ONCE = 500;
 const BATCH = 6_000_000;
@@ -69,12 +70,12 @@ export function ImportChats({ onImported }: { onImported: (chats: Conversation[]
     });
 
   return (
-    <div className="import-chats">
-      <p className="muted">
+    <div className="st-import">
+      <Note>
         In ChatGPT, open Settings, Data controls, Export data. In Claude, open Settings, Privacy, Export data. Both send you a ZIP file by email. U1 reads it on this computer. Pictures and files are not brought over.
-      </p>
+      </Note>
       {!found && (
-        <label className="btn" data-busy={Boolean(busy)}>
+        <label className="btn st-file-btn" data-busy={Boolean(busy)}>
           {busy ? <Loader2 className="animate-spin" /> : null}
           {busy || 'Choose the export'}
           <input
@@ -92,11 +93,11 @@ export function ImportChats({ onImported }: { onImported: (chats: Conversation[]
       )}
       {found && (
         <>
-          <p>
+          <p className="st-import-found">
             {found.chats.length.toLocaleString()} {found.chats.length === 1 ? 'chat' : 'chats'} from {found.from}
           </p>
-          <input aria-label="Search these chats" placeholder="Search these chats" value={search} onChange={(event) => setSearch(event.target.value)} />
-          <div className="import-tools">
+          <input className="st-input" aria-label="Search these chats" placeholder="Search these chats" value={search} onChange={(event) => setSearch(event.target.value)} />
+          <div className="st-links">
             <button type="button" className="link" onClick={() => setChosen(new Set([...chosen, ...shown.slice(0, AT_ONCE).map((chat) => chat.id)]))}>
               Choose {shown.length > AT_ONCE ? `the newest ${AT_ONCE}` : 'all'}
             </button>
@@ -104,7 +105,7 @@ export function ImportChats({ onImported }: { onImported: (chats: Conversation[]
               Choose none
             </button>
           </div>
-          <ul className="import-list custom-scroll">
+          <ul className="st-pick-list custom-scroll">
             {shown.slice(0, AT_ONCE).map((chat) => (
               <li key={chat.id}>
                 <label>
@@ -115,19 +116,19 @@ export function ImportChats({ onImported }: { onImported: (chats: Conversation[]
               </li>
             ))}
           </ul>
-          {shown.length > AT_ONCE && <p className="muted">Search to see older ones.</p>}
-          {chosen.size > AT_ONCE && <p role="alert">Choose at most {AT_ONCE} at a time, so that U1 stays quick.</p>}
-          <div className="form-actions">
+          {shown.length > AT_ONCE && <Note>Search to see older ones.</Note>}
+          {chosen.size > AT_ONCE && <Note tone="bad" role="alert">Choose at most {AT_ONCE} at a time, so that U1 stays quick.</Note>}
+          <Actions>
             <button type="button" className="btn primary" disabled={Boolean(busy) || !chosen.size || chosen.size > AT_ONCE} onClick={() => void bring()}>
               {busy || `Bring over ${chosen.size} ${chosen.size === 1 ? 'chat' : 'chats'}`}
             </button>
             <button type="button" className="btn quiet" disabled={Boolean(busy)} onClick={() => setFound(undefined)}>
               Cancel
             </button>
-          </div>
+          </Actions>
         </>
       )}
-      {note && <p role={note.bad ? 'alert' : 'status'}>{note.text}</p>}
+      {note && <Note tone={note.bad ? 'bad' : 'good'} role={note.bad ? 'alert' : 'status'}>{note.text}</Note>}
     </div>
   );
 }

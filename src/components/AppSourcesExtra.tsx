@@ -1,58 +1,43 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Download, ExternalLink, FolderOpen, GitBranch, Heart, LoaderCircle, RefreshCw, Search } from 'lucide-react';
-import { sourcesApi, type CompanionAppInfo, type HfDatasetEntry } from '../lib/sources';
-import { BrandLogo } from './BrandLogo';
+import { Copy, ExternalLink, FolderOpen, GitBranch, LoaderCircle, RefreshCw } from 'lucide-react';
+import { sourcesApi, type CompanionAppInfo } from '../lib/sources';
+import { Badge } from '../ui';
+import { errorText } from './catalog/discover';
+import { Card, Grid, LogoTile, Note, Placeholders, SearchField, Toolbar } from './catalog/parts';
 
 type Toast = (message: string, kind?: 'info' | 'success' | 'error') => void;
-const compact = new Intl.NumberFormat(undefined, { notation: 'compact', maximumFractionDigits: 1 });
 
-export function GitCloneBar({
-  onOpenFolder,
-  onToast,
-}: {
-  onOpenFolder?: (dirPath: string) => Promise<void>;
-  onToast?: Toast;
-}) {
+/** Downloads a public GitHub repository into U1 Projects, to open in Code. */
+export function GitCloneBar({ onOpenFolder, onToast }: { onOpenFolder?: (dirPath: string) => Promise<void>; onToast?: Toast }) {
   const [url, setUrl] = useState('');
   const [busy, setBusy] = useState(false);
   const [cloned, setCloned] = useState<{ path: string; repo: string; alreadyExists: boolean } | null>(null);
 
-  const handleClone = async (event: React.FormEvent) => {
-    event.preventDefault();
+  const clone = async () => {
     if (!url.trim()) return;
     setBusy(true);
     try {
       const result = await sourcesApi.cloneGithubRepo(url.trim());
       setCloned(result);
-      onToast?.(
-        result.alreadyExists ? `${result.repo} is already in U1 Projects` : `Downloaded ${result.repo} to U1 Projects`,
-        'success',
-      );
+      onToast?.(result.alreadyExists ? `${result.repo} is already in U1 Projects` : `Downloaded ${result.repo} to U1 Projects`, 'success');
       setUrl('');
     } catch (err) {
-      onToast?.(err instanceof Error ? err.message : String(err), 'error');
+      onToast?.(errorText(err), 'error');
     } finally {
       setBusy(false);
     }
   };
 
   return (
-    <div style={{ marginBottom: 14 }}>
-      <form className="ext-bar" onSubmit={(e) => void handleClone(e)}>
-        <input
-          spellCheck={false}
-          aria-label="GitHub repository to download"
-          placeholder="Download public repo: owner/repo or https://github.com/owner/repo"
-          value={url}
-          onChange={(e) => setUrl(e.target.value)}
-        />
+    <div className="cat-clone">
+      <SearchField label="GitHub repository to download" placeholder="A public repository: owner/repo or https://github.com/owner/repo" value={url} onChange={setUrl} onSubmit={() => void clone()}>
         <button className="btn primary" disabled={busy || !url.trim()}>
-          {busy ? <LoaderCircle className="animate-spin" /> : <GitBranch />}
+          {busy ? <LoaderCircle className="cat-spin" /> : <GitBranch />}
           Download
         </button>
-      </form>
+      </SearchField>
       {cloned && (
-        <p className="muted" style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+        <p className="cat-clone-done">
           <span>
             {cloned.alreadyExists ? 'Already saved at' : 'Saved to'} <code>{cloned.path.replace(/^\/Users\/[^/]+/, '~')}</code>
           </span>
@@ -67,88 +52,7 @@ export function GitCloneBar({
   );
 }
 
-const DATASET_SORTS = [
-  ['downloads', 'Most downloaded'],
-  ['trendingScore', 'Trending'],
-  ['likes', 'Most liked'],
-] as const;
-
-export function HfDatasetsView({ onAsk }: { onAsk: (text: string) => void }) {
-  const [query, setQuery] = useState('');
-  const [sort, setSort] = useState<(typeof DATASET_SORTS)[number][0]>('downloads');
-  const [items, setItems] = useState<HfDatasetEntry[]>();
-  const [error, setError] = useState('');
-
-  const load = useCallback(async (q: string, s: typeof sort) => {
-    setItems(undefined);
-    setError('');
-    try {
-      const res = await sourcesApi.hfDatasets(q, s);
-      setItems(res.datasets);
-      setError(res.error ?? '');
-    } catch (err) {
-      setItems([]);
-      setError(err instanceof Error ? err.message : String(err));
-    }
-  }, []);
-
-  useEffect(() => {
-    const timer = setTimeout(() => void load(query.trim(), sort), query ? 350 : 0);
-    return () => clearTimeout(timer);
-  }, [query, sort, load]);
-
-  return (
-    <>
-      <p className="muted">Public training, evaluation and reference datasets on Hugging Face.</p>
-      <label className="hub-search">
-        <Search />
-        <input
-          aria-label="Search datasets"
-          spellCheck={false}
-          placeholder="Search Hugging Face datasets"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-        />
-        {!items && <LoaderCircle className="animate-spin" />}
-      </label>
-      <div className="chips" role="group" aria-label="Sort">
-        {DATASET_SORTS.map(([id, label]) => (
-          <button key={id} type="button" aria-pressed={sort === id} onClick={() => setSort(id)}>
-            {label}
-          </button>
-        ))}
-      </div>
-      {error && <p role="alert" className="muted">{error}</p>}
-      <div className="hub-grid" aria-busy={!items}>
-        {items
-          ? items.map((item, index) => (
-              <article key={item.id} className="hub-card found" style={{ '--i': Math.min(index, 12) } as React.CSSProperties}>
-                <b>{item.id.split('/').slice(1).join('/') || item.id}</b>
-                <small>{item.author}</small>
-                {item.description && <p>{item.description}</p>}
-                <p>
-                  <span><Download /> {compact.format(item.downloads)}</span>
-                  <span><Heart /> {compact.format(item.likes)}</span>
-                  <button
-                    type="button"
-                    className="link"
-                    onClick={() => onAsk(`Summarize the Hugging Face dataset ${item.id} and how to use it safely: ${item.url}`)}
-                  >
-                    Ask about it
-                  </button>
-                  <a href={item.url} target="_blank" rel="noreferrer" aria-label={`Open ${item.id} on Hugging Face`}>
-                    <ExternalLink />
-                  </a>
-                </p>
-              </article>
-            ))
-          : Array.from({ length: 6 }, (_, index) => <div key={index} className="hub-card skeleton" />)}
-      </div>
-      {items?.length === 0 && !error && <p className="muted">Nothing found. Try a shorter word.</p>}
-    </>
-  );
-}
-
+/** AI and creative apps on this Mac, to open, or to get. */
 export function MacCompanionAppsView({ onToast }: { onToast?: Toast }) {
   const [apps, setApps] = useState<CompanionAppInfo[]>();
   const [loading, setLoading] = useState(false);
@@ -158,7 +62,7 @@ export function MacCompanionAppsView({ onToast }: { onToast?: Toast }) {
     try {
       setApps(await sourcesApi.companionApps());
     } catch (err) {
-      onToast?.(err instanceof Error ? err.message : String(err), 'error');
+      onToast?.(errorText(err), 'error');
     } finally {
       setLoading(false);
     }
@@ -173,36 +77,43 @@ export function MacCompanionAppsView({ onToast }: { onToast?: Toast }) {
       await sourcesApi.openCompanionApp(app.id);
       onToast?.(`Opened ${app.name}`, 'success');
     } catch (err) {
-      onToast?.(err instanceof Error ? err.message : String(err), 'error');
+      onToast?.(errorText(err), 'error');
     }
   };
 
   return (
-    <>
-      <div className="ext-bar">
-        <p className="muted" style={{ margin: 0, flex: 1 }}>
-          Scans <code>/Applications</code> and <code>~/Applications</code> for local AI and creative tools.
-        </p>
+    <div className="cat-apps">
+      <Toolbar>
+        <Note>
+          Looks in <code>/Applications</code> and <code>~/Applications</code> for AI and creative apps.
+        </Note>
         <button type="button" className="btn" disabled={loading} onClick={() => void load()}>
-          {loading ? <LoaderCircle className="animate-spin" /> : <RefreshCw />}
-          Refresh
+          {loading ? <LoaderCircle className="cat-spin" /> : <RefreshCw />}
+          Look again
         </button>
-      </div>
-      <div className="hub-grid" aria-busy={!apps}>
+      </Toolbar>
+      <Grid busy={!apps} label="Apps">
         {apps
           ? apps.map((app, index) => (
-              <article key={app.id} className="hub-card found" style={{ '--i': Math.min(index, 12) } as React.CSSProperties}>
-                <b style={{ display: 'inline-flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                  <BrandLogo id={app.id} name={app.name} size={20} />
-                  <span>{app.name}</span>
-                  <span className="tag" data-kind={app.installed ? 'can' : undefined}>
-                    {app.installed ? 'Installed' : 'Not installed'}
-                  </span>
-                </b>
-                <small>{app.category} · {app.intelNote}</small>
-                <p>{app.description}</p>
-                <p>
-                  {app.installed ? (
+              <Card
+                key={app.id}
+                index={index}
+                on={app.installed}
+                logo={<LogoTile of={[app.id, app.name]} size="l" />}
+                title={app.name}
+                by={app.category}
+                side={
+                  app.installed ? (
+                    <Badge tone="aqua" dot>
+                      Installed
+                    </Badge>
+                  ) : (
+                    <Badge>Not installed</Badge>
+                  )
+                }
+                facts={app.intelNote && <small className="cat-quiet">{app.intelNote}</small>}
+                actions={
+                  app.installed ? (
                     <button type="button" className="btn primary" onClick={() => void openApp(app)}>
                       Open
                     </button>
@@ -214,22 +125,24 @@ export function MacCompanionAppsView({ onToast }: { onToast?: Toast }) {
                       {app.brewCmd && (
                         <button
                           type="button"
-                          className="link"
+                          className="btn quiet"
                           onClick={() => {
                             void navigator.clipboard?.writeText(app.brewCmd!);
                             onToast?.(`Copied: ${app.brewCmd}`, 'success');
                           }}
                         >
-                          Copy brew command
+                          <Copy /> Copy brew command
                         </button>
                       )}
                     </>
-                  )}
-                </p>
-              </article>
+                  )
+                }
+              >
+                {app.description && <p className="cat-clamp">{app.description}</p>}
+              </Card>
             ))
-          : Array.from({ length: 6 }, (_, index) => <div key={index} className="hub-card skeleton" />)}
-      </div>
-    </>
+          : <Placeholders />}
+      </Grid>
+    </div>
   );
 }

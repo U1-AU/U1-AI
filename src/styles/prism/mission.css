@@ -1,137 +1,449 @@
 /*
-  Mission Control in the U1 Spectrum look.
-  Loads with the panel itself. The panel also carries its own older scoped styles inline, so every rule
-  here starts from :root to sit above them without !important.
+  Mission Control, the control room.
+  The mc-* classes are Mission Control's own small kit: every tab and every tool suite under Tools is built
+  from them, so this one sheet sets the look of all of it. Cards are the shared Panel (.ui-panel) with .mc-card.
+  Older sheets also style .mc-card, so rules here start from :root to sit above them.
 */
 
-/* ---------- Page heading */
-:root .mc-root { gap: 18px; padding: 22px 24px 48px; max-width: 1180px; }
-:root .mc-title {
-  font-family: var(--font-display);
-  font-size: 24px;
-  font-weight: 620;
-  letter-spacing: -0.025em;
-}
-:root .mc-title svg { color: var(--live-2); }
-:root .mc-subtitle { font-size: 13.5px; color: var(--text-3); }
-
-/* ---------- Notice line under the heading */
-:root .mc-status-banner {
-  border: 0;
-  border-radius: 12px;
-  background: var(--glass);
-  box-shadow: var(--glass-edge);
-  backdrop-filter: blur(14px) saturate(1.2);
-}
-:root .mc-status-banner[data-tone='good'] { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--good) 40%, transparent); }
-:root .mc-status-banner[data-tone='bad'] { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--bad) 45%, transparent); }
-:root .mc-status-banner[data-tone='warn'] { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--warn) 45%, transparent); }
-
-/* ---------- Tabs: pills instead of an underlined strip */
-:root .mc-tablist {
-  gap: 4px;
-  min-height: 0;
-  padding: 4px;
-  border: 0;
-  border-radius: 14px;
-  background: var(--well);
-  box-shadow: inset 0 0 0 1px var(--line);
-  align-self: flex-start;
-  max-width: 100%;
-}
-:root .mc-tab {
-  min-height: 34px;
-  padding: 6px 13px;
-  border-radius: 10px;
-  color: var(--text-3);
-  transition: color 0.18s ease, background 0.18s ease, box-shadow 0.18s ease;
-}
-:root .mc-tab:hover { color: var(--text); background: var(--hover); }
-:root .mc-tab[aria-selected='true'] {
+/* ---------- The page */
+:root .mc-root {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  width: 100%;
+  height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-top: 20px;
+  padding-bottom: 56px;
   color: var(--text);
-  background: var(--raised);
-  box-shadow: var(--glass-edge);
+  font-size: var(--text-m);
+  line-height: 1.5;
 }
-:root .mc-tab[aria-selected='true']::after { display: none; }
-:root .mc-tab[aria-selected='true'] svg { color: var(--live-2); }
+:root .mc-root > * { flex-shrink: 0; }
+:root .mc-root *,
+:root .mc-root *::before,
+:root .mc-root *::after { box-sizing: border-box; }
+:root .mc-root :is(button, input, select, textarea, a, summary):focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--iris) 70%, transparent);
+  outline-offset: 2px;
+}
 
-/* ---------- Cards */
+/* ---------- Status strip: four live facts */
+:root .mc-status {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+:root .mc-status > * { min-width: 0; }
+:root .mc-tile {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  height: 100%;
+  padding: 15px 16px;
+  border-radius: var(--radius-l);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--panel-raised) 92%, transparent), color-mix(in srgb, var(--panel-raised) 66%, transparent));
+  box-shadow: var(--glass-edge), var(--card-shadow);
+  overflow: hidden;
+}
+:root .mc-tile::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(90% 120% at 0 0, color-mix(in srgb, var(--tone, var(--text-3)) 13%, transparent), transparent 62%);
+  pointer-events: none;
+}
+:root .mc-tile-icon {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  color: color-mix(in srgb, var(--tone, var(--text-2)) 85%, var(--text));
+  background: color-mix(in srgb, var(--tone, var(--text-3)) 15%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone, var(--text-3)) 24%, transparent);
+}
+:root .mc-tile-icon svg { width: 16px; height: 16px; }
+:root .mc-tile-pulse {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--tone, var(--aqua));
+  box-shadow: 0 0 0 2px var(--panel-raised);
+}
+:root .mc-tile-pulse::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: inherit;
+  animation: mcPulse 1.8s var(--ease-out) infinite;
+}
+:root .mc-tile-text { position: relative; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+:root .mc-tile-label { font-size: var(--text-s); color: var(--text-3); }
+:root .mc-tile-value {
+  font-family: var(--font-ui);
+  font-size: 21px;
+  font-weight: 540;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+:root .mc-tile-value.num { font-family: var(--font-num); font-size: 22px; }
+:root .mc-tile-note { font-size: var(--text-xs); color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+:root .mc-status-models { position: relative; }
+:root .mc-status-models .ui-ring { position: absolute; top: 14px; right: 14px; }
+:root .mc-status-models .mc-tile { padding-right: 70px; }
+@keyframes mcPulse { to { transform: scale(2.6); opacity: 0; } }
+
+/* ---------- Tab bar: the tabs on the left, what just happened and Refresh on the right */
+:root .mc-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+}
+:root .mc-bar > :first-child { min-width: 0; max-width: 100%; }
+:root .mc-tabs { max-width: 100%; }
+:root .mc-tabs button[aria-selected='true'] svg { color: var(--iris); }
+:root .mc-bar-end { display: flex; align-items: center; gap: 10px; min-width: 0; margin-left: auto; }
+:root .mc-status-banner {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  max-width: 460px;
+  margin: 0;
+  font-size: var(--text-s);
+  color: var(--text-3);
+}
+:root .mc-status-banner span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:root .mc-status-banner svg { flex: none; }
+:root .mc-status-banner[data-tone='good'] { color: color-mix(in srgb, var(--aqua) 80%, var(--text)); }
+:root .mc-status-banner[data-tone='bad'] { color: var(--bad); }
+:root .mc-status-banner[data-tone='warn'] { color: var(--ember); }
+
+/* ---------- Tab panels */
+:root .mc-tabpanel { display: flex; flex-direction: column; gap: 16px; animation: mcRise 0.34s var(--ease-out) both; }
+:root .mc-tabpanel[hidden] { display: none; }
+@keyframes mcRise { from { opacity: 0; transform: translateY(8px); } }
+
+/* ---------- Grids */
+:root .mc-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
+  gap: 16px;
+  align-items: start;
+}
 :root .mc-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
   gap: 16px;
   align-items: start;
 }
-:root .mc-card {
-  gap: 14px;
-  padding: 18px 20px;
-  border: 0;
-  border-radius: 16px;
-  background: var(--panel-raised);
-  box-shadow: var(--glass-edge);
+:root .mc-grid-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px;
 }
-:root[data-theme='dark'] .mc-card { background: color-mix(in srgb, var(--panel-raised) 92%, transparent); }
+:root .mc-policy-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 10px;
+}
+:root .mc-panel-body { display: flex; flex-direction: column; gap: 16px; }
+:root .mc-card-wide { grid-column: 1 / -1; }
+
+/* ---------- Cards: the shared Panel, with the old card styles from other sheets switched off */
+:root .mc-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  padding: 18px 20px 18px;
+  border: 0;
+  border-radius: var(--radius-l);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--panel-raised) 92%, transparent), color-mix(in srgb, var(--panel-raised) 70%, transparent));
+  box-shadow: var(--glass-edge), var(--card-shadow);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  transform: none;
+  transition: box-shadow var(--medium) var(--ease);
+}
+:root .mc-card:hover { transform: none; box-shadow: inset 0 1px 0 #ffffff12, inset 0 0 0 1px var(--line-strong), var(--card-shadow); }
+:root .mc-card:focus-within { box-shadow: inset 0 1px 0 #ffffff12, inset 0 0 0 1px color-mix(in srgb, var(--iris) 34%, var(--line-strong)), var(--card-shadow); }
+:root .mc-card.ui-panel .ui-panel-head h2 { font-size: var(--text-l); font-weight: 600; letter-spacing: -0.015em; }
+:root .mc-card.ui-panel .ui-panel-icon { width: 28px; height: 28px; border-radius: 9px; }
+:root .mc-card.ui-panel .ui-panel-icon svg { width: 15px; height: 15px; }
+:root .mc-card-desc { margin: -6px 0 0; max-width: 72ch; font-size: var(--text-s); line-height: 1.5; color: var(--text-3); }
+/* The card head the tool suites write themselves */
+:root .mc-card-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 10px 12px; }
+:root .mc-card-head > div:first-child { min-width: 0; }
+:root .mc-card-head .mc-card-desc { margin-top: 4px; }
 :root .mc-card-title,
 :root .mc-card-title h3 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
   margin: 0;
-  font-family: var(--font-display);
-  font-size: 16px;
-  font-weight: 600;
+  font: 600 var(--text-l) / 1.25 var(--font-ui);
   letter-spacing: -0.015em;
   color: var(--text);
 }
-:root .mc-card-title svg { color: var(--text-3); }
-:root .mc-card-desc { margin-top: 3px; font-size: 13px; line-height: 1.5; color: var(--text-3); max-width: 68ch; }
+:root .mc-card-title > svg {
+  flex: none;
+  box-sizing: content-box;
+  padding: 6px;
+  border-radius: 9px;
+  color: var(--iris);
+  background: color-mix(in srgb, var(--iris) 14%, transparent);
+}
+:root .mc-subhead {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  font: 600 var(--text-m) / 1.3 var(--font-ui);
+  color: var(--text);
+}
+:root .mc-subhead svg { color: var(--text-3); }
 
-/* ---------- Pieces inside cards */
+/* ---------- Numbers inside cards */
 :root .mc-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
   padding: 12px 14px;
   border: 0;
-  border-radius: 12px;
-  background: var(--well);
+  border-radius: var(--radius-m);
+  background: color-mix(in srgb, var(--well) 64%, transparent);
   box-shadow: inset 0 0 0 1px var(--line);
 }
-:root .mc-stat-label { font-size: 12px; }
-:root .mc-stat-value { font-family: var(--font-display); font-size: 16px; letter-spacing: -0.01em; }
-:root .mc-item {
+:root .mc-stat-label { font-size: var(--text-xs); color: var(--text-3); }
+:root .mc-stat-value { font: 560 var(--text-l) / 1.25 var(--font-ui); letter-spacing: -0.01em; color: var(--text); overflow-wrap: anywhere; }
+
+/* ---------- Badges: tone carries meaning, as everywhere in U1 */
+:root .mc-badge {
+  --tone: var(--text-3);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 21px;
+  padding: 2px 9px;
   border: 0;
-  border-radius: 12px;
-  background: color-mix(in srgb, var(--well) 60%, transparent);
-  box-shadow: inset 0 0 0 1px var(--line);
+  border-radius: 99px;
+  font: 560 var(--text-xs) / 1.25 var(--font-ui);
+  color: color-mix(in srgb, var(--tone) 75%, var(--text));
+  background: color-mix(in srgb, var(--tone) 12%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone) 22%, transparent);
+  white-space: nowrap;
 }
-:root .mc-callout,
-:root .mc-empty { border-radius: 12px; }
-:root .mc-empty { border-color: var(--line); color: var(--text-3); }
-:root .mc-empty strong { color: var(--text-2); font-weight: 560; }
-:root .mc-badge { border-color: var(--line); background: var(--raised); }
+:root .mc-badge svg { width: 12px; height: 12px; flex: none; }
+:root .mc-badge[data-tone='good'] { --tone: var(--good); }
+:root .mc-badge[data-tone='bad'] { --tone: var(--bad); }
+:root .mc-badge[data-tone='warn'] { --tone: var(--ember); }
+:root .mc-badge[data-tone='accent'] { --tone: var(--iris); }
+:root .mc-badge[data-tone='neutral'] { --tone: var(--text-3); }
+:root .mc-badge.mc-mono { font-family: var(--font-num); font-weight: 500; }
+
+/* ---------- Buttons: same shape as .btn everywhere else */
+:root .mc-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 34px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--text) 7%, transparent);
+  box-shadow: inset 0 0 0 1px var(--line), inset 0 1px 0 #ffffff0a;
+  color: var(--text);
+  font: 540 var(--text-m) / 1 var(--font-ui);
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background var(--fast) var(--ease), box-shadow var(--fast) var(--ease), color var(--fast), transform var(--medium) var(--spring);
+}
+:root .mc-btn svg { width: 14px; height: 14px; flex: none; }
+:root .mc-btn:hover:not(:disabled) { background: color-mix(in srgb, var(--text) 11%, transparent); box-shadow: inset 0 0 0 1px var(--line-strong), inset 0 1px 0 #ffffff12; }
+:root .mc-btn:active:not(:disabled) { transform: scale(0.97); }
+:root .mc-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+:root .mc-btn-sm { min-height: 28px; padding: 0 10px; border-radius: 9px; font-size: var(--text-s); }
+:root .mc-btn-sm svg { width: 13px; height: 13px; }
+:root .mc-btn-primary { background: var(--action); color: var(--on-action); box-shadow: 0 1px 0 #ffffff40 inset, 0 8px 20px -10px color-mix(in srgb, var(--iris) 70%, transparent); }
+:root .mc-btn-primary:hover:not(:disabled) { background: var(--action-hover); box-shadow: 0 1px 0 #ffffff50 inset, 0 10px 26px -10px color-mix(in srgb, var(--iris) 85%, transparent); }
+:root .mc-btn-danger { color: var(--bad); background: color-mix(in srgb, var(--bad) 9%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--bad) 30%, transparent); }
+:root .mc-btn-danger:hover:not(:disabled) { background: color-mix(in srgb, var(--bad) 16%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--bad) 46%, transparent); }
+:root .mc-btn-good { color: color-mix(in srgb, var(--aqua) 80%, var(--text)); background: color-mix(in srgb, var(--aqua) 10%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--aqua) 30%, transparent); }
+:root .mc-btn-good:hover:not(:disabled) { background: color-mix(in srgb, var(--aqua) 17%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--aqua) 46%, transparent); }
+
+/* ---------- Forms */
+:root .mc-form { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+:root .mc-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 12px; }
+:root .mc-row > .mc-field { flex: 1 1 200px; }
+:root .mc-row > .mc-field-sm { flex: 0 1 170px; }
+:root .mc-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+:root .mc-field > span:first-child,
+:root .mc-label { font-size: var(--text-s); font-weight: 540; color: var(--text-2); }
+:root .mc-hint { font-size: var(--text-s); line-height: 1.5; color: var(--text-3); }
+:root .mc-hint[data-tone='bad'] { color: var(--bad); }
+:root .mc-strong { font-size: var(--text-s); font-weight: 600; color: var(--text); }
+:root .mc-item-name { font-size: var(--text-m); font-weight: 600; color: var(--text); }
 :root .mc-input,
 :root .mc-select,
 :root .mc-textarea {
+  width: 100%;
+  min-height: 36px;
+  padding: 8px 11px;
+  border: 0;
   border-radius: 10px;
-  border-color: var(--line);
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  background: color-mix(in srgb, var(--well) 78%, transparent);
+  box-shadow: inset 0 0 0 1px var(--line), inset 0 1px 2px #0000001f;
+  color: var(--text);
+  font: 450 var(--text-m) / 1.4 var(--font-ui);
+  transition: box-shadow var(--fast) var(--ease), background var(--fast);
 }
-:root .mc-input:focus-visible,
-:root .mc-select:focus-visible,
-:root .mc-textarea:focus-visible {
+:root .mc-input::placeholder,
+:root .mc-textarea::placeholder { color: color-mix(in srgb, var(--text-3) 80%, transparent); }
+:root .mc-input:hover,
+:root .mc-select:hover,
+:root .mc-textarea:hover { box-shadow: inset 0 0 0 1px var(--line-strong), inset 0 1px 2px #0000001f; }
+:root .mc-root .mc-input:focus-visible,
+:root .mc-root .mc-select:focus-visible,
+:root .mc-root .mc-textarea:focus-visible {
   outline: 0;
-  border-color: var(--live-2);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--live-2) 22%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--iris) 70%, transparent), 0 0 0 3px color-mix(in srgb, var(--iris) 20%, transparent);
 }
-:root .mc-btn { min-height: 34px; padding: 6px 14px; border-radius: 10px; border-color: var(--line); font-weight: 540; }
-:root .mc-btn-sm { min-height: 30px; padding: 4px 10px; border-radius: 9px; }
-:root .mc-btn-primary { border-color: transparent; }
-:root .mc-btn-danger { border-color: color-mix(in srgb, var(--bad) 45%, transparent); }
-:root .mc-table-wrap { border-radius: 12px; }
-:root .mc-link { color: var(--live-2); }
-:root .mc-check input[type='checkbox'] { accent-color: var(--live-2); }
+:root .mc-input.mc-mono { font-family: var(--font-num); font-size: var(--text-s); }
+:root .mc-select { appearance: auto; cursor: pointer; }
+:root .mc-textarea { min-height: 96px; resize: vertical; }
+:root .mc-checkbox-row { display: flex; flex-wrap: wrap; gap: 8px 18px; }
+:root .mc-check { display: inline-flex; align-items: center; gap: 8px; min-height: 30px; font-size: var(--text-s); color: var(--text-2); cursor: pointer; }
+:root .mc-check input[type='checkbox'] { width: 15px; height: 15px; accent-color: var(--iris); cursor: pointer; }
+
+/* ---------- Notes, empty places and lists */
+:root .mc-callout {
+  --tone: var(--text-3);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 11px 14px 11px 16px;
+  border: 0;
+  border-radius: var(--radius-m);
+  background: color-mix(in srgb, var(--tone) 7%, color-mix(in srgb, var(--well) 50%, transparent));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone) 20%, var(--line));
+  font-size: var(--text-s);
+  line-height: 1.5;
+  color: var(--text-2);
+  overflow-wrap: anywhere;
+}
+:root .mc-callout::before {
+  content: '';
+  position: absolute;
+  left: 6px;
+  top: 11px;
+  bottom: 11px;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--tone);
+  opacity: 0.8;
+}
+:root .mc-callout strong { color: color-mix(in srgb, var(--tone) 55%, var(--text)); font-weight: 600; }
+:root .mc-callout[data-tone='bad'] { --tone: var(--bad); }
+:root .mc-callout[data-tone='warn'] { --tone: var(--ember); }
+:root .mc-callout[data-tone='good'] { --tone: var(--aqua); }
+:root .mc-callout:not([data-tone])::before { opacity: 0.4; }
+:root .mc-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 26px 16px;
+  border: 0;
+  border-radius: var(--radius-m);
+  background: color-mix(in srgb, var(--well) 40%, transparent);
+  box-shadow: inset 0 0 0 1px var(--line);
+  font-size: var(--text-s);
+  color: var(--text-3);
+  text-align: center;
+}
+:root .mc-empty > svg { box-sizing: content-box; padding: 8px; margin-bottom: 2px; border-radius: 11px; color: var(--text-2); background: var(--hover); box-shadow: inset 0 0 0 1px var(--line); }
+:root .mc-empty strong { font-size: var(--text-m); font-weight: 580; color: var(--text); }
+:root .mc-list { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
+:root .mc-item {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 12px 14px;
+  border: 0;
+  border-radius: var(--radius-m);
+  background: color-mix(in srgb, var(--well) 46%, transparent);
+  box-shadow: inset 0 0 0 1px var(--line);
+  overflow-wrap: anywhere;
+  transition: box-shadow var(--fast) var(--ease), background var(--fast);
+}
+:root .mc-item:hover { background: color-mix(in srgb, var(--well) 30%, var(--hover)); box-shadow: inset 0 0 0 1px var(--line-strong); }
+:root .mc-item-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+:root .mc-item-title { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; min-width: 0; font-size: var(--text-m); font-weight: 600; color: var(--text); }
+:root .mc-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+:root .mc-weight-row { display: flex; flex-wrap: wrap; gap: 6px; }
+:root .mc-sublist { display: flex; flex-direction: column; gap: 3px; margin: 2px 0 0; padding-left: 18px; font-size: var(--text-s); color: var(--text-2); }
+:root .mc-sublist li::marker { color: var(--text-3); }
+:root .mc-divider { width: 100%; height: 1px; margin: 2px 0; border: 0; background: var(--line); }
+:root .mc-link { display: inline-flex; align-items: center; gap: 4px; color: var(--iris); text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 35%, transparent); text-underline-offset: 3px; }
+:root .mc-link:hover { text-decoration-color: currentColor; }
+
+/* ---------- Code and numbers */
+:root .mc-mono { font-family: var(--font-num); font-variant-numeric: tabular-nums; font-size: 0.94em; }
+:root .mc-code {
+  margin: 0;
+  max-height: 260px;
+  padding: 11px 13px;
+  border: 0;
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--well) 86%, transparent);
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--text-2);
+  font: 450 12px / 1.55 var(--font-num);
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* ---------- Tables */
+:root .mc-table-wrap { overflow-x: auto; border: 0; border-radius: var(--radius-m); box-shadow: inset 0 0 0 1px var(--line); }
+:root .mc-table { width: 100%; border-collapse: collapse; font-size: var(--text-s); }
+:root .mc-table caption { padding: 10px 14px 6px; text-align: left; font-size: var(--text-xs); color: var(--text-3); }
+:root .mc-table :is(th, td) { padding: 9px 14px; text-align: left; border-bottom: 1px solid var(--line); white-space: nowrap; }
+:root .mc-table th { font-size: var(--text-xs); font-weight: 560; color: var(--text-3); background: color-mix(in srgb, var(--well) 50%, transparent); }
+:root .mc-table td { color: var(--text-2); font-variant-numeric: tabular-nums; }
+:root .mc-table td.mc-mono { color: var(--text); }
+:root .mc-table tbody tr { transition: background var(--fast); }
+:root .mc-table tbody tr:hover { background: var(--hover); }
+:root .mc-table tr:last-child td { border-bottom: 0; }
+
+/* ---------- Spinner */
+:root .mc-spin { animation: mcSpin 0.9s linear infinite; }
+@keyframes mcSpin { to { transform: rotate(360deg); } }
 
 /* ---------- Advanced: a quiet fold for ids, fingerprints and other detail */
-:root .mc-advanced {
-  border-radius: 10px;
-  font-size: 12.5px;
-  color: var(--text-3);
-}
+:root .mc-advanced { font-size: var(--text-s); color: var(--text-3); }
 :root .mc-advanced > summary {
   display: inline-flex;
   align-items: center;
@@ -140,13 +452,13 @@
   max-width: 100%;
   padding: 3px 8px 3px 4px;
   border-radius: 8px;
-  font-size: 12px;
+  font-size: var(--text-s);
   font-weight: 500;
   color: var(--text-3);
   list-style: none;
   cursor: pointer;
   user-select: none;
-  transition: color 0.15s ease, background 0.15s ease;
+  transition: color var(--fast) var(--ease), background var(--fast) var(--ease);
 }
 :root .mc-advanced > summary::-webkit-details-marker { display: none; }
 :root .mc-advanced > summary::before {
@@ -162,44 +474,96 @@
 :root .mc-advanced > summary:hover { color: var(--text-2); background: var(--hover); }
 :root .mc-advanced[open] > summary { color: var(--text-2); }
 :root .mc-advanced[open] > summary::before { transform: rotate(45deg); }
-:root .mc-advanced[open] > :not(summary) {
-  margin-top: 8px;
-  animation: mcFoldOpen 0.24s ease both;
-}
+:root .mc-advanced[open] > :not(summary) { margin-top: 8px; animation: mcFoldOpen 0.24s var(--ease-out) both; }
 :root .mc-advanced-body {
   display: flex;
   flex-direction: column;
   gap: 4px;
   padding: 10px 12px;
   border-radius: 10px;
-  background: var(--well);
+  background: color-mix(in srgb, var(--well) 70%, transparent);
   box-shadow: inset 0 0 0 1px var(--line);
-  font-size: 12px;
-  line-height: 1.5;
+  font-size: var(--text-xs);
+  line-height: 1.55;
   color: var(--text-3);
   overflow-wrap: anywhere;
 }
 :root .mc-advanced-body code { color: var(--text-2); }
 :root .mc-advanced .mc-row,
 :root .mc-advanced > .mc-field { margin-top: 8px; }
+:root .mc-advanced > .mc-checkbox-row { margin-top: 10px; }
 @keyframes mcFoldOpen { from { opacity: 0; transform: translateY(-3px); } }
 
-/* ---------- Motion that respects the person (pseudo-elements cannot sit inside :is(), so they are listed on their own) */
-:root[data-reduced-motion='true'] :is(.mc-tab, .mc-btn, .mc-input, .mc-select, .mc-textarea, .mc-advanced > summary),
-:root[data-reduced-motion='true'] .mc-advanced > summary::before {
-  transition: none !important;
+/* ---------- Tools: the second row of tabs and the suites under it */
+:root .mc-suites { display: flex; flex-direction: column; gap: 16px; }
+:root .mc-suite-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  overflow: visible;
 }
-:root[data-reduced-motion='true'] .mc-advanced[open] > :not(summary) { animation: none !important; }
-:root[data-reduced-motion='true'] .mc-spin { animation: none !important; }
-@media (prefers-reduced-motion: reduce) {
-  :root .mc-advanced > summary,
-  :root .mc-advanced > summary::before { transition: none; }
-  :root .mc-advanced[open] > :not(summary) { animation: none; }
-  :root .mc-spin { animation: none !important; }
+:root .mc-suite-nav button {
+  height: 30px;
+  padding: 0 11px;
+  border-radius: 99px;
+  color: var(--text-3);
+  box-shadow: inset 0 0 0 1px var(--line);
+  transition: color var(--fast), box-shadow var(--fast), background var(--fast);
+}
+:root .mc-suite-nav button:hover { color: var(--text); box-shadow: inset 0 0 0 1px var(--line-strong); background: var(--hover); }
+:root .mc-suite-nav button[aria-selected='true'] { color: var(--text); box-shadow: none; }
+:root .mc-suite-nav .ui-tabs-glow {
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--iris) 16%, var(--raised));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--iris) 42%, transparent), 0 6px 16px -10px color-mix(in srgb, var(--iris) 80%, transparent);
+}
+:root .mc-suite-nav button[aria-selected='true'] svg { color: var(--iris); }
+:root .mc-suite-loading { min-height: 220px; border-radius: var(--radius-l); background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--iris) 7%, transparent), transparent) 0 0 / 200% 100%, color-mix(in srgb, var(--panel-raised) 60%, transparent); box-shadow: var(--glass-edge); animation: mcShimmer 1.6s linear infinite; }
+@keyframes mcShimmer { to { background-position: -200% 0, 0 0; } }
+/* The suites use plain mc-card articles; give them the Panel look and a gentle entrance */
+:root .mc-suites > :not(.ui-tabs) { animation: mcRise 0.32s var(--ease-out) both; }
+:root .mc-suites .mc-card > header.mc-card-head + .mc-hint { margin-top: -6px; }
+
+/* ---------- Narrow windows */
+@media (max-width: 1180px) {
+  :root .mc-status { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+  :root .mc-status { grid-template-columns: 1fr; }
+  :root .mc-card { padding: 15px; }
+  :root .mc-bar-end { margin-left: 0; width: 100%; justify-content: space-between; }
 }
 
-@media (max-width: 640px) {
-  :root .mc-root { padding: 14px 12px 32px; }
-  :root .mc-card { padding: 14px; }
-  :root .mc-tablist { align-self: stretch; }
+/* ---------- Motion that respects the person */
+:root[data-reduced-motion='true'] :is(.mc-tabpanel, .mc-suites > :not(.ui-tabs), .mc-suite-loading, .mc-spin, .mc-advanced[open] > :not(summary)),
+:root[data-reduced-motion='true'] .mc-tile-pulse::after { animation: none !important; }
+:root[data-reduced-motion='true'] :is(.mc-btn, .mc-input, .mc-select, .mc-textarea, .mc-item, .mc-card, .mc-advanced > summary),
+:root[data-reduced-motion='true'] .mc-advanced > summary::before { transition: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  :root :is(.mc-tabpanel, .mc-suites > :not(.ui-tabs), .mc-suite-loading, .mc-spin, .mc-advanced[open] > :not(summary)),
+  :root .mc-tile-pulse::after { animation: none !important; }
+  :root :is(.mc-btn, .mc-input, .mc-select, .mc-textarea, .mc-item, .mc-card, .mc-advanced > summary),
+  :root .mc-advanced > summary::before { transition: none !important; }
 }
+
+/* ---------- Light theme */
+:root[data-theme='light'] .mc-tile,
+:root[data-theme='light'] .mc-card { background: linear-gradient(180deg, #ffffff, color-mix(in srgb, #ffffff 82%, transparent)); }
+:root[data-theme='light'] .mc-card:hover { box-shadow: inset 0 1px 0 #fff, inset 0 0 0 1px var(--line-strong), var(--card-shadow); }
+:root[data-theme='light'] .mc-tile-pulse { box-shadow: 0 0 0 2px #fff; }
+:root[data-theme='light'] :is(.mc-input, .mc-select, .mc-textarea) { background: #ffffff; box-shadow: inset 0 0 0 1px var(--line-strong), inset 0 1px 2px #161c3a0d; }
+:root[data-theme='light'] :is(.mc-stat, .mc-item, .mc-empty, .mc-advanced-body, .mc-code) { background: color-mix(in srgb, var(--well) 42%, #ffffff); }
+:root[data-theme='light'] .mc-item:hover { background: color-mix(in srgb, var(--well) 60%, #ffffff); }
+:root[data-theme='light'] .mc-callout { background: color-mix(in srgb, var(--tone) 6%, #ffffff); }
+:root[data-theme='light'] .mc-table th { background: color-mix(in srgb, var(--well) 40%, #ffffff); }
+:root[data-theme='light'] .mc-btn { background: #ffffff; box-shadow: inset 0 0 0 1px var(--line-strong), 0 1px 2px #161c3a12; }
+:root[data-theme='light'] .mc-btn:hover:not(:disabled) { background: var(--raised); }
+:root[data-theme='light'] .mc-btn-primary { background: var(--action); color: var(--on-action); box-shadow: 0 6px 16px -8px color-mix(in srgb, var(--iris) 60%, transparent); }
+:root[data-theme='light'] .mc-btn-primary:hover:not(:disabled) { background: var(--action-hover); }
+:root[data-theme='light'] .mc-btn-danger { background: color-mix(in srgb, var(--bad) 7%, #ffffff); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--bad) 32%, transparent); }
+:root[data-theme='light'] .mc-btn-good { background: color-mix(in srgb, var(--aqua) 8%, #ffffff); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--aqua) 34%, transparent); }
+:root[data-theme='light'] .mc-badge { color: color-mix(in srgb, var(--tone) 82%, #000); }
+:root[data-theme='light'] .mc-suite-nav .ui-tabs-glow { background: color-mix(in srgb, var(--iris) 10%, #ffffff); }

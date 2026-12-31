@@ -1,11 +1,15 @@
 import { useEffect, useState, type ComponentProps } from 'react';
+import { motion } from 'framer-motion';
+import { ExternalLink, KeyRound, ShieldCheck, Wallet } from 'lucide-react';
 import type { CloudProvider, CloudProviderId, InstalledModel, Spending } from '../../shared/types';
 import { noteFor } from '../../shared/modelNotes';
 import { money } from '../../shared/prices';
 import { api } from '../lib/api';
 import { pullsApi } from '../lib/pulls';
+import { Badge, Panel } from '../ui';
 import { BrandIcon } from './BrandIcon';
-import { BrandLogo } from './BrandLogo';
+import { errorText } from './catalog/discover';
+import { LogoTile, Note } from './catalog/parts';
 
 const KEY_PAGES: Record<CloudProviderId, string> = {
   anthropic: 'https://platform.claude.com/settings/keys',
@@ -21,20 +25,11 @@ const ABOUT: Record<CloudProviderId, string> = {
   openrouter: 'Hundreds of models from many companies, with one key',
 };
 
-function Provider({
-  provider,
-  models,
-  blocked,
-  onChange,
-}: {
-  provider: CloudProvider;
-  models: InstalledModel[];
-  blocked: boolean;
-  onChange: (providers: CloudProvider[]) => Promise<void>;
-}) {
+function Provider({ provider, index, models, blocked, onChange }: { provider: CloudProvider; index: number; models: InstalledModel[]; blocked: boolean; onChange: (providers: CloudProvider[]) => Promise<void> }) {
   const [key, setKey] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const connected = Boolean(provider.keyEnding);
   const run = async (work: () => Promise<CloudProvider[]>) => {
     setBusy(true);
     setError('');
@@ -42,38 +37,57 @@ function Provider({
       await onChange(await work());
       setKey('');
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : String(failure));
+      setError(errorText(failure));
     } finally {
       setBusy(false);
     }
   };
   return (
-    <section className="cloud-card" data-provider={provider.id} data-connected={Boolean(provider.keyEnding)}>
-      <header>
-        <span className="brand-tile"><BrandIcon of={[provider.id, provider.name]} size={20} fallback={<i data-cloud={provider.id} />} /></span>
-        <b>{provider.name}</b>
-        <small>{provider.keyEnding ? `Connected, key ending ${provider.keyEnding}` : ABOUT[provider.id]}</small>
+    <motion.section
+      className="cat-provider ui-panel"
+      data-provider={provider.id}
+      data-connected={connected}
+      aria-label={provider.name}
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ type: 'spring', stiffness: 440, damping: 34, delay: index * 0.05 }}
+    >
+      <header className="cat-provider-head">
+        <LogoTile of={[provider.id, provider.name]} size="xl" />
+        <span>
+          <b>{provider.name}</b>
+          <small>{connected ? `Key ending ${provider.keyEnding}` : ABOUT[provider.id]}</small>
+        </span>
+        {connected && (
+          <Badge tone={provider.error ? 'bad' : 'aqua'} dot>
+            {provider.error ? 'Needs a look' : 'Connected'}
+          </Badge>
+        )}
       </header>
-      {provider.keyEnding ? (
+      {connected ? (
         <>
-          <p>{blocked ? 'Outside connections are blocked in Settings, so these models are hidden.' : `${models.length} models are ready in the model picker.`}</p>
-          {!blocked && (
-            <ul>
+          <p className="cat-panel-text">{blocked ? 'Outside connections are blocked in Settings, so these models are hidden.' : `${models.length} models are ready in the model picker.`}</p>
+          {!blocked && models.length > 0 && (
+            <ul className="cat-provider-models">
               {models.slice(0, 5).map((model) => (
-                <li key={model.name} className="like">
-                  <BrandIcon of={[model.name, model.label]} size={15} /> <b>{model.label ?? model.name}</b> {noteFor(model.name)?.about}
+                <li key={model.name}>
+                  <BrandIcon of={[model.name, model.label]} size={15} />
+                  <b>{model.label ?? model.name}</b>
+                  {noteFor(model.name)?.about && <small>{noteFor(model.name)?.about}</small>}
                 </li>
               ))}
             </ul>
           )}
-          {provider.error && <p role="alert">{provider.error}</p>}
-          <button type="button" className="btn" disabled={busy} onClick={() => void run(() => api.removeProviderKey(provider.id))}>
-            Remove key
-          </button>
+          {provider.error && <Note alert>{provider.error}</Note>}
+          <div className="cat-form-actions">
+            <button type="button" className="btn quiet danger" disabled={busy} onClick={() => void run(() => api.removeProviderKey(provider.id))}>
+              Remove key
+            </button>
+          </div>
         </>
       ) : (
         <form
-          className="stack-form"
+          className="cat-form"
           onSubmit={(event) => {
             event.preventDefault();
             void run(() => api.setProviderKey(provider.id, key.trim()));
@@ -81,20 +95,23 @@ function Provider({
         >
           <label>
             API key
-            <input type="password" autoComplete="off" spellCheck={false} required value={key} onChange={(event) => setKey(event.target.value)} />
+            <span className="cat-key-field">
+              <KeyRound aria-hidden="true" />
+              <input className="cat-field" type="password" autoComplete="off" spellCheck={false} required value={key} onChange={(event) => setKey(event.target.value)} />
+            </span>
           </label>
-          {error && <p role="alert">{error}</p>}
-          <div className="form-actions">
+          {error && <Note alert>{error}</Note>}
+          <div className="cat-form-actions">
             <button className="btn primary" disabled={busy || !key.trim()}>
               {busy ? 'Checking…' : 'Connect'}
             </button>
             <a className="btn quiet" href={KEY_PAGES[provider.id]} target="_blank" rel="noreferrer">
-              Get a key
+              Get a key <ExternalLink />
             </a>
           </div>
         </form>
       )}
-    </section>
+    </motion.section>
   );
 }
 
@@ -109,31 +126,50 @@ function Limits({ day, month, onSave }: { day: number; month: number; onSave: (l
   const field = (label: string, value: string, set: (value: string) => void) => (
     <label>
       {label}
-      <input type="number" min="0" max="10000" step="0.01" placeholder="No limit" value={value} onChange={(event) => set(event.target.value)} />
+      <span className="cat-money-field">
+        <span aria-hidden="true">$</span>
+        <input className="cat-field num" type="number" min="0" max="10000" step="0.01" placeholder="No limit" value={value} onChange={(event) => set(event.target.value)} />
+      </span>
     </label>
   );
   return (
-    <form
-      className="stack-form monthly-limit"
-      onSubmit={(event) => {
-        event.preventDefault();
-        setError('');
-        onSave(wanted).catch((failure) => setError(failure instanceof Error ? failure.message : String(failure)));
-      }}
-    >
-      <div>
-        {field('US dollars a day', today, setToday)}
-        {field('US dollars a month', whole, setWhole)}
-        <button className="btn" disabled={wanted.dailyLimit === day && wanted.monthlyLimit === month}>
-          Save limits
-        </button>
-      </div>
-      <small>
-        {spent && (spent.cost ? `About ${money(spent.today)} spent today and ${money(spent.cost)} this month, from the companies’ list prices. ` : 'Nothing spent this month. ')}
-        At a limit, cloud model requests pause automatically. One answer can go a little over.
-      </small>
-      {error && <p role="alert">{error}</p>}
-    </form>
+    <Panel className="cat-limits" title="Spending limits" icon={Wallet}>
+      {spent && (
+        <dl className="cat-spent">
+          <div>
+            <dt>Today</dt>
+            <dd className="num">{money(spent.today)}</dd>
+          </div>
+          <div>
+            <dt>This month</dt>
+            <dd className="num">{money(spent.cost)}</dd>
+          </div>
+        </dl>
+      )}
+      <form
+        className="cat-form"
+        onSubmit={(event) => {
+          event.preventDefault();
+          setError('');
+          onSave(wanted).catch((failure) => setError(errorText(failure)));
+        }}
+      >
+        <div className="cat-form-pair">
+          {field('US dollars a day', today, setToday)}
+          {field('US dollars a month', whole, setWhole)}
+        </div>
+        <small>
+          {spent && (spent.cost ? 'Worked out from the companies’ list prices. ' : 'Nothing spent this month. ')}
+          At a limit, cloud model requests pause automatically. One answer can go a little over.
+        </small>
+        {error && <Note alert>{error}</Note>}
+        <div className="cat-form-actions">
+          <button className="btn" disabled={wanted.dailyLimit === day && wanted.monthlyLimit === month}>
+            Save limits
+          </button>
+        </div>
+      </form>
+    </Panel>
   );
 }
 
@@ -156,23 +192,29 @@ export function CloudModels({
     void api.getProviders().then(setProviders, () => {});
   }, []);
   return (
-    <div className="cloud">
-      <p className="muted">
-        These models run on the provider’s servers. They receive your messages, attached files, and saved memory context, and bill your account for each
-        answer. A Claude, ChatGPT or Gemini subscription doesn’t include API usage. Your key stays stored locally on this computer.
-      </p>
-      {providers.map((provider) => (
-        <Provider
-          key={provider.id}
-          provider={provider}
-          models={models.filter((model) => model.cloud === provider.id)}
-          blocked={blocked}
-          onChange={async (next) => {
-            setProviders(next);
-            await onRefresh();
-          }}
-        />
-      ))}
+    <div className="cat-cloud">
+      <div className="cat-callout">
+        <ShieldCheck aria-hidden="true" />
+        <p>
+          These models run on the provider’s servers. They receive your messages, attached files, and saved memory context, and bill your account for each answer. A Claude, ChatGPT or Gemini
+          subscription doesn’t include API usage. Your key stays stored locally on this computer.
+        </p>
+      </div>
+      <div className="cat-providers">
+        {providers.map((provider, index) => (
+          <Provider
+            key={provider.id}
+            index={index}
+            provider={provider}
+            models={models.filter((model) => model.cloud === provider.id)}
+            blocked={blocked}
+            onChange={async (next) => {
+              setProviders(next);
+              await onRefresh();
+            }}
+          />
+        ))}
+      </div>
       <Limits {...limits} onSave={onLimits} />
     </div>
   );

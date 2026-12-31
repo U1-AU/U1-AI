@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowUp, Columns2, Combine, MessageSquarePlus, Square, X } from 'lucide-react';
+import { ArrowUp, Columns2, Combine, Cpu, MessageSquarePlus, Square } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import rehypeHighlight from 'rehype-highlight';
 import remarkGfm from 'remark-gfm';
@@ -7,7 +7,10 @@ import type { CompareEvent, CompareSide, InstalledModel } from '../../shared/typ
 import { money } from '../../shared/prices';
 import { api } from '../lib/api';
 import { MarkdownImage } from './MarkdownImage';
-import { ModelSelect } from './ModelSelect';
+import { BrandIcon } from './BrandIcon';
+import { Badge } from '../ui';
+import { Sheet } from './overlays/Sheet';
+import { ModelChoice as ModelSelect } from './overlays/ModelChoice';
 
 interface Answer {
   model: string;
@@ -102,22 +105,26 @@ export function CompareModal({
     const answer = answers[side];
     if (!answer) return null;
     return (
-      <article key={side} ref={side === 'both' ? bothRef : undefined} data-side={side} data-state={answer.state}>
+      <article key={side} ref={side === 'both' ? bothRef : undefined} className="ov-answer" data-side={side} data-state={answer.state}>
         <header>
-          <b>{side === 'both' ? 'Best of both' : nameOf(answer.model)}</b>
-          {answer.state === 'done' && (
-            <small>
-              {[
-                `${(answer.durationMs! / 1000).toFixed(1)} s`,
-                answer.tokensPerSecond && `${answer.tokensPerSecond} tokens per second`,
-                !!answer.cost && money(answer.cost),
-              ]
-                .filter(Boolean)
-                .join(', ')}
-            </small>
+          {side === 'both' ? (
+            <span className="ov-answer-mark" aria-hidden="true">
+              <Combine />
+            </span>
+          ) : (
+            <BrandIcon of={[answer.model, nameOf(answer.model)]} size={16} fallback={<Cpu aria-hidden="true" />} />
           )}
-          {side === quickest && <span className="tag">Quicker</span>}
+          <b>{side === 'both' ? 'Best of both' : nameOf(answer.model)}</b>
+          {side === quickest && <Badge tone="aqua">Quicker</Badge>}
+          {(answer.state === 'waiting' || answer.state === 'writing') && <i className="ov-answer-live" aria-hidden="true" />}
         </header>
+        {answer.state === 'done' && (
+          <div className="ov-answer-stats num">
+            <span>{(answer.durationMs! / 1000).toFixed(1)} s</span>
+            {answer.tokensPerSecond ? <span>{answer.tokensPerSecond} tokens per second</span> : null}
+            {answer.cost ? <span>{money(answer.cost)}</span> : null}
+          </div>
+        )}
         {answer.text ? (
           <div className="aether-prose">
             <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeHighlight]} components={{ img: MarkdownImage }}>
@@ -126,11 +133,15 @@ export function CompareModal({
           </div>
         ) : (
           (answer.state === 'waiting' || answer.state === 'writing') && (
-            <p className="compare-wait">{answer.state === 'waiting' && side === 'b' ? 'Next, after the first model' : 'Starting the model'}</p>
+            <p className="ov-answer-wait">{answer.state === 'waiting' && side === 'b' ? 'Next, after the first model' : 'Starting the model'}</p>
           )
         )}
-        {answer.error && <p role="alert">{answer.error}</p>}
-        {answer.state === 'stopped' && <p className="muted">Stopped.</p>}
+        {answer.error && (
+          <p className="ov-error" role="alert">
+            {answer.error}
+          </p>
+        )}
+        {answer.state === 'stopped' && <p className="ov-muted">Stopped.</p>}
         {answer.text && answer.state === 'done' && (
           <button type="button" className="btn" onClick={() => void keep(answer)}>
             <MessageSquarePlus /> Keep this one in the chat
@@ -141,71 +152,78 @@ export function CompareModal({
   };
 
   return (
-    <dialog
-      className="editor compare"
-      ref={(node) => {
-        if (!node || node.open) return;
-        node.showModal();
-        node.querySelector('textarea')?.focus();
-      }}
-      onCancel={onClose}
+    <Sheet
+      title="Compare two models"
+      icon={Columns2}
+      about="Ask one question and watch both answers arrive."
+      size="xl"
+      className="ov-compare"
+      focus="textarea"
+      onClose={onClose}
+      footer={
+        <div className="ov-composer">
+          <textarea
+            rows={2}
+            aria-label="Question for both models"
+            maxLength={20000}
+            value={draft}
+            onChange={(event) => setDraft(event.target.value)}
+            onKeyDown={(event) => {
+              if (!event.nativeEvent.isComposing && event.key === 'Enter' && !event.shiftKey) {
+                event.preventDefault();
+                ask();
+              }
+            }}
+            placeholder={models.length ? 'Ask both models' : 'Get a model first'}
+          />
+          {busy ? (
+            <button type="button" className="ov-send" data-stop title="Stop" aria-label="Stop" onClick={() => running.current?.abort()}>
+              <Square />
+            </button>
+          ) : (
+            <button type="button" className="ov-send" title="Ask both models" aria-label="Ask both models" disabled={!draft.trim() || !modelA || !modelB} onClick={ask}>
+              <ArrowUp />
+            </button>
+          )}
+        </div>
+      }
     >
-      <h2>
-        <span>
-          <Columns2 /> Compare two models
-        </span>
-        <button type="button" title="Close" onClick={onClose}>
-          <X />
-        </button>
-      </h2>
-      <div className="compare-models">
+      <div className="ov-sheet-bar ov-compare-models">
         <ModelSelect label="First model" models={models} value={modelA} disabled={busy} onChange={setModelA} />
-        <span>and</span>
+        <span className="ov-versus" aria-hidden="true">
+          and
+        </span>
         <ModelSelect label="Second model" models={models} value={modelB} disabled={busy} onChange={setModelB} />
       </div>
-      <div className="compare-answers custom-scroll" aria-live="polite">
+      <div className="ov-compare-answers custom-scroll" aria-live="polite">
         {answers.a ? (
           <>
-            {card('a')}
-            {card('b')}
+            <div className="ov-compare-pair">
+              {card('a')}
+              {card('b')}
+            </div>
             {answers.a.state === 'done' && answers.b?.state === 'done' && !answers.both && (
-              <button type="button" className="btn compare-both" disabled={busy} onClick={combine}>
+              <button type="button" className="btn ov-compare-both" disabled={busy} onClick={combine}>
                 <Combine /> Combine them into one answer
               </button>
             )}
             {card('both')}
           </>
         ) : (
-          <p className="compare-empty">Ask one question and watch both answers arrive. Models on this computer take turns, online models answer at the same time.</p>
+          <div className="ov-transcript-empty">
+            <span className="ov-tile" aria-hidden="true">
+              <Columns2 />
+            </span>
+            <h3 className="display">Two answers, side by side</h3>
+            <p>Models on this computer take turns. Online models answer at the same time.</p>
+          </div>
         )}
       </div>
-      {error && <p role="alert">{error}</p>}
-      <footer>
-        <textarea
-          autoFocus
-          rows={2}
-          aria-label="Question for both models"
-          maxLength={20000}
-          value={draft}
-          onChange={(event) => setDraft(event.target.value)}
-          onKeyDown={(event) => {
-            if (!event.nativeEvent.isComposing && event.key === 'Enter' && !event.shiftKey) {
-              event.preventDefault();
-              ask();
-            }
-          }}
-          placeholder={models.length ? 'Ask both models' : 'Get a model first'}
-        />
-        {busy ? (
-          <button type="button" title="Stop" onClick={() => running.current?.abort()}>
-            <Square />
-          </button>
-        ) : (
-          <button type="button" title="Ask both models" className="save" disabled={!draft.trim() || !modelA || !modelB} onClick={ask}>
-            <ArrowUp />
-          </button>
-        )}
-      </footer>
-    </dialog>
+      {error && (
+        <p className="ov-error" role="alert">
+          {error}
+        </p>
+      )}
+    </Sheet>
   );
 }

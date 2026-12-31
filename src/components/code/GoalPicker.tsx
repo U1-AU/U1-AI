@@ -23,10 +23,11 @@ export function GoalPicker({ goal, disabled, onChange }: { goal?: ChatGoal; disa
   };
   const Icon = goal?.state === 'met' ? Check : goal?.state === 'gave_up' ? TriangleAlert : Target;
   return (
-    <div ref={anchor} className="model-picker goal-picker" onKeyDown={(event) => event.key === 'Escape' && setOpen(false)}>
+    <div ref={anchor} className="chat-goal" onKeyDown={(event) => event.key === 'Escape' && setOpen(false)}>
       <button
         type="button"
-        className="stays"
+        className="chat-pill"
+        data-open={open || undefined}
         data-state={goal?.state}
         aria-expanded={open}
         title={goal ? `${goal.command}\n${STATES[goal.state]}` : 'Let U1 work until a check succeeds'}
@@ -36,13 +37,13 @@ export function GoalPicker({ goal, disabled, onChange }: { goal?: ChatGoal; disa
           setOpen(!open);
         }}
       >
-        <Icon /> {goal ? <span>{goal.command}</span> : 'Goal'}
+        <Icon aria-hidden="true" /> {goal ? <span className="chat-pill-text">{goal.command}</span> : 'Goal'}
       </button>
       {open && (
         <>
-          <button type="button" className="menu-shade" aria-label="Close menu" onClick={() => setOpen(false)} />
+          <button type="button" className="chat-shade" aria-label="Close menu" onClick={() => setOpen(false)} />
           <form
-            className="menu stack-form"
+            className="chat-pop chat-goal-form"
             style={style}
             onSubmit={(event) => {
               event.preventDefault();
@@ -64,7 +65,7 @@ export function GoalPicker({ goal, disabled, onChange }: { goal?: ChatGoal; disa
                 ))}
               </select>
             </label>
-            <div className="form-actions">
+            <div className="chat-goal-actions">
               <button className="btn primary" disabled={busy || disabled}>
                 {goal ? 'Save' : 'Set goal'}
               </button>

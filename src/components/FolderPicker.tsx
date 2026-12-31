@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
-import { ArrowUp, ChevronRight, Folder, FolderGit2, FolderOpen, X } from 'lucide-react';
+import { motion } from 'framer-motion';
+import { ArrowUp, ChevronRight, Folder, FolderGit2, FolderOpen } from 'lucide-react';
 import type { BrowseDirResponse } from '../../shared/types';
 import { api } from '../lib/api';
+import { Sheet } from './overlays/Sheet';
 
 const nameOf = (path: string) => path.split('/').filter(Boolean).pop() ?? path;
 
@@ -51,28 +53,35 @@ export function FolderPicker({
   const others = recent.filter((folder) => folder !== active).slice(0, 5);
 
   return (
-    <dialog
-      className="editor folders"
-      ref={(node) => {
-        if (!node || node.open) return;
-        node.showModal();
-        node.querySelector<HTMLElement>('.folder-list')?.focus();
+    <Sheet
+      title="Work in a folder"
+      icon={FolderOpen}
+      about="U1 reads and changes files in this folder only. It shows you each change and command first, unless you turn that off for a chat."
+      size="m"
+      className="ov-folders"
+      focus=".ov-folder-list"
+      onClose={onClose}
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (path.trim()) void choose(path.trim());
       }}
-      onCancel={onClose}
+      footer={
+        <>
+          <label className="ov-path">
+            <Folder aria-hidden="true" />
+            <input aria-label="Folder path" spellCheck={false} value={path} placeholder="/Users/you/Projects/website" onChange={(event) => setPath(event.target.value)} />
+          </label>
+          <button type="submit" className="btn primary" disabled={busy || !path.trim()}>
+            Use this folder
+          </button>
+        </>
+      }
     >
-      <h2>
-        <span>
-          <FolderOpen /> Work in a folder
-        </span>
-        <button type="button" title="Close" onClick={onClose}>
-          <X />
-        </button>
-      </h2>
-      <p>U1 reads and changes files in this folder only. It shows you each change and command first, unless you turn that off for a chat.</p>
-
       {active && (
-        <div className="folder-active">
-          <FolderGit2 />
+        <div className="ov-folder-active">
+          <span className="ov-tile" data-tone="aqua" aria-hidden="true">
+            <FolderGit2 />
+          </span>
           <span title={active}>
             <b>{nameOf(active)}</b>
             <small>This chat works here</small>
@@ -94,59 +103,52 @@ export function FolderPicker({
       )}
 
       {others.length > 0 && (
-        <section>
+        <section className="ov-folder-section">
           <h3>Recent</h3>
-          <div className="folder-recent">
+          <div className="ov-folder-recent">
             {others.map((folder) => (
-              <button key={folder} type="button" className="btn" title={folder} disabled={busy} onClick={() => void choose(folder)}>
-                <FolderGit2 /> {nameOf(folder)}
+              <button key={folder} type="button" className="ov-chip" title={folder} disabled={busy} onClick={() => void choose(folder)}>
+                <FolderGit2 aria-hidden="true" /> {nameOf(folder)}
               </button>
             ))}
           </div>
         </section>
       )}
 
-      <section>
+      <section className="ov-folder-section">
         <h3>Find a folder</h3>
-        <div className="folder-list" tabIndex={-1}>
+        <div className="ov-folder-list" tabIndex={-1} data-busy={busy || undefined}>
           <header>
-            <button type="button" title="Go up a folder" disabled={!place?.parentPath || busy} onClick={() => void look(place!.parentPath!)}>
+            <button type="button" className="ov-icon-btn" title="Go up a folder" aria-label="Go up a folder" disabled={!place?.parentPath || busy} onClick={() => void look(place!.parentPath!)}>
               <ArrowUp />
             </button>
             <b title={place?.currentPath}>{place ? nameOf(place.currentPath) : ''}</b>
             {place?.roots.map((root) => (
-              <button key={root} type="button" className="link" aria-current={root === place.currentPath} onClick={() => void look(root)}>
+              <button key={root} type="button" className="ov-chip" aria-current={root === place.currentPath} onClick={() => void look(root)}>
                 {nameOf(root)}
               </button>
             ))}
           </header>
           <ul className="custom-scroll" key={place?.currentPath}>
             {place?.entries.map((entry, index) => (
-              <li key={entry.path} style={{ '--i': Math.min(index, 12) } as React.CSSProperties}>
+              <motion.li key={entry.path} initial={{ opacity: 0, x: -6 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: Math.min(index, 12) * 0.018, duration: 0.18 }}>
                 <button type="button" title={`Look inside ${entry.name}`} disabled={busy} onClick={() => void look(entry.path)}>
-                  <Folder />
+                  <Folder aria-hidden="true" />
                   <span>{entry.name}</span>
-                  <ChevronRight />
+                  <ChevronRight aria-hidden="true" />
                 </button>
-              </li>
+              </motion.li>
             ))}
-            {place && !place.entries.length && <li className="muted">No folders in here. You can still use this one.</li>}
+            {place && !place.entries.length && <li className="ov-muted">No folders in here. You can still use this one.</li>}
           </ul>
         </div>
       </section>
 
-      {error && <p role="alert">{error}</p>}
-      <form
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (path.trim()) void choose(path.trim());
-        }}
-      >
-        <input aria-label="Folder path" spellCheck={false} value={path} placeholder="/Users/you/Projects/website" onChange={(event) => setPath(event.target.value)} />
-        <button type="submit" className="save" disabled={busy || !path.trim()}>
-          Use this folder
-        </button>
-      </form>
-    </dialog>
+      {error && (
+        <p className="ov-error" role="alert">
+          {error}
+        </p>
+      )}
+    </Sheet>
   );
 }

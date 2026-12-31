@@ -117,43 +117,15 @@ export function UpdateReadyBanner(): ReactNode {
   };
 
   return (
-    <div
-      role="status"
-      aria-live="polite"
-      className="inline-flex items-center gap-2 rounded-full border px-2.5 py-1 text-xs"
-      style={{
-        borderColor: 'color-mix(in srgb, var(--accent-a) 35%, transparent)',
-        background: 'color-mix(in srgb, var(--accent-a) 12%, transparent)',
-        color: 'var(--text)',
-        maxWidth: '100%',
-        whiteSpace: 'nowrap',
-      }}
-      title={status.message || label}
-    >
-      <ArrowDownCircle className="h-3.5 w-3.5 shrink-0" style={{ color: 'var(--accent-a)' }} aria-hidden="true" />
-      <span className="truncate font-medium">{label}</span>
-      <button
-        type="button"
-        disabled={checking}
-        onClick={() => void handleCheckAndUpdate()}
-        className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold transition-opacity hover:opacity-90 disabled:opacity-60"
-        style={{
-          background: 'var(--accent-a)',
-          color: '#fff',
-        }}
-      >
-        {checking && <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />}
-        <span>{checking ? 'Checking…' : 'Check & Update'}</span>
+    <div role="status" aria-live="polite" className="ov-update-pill" title={status.message || label}>
+      <ArrowDownCircle className="ov-update-icon" aria-hidden="true" />
+      <span className="ov-update-label">{label}</span>
+      <button type="button" className="ov-update-go" disabled={checking} onClick={() => void handleCheckAndUpdate()}>
+        {checking && <Loader2 className="ov-spin" aria-hidden="true" />}
+        <span>{checking ? 'Checking…' : 'Check and update'}</span>
       </button>
-      <button
-        type="button"
-        onClick={() => setDismissed(true)}
-        aria-label="Dismiss update notification"
-        title="Dismiss"
-        className="inline-flex items-center justify-center rounded-full p-0.5 opacity-70 transition-opacity hover:opacity-100"
-        style={{ color: 'var(--text-2)' }}
-      >
-        <X className="h-3 w-3" aria-hidden="true" />
+      <button type="button" className="ov-update-close" onClick={() => setDismissed(true)} aria-label="Dismiss update notification" title="Dismiss">
+        <X aria-hidden="true" />
       </button>
     </div>
   );

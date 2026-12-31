@@ -3,6 +3,7 @@ import type { AppSettings, HandsStatus, HandsUse } from '../../shared/types';
 import { handsApi } from '../lib/plugins';
 import { every } from '../lib/every';
 import { sure } from './Sure';
+import { Note, Row } from './settings/kit';
 
 const CHOICES: Array<[HandsUse, string]> = [
   ['off', 'Off'],
@@ -34,7 +35,7 @@ export function HandsSettings({ settings, onUpdate }: { settings: AppSettings; o
     if (await sure('Sign U1’s browser out everywhere?', 'Sign out', 'This removes the sign-ins, cookies and history of U1’s own browser. Your other browsers stay as they are.')) await open('forget');
   };
   const choice = (key: 'browserUse' | 'macUse', label: string) => (
-    <select aria-label={label} value={settings[key]} onChange={(event) => void onUpdate({ [key]: event.target.value as HandsUse })}>
+    <select className="st-select" aria-label={label} value={settings[key]} onChange={(event) => void onUpdate({ [key]: event.target.value as HandsUse })}>
       {CHOICES.map(([id, name]) => (
         <option key={id} value={id}>
           {name}
@@ -45,52 +46,56 @@ export function HandsSettings({ settings, onUpdate }: { settings: AppSettings; o
   const away = status && !status.ready;
   return (
     <>
-      <div className="setting">
-        <span>
-          Use a browser
-          <small>
+      <Row
+        as="div"
+        label="Use a browser"
+        hint={
+          <>
             U1 opens sites, reads them, clicks and fills in forms, in a window of its own that you can watch. Sign in there yourself: U1 never types passwords or card numbers. {settings.browserUse === 'full' && NEVER}
-          </small>
-          {settings.browserUse !== 'off' && !away && (
-            <span className="setting-links">
-              <button type="button" className="link" onClick={() => void open('browser')}>
-                Open its browser to sign in
-              </button>
-              <button type="button" className="link" onClick={() => void forget()}>
-                Sign out everywhere
-              </button>
-            </span>
-          )}
-        </span>
+            {settings.browserUse !== 'off' && !away && (
+              <span className="st-links">
+                <button type="button" className="link" onClick={() => void open('browser')}>
+                  Open its browser to sign in
+                </button>
+                <button type="button" className="link" onClick={() => void forget()}>
+                  Sign out everywhere
+                </button>
+              </span>
+            )}
+          </>
+        }
+      >
         {choice('browserUse', 'Use a browser')}
-      </div>
-      <div className="setting">
-        <span>
-          Use this Mac
-          <small>
+      </Row>
+      <Row
+        as="div"
+        label="Use this Mac"
+        hint={
+          <>
             U1 sees your screen, clicks and types in your apps. A sign stays on screen while it does, and Control+Escape stops it. It waits while you move the mouse. {settings.macUse === 'full' && NEVER}
-          </small>
-          {missing && (
-            <span className="setting-links">
-              {!status?.accessibility && (
-                <button type="button" className="link" onClick={() => void open('accessibility')}>
-                  Allow clicking and typing
-                </button>
-              )}
-              {!status?.screen && (
-                <button type="button" className="link" onClick={() => void open('screen')}>
-                  Allow seeing the screen
-                </button>
-              )}
-            </span>
-          )}
-          {missing && <small>macOS asks for these once. After an update of U1 AI, it may ask again.</small>}
-          {status?.ready && !status.supported && <small>This works on a Mac only.</small>}
-        </span>
+            {missing && (
+              <span className="st-links">
+                {!status?.accessibility && (
+                  <button type="button" className="link" onClick={() => void open('accessibility')}>
+                    Allow clicking and typing
+                  </button>
+                )}
+                {!status?.screen && (
+                  <button type="button" className="link" onClick={() => void open('screen')}>
+                    Allow seeing the screen
+                  </button>
+                )}
+              </span>
+            )}
+            {missing && <span className="st-hint-line">macOS asks for these once. After an update of U1 AI, it may ask again.</span>}
+            {status?.ready && !status.supported && <span className="st-hint-line">This works on a Mac only.</span>}
+          </>
+        }
+      >
         {choice('macUse', 'Use this Mac')}
-      </div>
-      {away && (settings.browserUse !== 'off' || settings.macUse !== 'off') && <p className="muted">Both work only while the U1 AI app is open. This page is open somewhere else.</p>}
-      {error && <p role="alert">{error}</p>}
+      </Row>
+      {away && (settings.browserUse !== 'off' || settings.macUse !== 'off') && <Note>Both work only while the U1 AI app is open. This page is open somewhere else.</Note>}
+      {error && <Note tone="bad" role="alert">{error}</Note>}
     </>
   );
 }

@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
-import { Keyboard, X } from 'lucide-react';
-import { keepFocusIn, useReturnFocus } from '../lib/focus';
+import { useEffect, useState } from 'react';
+import { Keyboard, Search } from 'lucide-react';
+import { useReturnFocus } from '../lib/focus';
+import { Sheet } from './overlays/Sheet';
+import { Keys } from './overlays/Keys';
 
 export const SHORTCUTS_EVENT = 'u1:shortcuts';
 /** Opens the sheet from anywhere, such as a menu. */
@@ -14,19 +15,19 @@ const GROUPS: Array<[string, Array<[string, string]>]> = [
   ['Voice', [['⌥ ⇧ Space', 'Dictate into any app'], ['Control Esc', 'Stop U1 using this Mac']]],
 ];
 
-/** Every keyboard shortcut on one sheet. */
+/** Every keyboard shortcut on one sheet, in two columns, with a search. */
 export function ShortcutsSheet() {
   const [open, setOpen] = useState(false);
-  const sheet = useRef<HTMLElement>(null);
-  useReturnFocus(open, sheet);
+  const [query, setQuery] = useState('');
+  useReturnFocus(open);
   useEffect(() => {
     const show = () => setOpen(true);
     const key = (event: KeyboardEvent) => {
-      if ((event.metaKey || event.ctrlKey) && event.key === '/') {
-        if (document.querySelector('dialog[open]')) return;
-        event.preventDefault();
-        setOpen((now) => !now);
-      } else if (event.key === 'Escape') setOpen(false);
+      if (!(event.metaKey || event.ctrlKey) || event.key !== '/') return;
+      const other = [...document.querySelectorAll('dialog[open]')].some((node) => !node.classList.contains('ov-shortcuts'));
+      if (other) return;
+      event.preventDefault();
+      setOpen((now) => !now);
     };
     window.addEventListener(SHORTCUTS_EVENT, show);
     window.addEventListener('keydown', key);
@@ -35,47 +36,39 @@ export function ShortcutsSheet() {
       window.removeEventListener('keydown', key);
     };
   }, []);
+  useEffect(() => {
+    if (!open) setQuery('');
+  }, [open]);
+
+  const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const fits = (keys: string, what: string, group: string) => words.every((word) => `${what} ${keys} ${group}`.toLowerCase().includes(word));
+  const groups = GROUPS.map(([name, list]) => [name, list.filter(([keys, what]) => fits(keys, what, name))] as const).filter(([, list]) => list.length);
+
+  if (!open) return null;
   return (
-    <AnimatePresence>
-      {open && (
-        <motion.div className="sheet-shade" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setOpen(false)}>
-          <motion.section
-            ref={sheet}
-            className="shortcuts"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="shortcuts-title"
-            tabIndex={-1}
-            onClick={(event) => event.stopPropagation()}
-            onKeyDown={(event) => keepFocusIn(event, sheet.current)}
-            initial={{ opacity: 0, y: 18, scale: 0.96 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 10, scale: 0.98 }}
-            transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-          >
-            <header>
-              <span className="settings-part-icon" aria-hidden="true"><Keyboard /></span>
-              <h2 id="shortcuts-title">Keyboard shortcuts</h2>
-              <button type="button" className="sb-icon-btn" aria-label="Close" autoFocus onClick={() => setOpen(false)}><X /></button>
-            </header>
-            <div className="shortcuts-groups">
-              {GROUPS.map(([name, list]) => (
-                <div key={name}>
-                  <h3>{name}</h3>
-                  <dl>
-                    {list.map(([keys, what]) => (
-                      <div key={keys}>
-                        <dt>{what}</dt>
-                        <dd>{keys.split(' ').map((part) => <kbd key={part}>{part}</kbd>)}</dd>
-                      </div>
-                    ))}
-                  </dl>
+    <Sheet title="Keyboard shortcuts" icon={Keyboard} about="Press ⌘ / at any time to see this list." size="l" className="ov-shortcuts" shadeCloses focus=".ov-search input" onClose={() => setOpen(false)}>
+      <label className="ov-search">
+        <Search aria-hidden="true" />
+        <input aria-label="Find a shortcut" placeholder="Find a shortcut" value={query} onChange={(event) => setQuery(event.target.value)} />
+      </label>
+      <div className="ov-shortcut-groups custom-scroll">
+        {groups.map(([name, list]) => (
+          <section key={name} className="ov-shortcut-group">
+            <h3>{name}</h3>
+            <dl>
+              {list.map(([keys, what]) => (
+                <div key={keys}>
+                  <dt>{what}</dt>
+                  <dd>
+                    <Keys keys={keys} />
+                  </dd>
                 </div>
               ))}
-            </div>
-          </motion.section>
-        </motion.div>
-      )}
-    </AnimatePresence>
+            </dl>
+          </section>
+        ))}
+        {!groups.length && <p className="ov-none">No shortcut matches “{query.trim()}”.</p>}
+      </div>
+    </Sheet>
   );
 }
