@@ -2,15 +2,15 @@
   "schemaVersion": "1.0.0",
   "total": 646,
   "byEvidenceClass": {
-    "id-tested": 39,
-    "shared-test": 521,
+    "id-tested": 57,
+    "shared-test": 503,
     "docs-only": 42,
     "needs-device": 20,
     "needs-outside-approval": 24
   },
   "p0ByEvidenceClass": {
-    "id-tested": 28,
-    "shared-test": 18,
+    "id-tested": 46,
+    "shared-test": 0,
     "docs-only": 10,
     "needs-device": 0,
     "needs-outside-approval": 1
@@ -66,7 +66,7 @@
       "id": "U1-0006",
       "title": "Shared architecture",
       "priority": "P0",
-      "evidenceClass": "shared-test",
+      "evidenceClass": "id-tested",
       "widestTestShare": 123,
       "codexStatus": "unassessed"
     },
@@ -74,8 +74,8 @@
       "id": "U1-0007",
       "title": "Everyday conversation",
       "priority": "P0",
-      "evidenceClass": "shared-test",
-      "widestTestShare": 6,
+      "evidenceClass": "id-tested",
+      "widestTestShare": 18,
       "codexStatus": "unassessed"
     },
     {
@@ -154,8 +154,8 @@
       "id": "U1-0017",
       "title": "Startup",
       "priority": "P0",
-      "evidenceClass": "shared-test",
-      "widestTestShare": 3,
+      "evidenceClass": "id-tested",
+      "widestTestShare": 18,
       "codexStatus": "partial_verified_slice"
     },
     {
@@ -298,8 +298,8 @@
       "id": "U1-0035",
       "title": "Chat",
       "priority": "P0",
-      "evidenceClass": "shared-test",
-      "widestTestShare": 6,
+      "evidenceClass": "id-tested",
+      "widestTestShare": 18,
       "codexStatus": "unassessed"
     },
     {
@@ -450,8 +450,8 @@
       "id": "U1-0054",
       "title": "Coding agent",
       "priority": "P0",
-      "evidenceClass": "shared-test",
-      "widestTestShare": 6,
+      "evidenceClass": "id-tested",
+      "widestTestShare": 18,
       "codexStatus": "unassessed"
     },
     {
@@ -874,7 +874,7 @@
       "id": "U1-0107",
       "title": "Hooks",
       "priority": "P0",
-      "evidenceClass": "shared-test",
+      "evidenceClass": "id-tested",
       "widestTestShare": 123,
       "codexStatus": "unassessed"
     },
@@ -906,7 +906,7 @@
       "id": "U1-0111",
       "title": "Zero trust",
       "priority": "P0",
-      "evidenceClass": "shared-test",
+      "evidenceClass": "id-tested",
       "widestTestShare": 123,
       "codexStatus": "unassessed"
     },
@@ -914,7 +914,7 @@
       "id": "U1-0112",
       "title": "Security standards",
       "priority": "P0",
-      "evidenceClass": "shared-test",
+      "evidenceClass": "id-tested",
       "widestTestShare": 123,
       "codexStatus": "unassessed"
     },
@@ -970,7 +970,7 @@
       "id": "U1-0119",
       "title": "Tamper resistance",
       "priority": "P0",
-      "evidenceClass": "shared-test",
+      "evidenceClass": "id-tested",
       "widestTestShare": 123,
       "codexStatus": "unassessed"
     },
@@ -978,7 +978,7 @@
       "id": "U1-0120",
       "title": "Model supply chain",
       "priority": "P0",
-      "evidenceClass": "shared-test",
+      "evidenceClass": "id-tested",
       "widestTestShare": 123,
       "codexStatus": "unassessed"
     },
@@ -1042,7 +1042,7 @@
       "id": "U1-0128",
       "title": "GitHub security",
       "priority": "P0",
-      "evidenceClass": "shared-test",
+      "evidenceClass": "id-tested",
       "widestTestShare": 123,
       "codexStatus": "unassessed"
     },
@@ -1090,7 +1090,7 @@
       "id": "U1-0134",
       "title": "Memory security",
       "priority": "P0",
-      "evidenceClass": "shared-test",
+      "evidenceClass": "id-tested",
       "widestTestShare": 123,
       "codexStatus": "unassessed"
     },
@@ -1130,7 +1130,7 @@
       "id": "U1-0139",
       "title": "Monitoring",
       "priority": "P0",
-      "evidenceClass": "shared-test",
+      "evidenceClass": "id-tested",
       "widestTestShare": 123,
       "codexStatus": "unassessed"
     },
@@ -1314,7 +1314,7 @@
       "id": "U1-0162",
       "title": "Recovery",
       "priority": "P0",
-      "evidenceClass": "shared-test",
+      "evidenceClass": "id-tested",
       "widestTestShare": 123,
       "codexStatus": "unassessed"
     },
@@ -5122,7 +5122,7 @@
       "id": "U1-0638",
       "title": "Fix local startup and browser preview",
       "priority": "P0",
-      "evidenceClass": "shared-test",
+      "evidenceClass": "id-tested",
       "widestTestShare": 123,
       "codexStatus": null
     },
@@ -5138,7 +5138,7 @@
       "id": "U1-0640",
       "title": "Audit dependency lockfile, Electron isolation, IPC allowlists, CSP, SSRF, path traversal, terminal sandbox, prompt injection, provider secrets and outbound network policy; independently verify fixes",
       "priority": "P0",
-      "evidenceClass": "shared-test",
+      "evidenceClass": "id-tested",
       "widestTestShare": 123,
       "codexStatus": null
     },
@@ -5162,8 +5162,8 @@
       "id": "U1-0643",
       "title": "Preserve and test chat, response comparison, projects, Git checkpoints, approval-gated terminal, research, scheduled tasks, Canvas, voice, images, memory and knowledge; expose unavailable providers honestly",
       "priority": "P0",
-      "evidenceClass": "shared-test",
-      "widestTestShare": 6,
+      "evidenceClass": "id-tested",
+      "widestTestShare": 18,
       "codexStatus": null
     },
     {
@@ -5178,8 +5178,8 @@
       "id": "U1-0645",
       "title": "Follow AGENTS",
       "priority": "P0",
-      "evidenceClass": "shared-test",
-      "widestTestShare": 11,
+      "evidenceClass": "id-tested",
+      "widestTestShare": 18,
       "codexStatus": null
     },
     {
