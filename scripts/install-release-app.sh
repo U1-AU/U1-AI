@@ -62,8 +62,19 @@ fi
 # This copy came straight from the release and its checksum matched, so the quarantine mark can go.
 xattr -dr com.apple.quarantine "$DEST" 2>/dev/null || sudo xattr -dr com.apple.quarantine "$DEST" 2>/dev/null || true
 
-rm -rf "$DESKTOP_LINK" "$HOME/Desktop/$APP_NAME"
-ln -s "$DEST" "$DESKTOP_LINK"
+# Never remove a real Desktop item (or a shortcut to someone else's app).
+# The launcher is optional; installation has already succeeded.
+if [[ -L "$DESKTOP_LINK" ]]; then
+  if [[ "$(readlink "$DESKTOP_LINK")" == "$DEST" ]]; then
+    echo "Desktop launcher already points to U1 Ai."
+  else
+    echo "Desktop launcher already exists and was left unchanged: $DESKTOP_LINK"
+  fi
+elif [[ -e "$DESKTOP_LINK" ]]; then
+  echo "Desktop item already exists and was left unchanged: $DESKTOP_LINK"
+else
+  ln -s "$DEST" "$DESKTOP_LINK"
+fi
 
-echo "Installed $DEST and added a U1 Ai launcher to your Desktop."
+echo "Installed $DEST."
 open "$DEST"
