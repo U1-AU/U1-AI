@@ -9,15 +9,8 @@ import { decryptBackupEnvelope, encryptBackupEnvelope } from '../server/backup.t
 import { backupPassword } from '../server/backupPolicy.ts';
 import { guardDoor } from '../server/door.ts';
 import { validateMarketplaceManifest } from '../server/ecosystemResilience.ts';
-import {
-  createRecoveryKey,
-  decryptJson,
-  deriveKeyId,
-  encryptJson,
-  generateMasterKey,
-  unwrapMasterKey,
-  wrapMasterKey,
-} from '../server/encryptedStorage.ts';
+import crypto from 'node:crypto';
+import { createChatCipher, isSealedChat } from '../server/chatCipher.ts';
 import { markOutside } from '../server/outside.ts';
 import { applySecurityHeaders, isAllowedHostHeader, isAllowedOrigin } from '../server/security.ts';
 import { isSensitiveFile, resolveSafePath } from '../server/workspace.ts';
@@ -27,30 +20,27 @@ import { isSensitiveFile, resolveSafePath } from '../server/workspace.ts';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 
-test('U1-0113 U1-0133 U1-0639 stored data is authenticated: tampering, a wrong key or a swapped row all fail', () => {
-  const key = generateMasterKey();
-  const kid = deriveKeyId(key);
-  const envelope = encryptJson({ message: 'private note' }, key, kid, 'conversation:a');
-  assert.deepEqual(decryptJson(envelope, key, 'conversation:a'), { message: 'private note' });
-  assert.ok(!JSON.stringify(envelope).includes('private note'), 'plaintext must not appear in the envelope');
+const holder = (key = crypto.randomBytes(32)) => ({ read: () => key, create: () => key });
 
-  const flipped = Buffer.from(envelope.ciphertext, 'base64');
-  flipped[0] ^= 1;
-  assert.throws(() => decryptJson({ ...envelope, ciphertext: flipped.toString('base64') }, key, 'conversation:a'));
-  assert.throws(() => decryptJson(envelope, generateMasterKey(), 'conversation:a'), 'a different key must fail');
-  assert.throws(() => decryptJson(envelope, key, 'conversation:b'), 'a row moved to another conversation must fail');
+test('U1-0113 U1-0133 U1-0639 saved chats are sealed: tampering, another key or a swapped row all fail', () => {
+  const cipher = createChatCipher(holder());
+  const sealed = cipher.seal('conversation-a', JSON.stringify({ message: 'private note' }));
+  assert.ok(isSealedChat(sealed));
+  assert.ok(!sealed.includes('private note'), 'plaintext must not appear in the database row');
+  assert.equal(JSON.parse(cipher.open('conversation-a', sealed)).message, 'private note');
 
-  const again = encryptJson({ message: 'private note' }, key, kid, 'conversation:a');
-  assert.notEqual(again.iv, envelope.iv, 'every write uses a fresh IV');
+  const raw = Buffer.from(sealed.slice('u1-chat:1:'.length), 'base64');
+  raw[raw.length - 1] ^= 1;
+  assert.throws(() => cipher.open('conversation-a', `u1-chat:1:${raw.toString('base64')}`), 'a changed byte must fail');
+  assert.throws(() => createChatCipher(holder()).open('conversation-a', sealed), 'another key must fail');
+  assert.throws(() => cipher.open('conversation-b', sealed), 'a row moved to another conversation must fail');
+  assert.notEqual(cipher.seal('conversation-a', 'x'), cipher.seal('conversation-a', 'x'), 'every write uses a fresh IV');
 });
 
-test('U1-0114 the master key is only recoverable with its own recovery key', () => {
-  const key = generateMasterKey();
-  const recovery = createRecoveryKey();
-  const wrapped = wrapMasterKey(key, recovery);
-  assert.ok(unwrapMasterKey(wrapped, recovery).equals(key));
-  assert.throws(() => unwrapMasterKey(wrapped, createRecoveryKey()));
-  assert.ok(!JSON.stringify(wrapped).includes(key.toString('base64')), 'the wrapped key does not contain the raw key');
+test('U1-0114 chats stay locked when the Keychain key is missing or the wrong size', () => {
+  const sealed = createChatCipher(holder()).seal('c', 'hello');
+  assert.throws(() => createChatCipher({ read: () => undefined, create: () => undefined }).open('c', sealed), /Keychain/);
+  assert.throws(() => createChatCipher({ read: () => crypto.randomBytes(16), create: () => undefined }).seal('c', 'x'), /Keychain/);
 });
 
 test('U1-0138 backups are encrypted by default and fail closed on a wrong password or tampering', () => {

@@ -185,6 +185,11 @@ jobs:
           path: release-assets
           merge-multiple: true
 
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          path: source
+
       - name: Publish standalone macOS DMG & ZIP to GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -192,16 +197,28 @@ jobs:
         run: |
           set -euo pipefail
           ls -lh release-assets
-          NOTES="Standalone macOS desktop builds of **U1 AI** (drag **U1 Ai.app** into Applications — no code folder required).
-
-          - Apple Silicon (M1/M2/M3/M4): \`U1-Ai-macos-arm64.dmg\` / \`U1-Ai-macos-arm64.zip\`
-          - Intel Mac: \`U1-Ai-macos-x64.dmg\` / \`U1-Ai-macos-x64.zip\`
-          - Checksums: \`SHA256SUMS-arm64.txt\`, \`SHA256SUMS-x64.txt\`
-
-          Built from commit \`${GITHUB_SHA}\`."
+          NOTES_FILE="source/docs/releases/${TAG}.md"
+          if [[ ! -f "$NOTES_FILE" ]]; then
+            NOTES_FILE="$RUNNER_TEMP/notes.md"
+            printf '%s\n' \
+              "Standalone macOS builds of **U1 AI**. Drag **U1 Ai.app** into Applications, or run **Install U1 AI.command** from the repository." \
+              "" \
+              "- Apple Silicon (M1 and later): \`U1-Ai-macos-arm64.dmg\` / \`U1-Ai-macos-arm64.zip\`" \
+              "- Intel Mac: \`U1-Ai-macos-x64.dmg\` / \`U1-Ai-macos-x64.zip\`" \
+              "- Checksums: \`SHA256SUMS-arm64.txt\`, \`SHA256SUMS-x64.txt\`" > "$NOTES_FILE"
+          fi
+          printf '\nBuilt from commit `%s`.\n' "$GITHUB_SHA" >> "$NOTES_FILE"
+          VERSION="$(node -p "require('./source/package.json').version")"
+          if [[ "$TAG" == v* ]]; then
+            TITLE="U1 AI ${TAG}"
+            LATEST_FLAG="--latest"
+          else
+            TITLE="U1 AI rolling build (${TAG}, ${VERSION})"
+            LATEST_FLAG="--latest=false"
+          fi
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release upload "$TAG" release-assets/* --repo "$GITHUB_REPOSITORY" --clobber
-            gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --notes "$NOTES"
+            gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --title "$TITLE" --notes-file "$NOTES_FILE" "$LATEST_FLAG"
           else
-            gh release create "$TAG" release-assets/* --repo "$GITHUB_REPOSITORY" --title "U1 AI Standalone Mac App ($TAG)" --notes "$NOTES"
+            gh release create "$TAG" release-assets/* --repo "$GITHUB_REPOSITORY" --title "$TITLE" --notes-file "$NOTES_FILE" "$LATEST_FLAG"
           fi

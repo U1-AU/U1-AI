@@ -9,7 +9,7 @@ const read = (rel: string) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
 test('the Mac installer verifies the release checksum before it clears quarantine', () => {
   const script = read('scripts/install-release-app.sh');
   assert.match(script, /set -euo pipefail/);
-  assert.match(script, /releases\/download\/\$\{TAG\}/);
+  assert.match(script, /releases\/latest\/download/);
   assert.match(script, /SHA256SUMS-\$\{ARCH\}\.txt/);
   const check = script.indexOf('does not match the release checksum');
   const clear = script.indexOf('xattr -dr com.apple.quarantine');

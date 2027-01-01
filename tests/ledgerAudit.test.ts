@@ -59,6 +59,17 @@ test('U1-0646 reports missing files, stale blockers and tests that never run', (
   assert.equal(report.p0ByEvidenceClass['id-tested'], 1);
 });
 
+test('U1-0646 reports a listed module that the app never loads', () => {
+  const report = auditLedger({
+    rows: [row({ implementationFiles: ['server/unused.ts', 'server/used.ts', 'server/index.ts'] })],
+    codexStatuses: new Map(),
+    testSources: new Map(),
+    fileExists: () => true,
+    appSources: new Map([['server/index.ts', "import { x } from './used.js';"]]),
+  });
+  assert.deepEqual(report.integrity.map((f) => f.problem), ['lists a module that the app never loads: server/unused.ts']);
+});
+
 test('U1-0193 the real ledger has no integrity problems and its audit files are up to date', () => {
   const report = readLedgerAudit(ROOT);
   assert.equal(report.total, 646);

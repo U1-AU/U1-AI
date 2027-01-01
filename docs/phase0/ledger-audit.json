@@ -2,15 +2,15 @@
   "schemaVersion": "1.0.0",
   "total": 646,
   "byEvidenceClass": {
-    "id-tested": 32,
-    "shared-test": 528,
+    "id-tested": 39,
+    "shared-test": 521,
     "docs-only": 42,
     "needs-device": 20,
     "needs-outside-approval": 24
   },
   "p0ByEvidenceClass": {
-    "id-tested": 21,
-    "shared-test": 25,
+    "id-tested": 28,
+    "shared-test": 18,
     "docs-only": 10,
     "needs-device": 0,
     "needs-outside-approval": 1
@@ -499,7 +499,7 @@
       "title": "Automatic improvement",
       "priority": "P1",
       "evidenceClass": "shared-test",
-      "widestTestShare": 65,
+      "widestTestShare": 14,
       "codexStatus": "unassessed"
     },
     {
@@ -515,7 +515,7 @@
       "title": "Repository monitoring",
       "priority": "P1",
       "evidenceClass": "shared-test",
-      "widestTestShare": 65,
+      "widestTestShare": 14,
       "codexStatus": "unassessed"
     },
     {
@@ -923,7 +923,7 @@
       "title": "Encryption",
       "priority": "P0",
       "evidenceClass": "id-tested",
-      "widestTestShare": 79,
+      "widestTestShare": 12,
       "codexStatus": "partial_verified_slice"
     },
     {
@@ -931,7 +931,7 @@
       "title": "Key management",
       "priority": "P0",
       "evidenceClass": "id-tested",
-      "widestTestShare": 79,
+      "widestTestShare": 12,
       "codexStatus": "partial_verified_slice"
     },
     {
@@ -1002,7 +1002,7 @@
       "id": "U1-0123",
       "title": "Sandbox",
       "priority": "P0",
-      "evidenceClass": "shared-test",
+      "evidenceClass": "id-tested",
       "widestTestShare": 123,
       "codexStatus": "unassessed"
     },
@@ -1010,7 +1010,7 @@
       "id": "U1-0124",
       "title": "Terminal security",
       "priority": "P0",
-      "evidenceClass": "shared-test",
+      "evidenceClass": "id-tested",
       "widestTestShare": 123,
       "codexStatus": "unassessed"
     },
@@ -1018,7 +1018,7 @@
       "id": "U1-0125",
       "title": "Computer security",
       "priority": "P0",
-      "evidenceClass": "shared-test",
+      "evidenceClass": "id-tested",
       "widestTestShare": 123,
       "codexStatus": "unassessed"
     },
@@ -1083,7 +1083,7 @@
       "title": "Database security",
       "priority": "P0",
       "evidenceClass": "id-tested",
-      "widestTestShare": 79,
+      "widestTestShare": 12,
       "codexStatus": "unassessed"
     },
     {
@@ -1106,7 +1106,7 @@
       "id": "U1-0136",
       "title": "Privacy",
       "priority": "P0",
-      "evidenceClass": "shared-test",
+      "evidenceClass": "id-tested",
       "widestTestShare": 123,
       "codexStatus": "unassessed"
     },
@@ -1114,7 +1114,7 @@
       "id": "U1-0137",
       "title": "Media biometrics",
       "priority": "P0",
-      "evidenceClass": "shared-test",
+      "evidenceClass": "id-tested",
       "widestTestShare": 123,
       "codexStatus": "unassessed"
     },
@@ -1138,7 +1138,7 @@
       "id": "U1-0140",
       "title": "Incident response",
       "priority": "P0",
-      "evidenceClass": "shared-test",
+      "evidenceClass": "id-tested",
       "widestTestShare": 123,
       "codexStatus": "unassessed"
     },
@@ -1154,7 +1154,7 @@
       "id": "U1-0142",
       "title": "Security centre",
       "priority": "P0",
-      "evidenceClass": "shared-test",
+      "evidenceClass": "id-tested",
       "widestTestShare": 99,
       "codexStatus": "unassessed"
     },
@@ -1403,7 +1403,7 @@
       "title": "Sync",
       "priority": "P2",
       "evidenceClass": "shared-test",
-      "widestTestShare": 65,
+      "widestTestShare": 14,
       "codexStatus": "unassessed"
     },
     {
@@ -2251,7 +2251,7 @@
       "title": "Offline sync",
       "priority": "P2",
       "evidenceClass": "shared-test",
-      "widestTestShare": 65,
+      "widestTestShare": 14,
       "codexStatus": "unassessed"
     },
     {
@@ -3571,7 +3571,7 @@
       "title": "Sandbox",
       "priority": "P3",
       "evidenceClass": "shared-test",
-      "widestTestShare": 65,
+      "widestTestShare": 14,
       "codexStatus": "unassessed"
     },
     {
@@ -4275,7 +4275,7 @@
       "title": "Low bandwidth",
       "priority": "P3",
       "evidenceClass": "shared-test",
-      "widestTestShare": 65,
+      "widestTestShare": 14,
       "codexStatus": "unassessed"
     },
     {
@@ -4283,7 +4283,7 @@
       "title": "Offline",
       "priority": "P3",
       "evidenceClass": "shared-test",
-      "widestTestShare": 65,
+      "widestTestShare": 14,
       "codexStatus": "unassessed"
     },
     {
@@ -4291,7 +4291,7 @@
       "title": "Resume",
       "priority": "P3",
       "evidenceClass": "shared-test",
-      "widestTestShare": 65,
+      "widestTestShare": 14,
       "codexStatus": "unassessed"
     },
     {
@@ -4347,7 +4347,7 @@
       "title": "Outage recovery",
       "priority": "P3",
       "evidenceClass": "shared-test",
-      "widestTestShare": 65,
+      "widestTestShare": 14,
       "codexStatus": "unassessed"
     },
     {
@@ -4739,7 +4739,7 @@
       "title": "Emergency resilience",
       "priority": "P3",
       "evidenceClass": "shared-test",
-      "widestTestShare": 65,
+      "widestTestShare": 14,
       "codexStatus": "unassessed"
     },
     {
@@ -5059,7 +5059,7 @@
       "title": "Local-cloud migration",
       "priority": "P1",
       "evidenceClass": "shared-test",
-      "widestTestShare": 65,
+      "widestTestShare": 14,
       "codexStatus": "unassessed"
     },
     {
@@ -5131,7 +5131,7 @@
       "title": "Implement encrypted local data storage with authenticated encryption, OS keychain-backed keys, tested migration, recovery and backups; never silently discard existing data",
       "priority": "P0",
       "evidenceClass": "id-tested",
-      "widestTestShare": 79,
+      "widestTestShare": 12,
       "codexStatus": null
     },
     {

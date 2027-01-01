@@ -1,5 +1,12 @@
 # U1 AI — Phase 0, 1, 2 & 3 Changelog & Verified Evidence Log
 
+## 2026-12-31 — Mega Swarm Wave 16: Dead Code Out, Real Encryption Tested, More P0 Tests
+
+- **Removed code the app never loaded:** `server/encryptedStorage.ts` (1,194 lines) and `server/startupGuard.ts` (245 lines), with their tests. More than 100 ledger entries listed them as their implementation, including "Encryption" and "Key management", although saved chats are actually encrypted by `server/chatCipher.ts`. Those entries now point at the real code.
+- **Encryption tests on the real path (U1-0113, U1-0114, U1-0133, U1-0639):** `tests/p0Wave14.test.ts` now checks `createChatCipher`: sealed rows hide the text, and tampering, another key, a swapped row or a missing Keychain key all fail.
+- **Ledger audit:** now also reports any listed module that the app never loads (`server/ledgerAudit.ts`).
+- **More P0 acceptance tests (`tests/p0Wave16.test.ts`):** command sandbox (U1-0123, U1-0124, U1-0125), incident containment that halts running work (U1-0140), security centre state (U1-0142), media privacy and biometric consent (U1-0136, U1-0137).
+
 ## 2026-12-31 — Mega Swarm Wave 15: Secret Filter for Cloud Models and a One-Step Mac Installer
 
 - **Secret filter on (U1-0121, U1-0135):** every request to a model that runs online now passes through `server/cloudGuard.ts`, which replaces API keys, tokens, private keys, card numbers, webhook URLs and passwords in connection strings with `[REDACTED:...]` in messages and tool arguments. Models on this computer still see the text as written. Tests: `tests/cloudGuard.test.ts`.
