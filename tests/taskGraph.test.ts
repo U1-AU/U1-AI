@@ -389,10 +389,10 @@ test('independent policy enforcement (U1-0625) forbids agent approval and self-a
     const approved = store.approveNode(
       'policy-graph',
       'prod-deploy',
-      { kind: 'human', id: 'andrew-human', reason: 'Verified release checklist' },
+      { kind: 'human', id: 'owner-human', reason: 'Verified release checklist' },
       t0 + 40,
     );
-    assert.equal(approved.approvedBy, 'andrew-human');
+    assert.equal(approved.approvedBy, 'owner-human');
     assert.equal(approved.status, 'pending');
 
     // Now prod-deploy is ready and leasable
@@ -817,18 +817,18 @@ test('Express collective routes validate payloads, enforce human-only approvals,
     const humanApproveRes = await fetch(`${baseUrl}/api/collective/graphs/http-graph-1/nodes/release/approve`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ kind: 'human', id: 'andrew', reason: 'LGTM' }),
+      body: JSON.stringify({ kind: 'human', id: 'owner', reason: 'LGTM' }),
     });
     assert.equal(humanApproveRes.status, 200);
     const approvedBody = (await humanApproveRes.json()) as { node: { approvedBy: string; status: string } };
-    assert.equal(approvedBody.node.approvedBy, 'andrew');
+    assert.equal(approvedBody.node.approvedBy, 'owner');
     assert.equal(approvedBody.node.status, 'pending');
 
     // 9. Kill graph -> 200
     const killRes = await fetch(`${baseUrl}/api/collective/graphs/http-graph-1/kill`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ reason: 'abort test', actor: 'andrew' }),
+      body: JSON.stringify({ reason: 'abort test', actor: 'owner' }),
     });
     assert.equal(killRes.status, 200);
     assert.equal(((await killRes.json()) as { graph: { status: string } }).graph.status, 'killed');

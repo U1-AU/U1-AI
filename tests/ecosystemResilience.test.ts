@@ -103,7 +103,7 @@ test('Media privacy, marketplace manifest, public token risks, external comms ap
   });
   assert.ok(!draft.body.includes('sk-live-111122223333444455556666'));
   assert.throws(() => comms.approve(draft.id, 'agent-auto'), /human operator/i);
-  assert.equal(comms.approve(draft.id, 'andrew').status, 'approved');
+  assert.equal(comms.approve(draft.id, 'owner').status, 'approved');
 
   const dr = verifyBackupRoundTrip({ chats: [{ id: '1', ok: true }] });
   assert.equal(dr.verified, true);

@@ -682,7 +682,7 @@ test('PersonalOpsStore compiles real scoped cashflow, expiry alerts, pending dec
     scope: 'project:ops',
     kind: 'action',
     title: 'Send quarterly update',
-    owner: 'Andrew',
+    owner: 'Owner',
     dueAt: nowMs - 2 * DAY_MS,
   });
   // Separate scope must not leak into project:ops
@@ -690,7 +690,7 @@ test('PersonalOpsStore compiles real scoped cashflow, expiry alerts, pending dec
     scope: 'global',
     kind: 'action',
     title: 'Private global item',
-    owner: 'Andrew',
+    owner: 'Owner',
     dueAt: nowMs - 1 * DAY_MS,
   });
 
