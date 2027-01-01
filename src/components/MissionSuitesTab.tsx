@@ -20,6 +20,7 @@ import {
   Terminal,
   XCircle,
 } from 'lucide-react';
+import { Tabs } from '../ui';
 
 const StudioResearchSuitePanel = lazy(() =>
   import('./suites/StudioResearchSuitePanel').then((m) => ({ default: m.StudioResearchSuitePanel })),
@@ -233,24 +234,10 @@ export function MissionSuitesTab() {
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-      <div role="tablist" aria-label="Tools" className="mc-tablist">
-        {SUITE_SECTIONS.map(({ id, label, icon: Icon }) => (
-          <button
-            key={id}
-            type="button"
-            role="tab"
-            aria-selected={section === id}
-            className="mc-tab"
-            onClick={() => setSection(id)}
-          >
-            <Icon size={14} aria-hidden="true" />
-            <span>{label}</span>
-          </button>
-        ))}
-      </div>
+    <div className="mc-suites">
+      <Tabs value={section} onChange={setSection} items={SUITE_SECTIONS} label="Tools" className="mc-suite-nav" />
 
-      <Suspense fallback={<div className="mc-callout">Loading suite…</div>}>
+      <Suspense fallback={<div className="mc-suite-loading" role="status" aria-label="Loading this tool" />}>
         {section === 'optimizer' && <AppOptimizerPanel />}
         {section === 'coding' && <CodingAssistantPanel />}
         {section === 'realtime' && <RealtimeMultimodalPanel />}

@@ -3,6 +3,7 @@ import type { ArtifactItem, ChatMessage, Conversation, MadeImage, Reaction } fro
 import { ApprovalCard, type Decision } from './ApprovalCard';
 import { MessageBubble } from './MessageBubble';
 import { proofOf, type Proof } from '../../shared/proof';
+import { CircleCheck, CircleDashed, CircleX, FileDiff, Terminal } from 'lucide-react';
 
 export interface TranscriptActions {
   openArtifact: (artifact: ArtifactItem) => void;
@@ -55,7 +56,7 @@ interface RowProps {
 
 const Row = memo(function Row({ message, actions, isLast, canRetry, busy, speaking, diffsElsewhere, hidePlan, step }: RowProps) {
   return (
-    <div className="turn" data-step={step || undefined}>
+    <div className="turn" data-role={message.role} data-step={step || undefined} data-last={isLast || undefined}>
       <MessageBubble
         message={message}
         onOpenArtifact={actions.openArtifact}
@@ -88,20 +89,36 @@ const Row = memo(function Row({ message, actions, isLast, canRetry, busy, speaki
 function ProofCard({ proof }: { proof?: Proof }) {
   if (!proof) return null;
   const failed = proof.checks.some((check) => !check.passed);
+  const tone = !proof.checks.length ? 'ember' : failed ? 'bad' : 'aqua';
+  const Icon = !proof.checks.length ? CircleDashed : failed ? CircleX : CircleCheck;
   return (
-    <section className="proof" data-tone={!proof.checks.length ? 'warn' : failed ? 'bad' : 'good'} aria-label="Result">
-      <h3>{!proof.checks.length ? 'Changed, but not tested' : failed ? 'A check failed' : 'Changed and checked'}</h3>
+    <section className="chat-proof" data-tone={tone} aria-label="Result">
+      <header>
+        <Icon aria-hidden="true" />
+        <h3>{!proof.checks.length ? 'Changed, but not tested' : failed ? 'A check failed' : 'Changed and checked'}</h3>
+      </header>
       <ul>
         <li>
-          {proof.files.length === 1 ? '1 file changed' : `${proof.files.length} files changed`}: {proof.files.slice(0, 4).join(', ')}
-          {proof.files.length > 4 && ' and more'}
+          <FileDiff aria-hidden="true" />
+          <span>
+            {proof.files.length === 1 ? '1 file changed' : `${proof.files.length} files changed`}: {proof.files.slice(0, 4).join(', ')}
+            {proof.files.length > 4 && ' and more'}
+          </span>
         </li>
         {proof.checks.map((check, index) => (
-          <li key={index}>
-            <code>{check.command}</code> {check.passed ? 'finished without errors' : 'ended with an error'}
+          <li key={index} data-passed={check.passed}>
+            <Terminal aria-hidden="true" />
+            <span>
+              <code>{check.command}</code> {check.passed ? 'finished without errors' : 'ended with an error'}
+            </span>
           </li>
         ))}
-        {!proof.checks.length && <li>No command ran after the last change, so nobody knows yet whether it works.</li>}
+        {!proof.checks.length && (
+          <li>
+            <CircleDashed aria-hidden="true" />
+            <span>No command ran after the last change, so nobody knows yet whether it works.</span>
+          </li>
+        )}
       </ul>
     </section>
   );
@@ -139,7 +156,7 @@ export function Transcript({
         const waiting = message.toolCalls?.filter((call) => call.status === 'pending_approval') ?? [];
         const isLast = index === messages.length - 1;
         return (
-          <div key={message.id}>
+          <div key={message.id} className="chat-row">
             <Row
               message={message}
               actions={stable}
@@ -162,7 +179,7 @@ export function Transcript({
             )}
             {isLast && !busy && !waiting.length && <ProofCard proof={proofOf(messages)} />}
             {compacted?.throughId === message.id && (
-              <details className="compacted">
+              <details className="chat-compacted">
                 <summary>The model now receives a summary of everything above. Your chat is unchanged.</summary>
                 <p>{compacted.summary}</p>
               </details>

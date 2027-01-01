@@ -48,16 +48,16 @@ export function PermissionPicker({
     };
   }, [open]);
   return (
-    <div className="permission" ref={box} data-value={value}>
-      <button ref={button} type="button" className="permission-button" aria-label={`What U1 may do: ${label}`} aria-haspopup="menu" aria-expanded={open} title={hint} disabled={disabled} onClick={() => setOpen(!open)}>
+    <div className="chat-permission" ref={box} data-value={value}>
+      <button ref={button} type="button" className="chat-pill" data-open={open || undefined} aria-label={`What U1 may do: ${label}`} aria-haspopup="menu" aria-expanded={open} title={hint} disabled={disabled} onClick={() => setOpen(!open)}>
         <Icon aria-hidden="true" />
         <span>{label}</span>
-        <ChevronDown aria-hidden="true" />
+        <ChevronDown className="chat-pill-chevron" aria-hidden="true" />
       </button>
       <AnimatePresence>
         {open && !disabled && (
           <motion.div
-            className="permission-menu"
+            className="chat-pop chat-permission-menu"
             role="menu"
             aria-label="What U1 may do"
             onKeyDown={(event) => {
@@ -81,12 +81,12 @@ export function PermissionPicker({
                   setOpen(false);
                 }}
               >
-                <ItemIcon aria-hidden="true" />
+                <span className="chat-opts-icon" aria-hidden="true"><ItemIcon /></span>
                 <span>
                   <b>{name}</b>
                   <small>{about}</small>
                 </span>
-                {id === value && <Check className="permission-check" aria-hidden="true" />}
+                {id === value && <Check className="chat-permission-check" aria-hidden="true" />}
               </button>
             ))}
           </motion.div>

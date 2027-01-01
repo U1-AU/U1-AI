@@ -1,33 +1,8 @@
 import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
-import { Brain, Check, Download, RefreshCw, Sparkles, Trash2, Upload } from 'lucide-react';
+import { ArrowLeftRight, Download, Library, RefreshCw, Sparkles, Upload, Wand2 } from 'lucide-react';
 import type { AppSettings } from '../../shared/types';
-
-interface BrainProfileView {
-  id: string;
-  name: string;
-  description: string;
-  version: string;
-  createdAt: string;
-  updatedAt: string;
-  systemInstructions: string;
-  chatbotModel: string;
-  codingModel: string;
-  autoSwitchModels: boolean;
-  selfImprove: boolean;
-  temperature: number;
-  memoryRules: string[];
-  tags: string[];
-  syncedAt?: string;
-  checksum: string;
-}
-
-interface BrainLearningView {
-  totalRecordedTurns: number;
-  modelsTracked: number;
-  topChatbotModel: string | null;
-  topCodingModel: string | null;
-  selfImprovementActive: boolean;
-}
+import { Card, Note, Switch } from './settings/kit';
+import { BrainCard, BrainGrid, BrainHero, BrainMaker, formatTimestamp, type BrainDraft, type BrainLearningView, type BrainProfileView } from './settings/BrainParts';
 
 interface BrainOverviewResponse {
   activeId: string;
@@ -35,13 +10,6 @@ interface BrainOverviewResponse {
   presets: BrainProfileView[];
   learning: BrainLearningView;
 }
-
-const formatTimestamp = (iso?: string): string => {
-  if (!iso) return 'never';
-  const parsed = new Date(iso);
-  if (Number.isNaN(parsed.getTime())) return iso;
-  return parsed.toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
-};
 
 const errorText = (error: unknown): string =>
   error instanceof Error ? error.message : String(error);
@@ -58,12 +26,9 @@ export function BrainSettings({
   const [statusNote, setStatusNote] = useState('');
   const [error, setError] = useState('');
 
-  // Build a Brain form fields
-  const [name, setName] = useState('');
-  const [description, setDescription] = useState('');
-  const [chatbotModel, setChatbotModel] = useState(settings.defaultModel || 'gemma3:12b');
-  const [codingModel, setCodingModel] = useState('qwen2.5-coder:14b');
-  const [systemInstructions, setSystemInstructions] = useState('');
+  // The form that makes a brain
+  const [draft, setDraft] = useState<BrainDraft>({ name: '', description: '', chatbotModel: settings.defaultModel || 'gemma3:12b', codingModel: 'qwen2.5-coder:14b', systemInstructions: '' });
+  const { name, description, chatbotModel, codingModel, systemInstructions } = draft;
 
   const importInputRef = useRef<HTMLInputElement>(null);
   const syncFileInputRef = useRef<HTMLInputElement>(null);
@@ -142,9 +107,7 @@ export function BrainSettings({
       };
       if (!res.ok) throw new Error(payload.error ?? 'Could not make the brain.');
       await applyOverviewAndSettings(payload, true);
-      setName('');
-      setDescription('');
-      setSystemInstructions('');
+      setDraft((now) => ({ ...now, name: '', description: '', systemInstructions: '' }));
       setStatusNote(`Made "${payload.profile?.name ?? 'your brain'}" and switched to it.`);
     });
   };
@@ -233,7 +196,7 @@ export function BrainSettings({
       };
       if (!res.ok) throw new Error(payload.error ?? 'Could not sync the brain.');
       await applyOverviewAndSettings(payload, false);
-      const summary = payload.mergedChanges?.join(' · ') || 'nothing new';
+      const summary = payload.mergedChanges?.join(', ') || 'nothing new';
       setStatusNote(`Synced ${formatTimestamp(payload.syncedAt)}: ${summary}`);
     });
 
@@ -250,301 +213,74 @@ export function BrainSettings({
   const customBrains = (overview?.profiles ?? []).filter((p) => !presetIds.has(p.id));
   const learning = overview?.learning;
 
+  const busyNow = Boolean(busy);
+
   return (
-    <div className="brain-settings">
-      {/* Which brain is in use, and what it has learned */}
-      <div className="setting">
-        <span>
-          <Brain size={15} style={{ display: 'inline', verticalAlign: '-2px', marginRight: 6 }} />
-          Brain in use: <strong>{activeBrain?.name ?? 'Everyday and coding'}</strong>
-          <small>
-            {activeBrain?.description ?? 'Moves between chatting and coding on its own.'}
-          </small>
-          <small className="muted">
-            Chats with <code>{activeBrain?.chatbotModel ?? settings.defaultModel}</code> · Codes with{' '}
-            <code>{activeBrain?.codingModel ?? 'qwen2.5-coder:14b'}</code> · Last synced{' '}
-            {formatTimestamp(activeBrain?.syncedAt)}
-          </small>
-        </span>
-      </div>
+    <>
+      <Card className="st-brain-card">
+        <BrainHero brain={activeBrain} fallbackModel={settings.defaultModel} learning={learning} />
+        {statusNote && <Note tone="good" role="status">{statusNote}</Note>}
+        {error && <Note tone="bad" role="alert">{error}</Note>}
+      </Card>
 
-      <label className="setting">
-        <span>
-          Switch between chat and code by itself
-          <small>
-            Everyday questions go to your chat model. Work on your project goes to your best coding model.
-          </small>
-        </span>
-        <input
-          type="checkbox"
-          role="switch"
+      <Card title="How it works" icon={Sparkles}>
+        <Switch
+          label="Switch between chat and code by itself"
+          hint="Everyday questions go to your chat model. Work on your project goes to your best coding model."
           checked={settings.autoSwitchModels !== false}
-          onChange={(event) => void onUpdate({ autoSwitchModels: event.target.checked })}
+          onChange={(on) => void onUpdate({ autoSwitchModels: on })}
         />
-      </label>
-
-      <label className="setting">
-        <span>
-          Keep getting better
-          <small>
-            Learns from your thumbs up, the edits you keep and tests that pass, so it picks the models that work best for you.
-          </small>
-        </span>
-        <input
-          type="checkbox"
-          role="switch"
+        <Switch
+          label="Keep getting better"
+          hint="Learns from your thumbs up, the edits you keep and tests that pass, so it picks the models that work best for you."
           checked={Boolean(settings.dailyChecks)}
-          onChange={(event) => void onUpdate({ dailyChecks: event.target.checked })}
+          onChange={(on) => void onUpdate({ dailyChecks: on })}
         />
-      </label>
+      </Card>
 
-      <div className="setting">
-        <span>
-          <Sparkles size={15} style={{ display: 'inline', verticalAlign: '-2px', marginRight: 6 }} />
-          What it has learned
-          <small>
-            Learned from <strong>{learning?.totalRecordedTurns ?? 0}</strong> replies across {learning?.modelsTracked ?? 0} models · Best for chat:{' '}
-            <strong>{learning?.topChatbotModel ?? 'still learning'}</strong> · Best for coding:{' '}
-            <strong>{learning?.topCodingModel ?? 'still learning'}</strong>
-          </small>
-        </span>
-      </div>
+      <Card title="Ready-made brains" icon={Library}>
+        <Note>Start from one tuned for everyday chat, deep research, quick answers on a laptop or building whole apps.</Note>
+        <BrainGrid>
+          {(overview?.presets ?? []).map((preset) => (
+            <BrainCard key={preset.id} brain={preset} active={overview?.activeId === preset.id} busy={busyNow} useWords="Use this brain" onUse={() => void handleActivate(preset.id)} onExport={() => void handleDownload(preset.id)} />
+          ))}
+        </BrainGrid>
+      </Card>
 
-      {/* Export, import or sync a brain */}
-      <div className="setting">
-        <span>
-          Move your brain to another computer
-          <small>
-            Export your brain as a file you can import on another computer; keys are never included. You can also import a brain someone shared, or keep two computers in step.
-          </small>
-          <div className="form-actions" style={{ marginTop: 10 }}>
-            <button
-              type="button"
-              className="btn"
-              disabled={Boolean(busy) || !activeBrain}
-              onClick={() => activeBrain && void handleDownload(activeBrain.id)}
-            >
-              <Download size={14} /> {busy === 'download' ? 'Exporting…' : 'Export brain'}
-            </button>
-            <button
-              type="button"
-              className="btn quiet"
-              disabled={Boolean(busy)}
-              onClick={() => importInputRef.current?.click()}
-            >
-              <Upload size={14} /> {busy === 'import' ? 'Importing…' : 'Import a brain'}
-            </button>
-            <button
-              type="button"
-              className="btn quiet"
-              disabled={Boolean(busy) || !activeBrain}
-              onClick={() => void handleSync()}
-            >
-              <RefreshCw size={14} /> {busy === 'sync' ? 'Syncing…' : 'Sync now'}
-            </button>
-            <button
-              type="button"
-              className="btn quiet"
-              disabled={Boolean(busy) || !activeBrain}
-              onClick={() => syncFileInputRef.current?.click()}
-            >
-              Merge from a file
-            </button>
-          </div>
-          <input
-            ref={importInputRef}
-            type="file"
-            accept=".json,.u1brain.json"
-            style={{ display: 'none' }}
-            aria-label="Import a brain"
-            onChange={handleImportFile}
-          />
-          <input
-            ref={syncFileInputRef}
-            type="file"
-            accept=".json,.u1brain.json"
-            style={{ display: 'none' }}
-            aria-label="Merge from a file"
-            onChange={handleSyncFile}
-          />
-        </span>
-      </div>
-
-      {statusNote && (
-        <p role="status" className="muted" style={{ margin: '6px 0 12px' }}>
-          {statusNote}
-        </p>
-      )}
-      {error && (
-        <p role="alert" style={{ margin: '6px 0 12px' }}>
-          {error}
-        </p>
-      )}
-
-      {/* Make a brain */}
-      <form className="stack-form" onSubmit={handleBuildAndActivate} style={{ marginTop: 14 }}>
-        <h4>Make your own brain</h4>
-        <p className="muted">
-          Pick a model for chatting, a model for coding and tell it how to behave. Keys are never saved in it.
-        </p>
-        <label className="field">
-          Name
-          <input
-            required
-            type="text"
-            maxLength={120}
-            placeholder="For example, Swift and everyday help"
-            value={name}
-            onChange={(event) => setName(event.target.value)}
-          />
-        </label>
-        <label className="field">
-          Description
-          <input
-            type="text"
-            maxLength={600}
-            placeholder="What this brain is tuned for"
-            value={description}
-            onChange={(event) => setDescription(event.target.value)}
-          />
-        </label>
-        <label className="field">
-          Model for chatting
-          <input
-            required
-            type="text"
-            maxLength={120}
-            placeholder="gemma3:12b"
-            value={chatbotModel}
-            onChange={(event) => setChatbotModel(event.target.value)}
-          />
-        </label>
-        <label className="field">
-          Model for coding
-          <input
-            required
-            type="text"
-            maxLength={120}
-            placeholder="qwen2.5-coder:14b"
-            value={codingModel}
-            onChange={(event) => setCodingModel(event.target.value)}
-          />
-        </label>
-        <label className="field">
-          How it should behave
-          <textarea
-            required
-            rows={4}
-            maxLength={12000}
-            placeholder="How should it think, answer, write code and check its work?"
-            value={systemInstructions}
-            onChange={(event) => setSystemInstructions(event.target.value)}
-          />
-        </label>
-        <div className="form-actions">
-          <button
-            type="submit"
-            className="btn primary"
-            disabled={Boolean(busy) || !name.trim() || !systemInstructions.trim()}
-          >
-            {busy === 'build' ? 'Making…' : 'Make and use this brain'}
-          </button>
-        </div>
-      </form>
-
-      {/* Brains you made */}
       {customBrains.length > 0 && (
-        <div style={{ marginTop: 20 }}>
-          <h4>Your brains</h4>
-          <ul className="ext-grid">
-            {customBrains.map((brain) => {
-              const isActive = overview?.activeId === brain.id;
-              return (
-                <li key={brain.id} data-on={isActive ? 'true' : 'false'}>
-                  <label>
-                    <Brain size={16} />
-                    <b>{brain.name}</b>
-                    {isActive && <Check size={15} aria-label="In use" />}
-                  </label>
-                  <p>{brain.description || 'A brain you made.'}</p>
-                  <small className="muted">
-                    Chats with <code>{brain.chatbotModel}</code> · Codes with <code>{brain.codingModel}</code>
-                  </small>
-                  <div className="form-actions">
-                    <button
-                      type="button"
-                      className={isActive ? 'btn quiet' : 'btn primary'}
-                      disabled={Boolean(busy) || isActive}
-                      onClick={() => void handleActivate(brain.id)}
-                    >
-                      {isActive ? 'In use' : 'Use'}
-                    </button>
-                    <button
-                      type="button"
-                      className="btn quiet"
-                      disabled={Boolean(busy)}
-                      onClick={() => void handleDownload(brain.id)}
-                    >
-                      <Download size={13} /> Export
-                    </button>
-                    <button
-                      type="button"
-                      className="btn quiet"
-                      disabled={Boolean(busy)}
-                      aria-label={`Delete ${brain.name}`}
-                      onClick={() => void handleDelete(brain.id)}
-                    >
-                      <Trash2 size={13} />
-                    </button>
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
+        <Card title="Your brains">
+          <BrainGrid>
+            {customBrains.map((brain) => (
+              <BrainCard key={brain.id} brain={brain} active={overview?.activeId === brain.id} busy={busyNow} useWords="Use" onUse={() => void handleActivate(brain.id)} onExport={() => void handleDownload(brain.id)} onDelete={() => void handleDelete(brain.id)} />
+            ))}
+          </BrainGrid>
+        </Card>
       )}
 
-      {/* Ready-made brains */}
-      <div style={{ marginTop: 20 }}>
-        <h4>Ready-made brains</h4>
-        <p className="muted">Start from one tuned for everyday chat, deep research, quick answers on a laptop or building whole apps.</p>
-        <ul className="ext-grid">
-          {(overview?.presets ?? []).map((preset) => {
-            const isActive = overview?.activeId === preset.id;
-            return (
-              <li key={preset.id} data-on={isActive ? 'true' : 'false'}>
-                <label>
-                  <Brain size={16} />
-                  <b>{preset.name}</b>
-                  {isActive && <Check size={15} aria-label="In use" />}
-                </label>
-                <p>{preset.description}</p>
-                <small className="muted">
-                  Chats with <code>{preset.chatbotModel}</code> · Codes with <code>{preset.codingModel}</code>
-                </small>
-                <div className="form-actions">
-                  <button
-                    type="button"
-                    className={isActive ? 'btn quiet' : 'btn primary'}
-                    disabled={Boolean(busy) || isActive}
-                    onClick={() => void handleActivate(preset.id)}
-                  >
-                    {isActive ? 'In use' : 'Use this brain'}
-                  </button>
-                  <button
-                    type="button"
-                    className="btn quiet"
-                    disabled={Boolean(busy)}
-                    onClick={() => void handleDownload(preset.id)}
-                  >
-                    <Download size={13} /> Export
-                  </button>
-                </div>
-              </li>
-            );
-          })}
-        </ul>
-      </div>
-    </div>
+      <Card title="Make your own brain" icon={Wand2}>
+        <Note>Pick a model for chatting, a model for coding, and tell it how to behave.</Note>
+        <BrainMaker draft={draft} onDraft={setDraft} onSubmit={handleBuildAndActivate} busy={busyNow} making={busy === 'build'} />
+      </Card>
+
+      <Card title="Move your brain to another computer" icon={ArrowLeftRight}>
+        <Note>Export your brain as a file to import on another computer. Keys are never included. You can also import a brain someone shared, or keep two computers in step.</Note>
+        <div className="st-actions">
+          <button type="button" className="btn" disabled={busyNow || !activeBrain} onClick={() => activeBrain && void handleDownload(activeBrain.id)}>
+            <Download aria-hidden="true" /> {busy === 'download' ? 'Exporting…' : 'Export brain'}
+          </button>
+          <button type="button" className="btn quiet" disabled={busyNow} onClick={() => importInputRef.current?.click()}>
+            <Upload aria-hidden="true" /> {busy === 'import' ? 'Importing…' : 'Import a brain'}
+          </button>
+          <button type="button" className="btn quiet" disabled={busyNow || !activeBrain} onClick={() => void handleSync()}>
+            <RefreshCw aria-hidden="true" /> {busy === 'sync' ? 'Syncing…' : 'Sync now'}
+          </button>
+          <button type="button" className="btn quiet" disabled={busyNow || !activeBrain} onClick={() => syncFileInputRef.current?.click()}>
+            Merge from a file
+          </button>
+          <input ref={importInputRef} type="file" hidden accept=".json,.u1brain.json" aria-label="Import a brain" onChange={handleImportFile} />
+          <input ref={syncFileInputRef} type="file" hidden accept=".json,.u1brain.json" aria-label="Merge from a file" onChange={handleSyncFile} />
+        </div>
+      </Card>
+    </>
   );
 }

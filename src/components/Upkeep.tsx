@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { CheckCircle2, LoaderCircle, ShieldAlert, Sparkles, TriangleAlert } from 'lucide-react';
+import { CheckCircle2, GitBranch, LoaderCircle, PackageX, RefreshCw, ShieldAlert, Sparkles, TriangleAlert, Wand2, Workflow } from 'lucide-react';
 import type { UpkeepChange, UpkeepReport } from '../../shared/types';
 import { api, type UpkeepRequest } from '../lib/api';
 import { splitPatch } from '../lib/diff';
 import { DiffView } from './code/DiffView';
 import { ProgressBar } from './ProgressBar';
 import { sure } from './Sure';
+import { Badge } from '../ui';
+import { Actions, Card, Field, Note, Switch } from './settings/kit';
 
 /** How many new changes to list before "Show all" */
 const SHORT = 5;
@@ -32,11 +34,11 @@ function Patch({ id }: { id: string }) {
       (failure: Error) => setError(failure.message),
     );
   }, [id]);
-  if (error) return <p role="alert">{error}</p>;
+  if (error) return <Note tone="bad" role="alert">{error}</Note>;
   if (!files) return <ProgressBar label="Reading the changes" />;
-  if (!files.length) return <p>Nothing has been changed yet.</p>;
+  if (!files.length) return <Note>Nothing has been changed yet.</Note>;
   return (
-    <div className="upkeep-patch custom-scroll">
+    <div className="st-patch custom-scroll">
       {files.map((file) => (
         <details key={file.path} open={files.length < 4}>
           <summary>{file.path}</summary>
@@ -71,29 +73,35 @@ function Change({
     installed: 'Installed.',
   }[state];
   return (
-    <li className="upkeep-change" data-state={state}>
-      <p>
-        {working ? <LoaderCircle className="animate-spin" /> : state === 'failed' ? <TriangleAlert /> : state === 'draft' ? <Sparkles /> : <CheckCircle2 />}
-        <span>
+    <li className="st-change" data-state={state}>
+      <div className="st-change-head">
+        <span className="st-change-icon" aria-hidden="true">
+          {working ? <LoaderCircle className="animate-spin" /> : state === 'failed' ? <TriangleAlert /> : state === 'draft' ? <Sparkles /> : <CheckCircle2 />}
+        </span>
+        <span className="st-change-text">
           <b>{change.title}</b>
           <small>{words}</small>
         </span>
-        {state === 'testing' && <b className="percent">{Math.round(change.percent)}%</b>}
-      </p>
+        {state === 'testing' && <b className="st-change-percent num">{Math.round(change.percent)}%</b>}
+      </div>
       {working && <ProgressBar percent={state === 'testing' ? change.percent : undefined} label={change.title} />}
       {state === 'ready' && Boolean(change.sensitive?.length) && (
-        <p className="upkeep-care">
-          <ShieldAlert />
-          <span>This modifies security, testing, or installer files: {change.sensitive!.join(', ')}. Review before installing.</span>
+        <p className="st-callout" data-tone="ember">
+          <ShieldAlert aria-hidden="true" />
+          <span>This changes security, testing or installer files: {change.sensitive!.join(', ')}. Read it before you install it.</span>
         </p>
       )}
       {state === 'failed' && change.log && (
-        <details>
-          <summary>What went wrong</summary>
-          <pre className="custom-scroll" tabIndex={0}>{change.log}</pre>
+        <details className="st-fold">
+          <summary>
+            <span>What went wrong</span>
+          </summary>
+          <pre className="st-log custom-scroll" tabIndex={0}>
+            {change.log}
+          </pre>
         </details>
       )}
-      <div className="form-actions">
+      <div className="st-actions">
         {state === 'ready' && kind !== 'check' && (
           <button type="button" className="btn primary" disabled={busy} onClick={() => onAct({ action: 'install', id })}>
             Install
@@ -233,74 +241,103 @@ export function Upkeep({
     await onWrite({ folder: change.folder, title: change.title, prompt: taskFor(change) }).catch((failure: Error) => setError(failure.message));
   };
 
-  if (!report) return <ProgressBar label="Checking update status" />;
-  if (!report.source) return <p className="connections-empty">{report.problem}</p>;
+  if (!report)
+    return (
+      <Card title="Status" icon={RefreshCw}>
+        <ProgressBar label="Checking update status" />
+      </Card>
+    );
+  if (!report.source)
+    return (
+      <Card title="Status" icon={RefreshCw}>
+        <Note>{report.problem}</Note>
+      </Card>
+    );
   const { source, news, packages, missed, changes, checkedAt } = report;
   const has = (kind: UpkeepChange['kind']) => changes.some((change) => change.kind === kind && change.state !== 'installed');
   const fixable = packages.filter((item) => item.fixable).length;
   const fine = checkedAt && !news.length && !packages.length && !missed.length;
+  const tone = fine ? 'aqua' : packages.length ? 'ember' : news.length ? 'iris' : 'neutral';
 
   return (
-    <div className="upkeep">
-      <div className="upkeep-state" data-tone={fine ? 'good' : packages.length ? 'bad' : undefined}>
-        <span>
-          <b>
-            {!checkedAt
-              ? 'Not checked yet'
-              : fine
-                ? 'Up to date — no known package issues'
-                : [news.length && plural(news.length, 'new change', 'new changes'), packages.length && plural(packages.length, 'package problem')].filter(Boolean).join(' and ') || 'Part of the check could not be done'}
-          </b>
-          <small>
-            Version {source.version}
-            {source.from && ` from ${source.from}`}
-            {checkedAt && `. Checked ${new Date(checkedAt).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' })}`}
-          </small>
-        </span>
-        <button type="button" className="btn" disabled={Boolean(busy) || blocked} onClick={() => void act({ action: 'look' })}>
-          {busy === 'look' ? 'Checking…' : 'Check now'}
-        </button>
-      </div>
-      {blocked && <p className="connections-empty">Outside connections are blocked, so update checks are paused.</p>}
-      {!blocked && missed.map((item) => <p key={item} className="connections-empty">{item}</p>)}
-      {error && <p role="alert">{error}</p>}
+    <>
+      <Card className="st-upkeep-card">
+        <div className="st-upkeep-hero" data-tone={tone}>
+          <span className="st-upkeep-orb" aria-hidden="true">
+            {busy === 'look' ? <LoaderCircle className="animate-spin" /> : fine ? <CheckCircle2 /> : packages.length ? <PackageX /> : <RefreshCw />}
+          </span>
+          <span className="st-upkeep-words">
+            <b className="display">
+              {!checkedAt
+                ? 'Not checked yet'
+                : fine
+                  ? 'U1 is up to date'
+                  : [news.length && plural(news.length, 'new change', 'new changes'), packages.length && plural(packages.length, 'package problem')].filter(Boolean).join(' and ') || 'Part of the check could not be done'}
+            </b>
+            <small>
+              Version {source.version}
+              {source.from && ` from ${source.from}`}
+              {checkedAt && `. Checked ${new Date(checkedAt).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' })}`}
+              {fine && '. No known package problems.'}
+            </small>
+          </span>
+          <button type="button" className="btn" disabled={Boolean(busy) || blocked} onClick={() => void act({ action: 'look' })}>
+            {busy === 'look' ? 'Checking…' : 'Check now'}
+          </button>
+        </div>
+        {blocked && <Note tone="ember">Outside connections are blocked, so update checks are paused.</Note>}
+        {!blocked &&
+          missed.map((item) => (
+            <Note key={item} tone="ember">
+              {item}
+            </Note>
+          ))}
+        {error && <Note tone="bad" role="alert">{error}</Note>}
+      </Card>
 
       {news.length > 0 && (
-        <section className="upkeep-found">
-          <header>
-            <h4>What is new</h4>
-            {!has('update') && (
+        <Card
+          title="What is new"
+          icon={Sparkles}
+          action={
+            !has('update') && (
               <button type="button" className="btn primary" disabled={Boolean(busy) || working} onClick={() => void act({ action: 'prepare', kind: 'update' })}>
                 Get and test it
               </button>
-            )}
-          </header>
-          <ul>
+            )
+          }
+        >
+          <ul className="st-bullets">
             {news.slice(0, all ? undefined : SHORT).map((line, index) => (
               <li key={index}>{line}</li>
             ))}
           </ul>
           {!all && news.length > SHORT && (
-            <button type="button" className="link" onClick={() => setAll(true)}>
-              Show all {news.length}
-            </button>
+            <Actions>
+              <button type="button" className="btn quiet" onClick={() => setAll(true)}>
+                Show all {news.length}
+              </button>
+            </Actions>
           )}
-        </section>
+        </Card>
       )}
       {packages.length > 0 && (
-        <section className="upkeep-found">
-          <header>
-            <h4>Packages with a known problem</h4>
-            {fixable > 0 && !has('patch') && (
+        <Card
+          title="Packages with a known problem"
+          icon={PackageX}
+          action={
+            fixable > 0 &&
+            !has('patch') && (
               <button type="button" className="btn primary" disabled={Boolean(busy) || working} onClick={() => void act({ action: 'prepare', kind: 'patch' })}>
                 Get safer versions
               </button>
-            )}
-          </header>
-          <ul>
+            )
+          }
+        >
+          <ul className="st-bullets">
             {packages.map((item) => (
               <li key={item.name}>
-                <b>{item.name}</b> ({item.severity}): {item.title}.{' '}
+                <b>{item.name}</b> <Badge tone={item.severity === 'critical' || item.severity === 'high' ? 'bad' : 'ember'}>{item.severity}</Badge> {item.title}.{' '}
                 {item.url?.startsWith('https://') && (
                   <a className="link" href={item.url} target="_blank" rel="noreferrer">
                     Details
@@ -310,86 +347,78 @@ export function Upkeep({
               </li>
             ))}
           </ul>
-        </section>
+        </Card>
       )}
 
       {changes.length > 0 && (
-        <ul>
-          {changes.map((change) => (
-            <Change
-              key={change.id}
-              change={change}
-              busy={Boolean(busy) || (working && change.state !== 'testing')}
-              onAct={(request) => void act(request)}
-              onFix={(failed) =>
-                void improve(`Fix what made this fail: ${failed.title}\n\n${failed.problem}\nFix the cause, not the test. The end of its output:\n\n${failed.log?.slice(-2500)}`)
-              }
-            />
-          ))}
-        </ul>
+        <Card title="Changes being prepared" icon={Workflow}>
+          <ul className="st-changes">
+            {changes.map((change) => (
+              <Change
+                key={change.id}
+                change={change}
+                busy={Boolean(busy) || (working && change.state !== 'testing')}
+                onAct={(request) => void act(request)}
+                onFix={(failed) =>
+                  void improve(`Fix what made this fail: ${failed.title}\n\n${failed.problem}\nFix the cause, not the test. The end of its output:\n\n${failed.log?.slice(-2500)}`)
+                }
+              />
+            ))}
+          </ul>
+        </Card>
       )}
 
-      <label className="setting">
-        <span>
-          Daily update and security check
-          <small>Checks for updates and security issues, then prepares and tests fixes. Code and security changes require your review before installation.</small>
-        </span>
-        <input type="checkbox" role="switch" checked={daily} onChange={(event) => onDaily(event.target.checked)} />
-      </label>
-
-      <label className="setting">
-        <span>
-          Automatic GitHub updates when online
-          <small>
-            Checks GitHub automatically when connected to the internet and streams live update status here.
-            {liveUpdate?.message ? ` Status: ${liveUpdate.message}` : ''}
-          </small>
-        </span>
-        <input
-          type="checkbox"
-          role="switch"
+      <Card title="Automatic updates" icon={GitBranch}>
+        <Switch
+          label="Daily update and security check"
+          hint="Looks for updates and security problems, then prepares and tests fixes. Code and security changes wait for your review."
+          checked={daily}
+          onChange={onDaily}
+        />
+        <Switch
+          label="Check GitHub when online"
+          hint={`Looks for a newer U1 on GitHub whenever this computer connects, and shows what it finds here.${liveUpdate?.message ? ` Now: ${liveUpdate.message}` : ''}`}
           checked={autoUpdateFromGithub}
           disabled={blocked && !autoUpdateFromGithub}
-          onChange={(event) => onAutoUpdateFromGithub?.(event.target.checked)}
+          onChange={(on) => onAutoUpdateFromGithub?.(on)}
         />
-      </label>
+        <Switch
+          label="Install safe appearance updates by themselves"
+          hint="Checks the official main branch every 15 minutes. Installs only tested documentation, styles and images, when you quit the desktop app. Code, permission and package changes still wait for you."
+          checked={automatic}
+          disabled={blocked && !automatic}
+          onChange={onAutomatic}
+        />
+      </Card>
 
-      <label className="setting">
-        <span>
-          Automatically install safe appearance updates
-          <small>Checks the official GitHub main branch every 15 minutes. Installs only tested documentation, styles and raster images when you quit the desktop app. Code, permissions and package changes still need review.</small>
-        </span>
-        <input type="checkbox" role="switch" checked={automatic} disabled={blocked && !automatic} onChange={(event) => onAutomatic(event.target.checked)} />
-      </label>
-
-      <form
-        className="stack-form"
-        onSubmit={(event) => {
-          event.preventDefault();
-          void improve(goal.trim());
-        }}
-      >
-        <label>
-          Improve U1 AI
-          <textarea rows={2} value={goal} placeholder="Describe an improvement or fix..." onChange={(event) => setGoal(event.target.value)} />
-          <small>Changes are drafted in an isolated copy, verified with automated tests, and require your approval before installing.</small>
-        </label>
-        <div className="chips">
-          {IDEAS.map((idea) => (
-            <button key={idea} type="button" onClick={() => setGoal(idea)}>
-              {idea}
+      <Card title="Improve U1 AI" icon={Wand2}>
+        <form
+          className="st-form"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void improve(goal.trim());
+          }}
+        >
+          <Field label="What should change" hint="Changes are written in a separate copy, checked with every test, and wait for your yes before they are installed.">
+            <textarea rows={2} value={goal} placeholder="Describe an improvement or a fix" onChange={(event) => setGoal(event.target.value)} />
+          </Field>
+          <div className="st-chips">
+            {IDEAS.map((idea) => (
+              <button key={idea} type="button" className="st-chip" onClick={() => setGoal(idea)}>
+                {idea}
+              </button>
+            ))}
+          </div>
+          <Actions>
+            <button className="btn primary" disabled={goal.trim().length < 4 || Boolean(busy)}>
+              Start
             </button>
-          ))}
-        </div>
-        <div className="form-actions">
-          <button className="btn primary" disabled={goal.trim().length < 4 || Boolean(busy)}>
-            Start
-          </button>
-          <button type="button" className="btn" disabled={Boolean(busy) || working} onClick={() => void act({ action: 'prepare', kind: 'check' })}>
-            Run full test suite
-          </button>
-        </div>
-      </form>
-    </div>
+            <button type="button" className="btn" disabled={Boolean(busy) || working} onClick={() => void act({ action: 'prepare', kind: 'check' })}>
+              Run every test
+            </button>
+          </Actions>
+        </form>
+      </Card>
+    </>
   );
 }

@@ -1,12 +1,11 @@
 import { useId } from 'react';
 import { motion } from 'framer-motion';
-import { Check, Cpu, Gauge, HardDrive, MemoryStick, MonitorSmartphone } from 'lucide-react';
+import { Check, Cpu, Gauge, HardDrive, MemoryStick, MonitorSmartphone, Zap } from 'lucide-react';
 import type { DownloadJob, HardwareProfile } from '../../shared/types';
 import { PACE_WORDS, paceOn, RECOMMENDED, suits, type Recommended } from '../../shared/recommended';
 import { formatBytes } from '../lib/utils';
-import { useReducedMotionPreference } from '../lib/theme';
-import { BrandIcon } from './BrandIcon';
-import { ProgressBar } from './ProgressBar';
+import { Badge, Ring } from '../ui';
+import { DownloadRing, LogoTile } from './catalog/parts';
 
 interface Props {
   hardware: HardwareProfile | null;
@@ -16,6 +15,9 @@ interface Props {
   onUse?: (model: string) => void;
   onMore?: () => void;
 }
+
+/** Room a model needs besides its own size, for the conversation. */
+const ROOM_GB = 2;
 
 /** The three picks for this computer: the strongest everyday model, the strongest for code and hard questions, and the quickest. */
 export function picksFor(hardware: HardwareProfile): Array<[string, Recommended]> {
@@ -30,16 +32,20 @@ export function picksFor(hardware: HardwareProfile): Array<[string, Recommended]
   );
 }
 
+const SPRING = { type: 'spring', stiffness: 420, damping: 32 } as const;
+
 /** What this computer is, read by U1 itself, and the models that suit it best. */
 export function ComputerCheck({ hardware, installed, downloads, onPull, onUse, onMore }: Props) {
-  const reduce = useReducedMotionPreference();
   // Home and the Models page can both show this card, so the heading's id is its own.
   const heading = useId();
   if (!hardware) {
     return (
-      <section className="pc-check" data-reading aria-label="Best for this computer" aria-busy="true">
-        <div className="pc-scan" aria-hidden="true" />
-        <p className="muted" role="status">Reading this computer…</p>
+      <section className="cat-pc" data-reading aria-label="Best for this computer" aria-busy="true">
+        <span className="cat-pc-chip" aria-hidden="true">
+          <Gauge />
+          <i className="cat-pc-scan" />
+        </span>
+        <p role="status">Reading this computer…</p>
       </section>
     );
   }
@@ -48,59 +54,109 @@ export function ComputerCheck({ hardware, installed, downloads, onPull, onUse, o
   const picks = picksFor(hardware);
   const graphics = hardware.gpuSummary.find((gpu) => gpu.name)?.name;
   const largest = Math.max(0, ...RECOMMENDED.filter((model) => suits(model, computer)).map((model) => model.sizeGb));
-  const specs: Array<[typeof Cpu, string, string]> = [
-    [Cpu, 'Processor', `${hardware.cpuModel.replace(/\(R\)|\(TM\)|CPU|@.*$/gi, '').replace(/\s+/g, ' ').trim()}, ${hardware.cpuCores} cores`],
-    [MemoryStick, 'Memory', formatBytes(hardware.totalRamBytes, 0)],
-    [MonitorSmartphone, 'Graphics', graphics ? `${graphics}${computer.graphicsGb ? `, ${computer.graphicsGb} GB` : ''}` : 'None the engine can use'],
-    [HardDrive, 'Free space', formatBytes(hardware.diskFreeBytes, 0)],
+  const memoryGb = Math.max(1, hardware.totalRamBytes / 1024 ** 3);
+  const diskUsed = hardware.diskTotalBytes > 0 ? 1 - hardware.diskFreeBytes / hardware.diskTotalBytes : 0;
+  const processor = hardware.cpuModel.replace(/\(R\)|\(TM\)|CPU|@.*$/gi, '').replace(/\s+/g, ' ').trim();
+
+  const gauges = [
+    {
+      key: 'memory',
+      icon: MemoryStick,
+      label: 'Memory',
+      value: formatBytes(hardware.totalRamBytes, 0),
+      note: largest > 0 ? `Models up to ${Math.round(largest)} GB` : 'Small models only',
+      ring: { share: largest > 0 ? Math.min(1, (largest + ROOM_GB) / memoryGb) : 0, label: 'Memory the largest model that runs well would use' },
+    },
+    {
+      key: 'graphics',
+      icon: MonitorSmartphone,
+      label: 'Graphics',
+      value: graphics ?? 'Processor only',
+      note: computer.fast ? `Speeds up answers${computer.graphicsGb ? `, ${computer.graphicsGb} GB` : ''}` : 'Not used by the engine',
+      flag: computer.fast,
+    },
+    { key: 'cpu', icon: Cpu, label: 'Processor', value: processor || 'Unknown', note: `${hardware.cpuCores} cores` },
+    {
+      key: 'disk',
+      icon: HardDrive,
+      label: 'Free space',
+      value: formatBytes(hardware.diskFreeBytes, 0),
+      note: hardware.diskTotalBytes > 0 ? `of ${formatBytes(hardware.diskTotalBytes, 0)}` : 'On this disk',
+      ring: hardware.diskTotalBytes > 0 ? { share: diskUsed, label: 'Disk space used' } : undefined,
+    },
   ];
+
   return (
-    <section className="pc-check" aria-labelledby={heading}>
-      <header>
-        <span className="pc-chip" aria-hidden="true">
+    <section className="cat-pc" aria-labelledby={heading}>
+      <i className="cat-pc-glow" aria-hidden="true" />
+      <header className="cat-pc-head">
+        <span className="cat-pc-chip" aria-hidden="true">
           <Gauge />
-          <i className="pc-scan" />
+          <i className="cat-pc-scan" />
         </span>
         <div>
-          <h2 id={heading}>Best for this computer</h2>
+          <h2 id={heading} className="display">Best for this computer</h2>
           <p>
             {computer.fast ? 'A graphics chip does the work, so answers come quickly.' : 'Models run on the processor here, so smaller ones answer fastest.'}{' '}
             {largest > 0 ? `Models up to about ${Math.round(largest)} GB run well.` : 'Cloud models with your own key suit it best.'}
           </p>
         </div>
       </header>
-      <dl className="pc-specs">
-        {specs.map(([Icon, label, value], index) => (
-          <motion.div key={label} initial={reduce ? false : { opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.06 * index, duration: 0.3 }}>
-            <dt><Icon aria-hidden="true" /> {label}</dt>
-            <dd title={value}>{value}</dd>
+
+      <dl className="cat-pc-gauges">
+        {gauges.map(({ key, icon: Icon, label, value, note, ring, flag }, index) => (
+          <motion.div key={key} className="cat-gauge" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ ...SPRING, delay: 0.05 * index }}>
+            {ring ? (
+              <Ring share={ring.share} size={42} label={ring.label}>
+                <Icon aria-hidden="true" />
+              </Ring>
+            ) : (
+              <span className="cat-gauge-icon" data-on={flag || undefined} aria-hidden="true">
+                {flag ? <Zap /> : <Icon />}
+              </span>
+            )}
+            <span className="cat-gauge-text">
+              <dt>{label}</dt>
+              <dd title={value}>{value}</dd>
+              <small>{note}</small>
+            </span>
           </motion.div>
         ))}
       </dl>
+
       {picks.length > 0 && (
-        <ul className="pc-picks">
+        <ul className="cat-picks">
           {picks.map(([why, model], index) => {
             const pace = paceOn(model, computer);
             const job = downloads.find((item) => item.state === 'downloading' && item.model.toLowerCase() === model.id.toLowerCase());
             const owned = have.has(model.id.toLowerCase());
+            const share = Math.min(1, (model.sizeGb + ROOM_GB) / memoryGb);
             return (
-              <motion.li
-                key={model.id}
-                initial={reduce ? false : { opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.15 + 0.08 * index, type: 'spring', stiffness: 360, damping: 30 }}
-              >
-                <small className="pc-why">{why}</small>
-                <span className="pc-name">
-                  <span className="brand-tile"><BrandIcon of={[model.id, model.title]} size={20} /></span>
+              <motion.li key={model.id} className="cat-pick" data-first={index === 0 || undefined} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ ...SPRING, delay: 0.16 + 0.07 * index }}>
+                <span className="cat-pick-why">{why}</span>
+                <span className="cat-pick-name">
+                  <LogoTile of={[model.id, model.title]} size="xl" />
                   <span>
                     <b>{model.title}</b>
-                    <small className="pc-meta"><span>{model.sizeGb} GB</span><span data-pace={pace}>{PACE_WORDS[pace].label}</span></small>
+                    <small>{model.usedFor.slice(0, 2).join(', ')}</small>
                   </span>
                 </span>
-                <p>{model.usedFor.slice(0, 2).join(', ')}</p>
+                <span className="cat-pick-fit">
+                  <span className="cat-pick-meter" role="meter" aria-label={`${model.title} uses about ${Math.round(share * 100)} percent of memory`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(share * 100)}>
+                    <i style={{ transform: `scaleX(${share})` }} />
+                  </span>
+                  <span className="cat-pick-facts">
+                    <span className="num">{model.sizeGb} GB</span>
+                    <Badge tone={pace === 'quick' || pace === 'steady' ? 'aqua' : pace === 'slow' ? 'ember' : 'bad'} dot>
+                      {PACE_WORDS[pace].label}
+                    </Badge>
+                  </span>
+                </span>
                 {job ? (
-                  <ProgressBar percent={job.percent} label={`Downloading ${model.title}`} />
+                  <span className="cat-pick-progress">
+                    <DownloadRing percent={job.percent} label={`Downloading ${model.title}`} size={30} />
+                    <span>Getting it, {Math.round(job.percent)}%</span>
+                  </span>
                 ) : owned ? (
                   <button type="button" className="btn" onClick={() => onUse?.(model.id)} disabled={!onUse}>
                     <Check /> {onUse ? 'Use it' : 'On this computer'}
@@ -116,7 +172,7 @@ export function ComputerCheck({ hardware, installed, downloads, onPull, onUse, o
         </ul>
       )}
       {onMore && (
-        <button type="button" className="link pc-more" onClick={onMore}>
+        <button type="button" className="link cat-pc-more" onClick={onMore}>
           See every model that fits
         </button>
       )}

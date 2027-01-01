@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { CheckCheck, Globe, Image, Lightbulb, Monitor, Paperclip, Plus, Settings2, Telescope, Volume2, X, type LucideIcon } from 'lucide-react';
 import type { ContextLimit, Skill } from '../../shared/types';
@@ -61,34 +61,43 @@ export function ComposerOptions({ onAttach, children, ...props }: ComposerOption
   const cloud = props.cloudLimit !== undefined;
   const limit = cloud ? props.cloudLimit : props.contextLimit || props.usedLimit;
   const left = limit ? Math.max(0, 100 - Math.round((props.contextUsed / limit) * 100)) : null;
+  // The ring fills by a custom property, so the look stays in the sheet.
+  const meter = useRef<HTMLButtonElement>(null);
+  useLayoutEffect(() => {
+    meter.current?.style.setProperty('--p', String(left ?? 0));
+  }, [left]);
   return (
     <>
-    <div ref={anchor} className="model-picker options-picker" onKeyDown={(event) => {
+    <div ref={anchor} className="chat-opts" onKeyDown={(event) => {
       if (event.key !== 'Escape' || !open) return;
       // The keyboard goes back to the button that opened the menu.
       plus.current?.focus();
       setOpen(false);
     }}>
-      <button ref={plus} type="button" className="plus" aria-expanded={open} aria-label="Add files and choose options" title="Add files and choose options" onClick={() => setOpen(!open)}>
+      <motion.button ref={plus} type="button" className="chat-plus" data-open={open || undefined} whileTap={{ scale: 0.88 }} transition={{ type: 'spring', stiffness: 520, damping: 26 }} aria-expanded={open} aria-label="Add files and choose options" title="Add files and choose options" onClick={() => setOpen(!open)}>
         <Plus />
-      </button>
+      </motion.button>
       {open && (
         <>
-          <button type="button" className="menu-shade" aria-label="Close menu" onClick={() => setOpen(false)} />
-          <div className="menu custom-scroll" style={style}>
+          <button type="button" className="chat-shade" aria-label="Close menu" onClick={() => setOpen(false)} />
+          <motion.div className="chat-pop chat-opts-menu custom-scroll" style={style} initial={{ opacity: 0, y: 8, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ type: 'spring', stiffness: 520, damping: 36 }}>
             <button
               type="button"
-              className="attach"
+              className="chat-opts-attach"
               onClick={() => {
                 setOpen(false);
                 onAttach();
               }}
             >
-              <Paperclip /> Add pictures and files
+              <span className="chat-opts-icon" aria-hidden="true"><Paperclip /></span>
+              <span>
+                Add pictures and files
+                <small>Up to six at a time</small>
+              </span>
             </button>
             {props.toggles.map((item) => (
-              <label key={item.label} className="setting option-row" title={item.hint}>
-                {(() => { const Icon = iconFor(item.label); return <Icon className="option-icon" aria-hidden="true" />; })()}
+              <label key={item.label} className="chat-opts-row" title={item.hint}>
+                <span className="chat-opts-icon" aria-hidden="true">{(() => { const Icon = iconFor(item.label); return <Icon />; })()}</span>
                 <span>
                   {item.label}
                   <small>{item.hint}</small>
@@ -96,8 +105,8 @@ export function ComposerOptions({ onAttach, children, ...props }: ComposerOption
                 <input type="checkbox" role="switch" checked={item.on} onChange={item.onToggle} />
               </label>
             ))}
-            <label className="setting stacked">
-              Way of working
+            <label className="chat-opts-field">
+              <span>Way of working</span>
               <select value={props.skill ?? ''} onChange={(event) => props.onSkill(event.target.value || null)}>
                 <option value="">Normal</option>
                 {props.ownSkills.length > 0 && (
@@ -121,8 +130,8 @@ export function ComposerOptions({ onAttach, children, ...props }: ComposerOption
               </select>
               {props.skill && <small>{getSuperpower(props.skill, props.ownSkills)?.shortDesc}</small>}
             </label>
-            {!cloud && <label className="setting stacked">
-              How much the model can see at once
+            {!cloud && <label className="chat-opts-field">
+              <span>How much the model can see at once</span>
               <select value={props.contextLimit} onChange={(event) => props.onContextLimit(Number(event.target.value) as ContextLimit)}>
                 {LENGTHS.map(([value, label]) => (
                   <option key={value} value={value}>
@@ -132,11 +141,11 @@ export function ComposerOptions({ onAttach, children, ...props }: ComposerOption
               </select>
             </label>}
             {props.onShorten && (
-              <button type="button" className="btn" disabled={props.shortening} onClick={props.onShorten}>
+              <button type="button" className="btn chat-opts-shorten" disabled={props.shortening} onClick={props.onShorten}>
                 {props.shortening ? 'Shortening…' : 'Replace older messages with a summary'}
               </button>
             )}
-          </div>
+          </motion.div>
         </>
       )}
     </div>
@@ -145,21 +154,21 @@ export function ComposerOptions({ onAttach, children, ...props }: ComposerOption
       {props.toggles
         .filter((item) => item.on && item.short)
         .map((item) => (
-          <motion.button key={item.label} type="button" className="stays" aria-label={`${item.short} is on. Turn it off`} title={`Turn off: ${item.label}`} onClick={item.onToggle} initial={{ opacity: 0, scale: 0.85 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.85 }} transition={{ duration: 0.16 }}>
+          <motion.button key={item.label} type="button" className="stays chat-chip" aria-label={`${item.short} is on. Turn it off`} title={`Turn off: ${item.label}`} onClick={item.onToggle} initial={{ opacity: 0, scale: 0.85 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.85 }} transition={{ duration: 0.16 }}>
             {item.short} <X />
           </motion.button>
         ))}
     </AnimatePresence>
     {left !== null && props.contextUsed > 0 && (
       <button
+        ref={meter}
         type="button"
-        className="context-left"
-        data-tone={left <= 15 ? 'bad' : left <= 40 ? 'warn' : undefined}
-        style={{ '--p': left } as React.CSSProperties}
+        className="chat-context"
+        data-tone={left <= 15 ? 'bad' : left <= 40 ? 'ember' : undefined}
         title={`${props.contextUsed.toLocaleString()} of ${limit!.toLocaleString()} tokens used. When none are left, the model stops seeing the oldest messages.`}
         onClick={() => setOpen(true)}
       >
-        <i /> {left}% left
+        <i aria-hidden="true" /> <span className="num">{left}%</span> left
       </button>
     )}
     </>

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { ChevronDown, ChevronUp, X } from 'lucide-react';
+import { motion } from 'framer-motion';
+import { ChevronDown, ChevronUp, Search, X } from 'lucide-react';
 
 /** Every place in the shown chat that has these words, also when they run over bold text or links. */
 function findRanges(wanted: string): Range[] {
@@ -75,9 +76,12 @@ export function FindInChat({ version, onClose }: { version: unknown; onClose: ()
     return () => window.removeEventListener('u1:find', again);
   }, []);
   return (
-    <form
-      className="find-bar"
+    <motion.form
+      className="chat-find"
       role="search"
+      initial={{ opacity: 0, y: -8, scale: 0.98 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      transition={{ type: 'spring', stiffness: 520, damping: 36 }}
       onSubmit={(event) => {
         event.preventDefault();
         step(1);
@@ -90,6 +94,7 @@ export function FindInChat({ version, onClose }: { version: unknown; onClose: ()
         }
       }}
     >
+      <Search aria-hidden="true" />
       <input
         ref={input}
         autoFocus
@@ -101,7 +106,7 @@ export function FindInChat({ version, onClose }: { version: unknown; onClose: ()
           setIndex(0);
         }}
       />
-      <small role="status">{query && (found.length ? `${index + 1} of ${found.length}` : 'Nothing')}</small>
+      <small role="status" className="num">{query && (found.length ? `${index + 1} of ${found.length}` : 'Nothing')}</small>
       <button type="button" aria-label="Previous" title="Previous (⇧⏎)" disabled={!found.length} onClick={() => step(-1)}>
         <ChevronUp />
       </button>
@@ -111,6 +116,6 @@ export function FindInChat({ version, onClose }: { version: unknown; onClose: ()
       <button type="button" aria-label="Close" title="Close (esc)" onClick={onClose}>
         <X />
       </button>
-    </form>
+    </motion.form>
   );
 }

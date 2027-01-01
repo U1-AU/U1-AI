@@ -1,85 +1,14 @@
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ChevronDown, Mic, MicOff, PhoneOff, Volume2, VolumeX } from 'lucide-react';
+import { ArrowUp, ChevronDown, Keyboard, Mic, MicOff, PhoneOff, Volume2, VolumeX } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { sounds } from '../lib/sounds';
 import { nextSentences, SpeechDetector } from '../lib/speech';
 import { reducedMotion } from '../lib/theme';
 import { keepFocusIn, useReturnFocus } from '../lib/focus';
-import { Halo, type HaloMood } from './Halo';
-
-type Phase = 'starting' | 'listening' | 'hearing' | 'writing' | 'thinking' | 'speaking' | 'paused' | 'failed';
-type Voice = { name: string; locale: string };
-
-const LABELS: Record<Phase, string> = {
-  starting: 'Turning on the microphone…',
-  listening: 'Listening',
-  hearing: 'Go on, I’m listening',
-  writing: 'One moment…',
-  thinking: 'Thinking…',
-  speaking: 'Speaking. Talk to interrupt.',
-  paused: 'Paused',
-  failed: 'Voice is not available',
-};
-const MOODS: Record<Phase, HaloMood> = {
-  starting: 'idle',
-  listening: 'listening',
-  hearing: 'listening',
-  writing: 'thinking',
-  thinking: 'thinking',
-  speaking: 'speaking',
-  paused: 'idle',
-  failed: 'idle',
-};
-
-/** How many bars the wave under the orb has */
-const BARS = 28;
-/** Each bar's own height, so that the wave looks like a voice and not a row of equal blocks */
-const SHAPE = Array.from({ length: BARS }, (_, i) => {
-  const fromMiddle = Math.abs(i - (BARS - 1) / 2) / ((BARS - 1) / 2);
-  return (0.55 + 0.45 * Math.cos(fromMiddle * Math.PI * 0.5)) * (0.78 + 0.22 * Math.abs(Math.sin(i * 2.17)));
-});
-/** How strongly the wave moves on its own in each phase, with no sound */
-const IDLE: Record<Phase, number> = {
-  starting: 0.08,
-  listening: 0.12,
-  hearing: 0.1,
-  writing: 0.16,
-  thinking: 0.18,
-  speaking: 0.08,
-  paused: 0,
-  failed: 0,
-};
-
-function loudness(analyser: AnalyserNode, samples: Float32Array<ArrayBuffer>): number {
-  analyser.getFloatTimeDomainData(samples);
-  let sum = 0;
-  for (const value of samples) sum += value * value;
-  return Math.sqrt(sum / samples.length);
-}
-
-function toBase64(blob: Blob): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result).split(',')[1] ?? '');
-    reader.onerror = () => reject(reader.error);
-    reader.readAsDataURL(blob);
-  });
-}
-
-/** The sentence as sound from the Mac's voice, or the sentence itself where there is none. */
-async function speak(sentence: string, voice: string): Promise<Blob | string> {
-  try {
-    const res = await fetch('/api/voice/speak', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ text: sentence.slice(0, 1400), ...(voice ? { voice } : {}) }),
-    });
-    return res.ok ? await res.blob() : sentence;
-  } catch {
-    return sentence;
-  }
-}
+import { BrandIcon } from './BrandIcon';
+import { PrismOrb } from './overlays/voice/PrismOrb';
+import { LABELS, loudness, MOODS, speak, toBase64, type Phase, type Voice } from './overlays/voice/voiceParts';
 
 /** A spoken conversation: it hears when you stop, answers sentence by sentence, and stops when you talk over it. */
 export function VoiceChat({
@@ -142,7 +71,8 @@ export function VoiceChat({
 
   const listen = useCallback(() => {
     const stream = microphone.current;
-    if (!stream) return;
+    // With no microphone, U1 waits for typed words instead.
+    if (!stream) return setPhase(now.current.phase === 'failed' ? 'failed' : 'ready');
     detector.current.reset();
     recorder.current?.stop();
     const chunks: Blob[] = [];
@@ -203,7 +133,14 @@ export function VoiceChat({
       const url = URL.createObjectURL(audio);
       const player = new Audio(url);
       mine.player = player;
-      context.current!.createMediaElementSource(player).connect(output.current!);
+      // Without a microphone the sound has no context yet, so make one for the voice alone.
+      if (!context.current) context.current = new AudioContext();
+      if (!output.current) {
+        output.current = context.current.createAnalyser();
+        output.current.fftSize = 1024;
+        output.current.connect(context.current.destination);
+      }
+      context.current.createMediaElementSource(player).connect(output.current);
       await new Promise<void>((done) => {
         player.onended = player.onerror = player.onpause = () => done();
         player.play().catch(() => done());
@@ -343,41 +280,24 @@ export function VoiceChat({
   const screen = useRef<HTMLDivElement>(null);
   // The keyboard stays in the voice screen while it is open, and goes back to where it was after.
   useReturnFocus(true, screen);
-  const bars = useRef<Array<HTMLElement | null>>([]);
   useEffect(() => {
     const root = screen.current;
     if (!root) return;
     root.focus({ preventScroll: true });
-    // Recent loudness, newest first. The middle bars show the newest and the outer bars the older ones.
-    const history = new Array<number>(Math.ceil(BARS / 2)).fill(0);
+    const samples = new Float32Array(1024);
     let smooth = 0;
     let frame = 0;
-    let lastShift = 0;
-    const draw = (time: number) => {
+    const draw = () => {
       frame = requestAnimationFrame(draw);
       const state = now.current.phase;
-      if (reducedMotion()) {
-        root.style.setProperty('--level', '0');
-        bars.current.forEach((bar, i) => bar?.style.setProperty('--bar', String(0.14 * SHAPE[i])));
-        return;
+      // With no microphone, nothing else measures U1's own voice, so measure it here.
+      if (state === 'speaking' && !microphone.current && output.current) {
+        level.current = Math.max(level.current * 0.8, Math.min(1, loudness(output.current, samples) * 5));
       }
-      const live = state === 'paused' || state === 'failed' ? 0 : Math.min(1, level.current ?? 0);
-      smooth += (live - smooth) * 0.25;
+      if (reducedMotion()) return root.style.setProperty('--level', '0');
+      const live = state === 'paused' || state === 'failed' || state === 'ready' ? 0 : Math.min(1, level.current ?? 0);
+      smooth += (live - smooth) * 0.2;
       root.style.setProperty('--level', smooth.toFixed(3));
-      if (time - lastShift > 55) {
-        history.pop();
-        history.unshift(live);
-        lastShift = time;
-      }
-      const idle = IDLE[state];
-      const middle = (BARS - 1) / 2;
-      bars.current.forEach((bar, i) => {
-        if (!bar) return;
-        const away = Math.min(history.length - 1, Math.round(Math.abs(i - middle)));
-        const wave = idle * (0.5 + 0.5 * Math.sin(time / 420 - i * 0.42));
-        const value = Math.max(0.06, Math.min(1, (wave + history[away] * 1.25) * SHAPE[i]));
-        bar.style.setProperty('--bar', value.toFixed(3));
-      });
     };
     frame = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(frame);
@@ -385,26 +305,54 @@ export function VoiceChat({
 
   // Keep the newest words of the answer in view.
   const replyBox = useRef<HTMLDivElement>(null);
-  const showing = speech.current.active || phase === 'speaking' ? reply.slice(-600) : '';
+  const showing = speech.current.active || phase === 'speaking' ? reply.slice(-420) : '';
   useEffect(() => {
     const box = replyBox.current;
     if (box) box.scrollTop = box.scrollHeight;
   }, [showing]);
 
+  // Typing works at any time, and is the way to talk when there is no microphone.
+  const [typing, setTyping] = useState(false);
+  const [draft, setDraft] = useState('');
+  const field = useRef<HTMLInputElement>(null);
+  const noMic = phase === 'failed' || phase === 'ready';
+  const typeShown = typing || noMic;
+  useEffect(() => {
+    if (typing) field.current?.focus();
+  }, [typing]);
+  const sendTyped = () => {
+    const text = draft.trim();
+    if (!text || phase === 'thinking' || phase === 'writing') return;
+    if (phase === 'speaking') hush();
+    if (recorder.current?.state === 'recording') {
+      // What the microphone was taking down is not wanted now.
+      now.current.phase = 'thinking';
+      recorder.current.stop();
+    }
+    setDraft('');
+    tell(text);
+  };
+  const mood = MOODS[phase];
+
   return createPortal(
-    <div ref={screen} tabIndex={-1} onKeyDown={(event) => keepFocusIn(event, screen.current)} className="voice-screen" role="dialog" aria-modal="true" aria-label="Voice conversation" data-phase={phase} data-mood={MOODS[phase]}>
-      <div className="voice-sky" aria-hidden="true">
+    <div ref={screen} tabIndex={-1} onKeyDown={(event) => keepFocusIn(event, screen.current)} className="ov-surface vc" role="dialog" aria-modal="true" aria-label="Voice conversation" data-phase={phase} data-mood={mood}>
+      <div className="vc-sky" aria-hidden="true">
         <i />
         <i />
         <i />
       </div>
-      <header>
-        <span className="voice-model">
-          <i aria-hidden="true" />
-          {model}
+      <header className="vc-top">
+        <span className="vc-model">
+          <BrandIcon of={model} size={16} fallback={<i className="vc-model-dot" aria-hidden="true" />} />
+          <span>{model}</span>
+          <i className="vc-live" aria-hidden="true" />
         </span>
+        <button type="button" className="vc-pill" aria-pressed={typeShown} disabled={noMic} onClick={() => setTyping(!typing)}>
+          <Keyboard aria-hidden="true" />
+          Type instead
+        </button>
         {voices.length > 0 && (
-          <span className="voice-pick">
+          <span className="vc-pick">
             <select
               aria-label="Voice"
               value={voice}
@@ -424,44 +372,64 @@ export function VoiceChat({
           </span>
         )}
       </header>
-      <div className="voice-stage">
-        <Halo mood={MOODS[phase]} level={level} />
-        <div className="voice-orb" aria-hidden="true">
-          <i className="voice-orb-glow" />
-          <i className="voice-orb-ring" />
-          <i className="voice-orb-ring" />
-          <i className="voice-orb-ring" />
-          <i className="voice-orb-core" />
+
+      <div className="vc-stage">
+        <PrismOrb mood={mood} level={level} />
+      </div>
+
+      <div className="vc-captions">
+        <h2 aria-live="polite" className="vc-state">
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.span key={phase} initial={{ opacity: 0, y: 10, filter: 'blur(6px)' }} animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }} exit={{ opacity: 0, y: -8, filter: 'blur(4px)' }} transition={{ duration: 0.28 }}>
+              {LABELS[phase]}
+            </motion.span>
+          </AnimatePresence>
+        </h2>
+        <p className="vc-heard">{heard && `“${heard}”`}</p>
+        <div ref={replyBox} className="vc-reply custom-scroll" data-shown={Boolean(showing)}>
+          {showing}
         </div>
+        {problem && (
+          <p role="alert" className="vc-problem" data-quiet={phase !== 'failed' || undefined}>
+            {problem}
+          </p>
+        )}
       </div>
-      <div className="voice-wave" aria-hidden="true">
-        {SHAPE.map((_, i) => (
-          <i key={i} ref={(bar) => void (bars.current[i] = bar)} style={{ '--i': i } as CSSProperties} />
-        ))}
-      </div>
-      <h2 aria-live="polite">
-        <AnimatePresence mode="wait" initial={false}>
-          <motion.span key={phase} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.22 }}>
-            {LABELS[phase]}
-          </motion.span>
-        </AnimatePresence>
-      </h2>
-      {problem ? <p role="alert">{problem}</p> : <p className="voice-heard">{heard && `“${heard}”`}</p>}
-      <div ref={replyBox} className="voice-reply custom-scroll" data-shown={Boolean(showing)}>
-        {showing}
-      </div>
-      <footer>
-        <button type="button" className="voice-pill" aria-pressed={phase === 'paused'} disabled={phase === 'failed' || phase === 'starting'} onClick={pause}>
+
+      <AnimatePresence initial={false}>
+        {typeShown && (
+          <motion.form
+            className="vc-type"
+            initial={{ opacity: 0, y: 12, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 8, scale: 0.98 }}
+            transition={{ type: 'spring', stiffness: 460, damping: 34 }}
+            onSubmit={(event) => {
+              event.preventDefault();
+              sendTyped();
+            }}
+          >
+            <input ref={field} aria-label="Type to U1" placeholder={noMic ? 'Type what you want to say' : 'Or type instead'} value={draft} maxLength={8000} onChange={(event) => setDraft(event.target.value)} />
+            <button type="submit" className="vc-send" aria-label="Send" title="Send" disabled={!draft.trim() || phase === 'thinking' || phase === 'writing'}>
+              <ArrowUp />
+            </button>
+          </motion.form>
+        )}
+      </AnimatePresence>
+
+      <footer className="vc-controls">
+        <button type="button" className="vc-round" aria-pressed={phase === 'paused'} disabled={phase === 'failed' || phase === 'starting' || phase === 'ready'} onClick={pause} title={phase === 'paused' ? 'Continue' : 'Pause'}>
           {phase === 'paused' ? <MicOff /> : <Mic />}
-          {phase === 'paused' ? 'Continue' : 'Pause'}
+          <span>{phase === 'paused' ? 'Continue' : 'Pause'}</span>
         </button>
-        <button type="button" className="voice-end" aria-label="End voice conversation" title="End voice conversation (Esc)" onClick={onClose}>
+        <button type="button" className="vc-end" aria-label="End voice conversation" title="End voice conversation (Esc)" onClick={onClose}>
           <PhoneOff />
         </button>
         <button
           type="button"
-          className="voice-pill"
+          className="vc-round"
           aria-pressed={muted}
+          title={muted ? 'Voice off' : 'Voice on'}
           onClick={() => {
             speech.current.player?.pause();
             speech.current.queue = [];
@@ -469,7 +437,7 @@ export function VoiceChat({
           }}
         >
           {muted ? <VolumeX /> : <Volume2 />}
-          {muted ? 'Voice off' : 'Voice on'}
+          <span>{muted ? 'Voice off' : 'Voice on'}</span>
         </button>
       </footer>
     </div>,

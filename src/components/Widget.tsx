@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
-import { X } from 'lucide-react';
+import { ArrowUp, Hand, X } from 'lucide-react';
 import { tellMainWindow, useQuickData, widgetChannel } from '../lib/widget';
 import { Elapsed, ProgressBar } from './ProgressBar';
 import { modelName } from '../../shared/progress';
 import { U1Logo } from './U1Logo';
+import { BrandIcon } from './BrandIcon';
+import { Ring } from '../ui';
 
 /** A small window that stays on the desktop: what is running, what needs you, and a quick question. */
 export function Widget() {
@@ -13,47 +15,65 @@ export function Widget() {
   useEffect(() => () => channel.close(), [channel]);
   const open = (id: string) => tellMainWindow(channel, { open: id });
   const memory = data ? Math.round((data.memoryUsed / data.memoryTotal) * 100) : 0;
+  const quiet = data && !data.waiting.length && !data.running.length && !data.downloads.length;
   return (
-    <div className="widget">
-      <header>
-        <U1Logo size={22} />
+    <div className="ov-widget">
+      <header className="ov-widget-head">
+        <U1Logo size={20} />
         <b>U1 AI</b>
-        <i data-on={data?.engineOnline ?? false} title={data?.engineOnline ? 'Local engine is running' : 'Local engine is offline'} />
-        <button type="button" aria-label="Close" onClick={() => window.close()}>
+        <i className="ov-widget-engine" data-on={data?.engineOnline ?? false} title={data?.engineOnline ? 'Local engine is running' : 'Local engine is offline'} />
+        <button type="button" className="ov-icon-btn" aria-label="Close" onClick={() => window.close()}>
           <X />
         </button>
       </header>
-      <div className="widget-list custom-scroll">
+      <div className="ov-widget-list custom-scroll">
         {data?.waiting.map((item) => (
-          <button key={item.id} type="button" data-group="needs" onClick={() => open(item.id)}>
-            <b>{item.title}</b>
-            <small>Needs your approval</small>
+          <button key={item.id} type="button" className="ov-widget-card" data-tone="ember" onClick={() => open(item.id)}>
+            <Hand aria-hidden="true" />
+            <span>
+              <b>{item.title}</b>
+              <small>Needs your approval</small>
+            </span>
           </button>
         ))}
         {data?.running.map((item) => (
-          <button key={item.id} type="button" onClick={() => open(item.id)}>
-            <b>{item.title}</b>
-            <small>
-              {item.now} <Elapsed since={item.startedAt} />
-            </small>
-            <ProgressBar percent={item.percent} label={item.title} />
+          <button key={item.id} type="button" className="ov-widget-card" data-tone="iris" onClick={() => open(item.id)}>
+            <i className="ov-widget-live" aria-hidden="true" />
+            <span>
+              <b>{item.title}</b>
+              <small>
+                {item.now} <Elapsed since={item.startedAt} />
+              </small>
+              <ProgressBar percent={item.percent} label={item.title} />
+            </span>
           </button>
         ))}
         {data?.downloads.map((job) => (
-          <div key={job.id}>
-            <b>{modelName(job.model)}</b>
-            <small>Downloading, {Math.round(job.percent)}%</small>
-            <ProgressBar percent={job.percent} label={job.model} />
+          <div key={job.id} className="ov-widget-card" data-tone="aqua">
+            <BrandIcon of={job.model} size={16} />
+            <span>
+              <b>{modelName(job.model)}</b>
+              <small>Downloading, {Math.round(job.percent)}%</small>
+              <ProgressBar percent={job.percent} label={job.model} />
+            </span>
           </div>
         ))}
-        {data && !data.waiting.length && !data.running.length && !data.downloads.length && <p>Nothing is running.</p>}
+        {quiet && (
+          <p className="ov-widget-quiet">
+            <b>All quiet</b>
+            Nothing is running.
+          </p>
+        )}
       </div>
       {data && (
-        <div className="widget-memory">
-          Memory <ProgressBar percent={memory} label="Memory in use" /> {memory}%
+        <div className="ov-widget-memory">
+          <Ring share={memory / 100} size={30} label="Memory in use" />
+          <span>Memory</span>
+          <b className="num">{memory}%</b>
         </div>
       )}
       <form
+        className="ov-widget-ask"
         onSubmit={(event) => {
           event.preventDefault();
           if (!text.trim()) return;
@@ -61,7 +81,10 @@ export function Widget() {
           setText('');
         }}
       >
-        <input aria-label="Ask anything" placeholder="Ask anything..." value={text} onChange={(event) => setText(event.target.value)} />
+        <input aria-label="Ask anything" placeholder="Ask anything" value={text} onChange={(event) => setText(event.target.value)} />
+        <button type="submit" className="ov-send" aria-label="Ask" disabled={!text.trim()}>
+          <ArrowUp />
+        </button>
       </form>
     </div>
   );

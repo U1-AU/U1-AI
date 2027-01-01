@@ -1,5 +1,8 @@
 import { useMenuRoom } from '../lib/useMenuRoom';
 import { useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { moveBetween, radioKeys } from '../lib/focus';
+import { Toggle } from '../ui';
 import { Brain, Check, ChevronDown, Download, Search, SlidersHorizontal, Sparkles, Zap } from 'lucide-react';
 import type { CloudProviderId, Effort, InstalledModel } from '../../shared/types';
 import { CLOUD, CLOUD_IDS, runsOnline } from '../../shared/models';
@@ -84,6 +87,10 @@ export function ModelPicker({
   // Typing "uncensored" or "vision" finds every model with that tag.
   const words = (item: InstalledModel) => `${item.label ?? ''} ${item.name}${tagWords(tagsOf(item))}`.toLowerCase();
   const found = models.filter((item) => words(item).includes(query.trim().toLowerCase()));
+  const move = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+    moveBetween(event, [...event.currentTarget.querySelectorAll<HTMLElement>('.ov-picker-list .ov-item, .ov-picker-foot .ov-item')]);
+  };
   return (
     <div ref={anchor} className="model-picker" onKeyDown={(event) => event.key === 'Escape' && close()}>
       <button
@@ -93,98 +100,119 @@ export function ModelPicker({
         title={auto ? `Automatically selects the best model for each message. Active: ${model?.label ?? active}` : active}
         onClick={() => setOpen(!open)}
       >
-        {!auto && <BrandLogo id={model?.cloud ?? active} name={model?.label ?? active} size={16} />}
         {fast && model?.fast && <Zap className="lit" aria-label="Fast" />}
-        {auto ? <Sparkles className="picker-auto" aria-hidden="true" /> : <BrandIcon of={[active, model?.family, model?.cloud]} size={16} />}
+        {auto ? <Sparkles className="picker-auto" aria-hidden="true" /> : <BrandIcon of={[active, model?.family, model?.cloud]} size={16} fallback={<BrandLogo id={model?.cloud ?? active} name={model?.label ?? active} size={16} />} />}
         <b>{auto ? 'Auto' : (model?.label ?? active)}</b>
         {level && <small>{effortLabel(level)}</small>}
         <ChevronDown />
       </button>
-      {open && (
-        <>
-          <button type="button" className="menu-shade" aria-label="Close menu" onClick={close} />
-          <div className="menu picker-menu" style={style}>
-            {models.length > 6 && (
-              <label className="picker-search">
-                <Search />
-                <input autoFocus aria-label="Find a model" placeholder="Find a model or tag" value={query} onChange={(event) => setQuery(event.target.value)} />
-              </label>
-            )}
-            <div className="picker-list custom-scroll">
-              {!query && (
-                <button type="button" onClick={pick(() => !auto && onAuto())}>
-                  <Sparkles />
-                  <span>Auto</span>
-                  <small>Picks the best model automatically</small>
-                  {auto && <Check />}
-                </button>
+      <AnimatePresence>
+        {open && (
+          <>
+            <button type="button" className="ov-shade" aria-label="Close menu" onClick={close} />
+            <motion.div
+              className="ov-surface ov-menu ov-picker"
+              style={style}
+              onKeyDown={move}
+              initial={{ opacity: 0, y: 8, scale: 0.97 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 6, scale: 0.98, transition: { duration: 0.13 } }}
+              transition={{ type: 'spring', stiffness: 520, damping: 36 }}
+            >
+              {models.length > 6 && (
+                <label className="ov-search">
+                  <Search aria-hidden="true" />
+                  <input autoFocus aria-label="Find a model" placeholder="Find a model or tag" value={query} onChange={(event) => setQuery(event.target.value)} />
+                </label>
               )}
-              {GROUPS.map(([place, title]) => {
-                const group = found.filter((item) => placeOf(item) === place);
-                if (!group.length) return null;
-                const short = !query && !all.includes(title) && group.length > SHORT + 1;
-                const shown = short ? group.filter((item, index) => index < SHORT || item.name === active) : group;
-                return (
-                  <section key={title}>
-                    <p className="muted">{title}</p>
-                    {shown.map((item) => (
-                      <button key={item.name} type="button" title={noteFor(item.name)?.about} onClick={pick(() => onSelect(item.name))}>
-                        <BrandIcon of={[item.name, item.label, item.family, item.cloud]} size={18} className="picker-brand" fallback={<i data-cloud={place} data-loaded={item.loaded} />} />
-                        <span>
-                          {item.label ?? item.name}
-                          <Tags tags={tagsOf(item).filter((tag) => tag.kind !== 'made' && tag.id !== 'online')} max={4} />
-                        </span>
-                        {place === 'local' && item.sizeBytes > 0 && <small>{formatBytes(item.sizeBytes)}</small>}
-                        {!auto && active === item.name && <Check />}
+              <div className="ov-picker-list custom-scroll">
+                {!query && (
+                  <button type="button" className="ov-item" aria-current={auto || undefined} onClick={pick(() => !auto && onAuto())}>
+                    <span className="ov-item-icon ov-item-auto" aria-hidden="true">
+                      <Sparkles />
+                    </span>
+                    <span className="ov-item-label">
+                      Auto
+                      <small>Picks the best model for each message</small>
+                    </span>
+                    {auto && <Check className="ov-item-check" />}
+                  </button>
+                )}
+                {GROUPS.map(([place, title]) => {
+                  const group = found.filter((item) => placeOf(item) === place);
+                  if (!group.length) return null;
+                  const short = !query && !all.includes(title) && group.length > SHORT + 1;
+                  const shown = short ? group.filter((item, index) => index < SHORT || item.name === active) : group;
+                  return (
+                    <section key={title} className="ov-group">
+                      <p className="ov-group-title">{title}</p>
+                      {shown.map((item) => (
+                        <button key={item.name} type="button" className="ov-item" aria-current={(!auto && active === item.name) || undefined} title={noteFor(item.name)?.about} onClick={pick(() => onSelect(item.name))}>
+                          <span className="ov-item-icon" aria-hidden="true">
+                            <BrandIcon of={[item.name, item.label, item.family, item.cloud]} size={16} fallback={<i className="ov-model-dot" data-cloud={place} />} />
+                            {item.loaded && <i className="ov-loaded" title="In memory" />}
+                          </span>
+                          <span className="ov-item-label">
+                            <span className="ov-item-name">{item.label ?? item.name}</span>
+                            <Tags tags={tagsOf(item).filter((tag) => tag.kind !== 'made' && tag.id !== 'online')} max={3} />
+                          </span>
+                          {place === 'local' && item.sizeBytes > 0 && <small className="ov-item-meta num">{formatBytes(item.sizeBytes)}</small>}
+                          {!auto && active === item.name && <Check className="ov-item-check" />}
+                        </button>
+                      ))}
+                      {short && (
+                        <button type="button" className="ov-item ov-item-more" onClick={() => setAll([...all, title])}>
+                          <span className="ov-item-icon" aria-hidden="true">
+                            <ChevronDown />
+                          </span>
+                          <span className="ov-item-label">Show all {group.length}</span>
+                        </button>
+                      )}
+                    </section>
+                  );
+                })}
+                {!found.length && <p className="ov-none">You have no model with that name.</p>}
+              </div>
+              {level && (
+                <fieldset className="ov-effort" data-level={level}>
+                  <legend>
+                    <Brain aria-hidden="true" /> Effort <small>{levels.find(([id]) => id === level)?.[2]}</small>
+                  </legend>
+                  <div className="ov-segment" role="radiogroup" aria-label="Effort" onKeyDown={radioKeys}>
+                    {levels.map(([id, label]) => (
+                      <button key={id} type="button" role="radio" aria-checked={id === level} tabIndex={id === level ? 0 : -1} onClick={() => onEffort(id)}>
+                        {id === level && <motion.i layoutId="picker-effort" className="ov-segment-glow" transition={{ type: 'spring', stiffness: 520, damping: 38 }} />}
+                        <span>{label}</span>
                       </button>
                     ))}
-                    {short && (
-                      <button type="button" onClick={() => setAll([...all, title])}>
-                        <i />
-                        <small>Show all {group.length}</small>
-                      </button>
-                    )}
-                  </section>
-                );
-              })}
-              {!found.length && <p className="muted">You have no model with that name.</p>}
-            </div>
-            {level && (
-              <fieldset className="effort" data-level={level}>
-                <legend>
-                  <Brain /> Effort <small>{levels.find(([id]) => id === level)?.[2]}</small>
-                </legend>
-                <div role="radiogroup" aria-label="Effort">
-                  {levels.map(([id, label]) => (
-                    <button key={id} type="button" role="radio" aria-checked={id === level} onClick={() => onEffort(id)}>
-                      {label}
-                    </button>
-                  ))}
+                  </div>
+                </fieldset>
+              )}
+              {model?.fast && (
+                <div className="ov-picker-fast">
+                  <Toggle checked={fast} onChange={() => onFast()} label="Fast mode" hint="Quicker answers at about twice the price." />
                 </div>
-              </fieldset>
-            )}
-            {model?.fast && (
-              <label className="setting">
-                <span>
-                  Fast mode
-                  <small>Quicker answers at about twice the price.</small>
-                </span>
-                <input type="checkbox" role="switch" checked={fast} onChange={onFast} />
-              </label>
-            )}
-            {onPull && (
-              <button type="button" className="picker-manage" onClick={pick(onPull)}>
-                <Download />
-                <span>Pull a new model</span>
-              </button>
-            )}
-            <button type="button" className="picker-manage" onClick={pick(onManage)}>
-              <SlidersHorizontal />
-              <span>Manage models</span>
-            </button>
-          </div>
-        </>
-      )}
+              )}
+              <div className="ov-picker-foot">
+                {onPull && (
+                  <button type="button" className="ov-item" onClick={pick(onPull)}>
+                    <span className="ov-item-icon" aria-hidden="true">
+                      <Download />
+                    </span>
+                    <span className="ov-item-label">Pull a new model</span>
+                  </button>
+                )}
+                <button type="button" className="ov-item" onClick={pick(onManage)}>
+                  <span className="ov-item-icon" aria-hidden="true">
+                    <SlidersHorizontal />
+                  </span>
+                  <span className="ov-item-label">Manage models</span>
+                </button>
+              </div>
+            </motion.div>
+          </>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

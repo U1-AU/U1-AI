@@ -42,7 +42,7 @@ export function AnswerTable({ children }: { children?: ReactNode }) {
     window.setTimeout(() => setCopied(false), 1500);
   };
   return (
-    <div className="answer-table">
+    <div className="chat-table">
       <div className="custom-scroll" tabIndex={0} role="region" aria-label="Table">
         <table ref={table}>
           <thead>
@@ -67,7 +67,7 @@ export function AnswerTable({ children }: { children?: ReactNode }) {
           <tbody>{sorted}</tbody>
         </table>
       </div>
-      <button type="button" className="table-copy" aria-label="Copy the table" title="Copy for a spreadsheet" onClick={() => void copy()}>
+      <button type="button" className="chat-table-copy" aria-label="Copy the table" title="Copy for a spreadsheet" onClick={() => void copy()}>
         {copied ? <Check /> : <Copy />}
       </button>
     </div>

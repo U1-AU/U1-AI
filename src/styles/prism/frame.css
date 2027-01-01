@@ -7,66 +7,6 @@
 
 @property --field-angle { syntax: '<angle>'; initial-value: 0deg; inherits: false; }
 
-:root {
-  --font-ui: 'Inter Variable', -apple-system, 'SF Pro Text', system-ui, sans-serif;
-  --font-display: 'Space Grotesk Variable', 'Inter Variable', -apple-system, system-ui, sans-serif;
-
-  --bg-void: #0d0e12;
-  --panel: #101116;
-  --panel-raised: #16181f;
-  --well: #08090c;
-  --raised: #1d2029;
-  --raised-hover: #262a35;
-  --hover: #c8d2ff0f;
-  --line: #c8d2ff14;
-  --line-strong: #c8d2ff26;
-  --shadow: #000000b3;
-  --text: #eef0f6;
-  --text-2: #b4b9c8;
-  --text-3: #8d93a5;
-  --muted: #8d93a5;
-  --action: #eef0f6;
-  --action-hover: #ffffff;
-  --on-action: #0d0e12;
-  --live-1: #7b5cff;
-  --live-2: #3d8bff;
-  --live-3: #4fe0ff;
-  --spectrum: linear-gradient(120deg, var(--live-1), var(--live-2) 55%, var(--live-3));
-  --glass: color-mix(in srgb, var(--panel-raised) 82%, transparent);
-  --glass-edge: inset 0 1px 0 #ffffff0d, 0 0 0 1px var(--line);
-  --pop-shadow: 0 24px 60px -18px #000000cc, 0 8px 18px -10px #00000099;
-  --radius-s: 8px;
-  --radius-m: 12px;
-  --radius-l: 18px;
-  --radius-xl: 26px;
-  --spring: cubic-bezier(0.22, 1.2, 0.36, 1);
-}
-:root[data-theme='light'] {
-  --bg-void: #fbfbfd;
-  --panel: #f1f2f6;
-  --panel-raised: #ffffff;
-  --well: #e9ebf1;
-  --raised: #e7e9f0;
-  --raised-hover: #dcdfe8;
-  --hover: #1a204012;
-  --line: #1a20401a;
-  --line-strong: #1a20402e;
-  --shadow: #1a204024;
-  --text: #11131a;
-  --text-2: #464b59;
-  --text-3: #5d6373;
-  --muted: #5d6373;
-  --action: #11131a;
-  --action-hover: #2b2f3b;
-  --on-action: #ffffff;
-  --live-1: #6a47ff;
-  --live-2: #2f74ff;
-  --live-3: #12b8e0;
-  --glass: color-mix(in srgb, #ffffff 80%, transparent);
-  --glass-edge: inset 0 1px 0 #ffffff, 0 0 0 1px var(--line);
-  --pop-shadow: 0 24px 60px -20px #1a20403d, 0 6px 16px -8px #1a204026;
-}
-
 html, body, #root { font-family: var(--font-ui); letter-spacing: -0.003em; }
 ::selection { background: color-mix(in srgb, var(--live-2) 36%, transparent); }
 

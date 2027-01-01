@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { CommandRule, SearchService, SearchServiceState } from '../../shared/types';
 import { rulesApi, searchApi } from '../lib/plugins';
 import { shortFolderName } from '../lib/utils';
+import { Actions, Field, Fold, Item, Items, Note, Row } from './settings/kit';
 
 const SERVICES: Array<[SearchService, string]> = [
   ['free', 'Free search, no key'],
@@ -30,7 +31,7 @@ export function SearchSettings() {
       (error) => setNote(say(error)),
     );
   }, []);
-  if (!state) return note ? <p role="alert">{note}</p> : null;
+  if (!state) return note ? <Note tone="bad" role="alert">{note}</Note> : null;
   const save = async (service: SearchService, change: { address?: string; key?: string } = {}) => {
     setBusy(true);
     setNote('');
@@ -48,12 +49,9 @@ export function SearchSettings() {
   const hasKey = (picked === 'brave' || picked === 'tavily') && state.hasKey[picked];
   return (
     <>
-      <label className="setting">
-        <span>
-          Search service
-          <small>The free one can be slow or refuse at busy times. Brave and Tavily need a key from their site, and your searches go to them.</small>
-        </span>
+      <Row label="Search service" hint="The free one can be slow or refuse at busy times. Brave and Tavily need a key from their site, and your searches go to them.">
         <select
+          className="st-select"
           value={picked}
           disabled={busy}
           onChange={(event) => {
@@ -69,34 +67,35 @@ export function SearchSettings() {
             </option>
           ))}
         </select>
-      </label>
+      </Row>
       {picked !== 'free' && (
         <form
-          className="stack-form search-form"
+          className="st-form"
           onSubmit={(event) => {
             event.preventDefault();
             void save(picked, picked === 'searxng' ? { address } : { key });
           }}
         >
           {picked === 'searxng' ? (
-            <label>
-              Its address
+            <Field label="Its address" hint="JSON answers have to be switched on in its settings.">
               <input required type="url" spellCheck={false} maxLength={500} placeholder="http://localhost:8080" value={address} onChange={(event) => setAddress(event.target.value)} />
-              <small>JSON answers have to be switched on in its settings.</small>
-            </label>
+            </Field>
           ) : (
-            <label>
-              Key for {named}
+            <Field
+              label={`Key for ${named}`}
+              hint={
+                <>
+                  It stays encrypted on this computer.{' '}
+                  <a className="link" href={PLACES[picked as 'brave' | 'tavily']} target="_blank" rel="noreferrer">
+                    Get a key
+                  </a>
+                </>
+              }
+            >
               <input required type="password" autoComplete="off" placeholder={hasKey ? 'A key is saved' : ''} value={key} onChange={(event) => setKey(event.target.value)} />
-              <small>
-                It stays encrypted on this computer.{' '}
-                <a className="link" href={PLACES[picked as 'brave' | 'tavily']} target="_blank" rel="noreferrer">
-                  Get a key
-                </a>
-              </small>
-            </label>
+            </Field>
           )}
-          <div className="form-actions">
+          <Actions>
             <button className="btn primary" disabled={busy}>
               {busy ? 'Testing…' : 'Save and test'}
             </button>
@@ -116,10 +115,10 @@ export function SearchSettings() {
                 Remove the key
               </button>
             )}
-          </div>
+          </Actions>
         </form>
       )}
-      {note && <p role="status" className="connections-empty">{note}</p>}
+      {note && <Note role="status">{note}</Note>}
     </>
   );
 }
@@ -129,25 +128,20 @@ export function AllowedCommands() {
   const [rules, setRules] = useState<CommandRule[]>([]);
   useEffect(() => void rulesApi.list().then(setRules, () => {}), []);
   return (
-    <details className="allowed-commands">
-      <summary>{rules.length ? `${rules.length} ${rules.length === 1 ? 'command runs' : 'commands run'} without asking` : 'No command runs without asking yet'}</summary>
+    <Fold title={rules.length ? `${rules.length} ${rules.length === 1 ? 'command runs' : 'commands run'} without asking` : 'No command runs without asking yet'} count={rules.length}>
       {rules.length ? (
-        <ul className="connections">
+        <Items>
           {rules.map((rule) => (
-            <li key={rule.root + rule.command}>
-              <span>
-                <code>{rule.command}</code>
-                <small title={rule.root}>In {shortFolderName(rule.root)}</small>
-              </span>
-              <button type="button" className="link" aria-label={`Ask again before ${rule.command}`} onClick={() => void rulesApi.forget(rule).then(setRules, () => {})}>
+            <Item key={rule.root + rule.command} title={<code>{rule.command}</code>} note={<span title={rule.root}>In {shortFolderName(rule.root)}</span>}>
+              <button type="button" className="btn quiet" aria-label={`Ask again before ${rule.command}`} onClick={() => void rulesApi.forget(rule).then(setRules, () => {})}>
                 Ask again
               </button>
-            </li>
+            </Item>
           ))}
-        </ul>
+        </Items>
       ) : (
-        <p className="connections-empty">Choose “Always allow in this project” when U1 asks about a command. Only the same command in the same project then runs by itself, without internet.</p>
+        <Note>Choose “Always allow in this project” when U1 asks about a command. Only the same command in the same project then runs by itself, without internet.</Note>
       )}
-    </details>
+    </Fold>
   );
 }

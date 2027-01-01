@@ -1,14 +1,16 @@
 import { useEffect, useState, useRef } from 'react';
-import { ArrowUp, MessageSquareDashed, Square, X } from 'lucide-react';
+import { ArrowUp, MessageSquareDashed, Square } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import type { InstalledModel } from '../../shared/types';
 import { api } from '../lib/api';
 import { MarkdownImage } from './MarkdownImage';
-import { ModelSelect } from './ModelSelect';
+import { ModelChoice as ModelSelect } from './overlays/ModelChoice';
+import { Sheet } from './overlays/Sheet';
 
 type Turn = { role: 'assistant' | 'user'; content: string };
 
+/** A chat that keeps nothing: it is gone when the sheet closes. */
 export function TemporaryChat({
   models,
   model,
@@ -57,31 +59,59 @@ export function TemporaryChat({
     }
   }
   return (
-    <dialog
-      className="editor temporary"
-      ref={(node) => {
-        if (node && !node.open) node.showModal();
-      }}
-      onCancel={onClose}
+    <Sheet
+      title="Temporary chat"
+      icon={MessageSquareDashed}
+      about="Gone when you close it. It can’t see your other chats, memory, files or the web. An online model’s company may still keep its own logs."
+      size="l"
+      className="ov-temporary"
+      closeLabel="Close and discard"
+      focus="textarea"
+      onClose={onClose}
+      footer={
+        <div className="ov-composer">
+          <textarea
+            aria-label="Temporary message"
+            rows={1}
+            maxLength={32000}
+            value={prompt}
+            disabled={busy}
+            onChange={(e) => write(e.target.value)}
+            onKeyDown={(e) => {
+              if (!e.nativeEvent.isComposing && e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                void send();
+              }
+            }}
+            placeholder={selected ? 'Ask something you don’t want kept' : 'Get a model first'}
+          />
+          {busy ? (
+            <button type="button" className="ov-send" data-stop title="Stop" aria-label="Stop" onClick={() => stream.current?.abort()}>
+              <Square />
+            </button>
+          ) : (
+            <button type="button" className="ov-send" title="Send temporary message" aria-label="Send temporary message" disabled={!selected || !prompt.trim()} onClick={() => void send()}>
+              <ArrowUp />
+            </button>
+          )}
+        </div>
+      }
     >
-      <h2>
-        <span>
-          <MessageSquareDashed size={20} />
-          Temporary chat
-        </span>
-        <button title="Close and discard" onClick={onClose}>
-          <X />
-        </button>
-      </h2>
-      <p>
-        Gone when you close it. It can’t see your other chats, memory, files or the web. An online model’s company may
-        still keep its own logs.
-      </p>
-      <ModelSelect label="Model for this chat" models={models} value={selected} disabled={busy} onChange={choose} />
-      <div className="custom-scroll" ref={body} aria-live="polite">
-        {!messages.length && <h3>What’s on your mind?</h3>}
+      <div className="ov-sheet-bar">
+        <ModelSelect label="Model for this chat" models={models} value={selected} disabled={busy} onChange={choose} />
+      </div>
+      <div className="ov-transcript custom-scroll" ref={body} aria-live="polite">
+        {!messages.length && (
+          <div className="ov-transcript-empty">
+            <span className="ov-tile" aria-hidden="true">
+              <MessageSquareDashed />
+            </span>
+            <h3 className="display">What’s on your mind?</h3>
+            <p>Nothing here is saved.</p>
+          </div>
+        )}
         {messages.map((message, i) => (
-          <div key={i} className={message.role === 'user' ? 'user' : 'assistant aether-prose'}>
+          <div key={i} className={message.role === 'user' ? 'ov-turn' : 'ov-turn aether-prose'} data-role={message.role}>
             {message.role === 'user' ? (
               message.content
             ) : (
@@ -92,38 +122,11 @@ export function TemporaryChat({
           </div>
         ))}
       </div>
-      {error && <p role="alert">{error}</p>}
-      <footer>
-        <textarea
-          autoFocus
-          aria-label="Temporary message"
-          maxLength={32000}
-          value={prompt}
-          disabled={busy}
-          onChange={(e) => write(e.target.value)}
-          onKeyDown={(e) => {
-            if (!e.nativeEvent.isComposing && e.key === 'Enter' && !e.shiftKey) {
-              e.preventDefault();
-              void send();
-            }
-          }}
-          placeholder={selected ? 'Ask something you don’t want kept' : 'Get a model first'}
-        />
-        {busy ? (
-          <button title="Stop" onClick={() => stream.current?.abort()}>
-            <Square />
-          </button>
-        ) : (
-          <button
-            title="Send temporary message"
-            className="save"
-            disabled={!selected || !prompt.trim()}
-            onClick={() => void send()}
-          >
-            <ArrowUp />
-          </button>
-        )}
-      </footer>
-    </dialog>
+      {error && (
+        <p className="ov-error" role="alert">
+          {error}
+        </p>
+      )}
+    </Sheet>
   );
 }

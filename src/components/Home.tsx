@@ -1,11 +1,12 @@
 import { motion } from 'framer-motion';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { AlertCircle, ArrowRight, BookOpen, CalendarClock, CodeXml, Download, Gauge, GraduationCap, Image, Lightbulb, MessageSquare, PanelLeft, PenLine, Puzzle } from 'lucide-react';
+import { Activity, AlertCircle, ArrowRight, Boxes, CalendarClock, Check, CodeXml, Cpu, Download, Gauge, LayoutGrid, MessageSquare, PanelLeft, Sparkles } from 'lucide-react';
+import { Badge, Empty, Panel, Ring, Sparkline, Stat } from '../ui';
+import { BrandIcon } from './BrandIcon';
 import { U1Logo } from './U1Logo';
 import { ComputerCheck } from './ComputerCheck';
 import { searchesOnly, tagsOfInstalled } from '../../shared/modelTags';
 import { CLOUD, runsOnline } from '../../shared/models';
-import { RECOMMENDED, suits } from '../../shared/recommended';
 import { modelName, timeLeft, turnProgress } from '../../shared/progress';
 import type { AnalyticsReport, Conversation, InstalledModel, LocalTask, Spending, SystemTelemetry, TurnInfo } from '../../shared/types';
 import { api } from '../lib/api';
@@ -57,37 +58,6 @@ function bodiesOf(library: Library, turns: TurnInfo[], telemetry: SystemTelemetr
   return [...local, ...online, ...coming];
 }
 
-/** The last two or three minutes of one measurement. */
-function Trace({ values, max, label, now }: { values: number[]; max: number; label: string; now: string }) {
-  const points = values.map((value, index) => `${(index / Math.max(1, values.length - 1)) * 100},${30 - Math.min(1, value / max) * 28}`);
-  return (
-    <figure className="trace">
-      <figcaption>
-        {label} <b>{now}</b>
-      </figcaption>
-      {values.length > 1 && (
-        <svg viewBox="0 0 100 31" preserveAspectRatio="none" role="img" aria-label={`${label}, now ${now}`}>
-          <polygon points={`0,31 ${points.join(' ')} 100,31`} />
-          <polyline points={points.join(' ')} />
-        </svg>
-      )}
-    </figure>
-  );
-}
-
-function Meter({ label, now, share }: { label: string; now: string; share: number }) {
-  return (
-    <div className="meter" data-tone={share > 0.93 ? 'bad' : share > 0.82 ? 'warn' : undefined}>
-      <span>
-        {label} <b>{now}</b>
-      </span>
-      <i role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(share * 100)}>
-        <i style={{ transform: `scaleX(${Math.min(1, share)})` }} />
-      </i>
-    </div>
-  );
-}
-
 const when = (time: number) => new Date(time).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' });
 
 export interface HomeProps {
@@ -115,15 +85,15 @@ export interface HomeProps {
   onPull: (model: string) => void;
 }
 
-/** Ways to begin. Each puts a first line in the message box; Code opens the Code screen. */
-const STARTS = [
-  ['Write', PenLine, 'Help me write '],
-  ['Learn', GraduationCap, 'Teach me about '],
-  ['Code', CodeXml, ''],
-  ['Picture', Image, 'Make a picture of '],
-  ['Research', BookOpen, 'Research and compare '],
-  ['Plan', Lightbulb, 'Help me plan '],
-] as const;
+type WidgetId = 'now' | 'recent' | 'computer' | 'week' | 'next' | 'models' | 'best';
+
+function readHidden(): Set<WidgetId> {
+  try {
+    return new Set(JSON.parse(readPreference('hidden-widgets') ?? '[]') as WidgetId[]);
+  } catch {
+    return new Set();
+  }
+}
 
 /** A greeting for the time of day on this computer. */
 function greeting(now = new Date()) {
@@ -131,7 +101,7 @@ function greeting(now = new Date()) {
   return hour < 5 ? 'Working late' : hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
 }
 
-/** The first screen: what runs, what waits, every model, and how this computer is doing. */
+/** The first screen: a message box first, then live widgets for what runs, what waits and how this computer is doing. */
 export function Home(p: HomeProps) {
   const reduceMotion = useReducedMotionPreference();
   const { library, telemetry } = p;
@@ -139,7 +109,8 @@ export function Home(p: HomeProps) {
   const [spent, setSpent] = useState<Spending>();
   const [orbit, setOrbit] = useState(() => readPreference('orbit') !== 'off');
   const [compact, setCompact] = useState(() => readPreference('density') === 'compact');
-  const [today, setToday] = useState(() => readPreference('today') !== 'closed');
+  const [hidden, setHidden] = useState<Set<WidgetId>>(readHidden);
+  const [editing, setEditing] = useState(false);
   const priority = choosePriority(p.conversations, p.turns, p.tasks);
   const running = Object.values(p.turns);
   const busy = running.length;
@@ -159,269 +130,318 @@ export function Home(p: HomeProps) {
   const failedTasks = p.tasks.filter(isFailedTask);
   const failed = activity.failed.length + failedTasks.length;
   const ready = p.tasks.filter((task) => !task.running && task.finishedAt && Date.now() - task.finishedAt < 24 * 3600_000 && (task.resultId || task.raceId) && !task.error).slice(0, 2);
-  const next = p.tasks.filter((task) => task.enabled && !task.running && !task.trigger && !ready.includes(task) && !failedTasks.includes(task)).sort((a, b) => a.nextRun - b.nextRun).slice(0, 2);
-  const recent = chats.filter((chat) => !p.turns[chat.id] && !waiting.includes(chat) && !activity.failed.includes(chat)).slice(0, 4);
-  const have = new Set(library.models.map((model) => model.name));
-  const computer = library.hardware?.computer;
-  const toPull = computer ? RECOMMENDED.filter((model) => model.use !== 'open' && suits(model, computer) && !have.has(model.id) && !downloads.some((job) => job.model === model.id)).slice(0, 3) : [];
+  const next = p.tasks.filter((task) => task.enabled && !task.running && !task.trigger && !ready.includes(task) && !failedTasks.includes(task)).sort((a, b) => a.nextRun - b.nextRun).slice(0, 4);
+  const recent = chats.filter((chat) => !p.turns[chat.id] && !waiting.includes(chat) && !activity.failed.includes(chat)).slice(0, 5);
   const thermal = telemetry?.thermal;
   const speed = report?.models.find((model) => !model.cloud && model.speed)?.speed;
   const written = (report?.total.read ?? 0) + (report?.total.written ?? 0);
-  const quiet = !waiting.length && !working.length && !activeTasks.length && !downloads.length && !ready.length && !next.length && !failed;
+  const live = working.length + activeTasks.length + downloads.length;
+  const needs = waiting.length + failed;
+  const local = library.models.filter((model) => !companyOf(model) && !searchesOnly(tagsOfInstalled(model)));
+  const inMemory = new Set([...(telemetry?.runningModels.map((model) => model.name) ?? []), ...library.models.filter((model) => model.loaded).map((model) => model.name)]);
+  const perDay = report?.steps.map((step) => step.local.answers + step.cloud.answers) ?? [];
+  const show = (id: WidgetId) => editing || !hidden.has(id);
+  const toggle = (id: WidgetId) => {
+    const nextHidden = new Set(hidden);
+    if (nextHidden.has(id)) nextHidden.delete(id);
+    else nextHidden.add(id);
+    setHidden(nextHidden);
+    writePreference('hidden-widgets', JSON.stringify([...nextHidden]));
+  };
+  const card = (id: WidgetId, index: number) => ({
+    initial: reduceMotion ? false : { opacity: 0, y: 14 },
+    animate: { opacity: hidden.has(id) ? 0.4 : 1, y: 0 },
+    transition: { delay: reduceMotion ? 0 : 0.25 + index * 0.05, duration: 0.45, ease: [0.16, 1, 0.3, 1] as const },
+    'data-widget': id,
+    'data-hidden': hidden.has(id) || undefined,
+  });
+  const hideButton = (id: WidgetId, name: string) =>
+    editing ? (
+      <button type="button" className="home-widget-toggle" aria-pressed={!hidden.has(id)} onClick={() => toggle(id)}>
+        {hidden.has(id) ? `Show ${name}` : `Hide ${name}`}
+      </button>
+    ) : undefined;
+  let order = 0;
 
   return (
-    <div className="home custom-scroll" data-density={compact ? "compact" : "spacious"} data-orbit={orbit ? "on" : "off"}>
+    <div className="home custom-scroll" data-density={compact ? 'compact' : 'spacious'} data-orbit={orbit ? 'on' : 'off'} data-live={live > 0 || undefined}>
       {p.onOpenSidebar && (
         <button type="button" className="btn quiet home-open" aria-label="Open sidebar" title="Open sidebar (⌘B)" onClick={p.onOpenSidebar}>
           <PanelLeft />
         </button>
       )}
       <div className="home-tools" aria-label="Home preferences">
+        <button type="button" aria-pressed={editing} onClick={() => setEditing(!editing)}>
+          {editing ? <Check aria-hidden="true" /> : <LayoutGrid aria-hidden="true" />} {editing ? 'Done' : 'Widgets'}
+        </button>
         <button type="button" aria-pressed={orbit} onClick={() => { setOrbit(!orbit); writePreference('orbit', orbit ? 'off' : 'on'); }}>Model orbit</button>
-        <button type="button" aria-pressed={compact} onClick={() => { setCompact(!compact); writePreference('density', compact ? 'spacious' : 'compact'); }}>Compact layout</button>
+        <button type="button" aria-pressed={compact} onClick={() => { setCompact(!compact); writePreference('density', compact ? 'spacious' : 'compact'); }}>Compact</button>
         <label><input type="checkbox" checked={p.resumeOnLaunch} onChange={(event) => p.onResumeOnLaunchChange(event.target.checked)} /> Resume project on launch</label>
       </div>
-      {priority && (
-        <section className="home-priority" aria-label="Needs attention" data-kind={priority.kind}>
-          <AlertCircle aria-hidden="true" />
-          <div>
-            <strong>{priority.kind === 'approval' ? 'Approval needed' : 'Needs attention'}</strong>
-            <p>{priority.kind === 'task-error' ? priority.task.name : priority.chat.title}</p>
-            <small>{priority.kind === 'approval' ? `${priority.count} pending action${priority.count === 1 ? '' : 's'}` : 'The last run failed. Review the result before retrying.'}</small>
-          </div>
-          <button type="button" className="btn" onClick={() => priority.kind === 'task-error' ? p.onReviewTask(priority.task.id) : p.onOpenChat(priority.chat.id)}>
-            {priority.kind === 'approval' ? 'Review approval' : 'Review failure'} <ArrowRight aria-hidden="true" />
-          </button>
-        </section>
-      )}
-      {p.resumeProject && (
-        <button type="button" className="home-resume" onClick={() => p.onOpenChat(p.resumeProject!.id)}>
-          <CodeXml aria-hidden="true" /><span>Continue project <strong>{p.resumeProject.title}</strong></span><ArrowRight aria-hidden="true" />
-        </button>
-      )}
+
       <div className="home-start">
-        {orbit && <div className="home-sky">
-          <Halo mood={working.length || activeTasks.length ? 'thinking' : 'idle'} />
-          <Orbit
-            bodies={bodies}
-            onPick={(body) => {
-              if (body.percent !== undefined) p.onModels();
-              else if (body.id.startsWith('company:')) p.onModels('cloud');
-              else p.onUseModel(body.id);
-            }}
-          />
-        </div>}
-        <motion.h1 className="greet" initial={reduceMotion ? false : 'hidden'} animate="shown" variants={{ shown: { transition: { staggerChildren: 0.045 } } }}>
-          <span className="greet-mark" aria-hidden="true"><U1Logo size={40} /></span>
+        {orbit && bodies.length > 0 && (
+          <div className="home-sky" aria-hidden={false}>
+            <Halo mood={working.length || activeTasks.length ? 'thinking' : 'idle'} />
+            <Orbit
+              bodies={bodies}
+              onPick={(body) => {
+                if (body.percent !== undefined) p.onModels();
+                else if (body.id.startsWith('company:')) p.onModels('cloud');
+                else p.onUseModel(body.id);
+              }}
+            />
+          </div>
+        )}
+        <motion.h1 className="greet" initial={reduceMotion ? false : 'hidden'} animate="shown" variants={{ shown: { transition: { staggerChildren: 0.05 } } }}>
+          <span className="greet-mark" aria-hidden="true"><U1Logo size={42} /></span>
           {greeting().split(' ').map((word, index) => (
-            <motion.span key={index} className="greet-word" variants={{ hidden: { opacity: 0, y: 14, filter: 'blur(10px)' }, shown: { opacity: 1, y: 0, filter: 'blur(0px)', transition: { duration: 0.55, ease: [0.2, 0.8, 0.2, 1] } } }}>
+            <motion.span key={index} className="greet-word" variants={{ hidden: { opacity: 0, y: 16, filter: 'blur(12px)' }, shown: { opacity: 1, y: 0, filter: 'blur(0px)', transition: { duration: 0.6, ease: [0.16, 1, 0.3, 1] } } }}>
               {word}{' '}
             </motion.span>
           ))}
         </motion.h1>
+        <motion.p className="home-pulse" initial={reduceMotion ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: reduceMotion ? 0 : 0.35 }} role="status">
+          <i data-tone={needs ? 'ember' : live ? 'aqua' : 'iris'} aria-hidden="true" />
+          {headline(waiting.length, working.length + activeTasks.length, downloads.length, failed)}
+        </motion.p>
+        {priority && (
+          <section className="home-priority" aria-label="Needs attention" data-kind={priority.kind}>
+            <AlertCircle aria-hidden="true" />
+            <div>
+              <strong>{priority.kind === 'approval' ? 'Approval needed' : 'Needs attention'}</strong>
+              <p>{priority.kind === 'task-error' ? priority.task.name : priority.chat.title}</p>
+              <small>{priority.kind === 'approval' ? `${priority.count} pending action${priority.count === 1 ? '' : 's'}` : 'The last run failed. Review the result before retrying.'}</small>
+            </div>
+            <button type="button" className="btn" onClick={() => priority.kind === 'task-error' ? p.onReviewTask(priority.task.id) : p.onOpenChat(priority.chat.id)}>
+              {priority.kind === 'approval' ? 'Review approval' : 'Review failure'} <ArrowRight aria-hidden="true" />
+            </button>
+          </section>
+        )}
+        {p.resumeProject && (
+          <button type="button" className="home-resume" onClick={() => p.onOpenChat(p.resumeProject!.id)}>
+            <CodeXml aria-hidden="true" /><span>Continue project <strong>{p.resumeProject.title}</strong></span><ArrowRight aria-hidden="true" />
+          </button>
+        )}
         {bodies.length ? p.composer : (
           <button type="button" className="btn primary home-first" onClick={() => p.onModels('suggested')}>
             <Download /> Pull your first model
           </button>
         )}
-        {bodies.length > 0 && <motion.div className="starts" role="group" aria-label="Start with" initial={reduceMotion ? false : 'hidden'} animate="shown" variants={{ shown: { transition: { staggerChildren: 0.05, delayChildren: 0.35 } } }}>
-          {STARTS.map(([label, Icon, text]) => (
-            <motion.button
-              key={label}
-              type="button"
-              className="start-chip"
-              variants={{ hidden: { opacity: 0, y: 8 }, shown: { opacity: 1, y: 0, transition: { type: 'spring', stiffness: 420, damping: 30 } } }}
-              whileHover={reduceMotion ? undefined : { y: -2 }}
-              whileTap={reduceMotion ? undefined : { scale: 0.97 }}
-              onClick={() => (label === 'Code' ? p.onCode() : window.dispatchEvent(new CustomEvent('u1:focus-composer', { detail: text })))}
-            >
-              <Icon aria-hidden="true" /> {label}
-            </motion.button>
-          ))}
-        </motion.div>}
       </div>
 
-      <ComputerCheck
-        hardware={library.hardware}
-        installed={library.models.map((model) => model.name)}
-        downloads={library.downloads}
-        onPull={p.onPull}
-        onUse={p.onUseModel}
-        onMore={() => p.onModels('suggested')}
-      />
+      <div className="home-deck" data-editing={editing || undefined}>
+        {show('now') && (
+          <motion.div className={needs || live || ready.length ? 'home-widget home-widget-wide' : 'home-widget'} {...card('now', order++)}>
+            <Panel title="Now" icon={Activity} tone={needs ? 'ember' : live ? 'aqua' : undefined} live={live > 0} action={hideButton('now', 'Now')}>
+              <ul className="home-list">
+                {waiting.map((chat) => (
+                  <li key={`chat:${chat.id}`} data-tone="ember">
+                    <button type="button" onClick={() => p.onOpenChat(chat.id)}>
+                      <b>{chat.title}</b>
+                      <small>{taskStatus(chat, undefined).detail}</small>
+                      <Badge tone="ember" dot>Waits for you</Badge>
+                    </button>
+                  </li>
+                ))}
+                {activity.failed.map((chat) => (
+                  <li key={`failed:${chat.id}`} data-tone="bad">
+                    <button type="button" onClick={() => p.onOpenChat(chat.id)}>
+                      <b>{chat.title}</b>
+                      <small>{taskStatus(chat, undefined).detail}</small>
+                      <Badge tone="bad">Review</Badge>
+                    </button>
+                  </li>
+                ))}
+                {failedTasks.map((task) => (
+                  <li key={`task:${task.id}`} data-tone="bad">
+                    <button type="button" onClick={() => p.onReviewTask(task.id)}>
+                      <b>{task.name}</b>
+                      <small>The scheduled run failed</small>
+                      <Badge tone="bad">Review</Badge>
+                    </button>
+                  </li>
+                ))}
+                {working.map((job) => (
+                  <li key={`run:${job.id}`} data-tone="aqua">
+                    <button type="button" onClick={() => p.onOpenChat(job.id)}>
+                      <b>{job.title}</b>
+                      <small>{job.now}, <Elapsed since={job.startedAt} /></small>
+                      <ProgressBar percent={job.percent} label={job.title} />
+                    </button>
+                  </li>
+                ))}
+                {activeTasks.map((task) => (
+                  <li key={`active:${task.id}`} data-tone="aqua">
+                    <button type="button" onClick={() => p.onOpenTask(task)}>
+                      <b>{task.name}</b>
+                      <small>Scheduled task{task.lastRun && <>, <Elapsed since={task.lastRun} /></>}</small>
+                      <ProgressBar label={task.name} />
+                    </button>
+                  </li>
+                ))}
+                {downloads.map((job) => (
+                  <li key={`download:${job.id}`} data-tone="aqua">
+                    <button type="button" onClick={() => p.onModels()}>
+                      <b>{modelName(job.model)} <span className="num">{Math.round(job.percent)}%</span></b>
+                      <small>{timeLeft(job) || job.status}</small>
+                      <ProgressBar percent={job.percent} label={`Downloading ${job.model}`} />
+                    </button>
+                  </li>
+                ))}
+                {ready.map((task) => (
+                  <li key={`ready:${task.id}`} data-tone="good">
+                    <button type="button" onClick={() => p.onOpenTask(task)}>
+                      <b>{task.name}</b>
+                      <small>Finished {formatRelativeTime(task.finishedAt!)}</small>
+                      <Badge tone="aqua">See the result</Badge>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              {!needs && !live && !ready.length && (
+                <Empty icon={Sparkles} title="All clear" action={<button type="button" className="btn" onClick={p.onTasks}><CalendarClock /> Schedule a task</button>}>
+                  Nothing waits for you and nothing is running. U1 can work in the background while you do something else.
+                </Empty>
+              )}
+            </Panel>
+          </motion.div>
+        )}
 
-      <details className="today" open={today} onToggle={(event) => { const open = (event.currentTarget as HTMLDetailsElement).open; setToday(open); writePreference('today', open ? 'open' : 'closed'); }}>
-      <summary>
-        <span className="today-label">Today</span>
-        <h2 className="home-state">{headline(waiting.length, working.length + activeTasks.length, downloads.length, failed)}</h2>
-      </summary>
-      <div className="home-columns">
-        <section aria-labelledby="home-now">
-          <h2 id="home-now">Now</h2>
-          <ul>
-            {waiting.map((chat) => (
-              <li key={`chat:${chat.id}`} data-tone="wait">
-                <button type="button" onClick={() => p.onOpenChat(chat.id)}>
-                  <b>{chat.title}</b>
-                  <small>{taskStatus(chat, undefined).detail}</small>
-                </button>
-              </li>
-            ))}
-            {activity.failed.map((chat) => (
-              <li key={`chat:${chat.id}`} data-tone="wait">
-                <button type="button" onClick={() => p.onOpenChat(chat.id)}>
-                  <b>{chat.title}</b>
-                  <small>{taskStatus(chat, undefined).detail} — review</small>
-                </button>
-              </li>
-            ))}
-            {failedTasks.map((task) => (
-              <li key={`task:${task.id}`} data-tone="wait">
-                <button type="button" onClick={() => p.onReviewTask(task.id)}>
-                  <b>{task.name}</b>
-                  <small>Scheduled task failed — review</small>
-                </button>
-              </li>
-            ))}
-            {working.map((job) => (
-              <li key={`chat:${job.id}`} data-tone="run">
-                <button type="button" onClick={() => p.onOpenChat(job.id)}>
-                  <b>{job.title}</b>
-                  <small>
-                    {job.now}, <Elapsed since={job.startedAt} />
-                  </small>
-                  <ProgressBar percent={job.percent} label={job.title} />
-                </button>
-              </li>
-            ))}
-            {activeTasks.map((task) => (
-              <li key={`task:${task.id}`} data-tone="run">
-                <button type="button" onClick={() => p.onOpenTask(task)}>
-                  <b>{task.name}</b>
-                  <small>
-                    Scheduled task{task.lastRun && <>, <Elapsed since={task.lastRun} /></>}
-                  </small>
-                  <ProgressBar label={task.name} />
-                </button>
-              </li>
-            ))}
-            {downloads.map((job) => (
-              <li key={`download:${job.id}`} data-tone="run">
-                <button type="button" onClick={() => p.onModels()}>
-                  <b>
-                    {modelName(job.model)} {Math.round(job.percent)}%
-                  </b>
-                  <small>{timeLeft(job) || job.status}</small>
-                  <ProgressBar percent={job.percent} label={`Downloading ${job.model}`} />
-                </button>
-              </li>
-            ))}
-            {ready.map((task) => (
-              <li key={`task:${task.id}`} data-tone="done">
-                <button type="button" onClick={() => p.onOpenTask(task)}>
-                  <b>{task.name}</b>
-                  <small>Finished {formatRelativeTime(task.finishedAt!)}. See the result</small>
-                </button>
-              </li>
-            ))}
-            {next.map((task) => (
-              <li key={`task:${task.id}`}>
-                <button type="button" onClick={p.onTasks}>
-                  <b>{task.name}</b>
-                  <small>Starts {when(task.nextRun)}</small>
-                </button>
-              </li>
-            ))}
-            {quiet && (
-              <li>
-                <button type="button" onClick={p.onTasks}>
-                  <b>Schedule a background task</b>
-                  <small>Schedule autonomous background runs and review results anytime.</small>
-                </button>
-              </li>
-            )}
-          </ul>
-        </section>
+        {show('recent') && (
+          <motion.div className="home-widget" {...card('recent', order++)}>
+            <Panel title="Pick up" icon={MessageSquare} action={hideButton('recent', 'Pick up')}>
+              <ul className="home-list home-list-tight">
+                {recent.map((chat) => (
+                  <li key={chat.id}>
+                    <button type="button" onClick={() => p.onOpenChat(chat.id)}>
+                      <span className="home-list-icon" aria-hidden="true">{chat.mode === 'chat' ? <MessageSquare /> : <CodeXml />}</span>
+                      <b>{chat.title}</b>
+                      <small>{formatRelativeTime(chat.updatedAt)}</small>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              {!recent.length && <Empty title="No chats yet">Your chats and coding tasks show up here.</Empty>}
+            </Panel>
+          </motion.div>
+        )}
 
-        <section aria-labelledby="home-recent">
-          <h2 id="home-recent">Pick up where you left off</h2>
-          <ul>
-            {recent.map((chat) => (
-              <li key={chat.id}>
-                <button type="button" onClick={() => p.onOpenChat(chat.id)}>
-                  <b>
-                    {chat.mode === 'chat' ? <MessageSquare aria-label="Chat" /> : <CodeXml aria-label="Code" />}
-                    {chat.title}
-                  </b>
-                  <small>{formatRelativeTime(chat.updatedAt)}</small>
-                </button>
-              </li>
-            ))}
-            {!recent.length && <li className="muted">Your chats and tasks appear here.</li>}
-          </ul>
-          <p className="home-links">
-            <button type="button" className="link" onClick={p.onCode}>
-              <CodeXml /> New coding task
-            </button>
-            <button type="button" className="link" onClick={p.onTasks}>
-              <CalendarClock /> Schedule one
-            </button>
-          </p>
-        </section>
+        {show('computer') && (
+          <motion.div className="home-widget" {...card('computer', order++)}>
+            <Panel title="This computer" icon={Cpu} tone="aqua" action={hideButton('computer', 'This computer')}>
+              {telemetry ? (
+                <div className="home-computer">
+                  <div className="home-cpu">
+                    <Stat label="Processor" value={`${Math.round(telemetry.cpuPercent)}%`} />
+                    <Sparkline values={p.cpuHistory} max={100} label={`Processor, now ${Math.round(telemetry.cpuPercent)}%`} height={44} />
+                  </div>
+                  <div className="home-rings">
+                    <div>
+                      <Ring share={telemetry.ramUsedBytes / telemetry.ramTotalBytes} label="Memory in use" size={52}>
+                        {Math.round((telemetry.ramUsedBytes / telemetry.ramTotalBytes) * 100)}
+                      </Ring>
+                      <span>Memory<small>{formatBytes(telemetry.ramUsedBytes)} of {formatBytes(telemetry.ramTotalBytes, 0)}</small></span>
+                    </div>
+                    {telemetry.diskTotalBytes > 0 && (
+                      <div>
+                        <Ring share={1 - telemetry.diskFreeBytes / telemetry.diskTotalBytes} label="Storage in use" size={52}>
+                          {Math.round((1 - telemetry.diskFreeBytes / telemetry.diskTotalBytes) * 100)}
+                        </Ring>
+                        <span>Storage<small>{formatBytes(telemetry.diskFreeBytes, 0)} free</small></span>
+                      </div>
+                    )}
+                    {thermal?.batteryPercent !== undefined && (
+                      <div>
+                        <Ring share={thermal.batteryPercent / 100} tone={thermal.batteryPercent < 20 ? 'ember' : 'good'} label="Battery" size={52}>
+                          {thermal.batteryPercent}
+                        </Ring>
+                        <span>{thermal.powerSource === 'Battery' ? 'On battery' : 'Plugged in'}<small>Battery</small></span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              ) : (
+                <p className="home-measuring">Measuring…</p>
+              )}
+            </Panel>
+          </motion.div>
+        )}
 
-        <section aria-labelledby="home-computer" className="home-computer">
-          <h2 id="home-computer">System</h2>
-          {telemetry ? (
-            <>
-              <Trace label="Processor" values={p.cpuHistory} max={100} now={`${Math.round(telemetry.cpuPercent)}%`} />
-              <Meter label="Memory" now={`${formatBytes(telemetry.ramUsedBytes)} of ${formatBytes(telemetry.ramTotalBytes, 0)}`} share={telemetry.ramUsedBytes / telemetry.ramTotalBytes} />
-              <dl>
-                {telemetry.diskTotalBytes > 0 && (
-                  <div>
-                    <dt>Free storage</dt>
-                    <dd>{formatBytes(telemetry.diskFreeBytes, 0)}</dd>
+        {show('week') && (
+          <motion.div className="home-widget" {...card('week', order++)}>
+            <Panel title="This week" icon={Gauge} tone="iris" action={hideButton('week', 'This week') ?? <button type="button" className="link" onClick={p.onAnalytics}>Analytics</button>}>
+              {p.analytics && report ? (
+                <div className="home-week">
+                  <div className="home-week-stats">
+                    <Stat label="Answers" value={report.total.answers.toLocaleString()} />
+                    <Stat label="Tokens" value={written >= 1000 ? `${(written / 1000).toFixed(written >= 100_000 ? 0 : 1)}k` : String(written)} />
+                    {speed !== undefined && <Stat label="Local speed" value={Math.round(speed)} note="tokens a second" />}
+                    {spent && (spent.cost > 0 || spent.limit > 0) && <Stat label="Cloud this month" value={`$${spent.cost.toFixed(2)}`} note={spent.limit > 0 ? `of $${spent.limit.toFixed(2)} US` : 'US'} />}
                   </div>
-                )}
-                {thermal?.batteryPercent !== undefined && (
-                  <div>
-                    <dt>{thermal.powerSource === 'Battery' ? 'On battery' : 'Plugged in'}</dt>
-                    <dd>{thermal.batteryPercent}%</dd>
-                  </div>
-                )}
-                {p.analytics && report && (
-                  <div>
-                    <dt>Answers this week</dt>
-                    <dd title={`${written.toLocaleString()} tokens read and written`}>{report.total.answers.toLocaleString()}</dd>
-                  </div>
-                )}
-                {speed !== undefined && (
-                  <div>
-                    <dt>Local speed</dt>
-                    <dd>{Math.round(speed)} tokens/s</dd>
-                  </div>
-                )}
-                {spent && (spent.cost > 0 || spent.limit > 0) && (
-                  <div>
-                    <dt>Cloud this month</dt>
-                    <dd>
-                      ${spent.cost.toFixed(2)}
-                      {spent.limit > 0 && ` of $${spent.limit.toFixed(2)}`} US
-                    </dd>
-                  </div>
-                )}
-              </dl>
-            </>
-          ) : (
-            <p className="muted">Measuring…</p>
-          )}
-          <p className="home-links">
-            <button type="button" className="link" onClick={p.onAnalytics}>
-              <Gauge /> Analytics
-            </button>
-          </p>
-        </section>
+                  <Sparkline values={perDay} label="Answers each day this week" height={46} />
+                </div>
+              ) : (
+                <Empty title={p.analytics ? 'Counting starts with your next answer' : 'Counting is off'} action={<button type="button" className="btn" onClick={p.onAnalytics}><Gauge /> Open analytics</button>}>
+                  Numbers stay on this computer.
+                </Empty>
+              )}
+            </Panel>
+          </motion.div>
+        )}
+
+        {show('next') && (
+          <motion.div className="home-widget" {...card('next', order++)}>
+            <Panel title="Up next" icon={CalendarClock} action={hideButton('next', 'Up next') ?? <button type="button" className="link" onClick={p.onTasks}>All tasks</button>}>
+              <ul className="home-list home-list-tight">
+                {next.map((task) => (
+                  <li key={task.id}>
+                    <button type="button" onClick={p.onTasks}>
+                      <b>{task.name}</b>
+                      <small><time>{when(task.nextRun)}</time></small>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              {!next.length && <Empty title="Nothing scheduled" action={<button type="button" className="btn" onClick={p.onTasks}><CalendarClock /> Schedule one</button>}>Give U1 a job for tonight, or every morning.</Empty>}
+            </Panel>
+          </motion.div>
+        )}
+
+        {show('models') && (
+          <motion.div className="home-widget" {...card('models', order++)}>
+            <Panel title="Models" icon={Boxes} action={hideButton('models', 'Models') ?? <button type="button" className="link" onClick={() => p.onModels()}>Manage</button>}>
+              <ul className="home-list home-list-tight home-models">
+                {local.slice(0, 5).map((model) => (
+                  <li key={model.name}>
+                    <button type="button" onClick={() => p.onUseModel(model.name)}>
+                      <span className="home-model-logo"><BrandIcon of={[model.name, model.family]} size={16} fallback={<Boxes />} /></span>
+                      <b>{modelName(model.name)}</b>
+                      <small>{inMemory.has(model.name) ? <Badge tone="aqua" dot>In memory</Badge> : model.sizeBytes ? formatBytes(model.sizeBytes) : 'On this computer'}</small>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              {!local.length && <Empty title="No models yet" action={<button type="button" className="btn primary" onClick={() => p.onModels('suggested')}><Download /> Get a model</button>}>Pull one that suits this computer.</Empty>}
+            </Panel>
+          </motion.div>
+        )}
+
+        {show('best') && (
+          <motion.div className="home-widget home-widget-full" {...card('best', order++)}>
+            {editing && <div className="home-widget-edit">{hideButton('best', 'Best for this computer')}</div>}
+            <ComputerCheck
+              hardware={library.hardware}
+              installed={library.models.map((model) => model.name)}
+              downloads={library.downloads}
+              onPull={p.onPull}
+              onUse={p.onUseModel}
+              onMore={() => p.onModels('suggested')}
+            />
+          </motion.div>
+        )}
       </div>
-      </details>
+      {editing && <p className="home-edit-note">Pick the widgets you want on Home. Your choice stays on this computer.</p>}
     </div>
   );
 }

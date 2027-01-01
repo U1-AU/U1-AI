@@ -1072,7 +1072,7 @@ i[data-cloud='openrouter'] {
   gap: 10px;
   height: 100vh;
   padding: 12px;
-  font: 13px 'Inter Variable', sans-serif;
+  font: 13px var(--font-ui);
   color: var(--text);
   background: radial-gradient(120% 70% at 10% 0, color-mix(in srgb, var(--accent-b) 32%, transparent), transparent), var(--panel);
 }

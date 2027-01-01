@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { OutsideConnection } from '../../shared/types';
 import { connectionsApi } from '../lib/local';
 import { formatRelativeTime } from '../lib/utils';
+import { Actions, Items, Note } from './settings/kit';
 
 const RESULT: Record<OutsideConnection['result'], string> = {
   ok: 'Connected',
@@ -21,33 +22,34 @@ export function ConnectionLog() {
     return () => window.clearInterval(timer);
   }, []);
   if (!entries) return null;
-  if (!entries.length) return <p className="connections-empty">No outside connections yet.</p>;
+  if (!entries.length) return <Note>No outside connections yet. Each one U1 makes shows here, newest first.</Note>;
   return (
     <>
-      <ul className="connections">
+      <Items label="Outside connections">
         {entries.slice(0, limit).map((entry) => (
-          <li key={entry.id} title={[entry.method, entry.path, entry.status].filter(Boolean).join(' ')}>
-            <span>
-              {entry.host}
+          <li key={entry.id} className="st-item st-conn" title={[entry.method, entry.path, entry.status].filter(Boolean).join(' ')}>
+            <span className="st-conn-dot" data-result={entry.result} aria-hidden="true" />
+            <span className="st-item-text">
+              <span>{entry.host}</span>
               <small>{entry.purpose}</small>
             </span>
-            <span data-result={entry.result}>
+            <span className="st-conn-result" data-result={entry.result}>
               {RESULT[entry.result]}
               <small>{formatRelativeTime(entry.at)}</small>
             </span>
           </li>
         ))}
-      </ul>
-      <div className="connections-actions">
+      </Items>
+      <Actions>
         {entries.length > limit && (
-          <button type="button" className="link" onClick={() => setLimit(limit + 40)}>
+          <button type="button" className="btn quiet" onClick={() => setLimit(limit + 40)}>
             Show more
           </button>
         )}
-        <button type="button" className="link" onClick={() => void connectionsApi.clear().then(() => setEntries([]))}>
+        <button type="button" className="btn quiet" onClick={() => void connectionsApi.clear().then(() => setEntries([]))}>
           Clear the record
         </button>
-      </div>
+      </Actions>
     </>
   );
 }

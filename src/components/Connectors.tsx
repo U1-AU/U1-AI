@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { Loader2, Plug, Search } from 'lucide-react';
+import { ArrowLeft, Loader2, Plug, Plus, RefreshCw, Search, Trash2 } from 'lucide-react';
 import { CONNECTOR_GROUPS, startsProgram, SUGGESTED_CONNECTORS, type SuggestedConnector } from '../../shared/connectors';
 import type { FoundConnector, McpServerConfig } from '../../shared/types';
 import { api } from '../lib/api';
-import { BrandLogo } from './BrandLogo';
 import { sure } from './Sure';
-import { BrandIcon } from './BrandIcon';
+import { Badge, Panel } from '../ui';
+import { Card, Grid, Live, LogoTile, Note, Pills, SearchField, Section } from './catalog/parts';
 
 interface Draft {
   name: string;
@@ -98,12 +98,6 @@ export function Connectors({
       setSigning({ id, page, until: Date.now() + 10 * 60_000 });
       window.open(page, '_blank', 'noreferrer');
     });
-  const search = (event: FormEvent) => {
-    event.preventDefault();
-    const wanted = query.trim();
-    if (wanted.length > 1) void run('search', async () => setOnline({ query: wanted, list: await api.searchConnectors(wanted) }));
-  };
-
   /** A new connector is checked at once, so that the person sees whether it works. */
   const added = async (list: McpServerConfig[]) => {
     onServers(list);
@@ -143,82 +137,95 @@ export function Connectors({
   if (draft) {
     const { suggested } = draft;
     return (
-      <form className="stack-form" onSubmit={add}>
-        <h3>{suggested ? `Add ${suggested.name}` : 'Add a connector'}</h3>
-        {suggested && <p>{suggested.about}</p>}
-        {suggested?.maker && (
-          <p className="note">
-            Published by {suggested.maker}. U1 has not checked it.{' '}
-            {suggested.page && (
-              <a className="link" href={suggested.page} target="_blank" rel="noreferrer">
-                Read about it
-              </a>
-            )}
-          </p>
-        )}
-        {suggested?.signIn && <p>Your browser opens next, so that you can sign in there. U1 never sees your password.</p>}
-        <label>
-          Name
-          <input required autoFocus={!suggested} maxLength={60} value={draft.name} onChange={(event) => setDraft({ ...draft, name: event.target.value })} />
-        </label>
-        <label>
-          Command or web address
-          <input
-            required
-            spellCheck={false}
-            autoCapitalize="off"
-            placeholder="npx -y some-connector, or https://example.com/mcp"
-            value={draft.target}
-            onChange={(event) => setDraft({ ...draft, target: event.target.value })}
-          />
-        </label>
-        {suggested?.keys?.length ? (
-          suggested.keys.map((key, index) => (
-            <label key={key.name}>
-              {key.label}
-              <input
-                required
-                autoFocus={!index}
-                type="password"
-                autoComplete="off"
-                value={draft.given[key.name] ?? ''}
-                onChange={(event) => setDraft({ ...draft, given: { ...draft.given, [key.name]: event.target.value } })}
-              />
-              <small>
-                {key.from && (
-                  <>
-                    <a className="link" href={key.from} target="_blank" rel="noreferrer">
-                      Get one
-                    </a>
-                    .{' '}
-                  </>
-                )}
-                It stays in a private file on this computer, and only this connector receives it.
-              </small>
-            </label>
-          ))
-        ) : (
-          !suggested && (
+      <div className="cat-editor">
+        <button type="button" className="btn quiet cat-back" onClick={() => setDraft(null)}>
+          <ArrowLeft /> Back
+        </button>
+        <Panel
+          title={
+            <span className="cat-feature-title">
+              {suggested && <LogoTile of={[suggested.name, suggested.target, suggested.page, suggested.maker]} size="m" fallback={<Plug />} />}
+              {suggested ? `Add ${suggested.name}` : 'Add a connector'}
+            </span>
+          }
+        >
+          {suggested && <p className="cat-panel-text">{suggested.about}</p>}
+          {suggested?.maker && (
+            <p className="cat-callout" data-tone="ember">
+              Published by {suggested.maker}. U1 has not checked it.{' '}
+              {suggested.page && (
+                <a className="link" href={suggested.page} target="_blank" rel="noreferrer">
+                  Read about it
+                </a>
+              )}
+            </p>
+          )}
+          {suggested?.signIn && <p className="cat-panel-text">Your browser opens next, so that you can sign in there. U1 never sees your password.</p>}
+          <form className="cat-form" onSubmit={add}>
             <label>
-              Keys, if it needs any
-              <textarea rows={2} spellCheck={false} autoComplete="off" placeholder="API_KEY=…" value={draft.keys} onChange={(event) => setDraft({ ...draft, keys: event.target.value })} />
-              <small>One on each line. They stay in a private file on this computer.</small>
+              Name
+              <input className="cat-field" required autoFocus={!suggested} maxLength={60} value={draft.name} onChange={(event) => setDraft({ ...draft, name: event.target.value })} />
             </label>
-          )
-        )}
-        {draft.target.trim() && (
-          <p className="note">{startsProgram(draft.target) ? RISK : 'What a model sends to this connector goes to this address.'}</p>
-        )}
-        <div className="form-actions">
-          <button className="btn primary" disabled={busy === 'new'}>
-            {busy === 'new' && <Loader2 className="animate-spin" />}
-            Add
-          </button>
-          <button type="button" className="btn quiet" onClick={() => setDraft(null)}>
-            Cancel
-          </button>
-        </div>
-      </form>
+            <label>
+              Command or web address
+              <input
+                className="cat-field cat-mono"
+                required
+                spellCheck={false}
+                autoCapitalize="off"
+                placeholder="npx -y some-connector, or https://example.com/mcp"
+                value={draft.target}
+                onChange={(event) => setDraft({ ...draft, target: event.target.value })}
+              />
+            </label>
+            {suggested?.keys?.length ? (
+              suggested.keys.map((key, index) => (
+                <label key={key.name}>
+                  {key.label}
+                  <input
+                    className="cat-field"
+                    required
+                    autoFocus={!index}
+                    type="password"
+                    autoComplete="off"
+                    value={draft.given[key.name] ?? ''}
+                    onChange={(event) => setDraft({ ...draft, given: { ...draft.given, [key.name]: event.target.value } })}
+                  />
+                  <small>
+                    {key.from && (
+                      <>
+                        <a className="link" href={key.from} target="_blank" rel="noreferrer">
+                          Get one
+                        </a>
+                        .{' '}
+                      </>
+                    )}
+                    It stays in a private file on this computer, and only this connector receives it.
+                  </small>
+                </label>
+              ))
+            ) : (
+              !suggested && (
+                <label>
+                  Keys, if it needs any
+                  <textarea className="cat-field cat-mono" rows={2} spellCheck={false} autoComplete="off" placeholder="API_KEY=…" value={draft.keys} onChange={(event) => setDraft({ ...draft, keys: event.target.value })} />
+                  <small>One on each line. They stay in a private file on this computer.</small>
+                </label>
+              )
+            )}
+            {draft.target.trim() && <p className="cat-callout" data-tone={startsProgram(draft.target) ? 'ember' : undefined}>{startsProgram(draft.target) ? RISK : 'What a model sends to this connector goes to this address.'}</p>}
+            <div className="cat-form-actions">
+              <button className="btn primary" disabled={busy === 'new'}>
+                {busy === 'new' && <Loader2 className="cat-spin" />}
+                Add
+              </button>
+              <button type="button" className="btn quiet" onClick={() => setDraft(null)}>
+                Cancel
+              </button>
+            </div>
+          </form>
+        </Panel>
+      </div>
     );
   }
 
@@ -228,184 +235,201 @@ export function Connectors({
     (item) => !isAdded(item) && (!group || item.group === group) && `${item.name} ${item.about} ${item.group}`.toLowerCase().includes(words),
   );
   const cards = (list: SuggestedConnector[]) => (
-    <ul className="ext-grid">
+    <Grid label="Connectors to add">
       {list.map((item, index) => (
-        <li key={item.target} style={{ '--i': Math.min(index, 12) } as React.CSSProperties}>
-          <label>
-            <span className="brand-tile"><BrandIcon of={[item.name, item.target, item.page, item.maker]} size={20} fallback={<Plug />} /></span>
-            <b>{item.name}</b>
-          </label>
-          <p>{item.about}</p>
-          {item.maker && <small className="muted">{item.maker}</small>}
-          <span className="item-actions">
+        <Card
+          key={item.target}
+          index={index}
+          logo={<LogoTile of={[item.name, item.target, item.page, item.maker]} size="l" fallback={<Plug />} />}
+          title={item.name}
+          by={item.maker}
+          badges={
+            <>
+              <Badge>{startsProgram(item.target) ? 'Runs on this computer' : 'Online'}</Badge>
+              {item.signIn ? <Badge>Sign-in</Badge> : item.keys?.length ? <Badge>Needs a key</Badge> : null}
+            </>
+          }
+          actions={
             <button type="button" className="btn" disabled={Boolean(busy)} onClick={() => setDraft({ ...EMPTY, name: item.name, target: item.target, suggested: item })}>
-              Add
+              <Plus /> Add
             </button>
-            <small className="muted">
-              {startsProgram(item.target) ? 'Runs on this computer' : 'Online'}
-              {item.signIn ? ', with sign-in' : item.keys?.length ? ', with a key' : ''}
-            </small>
-          </span>
-        </li>
+          }
+        >
+          <p className="cat-clamp">{item.about}</p>
+        </Card>
       ))}
-    </ul>
+    </Grid>
   );
   return (
     <>
-      <div className="ext-bar">
-        <p className="muted">A connector gives models the tools of another app, in chats and in code. U1 asks before a tool runs.</p>
+      <div className="cat-toolbar">
+        <Note>A connector gives models the tools of another app, in chats and in code. U1 asks before a tool runs.</Note>
         <button type="button" className="btn primary" onClick={() => setDraft(EMPTY)}>
-          New
+          <Plus /> New
         </button>
       </div>
 
       {servers.length > 0 && (
-        <ul className="connector-list">
-          {servers.map((server) => (
-            <li key={server.id} data-state={!server.enabled ? 'off' : (server.status ?? 'untested')}>
-              <div>
-                <span className="brand-tile"><BrandIcon of={[server.name, server.url, server.command, server.args?.join(" ")]} size={20} fallback={<Plug />} /></span>
-                <span>
-                  <b>{server.name}</b>
-                  <small role="status">{busy === server.id ? 'Connecting. The first time can take a minute.' : stateOf(server)}</small>
-                </span>
-                <span className="item-actions">
-                  {server.needsSignIn && server.enabled && (
-                    <button type="button" className="btn primary" disabled={Boolean(busy)} onClick={() => void signIn(server.id)}>
-                      Sign in
-                    </button>
+        <Section title="Connected">
+          <ul className="cat-rows cat-connected">
+            {servers.map((server) => {
+              const state = !server.enabled ? 'off' : (server.status ?? 'untested');
+              return (
+                <li key={server.id} className="cat-row" data-state={state} data-off={!server.enabled || undefined}>
+                  <div className="cat-row-main">
+                    <LogoTile of={[server.name, server.url, server.command, server.args?.join(' ')]} size="l" fallback={<Plug />} />
+                    <span className="cat-row-name">
+                      <b>{server.name}</b>
+                      <small role="status">
+                        {busy === server.id ? (
+                          'Connecting. The first time can take a minute.'
+                        ) : state === 'online' ? (
+                          <Live>{stateOf(server)}</Live>
+                        ) : state === 'error' ? (
+                          <span className="cat-bad">{stateOf(server)}</span>
+                        ) : (
+                          stateOf(server)
+                        )}
+                      </small>
+                    </span>
+                    <span className="cat-row-actions">
+                      {server.needsSignIn && server.enabled && (
+                        <button type="button" className="btn primary" disabled={Boolean(busy)} onClick={() => void signIn(server.id)}>
+                          Sign in
+                        </button>
+                      )}
+                      <button type="button" className="cat-icon-btn" disabled={Boolean(busy) || !server.enabled} aria-label={`Check ${server.name}`} title="Check" onClick={() => void change(server.id, `/${server.id}/test`, 'POST')}>
+                        <RefreshCw className={busy === server.id ? 'cat-spin' : undefined} />
+                      </button>
+                      <button
+                        type="button"
+                        className="cat-icon-btn"
+                        data-danger
+                        disabled={Boolean(busy)}
+                        aria-label={`Remove ${server.name}`}
+                        title="Remove"
+                        onClick={() => void sure(`Remove ${server.name} and its keys?`, 'Remove').then((yes) => yes && change(server.id, `/${server.id}`, 'DELETE'))}
+                      >
+                        <Trash2 />
+                      </button>
+                      <input type="checkbox" role="switch" aria-label={`Use ${server.name}`} checked={server.enabled} onChange={() => void change('', `/${server.id}`, 'PATCH', { enabled: !server.enabled })} />
+                    </span>
+                  </div>
+                  {signing?.id === server.id && (
+                    <p className="cat-callout" data-tone="ember">
+                      Finish signing in in your browser.{' '}
+                      <a className="link" href={signing.page} target="_blank" rel="noreferrer">
+                        Open the page again
+                      </a>
+                    </p>
                   )}
-                  <button
-                    type="button"
-                    className="link"
-                    disabled={Boolean(busy) || !server.enabled}
-                    onClick={() => void change(server.id, `/${server.id}/test`, 'POST')}
-                  >
-                    Check
-                  </button>
-                  <button
-                    type="button"
-                    className="link"
-                    disabled={Boolean(busy)}
-                    onClick={() => void sure(`Remove ${server.name} and its keys?`, 'Remove').then((yes) => yes && change(server.id, `/${server.id}`, 'DELETE'))}
-                  >
-                    Remove
-                  </button>
-                  <input
-                    type="checkbox"
-                    role="switch"
-                    aria-label={`Use ${server.name}`}
-                    checked={server.enabled}
-                    onChange={() => void change('', `/${server.id}`, 'PATCH', { enabled: !server.enabled })}
-                  />
-                </span>
-              </div>
-              {signing?.id === server.id && (
-                <p className="note">
-                  Finish signing in in your browser.{' '}
-                  <a className="link" href={signing.page} target="_blank" rel="noreferrer">
-                    Open the page again
-                  </a>
-                </p>
-              )}
-              <details>
-                <summary>{server.allowed?.length ? `Details · ${server.allowed.length} allowed without asking` : 'Details'}</summary>
-                <code>{server.url ?? [server.command, ...(server.args ?? [])].join(' ')}</code>
-                {Boolean(server.keyNames?.length) && <p>Saved keys: {server.keyNames!.join(', ')}</p>}
-                <ul>
-                  {server.tools?.map((tool) => {
-                    const allowed = server.allowed?.includes(tool.name) ?? false;
-                    return (
-                      <li key={tool.name}>
-                        <span>
-                          {tool.title ?? tool.name}
-                          {tool.description && <small>{tool.description}</small>}
-                        </span>
-                        <select
-                          aria-label={`${tool.title ?? tool.name}: ask first?`}
-                          value={allowed ? 'always' : 'ask'}
-                          onChange={(event) =>
-                            void change('', `/${server.id}`, 'PATCH', {
-                              allowed: [...(server.allowed ?? []).filter((name) => name !== tool.name), ...(event.target.value === 'always' ? [tool.name] : [])],
-                            })
-                          }
-                        >
-                          <option value="ask">Ask first</option>
-                          <option value="always">Always allow</option>
-                        </select>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </details>
-            </li>
-          ))}
-        </ul>
+                  <details className="cat-read">
+                    <summary>{server.allowed?.length ? `Details, ${server.allowed.length} allowed without asking` : 'Details'}</summary>
+                    <code className="cat-code">{server.url ?? [server.command, ...(server.args ?? [])].join(' ')}</code>
+                    {Boolean(server.keyNames?.length) && <p className="cat-panel-text">Saved keys: {server.keyNames!.join(', ')}</p>}
+                    <ul className="cat-tools">
+                      {server.tools?.map((tool) => {
+                        const allowed = server.allowed?.includes(tool.name) ?? false;
+                        return (
+                          <li key={tool.name}>
+                            <span>
+                              {tool.title ?? tool.name}
+                              {tool.description && <small>{tool.description}</small>}
+                            </span>
+                            <select
+                              className="cat-select"
+                              aria-label={`${tool.title ?? tool.name}: ask first?`}
+                              value={allowed ? 'always' : 'ask'}
+                              onChange={(event) =>
+                                void change('', `/${server.id}`, 'PATCH', {
+                                  allowed: [...(server.allowed ?? []).filter((name) => name !== tool.name), ...(event.target.value === 'always' ? [tool.name] : [])],
+                                })
+                              }
+                            >
+                              <option value="ask">Ask first</option>
+                              <option value="always">Always allow</option>
+                            </select>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </details>
+                </li>
+              );
+            })}
+          </ul>
+        </Section>
       )}
 
-      <h3>From your other apps</h3>
-      {found === null ? (
-        <p className="muted found">
-          Import existing MCP connectors already configured on this device.
-          <button type="button" className="btn" disabled={busy === 'find'} onClick={() => void run('find', async () => setFound(await api.findConnectors()))}>
-            Look for them
-          </button>
-        </p>
-      ) : found.length ? (
-        <ul className="connections">
-          {found.map((item) => (
-            <li key={item.target}>
-              <span>
-                {item.name}
-                <small>
-                  {item.app} · {item.target}
-                </small>
-              </span>
-              <button type="button" className="btn" disabled={Boolean(busy)} onClick={() => bring(item)}>
-                {busy === item.target ? 'Adding…' : 'Add'}
-              </button>
-            </li>
+      <Section
+        title="From your other apps"
+        note={found === null ? 'Bring in connectors already set up in other apps on this computer.' : undefined}
+        action={
+          found === null && (
+            <button type="button" className="btn" disabled={busy === 'find'} onClick={() => void run('find', async () => setFound(await api.findConnectors()))}>
+              {busy === 'find' ? <Loader2 className="cat-spin" /> : <Search />}
+              Look for them
+            </button>
+          )
+        }
+      >
+        {found !== null &&
+          (found.length ? (
+            <ul className="cat-rows">
+              {found.map((item) => (
+                <li key={item.target} className="cat-row">
+                  <div className="cat-row-main">
+                    <LogoTile of={[item.name, item.target]} size="m" fallback={<Plug />} />
+                    <span className="cat-row-name">
+                      <b>{item.name}</b>
+                      <small className="cat-facts">
+                        <span>{item.app}</span>
+                        <span className="cat-mono">{item.target}</span>
+                      </small>
+                    </span>
+                    <span className="cat-row-actions">
+                      <button type="button" className="btn" disabled={Boolean(busy)} onClick={() => bring(item)}>
+                        {busy === item.target ? 'Adding…' : 'Add'}
+                      </button>
+                    </span>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <Note>No other connectors were found in those apps.</Note>
           ))}
-        </ul>
-      ) : (
-        <p className="muted">No other connectors were found in those apps.</p>
-      )}
+      </Section>
 
-      <h3>Add more</h3>
-      <form className="ext-bar" onSubmit={search}>
-        <input
-          type="search"
-          aria-label="Search connectors"
+      <Section title="Add more">
+        <SearchField
+          label="Search connectors"
           placeholder="Search by app or by what it does"
           value={query}
-          onChange={(event) => {
-            setQuery(event.target.value);
+          onChange={(value) => {
+            setQuery(value);
             setOnline(null);
           }}
-        />
-        <button className="btn" disabled={busy === 'search' || words.length < 2}>
-          {busy === 'search' ? <Loader2 className="animate-spin" /> : <Search />}
-          Search online
-        </button>
-      </form>
-      <div className="chips" role="group" aria-label="Kind of connector">
-        {['', ...CONNECTOR_GROUPS].map((name) => (
-          <button key={name} type="button" aria-pressed={group === name} onClick={() => setGroup(name)}>
-            {name || 'All'}
+          onSubmit={() => {
+            const wanted = query.trim();
+            if (wanted.length > 1) void run('search', async () => setOnline({ query: wanted, list: await api.searchConnectors(wanted) }));
+          }}
+        >
+          <button className="btn" disabled={busy === 'search' || words.length < 2}>
+            {busy === 'search' ? <Loader2 className="cat-spin" /> : <Search />}
+            Search online
           </button>
-        ))}
-      </div>
-      {suggestions.length > 0 ? cards(suggestions) : !online && <p className="muted">Nothing here matches. Press Search online to look in the public directory.</p>}
+        </SearchField>
+        <Pills label="Kind of connector" items={['', ...CONNECTOR_GROUPS].map((name) => ({ id: name, label: name || 'All' }))} value={group} onChange={setGroup} />
+        {suggestions.length > 0 ? cards(suggestions) : !online && <Note>Nothing here matches. Press Search online to look in the public directory.</Note>}
+      </Section>
       {online && (
-        <>
-          <h3>From the public directory</h3>
-          <p className="muted">
-            {online.list.length
-              ? 'Anyone can publish here, and U1 has not checked these. Look at who made one before you add it.'
-              : `No matching connectors found for “${online.query}”.`}
-          </p>
+        <Section
+          title="From the public directory"
+          note={online.list.length ? 'Anyone can publish here, and U1 has not checked these. Look at who made one before you add it.' : `No matching connectors found for “${online.query}”.`}
+        >
           {cards(online.list.filter((item) => !SUGGESTED_CONNECTORS.some((known) => known.target === item.target)))}
-        </>
+        </Section>
       )}
     </>
   );

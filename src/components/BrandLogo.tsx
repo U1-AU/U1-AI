@@ -1071,7 +1071,7 @@ export function BrandLogo({ id, name, size = 22, className }: BrandLogoProps) {
             fontSize={fallback.initials.length > 1 ? '9.8' : '11.5'}
             fontWeight="700"
             letterSpacing="-0.03em"
-            fontFamily="-apple-system, BlinkMacSystemFont, 'Inter Variable', system-ui, sans-serif"
+            fontFamily="-apple-system, BlinkMacSystemFont, 'Geist Variable', system-ui, sans-serif"
           >
             {fallback.initials}
           </text>
