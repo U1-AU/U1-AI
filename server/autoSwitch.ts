@@ -47,6 +47,12 @@ const CHAT_STRONG_PATTERNS: RegExp[] = [
 ];
 
 const CODING_MODEL_PATTERNS: Array<{ pattern: RegExp; bonus: number }> = [
+  // Newer families first (Wave 17), so the strongest connected model wins a coding job.
+  { pattern: /claude.*(opus|sonnet).*[45]|claude-(opus|sonnet)-[45]/i, bonus: 40 },
+  { pattern: /gpt-5(?!.*(mini|nano))|gpt-5.*codex/i, bonus: 39 },
+  { pattern: /gemini-3.*pro/i, bonus: 37 },
+  { pattern: /qwen3-?coder/i, bonus: 36 },
+  { pattern: /kimi-k2|glm-4\.[5-9]|gpt-oss-120b/i, bonus: 31 },
   { pattern: /qwen[\d.]*-?coder/i, bonus: 35 },
   { pattern: /deepseek-coder/i, bonus: 34 },
   { pattern: /codestral/i, bonus: 33 },
@@ -62,6 +68,11 @@ const CODING_MODEL_PATTERNS: Array<{ pattern: RegExp; bonus: number }> = [
 ];
 
 const CHAT_MODEL_PATTERNS: Array<{ pattern: RegExp; bonus: number }> = [
+  { pattern: /claude.*(opus|sonnet).*[45]|claude-(opus|sonnet)-[45]/i, bonus: 38 },
+  { pattern: /gpt-5(?!.*(nano|codex))/i, bonus: 37 },
+  { pattern: /gemini-3/i, bonus: 36 },
+  { pattern: /gemma-?4|llama-?4|qwen3\.5/i, bonus: 33 },
+  { pattern: /gpt-oss|kimi-k2|deepseek-v3\.[1-9]/i, bonus: 30 },
   { pattern: /gemma3/i, bonus: 32 },
   { pattern: /llama3\.3|llama3\.2|llama3\.1/i, bonus: 31 },
   { pattern: /grok-3/i, bonus: 30 },

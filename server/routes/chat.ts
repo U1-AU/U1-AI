@@ -22,6 +22,8 @@ import { executeToolRecord } from '../agent.js';
 import { isLocalOnly, settingsFor } from '../limits.js';
 import { answer, makeTitleFromPrompt, newAnswer, streamTurn, turns } from '../answers.js';
 import { decideAutoSwitch, summarizeBrainLearning } from '../autoSwitch.js';
+import { NO_PICTURE_MAKER, pickPictureMaker, wantsPicture } from '../everydayIntent.js';
+import { imageMakers } from '../images.js';
 import { buildCustomBotFromPrompt, detectBotCreationIntent } from '../botBuilder.js';
 import { listInstalledModels } from '../providers.js';
 
@@ -189,7 +191,15 @@ router.post('/api/chat/stream', async (req: Request, res: Response) => {
     }
   }
 
-  const { image, askModel: askedModel } = parsed.data;
+  const { askModel: askedModel } = parsed.data;
+  let image = parsed.data.image;
+  // "Make me a photo of ..." typed in the chat box answers with a picture, as in ChatGPT and Claude.
+  let pictureNote: string | undefined;
+  if (!image && !askedModel && !parsed.data.retry && parsed.data.content && wantsPicture(parsed.data.content, Boolean(parsed.data.attachments?.some((a) => a.kind === 'image')))) {
+    const picked = pickPictureMaker(await imageMakers().catch(() => []));
+    if (picked) image = picked;
+    else pictureNote = NO_PICTURE_MAKER;
+  }
   const research = parsed.data.research && !image ? true : undefined;
 
   let autoSwitchDecision: ReturnType<typeof decideAutoSwitch> | undefined;
@@ -242,6 +252,7 @@ router.post('/api/chat/stream', async (req: Request, res: Response) => {
     };
     const statusParts: string[] = [];
     if (builtBotResult) statusParts.push(builtBotResult.summary);
+    if (pictureNote) statusParts.push(pictureNote);
     if (autoSwitchDecision && (autoSwitchDecision.modeSwitched || autoSwitchDecision.modelSwitched)) {
       statusParts.push(autoSwitchDecision.reason);
     }
