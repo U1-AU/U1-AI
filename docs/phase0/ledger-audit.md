@@ -8,8 +8,8 @@ The traceability ledger lists 646 requirements. This audit sorts each one by the
 
 | Evidence | All | P0 |
 | --- | ---: | ---: |
-| A test names this requirement | 39 | 28 |
-| Covered only by a broad test file shared with other requirements | 521 | 18 |
+| A test names this requirement | 57 | 46 |
+| Covered only by a broad test file shared with other requirements | 503 | 0 |
 | Only documentation or configuration is listed as the implementation | 42 | 10 |
 | Software bridge or simulation; a real device has not been connected | 20 | 0 |
 | Readiness logic only; needs an outside account, review or approval | 24 | 1 |
@@ -33,29 +33,11 @@ None. Every listed file exists and is loaded by the app, and no implemented requ
 | U1-0002 | Execution mandate | docs-only | 51 |
 | U1-0003 | Repository audit | docs-only | 51 |
 | U1-0005 | Feature registry | docs-only | 51 |
-| U1-0006 | Shared architecture | shared-test | 123 |
-| U1-0007 | Everyday conversation | shared-test | 6 |
-| U1-0017 | Startup | shared-test | 3 |
-| U1-0035 | Chat | shared-test | 6 |
-| U1-0054 | Coding agent | shared-test | 6 |
 | U1-0055 | Environment setup | docs-only | 51 |
-| U1-0107 | Hooks | shared-test | 123 |
-| U1-0111 | Zero trust | shared-test | 123 |
-| U1-0112 | Security standards | shared-test | 123 |
 | U1-0118 | Mobile security | needs-outside-approval | 25 |
-| U1-0119 | Tamper resistance | shared-test | 123 |
-| U1-0120 | Model supply chain | shared-test | 123 |
-| U1-0128 | GitHub security | shared-test | 123 |
-| U1-0134 | Memory security | shared-test | 123 |
-| U1-0139 | Monitoring | shared-test | 123 |
-| U1-0162 | Recovery | shared-test | 123 |
 | U1-0184 | Testing | docs-only | 51 |
 | U1-0190 | CI CD | docs-only | 51 |
 | U1-0191 | Permanent documentation | docs-only | 51 |
 | U1-0192 | Release gates | docs-only | 51 |
 | U1-0637 | Inventory actual HEAD, dirty files, branches, prompt logs, open PRs, local check | docs-only | 51 |
-| U1-0638 | Fix local startup and browser preview | shared-test | 123 |
-| U1-0640 | Audit dependency lockfile, Electron isolation, IPC allowlists, CSP, SSRF, path t | shared-test | 123 |
-| U1-0643 | Preserve and test chat, response comparison, projects, Git checkpoints, approval | shared-test | 6 |
 | U1-0644 | Run npm ci, npm run typecheck, npm test, npm run build and real desktop/browser  | docs-only | 51 |
-| U1-0645 | Follow AGENTS | shared-test | 11 |
