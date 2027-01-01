@@ -49,3 +49,24 @@ test('smart routing prefers the newest strong model that is connected', async ()
   const chat = decideAutoSwitch({ content: 'explain how tides work', currentModel: 'qwen2.5:7b', currentMode: 'chat', availableModels, modelStats: [], enabled: true } as never);
   assert.equal(chat.toModel, 'claude-sonnet-4-5');
 });
+
+test('website requests go to the coding agent in a new project folder', async () => {
+  const { wantsWebsite, websiteFolderName } = await import('../server/everydayIntent.ts');
+  const { classifyPromptIntent } = await import('../server/autoSwitch.ts');
+  for (const t of ['make me a website for my cafe', 'Build a landing page for U1 AI', 'create a portfolio site with animations']) {
+    assert.equal(wantsWebsite(t), true, t);
+    assert.equal(classifyPromptIntent(t).intent, 'code', t);
+  }
+  for (const t of ['what is the best website builder?', 'summarise this website', 'tell me about the history of the web'])
+    assert.equal(wantsWebsite(t), false, t);
+  const name = websiteFolderName("make me a website for my cafe's menu", new Date('2027-01-02T00:00:00Z'));
+  assert.equal(name, 'cafe-s-menu-2027-01-02');
+  assert.doesNotMatch(websiteFolderName('build a site for ../../etc'), /\.\.|\//);
+});
+
+test('a picture for a website stays a picture request', async () => {
+  const { readFileSync } = await import('node:fs');
+  const src = readFileSync(new URL('../server/routes/chat.ts', import.meta.url), 'utf8');
+  assert.ok(src.includes('wantsWebsite(parsed.data.content) && !wantsPicture(parsed.data.content)'));
+  assert.equal(wantsPicture('make a logo for my website'), true);
+});

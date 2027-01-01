@@ -1,5 +1,8 @@
 import { planAllows } from '../context.js';
 import crypto from 'node:crypto';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import express, { type Request, type Response } from 'express';
 import { z } from 'zod';
 import type {
@@ -22,7 +25,7 @@ import { executeToolRecord } from '../agent.js';
 import { isLocalOnly, settingsFor } from '../limits.js';
 import { answer, makeTitleFromPrompt, newAnswer, streamTurn, turns } from '../answers.js';
 import { decideAutoSwitch, summarizeBrainLearning } from '../autoSwitch.js';
-import { NO_PICTURE_MAKER, pickPictureMaker, wantsPicture } from '../everydayIntent.js';
+import { NO_PICTURE_MAKER, pickPictureMaker, wantsPicture, WEBSITE_BRIEF, wantsWebsite, websiteFolderName } from '../everydayIntent.js';
 import { imageMakers } from '../images.js';
 import { buildCustomBotFromPrompt, detectBotCreationIntent } from '../botBuilder.js';
 import { listInstalledModels } from '../providers.js';
@@ -193,6 +196,20 @@ router.post('/api/chat/stream', async (req: Request, res: Response) => {
 
   const { askModel: askedModel } = parsed.data;
   let image = parsed.data.image;
+  // "Make me a website for ..." with no project folder gets its own new folder, so the coding agent can build it.
+  let websiteNote: string | undefined;
+  if (!conv.workspacePath && !askedModel && !parsed.data.image && !parsed.data.retry && parsed.data.content && wantsWebsite(parsed.data.content) && !wantsPicture(parsed.data.content)) {
+    try {
+      const dir = path.join(os.homedir(), 'Documents', 'U1 Projects', websiteFolderName(parsed.data.content));
+      fs.mkdirSync(dir, { recursive: true });
+      conv.workspacePath = validateWorkspaceRoot(dir);
+      conv.autoEdits = conv.autoRun = false;
+      if (conv.mode === 'chat') conv.mode = 'agent';
+      websiteNote = `Building your website in Documents › U1 Projects › ${path.basename(dir)}`;
+    } catch {
+      // Without a folder, the chat still answers with the code.
+    }
+  }
   // "Make me a photo of ..." typed in the chat box answers with a picture, as in ChatGPT and Claude.
   let pictureNote: string | undefined;
   if (!image && !askedModel && !parsed.data.retry && parsed.data.content && wantsPicture(parsed.data.content, Boolean(parsed.data.attachments?.some((a) => a.kind === 'image')))) {
@@ -253,6 +270,7 @@ router.post('/api/chat/stream', async (req: Request, res: Response) => {
     const statusParts: string[] = [];
     if (builtBotResult) statusParts.push(builtBotResult.summary);
     if (pictureNote) statusParts.push(pictureNote);
+    if (websiteNote) statusParts.push(websiteNote);
     if (autoSwitchDecision && (autoSwitchDecision.modeSwitched || autoSwitchDecision.modelSwitched)) {
       statusParts.push(autoSwitchDecision.reason);
     }
@@ -278,7 +296,7 @@ router.post('/api/chat/stream', async (req: Request, res: Response) => {
   turns.start(conversation.id, image?.maker ?? assistantMessage.askedModel ?? conversation.model, async (emit, signal) => {
     await answer(conversation, assistantMessage, emit, signal, {
       titleUpdated,
-      superpowerPrompt: parsed.data.superpowerPrompt,
+      superpowerPrompt: websiteNote ? [parsed.data.superpowerPrompt, WEBSITE_BRIEF].filter(Boolean).join('\n\n') : parsed.data.superpowerPrompt,
       webResearch: parsed.data.webResearch ?? (builtBotResult ? !settings.blockOutside : settings.webResearchEnabled),
       selfCritique: parsed.data.selfCritique ?? settings.selfCritiqueEnabled,
     });

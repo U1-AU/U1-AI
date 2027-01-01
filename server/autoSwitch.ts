@@ -141,7 +141,7 @@ export function classifyPromptIntent(content: string): {
   }
 
   // Actionable job verbs paired with workspace/file/app targets strongly indicate a coding job.
-  if (/\b(build|create|add|update|edit|change|remove|fix|run|test|install)\b.+\b(app|feature|button|page|tab|server|route|file|component|bug|error|code|repo|project|test|database|api)\b/i.test(text)) {
+  if (/\b(build|create|make|add|update|edit|change|remove|fix|run|test|install)\b.+\b(app|feature|button|page|tab|server|route|file|component|bug|error|code|repo|project|test|database|api|website|site|landing page|webpage)\b/i.test(text)) {
     codeScore += 3;
     matchedSignals.push('project-job');
   }

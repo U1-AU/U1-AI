@@ -31,3 +31,25 @@ export function pickPictureMaker(makers: ImageMaker[]): ImageRequest | undefined
 
 export const NO_PICTURE_MAKER =
   'To make pictures, add an OpenAI key under Models → Cloud, or open Draw Things or Stable Diffusion on this Mac. Then ask again.';
+
+const SITE = /\b(website|web site|site|landing page|home ?page|web page|webpage|portfolio|online store|web app)\b/i;
+const BUILD = /\b(make|build|create|design|code|generate|set up|give me|spin up)\b/i;
+
+/** "Make me a website for my cafe" asks for files to be made, so it goes to the coding agent. */
+export function wantsWebsite(text: string): boolean {
+  const t = text.trim();
+  if (!t || t.length > 4000) return false;
+  if (/\b(what|which|how|why|recommend|best|compare)\b.{0,40}\b(website|site)s?\b.*\?$/i.test(t)) return false;
+  return BUILD.test(t) && SITE.test(t);
+}
+
+/** A short, safe folder name for a new website, taken from the request. */
+export function websiteFolderName(text: string, now = new Date()): string {
+  const about = text.match(/\bfor\s+(?:my\s+|a\s+|an\s+|the\s+)?([a-z0-9][a-z0-9 '&-]{1,40})/i)?.[1] ?? 'website';
+  const slug = about.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 32) || 'website';
+  const stamp = now.toISOString().slice(0, 10);
+  return `${slug}-${stamp}`;
+}
+
+export const WEBSITE_BRIEF =
+  'Build this as a complete, modern website in this folder: an index.html with its own CSS and JavaScript files, responsive on phones, with smooth animation and no outside tracking. When it is done, say which file to open to see it.';
