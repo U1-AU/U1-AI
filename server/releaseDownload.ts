@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import { listStageReceipts, reclaimMissingStageReceipts, writeStageReceipt, discardFailedStage, MAX_STAGE_RECORDS } from './releaseStageRecords.js';
 
 export interface MacDmgAsset { commit:string; arch:'x64'|'arm64'; assetId:number; name:string; size:number; digest:string; }
 export interface StagedMacUpdate extends MacDmgAsset { id:string; file:string; }
@@ -94,23 +95,31 @@ export async function stageVerifiedDmg(root:string,asset:MacDmgAsset,deps:Downlo
  ensureAllowed(deps.allowed);
  if(!validAsset(asset))throw new Error('Invalid Mac release asset.');
  root=stageRoot(root);
+ const existing=listStageReceipts(root);
+ reclaimMissingStageReceipts(root,existing.records);
+ const retained=listStageReceipts(root);
+ if(retained.incomplete||retained.records.length+retained.untracked>=MAX_STAGE_RECORDS)throw new Error('Too many retained updates. Move or remove old verified downloads yourself before downloading another.');
  const stats=fs.statfsSync(root);
  if(stats.bavail*stats.bsize<asset.size+32*1024*1024)throw new Error('Not enough free space for the verified update.');
  const dir=fs.mkdtempSync(path.join(root,'verified-update-'));fs.chmodSync(dir,0o700);
- const directoryIdentity=fs.lstatSync(dir);
+ const directoryIdentity=fs.lstatSync(dir,{bigint:true});
  const file=path.join(dir,asset.name);
  const id=crypto.randomUUID();
+ const result={...asset,id,file};
+ let fileIdentity:fs.Stats|undefined;
  let ready=false;
  const controller=new AbortController();
  const signal=AbortSignal.any([controller.signal,AbortSignal.timeout(10*60_000)]);
  const watch=setInterval(()=>{try{ensureAllowed(deps.allowed);}catch{controller.abort(new Error('Outside connections were blocked.'));}},250);watch.unref();
  try{
+  writeStageReceipt(root,result,'pending','pending');
   const response=await download(asset,deps,signal);
   const reader=response.body!.getReader();
   let fd:number|undefined;
   const hash=crypto.createHash('sha256'); let total=0;
   try{
    fd=fs.openSync(file,fs.constants.O_WRONLY|fs.constants.O_CREAT|fs.constants.O_EXCL|(fs.constants.O_NOFOLLOW??0),0o600);
+   fileIdentity=fs.fstatSync(fd);
    for(;;){
     ensureAllowed(deps.allowed);
     const block=await reader.read(); if(block.done)break;
@@ -122,16 +131,16 @@ export async function stageVerifiedDmg(root:string,asset:MacDmgAsset,deps:Downlo
    if('sha256:'+hash.digest('hex')!==asset.digest)throw new Error('Release checksum mismatch; nothing was prepared.');
    fs.fsyncSync(fd);
   }finally{if(fd!==undefined)fs.closeSync(fd);await reader.cancel().catch(()=>{});}
-  const result={...asset,id,file};
   await verifyStagedDmg(root,result);
   ensureAllowed(deps.allowed);
   await deps.quarantine(file);
   await verifyStagedDmg(root,result);
+  writeStageReceipt(root,result,'verified','pending');
   ready=true;
   return result;
  }finally{
   clearInterval(watch);controller.abort();
-  if(!ready)try{const st=fs.lstatSync(dir);if(st.isDirectory()&&!st.isSymbolicLink()&&st.dev===directoryIdentity.dev&&st.ino===directoryIdentity.ino&&fs.realpathSync(dir)===dir&&path.dirname(dir)===root)fs.rmSync(dir,{recursive:true,force:true});}catch{/* Never clean an unverified or replaced staging path. */}
+  if(!ready)discardFailedStage(root,result,directoryIdentity,fileIdentity);
  }
 }
 
