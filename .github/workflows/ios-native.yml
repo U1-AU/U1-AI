@@ -33,6 +33,12 @@ jobs:
           test -f "$app/U1AICompanion"
           plutil -lint "$app/Info.plist"
           xcrun vtool -show-build "$app/U1AICompanion" | grep -i IOSSIMULATOR
+          widget="$app/PlugIns/U1QuickLaunchWidget.appex"
+          test -f "$widget/U1QuickLaunchWidget"
+          test -f "$widget/Assets.car"
+          plutil -lint "$widget/Info.plist"
+          test "$(plutil -extract NSExtension.NSExtensionPointIdentifier raw "$widget/Info.plist")" = "com.apple.widgetkit-extension"
+          xcrun vtool -show-build "$widget/U1QuickLaunchWidget" | grep -i IOSSIMULATOR
           mkdir -p "$RUNNER_TEMP/u1-ios-preview"
           ditto -c -k --keepParent "$app" "$RUNNER_TEMP/u1-ios-preview/U1-AI-iOS-simulator.zip"
           (cd "$RUNNER_TEMP/u1-ios-preview" && shasum -a 256 U1-AI-iOS-simulator.zip > U1-AI-iOS-simulator.zip.sha256)
