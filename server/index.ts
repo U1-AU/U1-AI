@@ -58,6 +58,7 @@ import path from 'node:path';
 import express from 'express';
 import { store } from './store.js';
 import { getHardwareProfile } from './system.js';
+import { ensureFirstBenchmark } from './firstBenchmark.js';
 import { runAutoUpdatePass } from './updates.js';
 import { runDiscoveryScan } from './evolution.js';
 import {
@@ -224,6 +225,9 @@ app.locals.server = app.listen(PORT, HOST, (error) => {
   console.log(`\nU1 AI is running. The app opens it by itself. For a browser, run: node u1.mjs open`);
   console.log(`  Hardware: ${hw.modelName} · ${hw.cpuCores} cores · ${Math.round(hw.totalRamBytes / 1024 ** 3)} GB RAM`);
   console.log(`  Security: Bound strictly to ${HOST} (workspace access OFF by default)\n`);
+
+  // First launch: short local-only sample, outside the initial startup path.
+  setTimeout(() => { try {ensureFirstBenchmark();} catch {console.warn('First-launch benchmark unavailable; see System settings.');} }, 3000).unref();
 
   // Safe background model update check (runs quietly shortly after startup, then every 12h)
   setTimeout(() => {

@@ -33,6 +33,16 @@ try {
   assert.ok(healthy, 'Local test server did not start');
   const response = await fetch(`${base}/api/settings`, { method: 'PATCH', headers, body: JSON.stringify({ setupDone: true, dailyChecks: false, morningSummary: true, blockOutside: true, reduceMotion: true, theme: 'dark' }) });
   assert.ok(response.ok, 'Could not prepare isolated profile');
+  let benchmark;
+  for (let attempt=0;attempt<40;attempt++) {
+    const report=await fetch(`${base}/api/system/first-benchmark`,{headers});
+    if (report.ok) {benchmark=await report.json();break;}
+    await new Promise(resolve=>setTimeout(resolve,250));
+  }
+  assert.ok(benchmark?.cpuHashMiBPerSecond>0,'First launch did not automatically save a measured benchmark');
+  assert.equal(benchmark.modelInference,'not-measured');
+  assert.doesNotMatch(JSON.stringify(benchmark),/hostname|serialNumber|workspacePath|apiKey/i);
+  console.log('First-launch local benchmark saved automatically');
   console.log('Isolated fixture ready');
   browser = await chromium.launch({ headless: true, ...(process.env.U1_BROWSER_EXECUTABLE ? { executablePath: process.env.U1_BROWSER_EXECUTABLE, args: ['--no-sandbox', '--disable-dev-shm-usage', '--no-zygote', '--in-process-gpu', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] } : {}) });
   console.log('Browser launched');

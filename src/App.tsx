@@ -613,6 +613,19 @@ export default function App() {
     pushToast(text, 'info', () => openDock('inbox'));
   }, [briefing?.id]);
 
+  const firstBenchmark = telemetry?.firstBenchmark;
+  useEffect(() => {
+    if (!firstBenchmark) return;
+    const key = 'u1:first-benchmark-seen';
+    try {
+      if (localStorage.getItem(key) === String(firstBenchmark.at)) return;
+      localStorage.setItem(key,String(firstBenchmark.at));
+    } catch { return; }
+    const text='Your first-launch benchmark is ready in System. Export it to share the measurements.';
+    pushToast(text,'info',()=>openDock('system'));
+    notify('U1 benchmark ready',text,()=>openDock('system'));
+  },[firstBenchmark?.at]);
+
   // Less motion on battery, and while a model on this computer needs the processor.
   const calm =
     telemetry?.thermal?.powerSource === 'Battery' || Object.values(turns).some((turn) => turn.state === 'running' && !isOnline(turn.model)) || tasks.some((task) => task.running);

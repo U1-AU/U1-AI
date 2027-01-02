@@ -915,6 +915,7 @@ export interface HardwareProfile {
 }
 
 export interface SystemTelemetry {
+  firstBenchmark?: import('./firstBenchmark.js').FirstLaunchBenchmark;
   /** The latest outside connection that succeeded */
   lastOutside?: { host: string; purpose: string };
   /** News about U1 itself, such as a tested update */

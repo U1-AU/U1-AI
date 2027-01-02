@@ -17,6 +17,7 @@ import {
     checkEngineHealth
 } from '../providers.js';
 import { getBuildInfo } from '../updates.js';
+import { ensureFirstBenchmark, readFirstBenchmark } from '../firstBenchmark.js';
 import {
     getSecurityPosture
 } from '../security.js';
@@ -79,6 +80,17 @@ router.get('/api/state', (_req, res) => {
   });
 });
 
+router.get('/api/system/first-benchmark', (req,res) => {
+  const report=readFirstBenchmark();
+  if (!report) {res.status(404).json({error:'The first-launch benchmark is not ready yet.'});return;}
+  if (req.query.download==='1') res.attachment('u1-first-launch-benchmark.json');
+  res.setHeader('Cache-Control','no-store').json(report);
+});
+router.post('/api/system/first-benchmark', (_req,res) => {
+  try {res.json(ensureFirstBenchmark());}
+  catch {res.status(503).json({error:'The benchmark could not be saved.'});}
+});
+
 router.get('/api/build-info', (_req, res) => {
   res.json(getBuildInfo(store.getProjectRoot()));
 });
@@ -95,6 +107,7 @@ router.get('/api/telemetry', async (_req, res) => {
       lastOutside: listConnections().find((entry) => entry.result === 'ok'),
     }),
     upkeep: notice(),
+    firstBenchmark:readFirstBenchmark()??undefined,
   } satisfies SystemTelemetry);
 });
 

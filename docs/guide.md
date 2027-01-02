@@ -76,6 +76,10 @@ Choose **Ask before each step** or **Full access**. With full access U1 still as
 
 What a page or an app says is information for U1, not an order. A page can still try to mislead a model, so stay with Ask before each step on sites that you don't know. Pictures of your screen go to a cloud model only if you allow that in Settings. Connector programs run with your own rights, so add only those of makers that you trust.
 
+## First launch benchmark
+
+U1 automatically measures a short local CPU sample, memory and available storage after the first launch. It saves a privacy-minimized report and workload recommendation in System, without changing settings or contacting external services. Actual AI-model inference must be measured separately after a model is installed. Export the JSON report from System to share with your support assistant.
+
 ## Pictures
 
 Type `/image`, or describe a picture and press *Make this as a picture*. Choose who makes it, its shape and its quality. *Change* starts a new picture from one you have. All pictures are in Library.
