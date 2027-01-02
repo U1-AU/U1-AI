@@ -29,9 +29,14 @@ func trust(_ host: String, date: Date? = nil) -> SecTrust {
     if let date = date { precondition(SecTrustSetVerifyDate(trust!, date as CFDate) == errSecSuccess) }
     return trust!
 }
-precondition(MobilePolicy.validate(trust("192.168.1.20"), host: "192.168.1.20", pin: pin))
+let validTrust = trust("192.168.1.20")
+if !MobilePolicy.validate(validTrust, host: "192.168.1.20", pin: pin) {
+    var error: CFError?
+    _ = SecTrustEvaluateWithError(validTrust, &error)
+    fatalError("Pinned TLS certificate rejected: \(String(describing: error)); \(String(describing: SecTrustCopyResult(validTrust)))")
+}
 precondition(!MobilePolicy.validate(trust("192.168.1.21"), host: "192.168.1.21", pin: pin))
 precondition(!MobilePolicy.validate(trust("192.168.1.20"), host: "192.168.1.20", pin: String(repeating: "0", count: 64)))
-let future = Date().addingTimeInterval(2*86400)
+let future = Date().addingTimeInterval(400*86400)
 precondition(!MobilePolicy.validate(trust("192.168.1.20", date: future), host: "192.168.1.20", pin: pin, at: future), "Expired desktop certificate must not be accepted")
 print("Native iOS origin, cookie, exact certificate pin, hostname and expiry tests passed")

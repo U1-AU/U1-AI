@@ -53,7 +53,10 @@ test('a phone needs a code from the computer, and can only do what it is meant f
   assert.equal(on.problem, undefined);
   assert.equal(on.on, true);
   const certificate = fs.readFileSync(path.join(data, 'phone.crt'));
-  assert.equal(on.certificateFingerprint, new X509Certificate(certificate).fingerprint256);
+  const identity = new X509Certificate(certificate);
+  assert.equal(on.certificateFingerprint, identity.fingerprint256);
+  assert.equal(identity.ca, false, 'nearby certificate is a TLS server leaf, not a CA');
+  assert.ok(identity.keyUsage?.includes('1.3.6.1.5.5.7.3.1'), 'desktop certificate has Apple-required server-auth EKU');
   // Normal HTTPS hostname/authentication must work with the desktop certificate as trust anchor.
   const trustedStatus = await new Promise<number>((resolve, reject) => {
     const request = https.get(`https://${nearby}:${phonePort}/phone/view`, { ca: certificate, rejectUnauthorized: true }, (response) => {

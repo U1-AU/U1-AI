@@ -65,7 +65,11 @@ async function certificate(names: string[]) {
     const cert = fs.readFileSync(CERT);
     const known = new crypto.X509Certificate(cert);
     const covers = names.every((name) => (/^[\d.]+$/.test(name) ? known.checkIP(name) : known.checkHost(name)));
-    if (covers && Date.parse(known.validTo) > Date.now() + 7 * 86_400_000) return { cert, key: fs.readFileSync(KEY) };
+    // Apple TLS validation requires an explicit server-auth EKU on modern certificates.
+    // Upgrade older generated certificates once; native phones must verify the new fingerprint.
+    const serverIdentity = known.keyUsage?.includes('1.3.6.1.5.5.7.3.1') && !known.ca;
+    if (covers && serverIdentity && Date.parse(known.validFrom) <= Date.now() &&
+        Date.parse(known.validTo) > Date.now() + 7 * 86_400_000) return { cert, key: fs.readFileSync(KEY) };
   } catch {
     // None yet, or it can't be read.
   }
@@ -77,7 +81,10 @@ async function certificate(names: string[]) {
     const [keyFile, certFile] = [path.join(folder, 'key.pem'), path.join(folder, 'cert.pem')];
     await promisify(execFile)(
       fs.existsSync('/usr/bin/openssl') ? '/usr/bin/openssl' : 'openssl',
-      ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '390', '-subj', '/CN=U1 AI', '-addext', `subjectAltName=${alt}`, '-keyout', keyFile, '-out', certFile],
+      ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-sha256', '-days', '390', '-subj', '/CN=U1 AI',
+        '-addext', `subjectAltName=${alt}`, '-addext', 'basicConstraints=critical,CA:FALSE',
+        '-addext', 'keyUsage=critical,digitalSignature,keyEncipherment', '-addext', 'extendedKeyUsage=serverAuth',
+        '-keyout', keyFile, '-out', certFile],
       { timeout: 30_000 },
     );
     key = fs.readFileSync(keyFile, 'utf8');
