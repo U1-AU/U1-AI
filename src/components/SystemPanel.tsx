@@ -106,6 +106,17 @@ export function SystemPanel({ hardware, telemetry, cpuHistory, speedSamples, mod
         </div>
       </Card>
 
+      <Card title="First-launch benchmark" icon={Gauge}>
+        {telemetry.firstBenchmark ? <>
+          <Items label="First-launch measured results">
+            <Item title="CPU SHA-256 sample" note={telemetry.firstBenchmark.cpuHashMiBPerSecond.toLocaleString()+' MiB/s'} icon={<Cpu />} />
+            <Item title="Memory" note={telemetry.firstBenchmark.memoryGiB+' GiB total · '+telemetry.firstBenchmark.freeMemoryGiB+' GiB free at sample'} icon={<Activity />} />
+            <Item title="Free storage" note={telemetry.firstBenchmark.diskFreeGiB===null?'Unavailable':telemetry.firstBenchmark.diskFreeGiB+' GiB'} icon={<Box />} />
+          </Items>
+          <Note>{telemetry.firstBenchmark.recommendation.summary} No model inference benchmark has been run. The report stays on this computer until you share it.</Note>
+          <a className="btn" href="/api/system/first-benchmark?download=1" download>Export benchmark report</a>
+        </> : <><Note>The local benchmark starts automatically after launch.</Note><button type="button" className="btn" onClick={()=>void fetch('/api/system/first-benchmark',{method:'POST'})}>Generate report</button></>}
+      </Card>
       <Card title="In memory now" icon={Cpu}>
         {runningModels.length ? (
           <Items label="Models in memory">
