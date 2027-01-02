@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
+import { X509Certificate } from 'node:crypto';
 import https from 'node:https';
 import net from 'node:net';
 import os from 'node:os';
@@ -51,6 +52,17 @@ test('a phone needs a code from the computer, and can only do what it is meant f
   const on = await mac('/api/phone', 'POST', { on: true });
   assert.equal(on.problem, undefined);
   assert.equal(on.on, true);
+  const certificate = fs.readFileSync(path.join(data, 'phone.crt'));
+  assert.equal(on.certificateFingerprint, new X509Certificate(certificate).fingerprint256);
+  // Normal HTTPS hostname/authentication must work with the desktop certificate as trust anchor.
+  const trustedStatus = await new Promise<number>((resolve, reject) => {
+    const request = https.get(`https://${nearby}:${phonePort}/phone/view`, { ca: certificate, rejectUnauthorized: true }, (response) => {
+      response.resume();
+      resolve(response.statusCode!);
+    });
+    request.on('error', reject);
+  });
+  assert.equal(trustedStatus, 401, 'certificate verification must succeed but pairing is still required');
   assert.equal(fs.statSync(path.join(data, 'phone.pem')).mode & 0o777, 0o600);
   // An installed companion must start on this listener even before pairing.
   if (fs.existsSync(path.join(root, 'dist', 'phone.html'))) {
@@ -113,6 +125,7 @@ test('a phone needs a code from the computer, and can only do what it is meant f
   assert.equal(device.hash, undefined);
   await mac(`/api/phone/${device.id}`, 'DELETE');
   assert.equal((await phone('/phone/view')).status, 401, 'a removed phone is out at once');
-  await mac('/api/phone', 'POST', { on: false });
+  const off = await mac('/api/phone', 'POST', { on: false });
+  assert.equal(off.certificateFingerprint, undefined);
   await assert.rejects(phone('/phone/view'));
 });

@@ -11,6 +11,8 @@ export interface PhoneState {
   on: boolean;
   /** The addresses to type, best first */
   addresses: string[];
+  /** SHA-256 of the certificate currently served by the nearby phone listener. */
+  certificateFingerprint?: string;
   /** Shown once, for a few minutes */
   code?: { text: string; until: number };
   devices: PhoneDevice[];

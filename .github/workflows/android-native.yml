@@ -1,0 +1,49 @@
+name: Android native companion
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['mobile/android/**','server/phone.ts','shared/phone.ts','src/components/PhoneSettings.tsx','.github/workflows/android-native.yml']
+  pull_request:
+    branches: [main]
+    paths: ['mobile/android/**','server/phone.ts','shared/phone.ts','src/components/PhoneSettings.tsx','.github/workflows/android-native.yml']
+permissions:
+  contents: read
+concurrency:
+  group: android-native-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@0b6dd653ba04f4f93bf581ec31e66cbd7dcb644d # v4
+        with:
+          gradle-version: '8.13'
+          cache-read-only: true
+      - run: bash mobile/android/tests/check.sh
+      - name: Install pinned Android compilation SDK
+        run: bash mobile/android/tests/install-ci-sdk.sh "$RUNNER_TEMP/u1-android-sdk"
+      - name: Compile and lint the native app
+        working-directory: mobile/android
+        run: gradle --no-daemon lintDebug assembleDebug
+      - name: Verify debug APK and checksum
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/u1-android"
+          cp mobile/android/app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/u1-android/U1-AI-Android-companion-debug.apk"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify "$RUNNER_TEMP/u1-android/U1-AI-Android-companion-debug.apk"
+          (cd "$RUNNER_TEMP/u1-android" && sha256sum U1-AI-Android-companion-debug.apk > U1-AI-Android-companion-debug.apk.sha256)
+      - uses: actions/upload-artifact@v7
+        with:
+          name: U1-AI-Android-companion-ci
+          path: ${{ runner.temp }}/u1-android/*
+          if-no-files-found: error
+          retention-days: 7
