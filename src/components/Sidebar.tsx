@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import {
   Archive,
   Box,
+  Bot,
   CalendarClock,
   ChartNoAxesColumn,
   ChevronRight,
@@ -79,6 +80,7 @@ const MORE_KEY = 'u1:sidebar-more';
 
 const NAV = [
   ['companion', 'Companion', Sparkles],
+  ['bots', 'Bots', Bot],
   ['models', 'Models', Box],
   ['plugins', 'Plugins', Puzzle],
 ] as const;

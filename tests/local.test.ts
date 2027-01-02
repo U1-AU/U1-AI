@@ -32,16 +32,18 @@ test('Connections, terminal and races', { timeout: 60000 }, async (t) => {
   const received: any[] = [];
   let seenModels: string[] = [];
   const setupProbes: any[] = [];
+  const deleted: string[] = [];
   const engine = httpServer(async (req, res) => {
     let raw = '';
     for await (const chunk of req) raw += chunk;
     if (req.url === '/moved') return void res.writeHead(302, { Location: 'http://example.com/' }).end();
+    if (req.url === '/api/delete' && req.method === 'DELETE') { deleted.push(JSON.parse(raw).model); return void res.end('{}'); }
     if (req.url === '/api/tags') return void res.end(JSON.stringify({ models: [
       { name: 'good', capabilities: ['completion'] },
       { name: 'bad', capabilities: ['completion'] },
       { name: 'search', capabilities: ['embedding'] },
       { name: 'remote', remote_host: 'https://example.com', capabilities: ['completion'] },
-    ] }));
+    ].filter(m=>!deleted.includes(m.name)) }));
     if (req.url === '/api/generate') {
       const body = JSON.parse(raw);
       setupProbes.push(body);
@@ -164,10 +166,16 @@ test('Connections, terminal and races', { timeout: 60000 }, async (t) => {
     assert.equal((await get('state')).settings.defaultModel, 'good');
   });
 
-  await t.test('U1 exposes search models in inventory and refuses destructive model operations', async () => {
+  await t.test('U1 safely deletes only explicitly confirmed local models and never remote or missing models', async () => {
     const inventory = await get('models');
     assert.ok(inventory.models.some((model: { name: string }) => model.name === 'search'));
-    assert.equal((await send('POST', 'models/delete', { model: 'search' })).status, 405);
+    assert.equal((await send('POST', 'models/delete', { model: 'search' })).status, 400);
+    assert.equal((await send('POST', 'models/delete', { model: 'remote', confirm: 'remote' })).status, 409);
+    assert.equal((await send('POST', 'models/delete', { model: 'missing', confirm: 'missing' })).status, 404);
+    assert.equal(deleted.length,0);
+    assert.equal((await send('POST', 'models/delete', { model: 'search', confirm: 'search' })).status, 200);
+    assert.deepEqual(deleted,['search']);
+    assert.ok(!(await get('models')).models.some((model: { name: string }) => model.name === 'search'));
     assert.equal((await send('DELETE', 'models/search')).status, 405);
     assert.equal((await send('POST', 'models/rename', { source: 'good', destination: 'different' })).status, 405);
   });

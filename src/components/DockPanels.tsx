@@ -190,8 +190,8 @@ export function DockPanels({
       {tab === 'apps' && (
         <LibraryPanel tab={libraryTab} onTab={onLibraryTab} source={studySource} onSourceUsed={onStudySourceUsed} blocked={settings.blockOutside} onOpen={onOpenArtifact} onWrite={onWrite} onMakePicture={onMakePicture} onOpenFolder={onOpenFolder} onToast={onToast} />
       )}
-      {tab === 'plugins' && (
-        <PluginsPanel conversationId={catalogConversationId} allowWebResearch={catalogWebAllowed} key={pluginsTab} firstTab={pluginsTab} library={library} onSettings={onSettings} onUseSkill={onUseSkill} onStartBot={onStartBot} onScheduleBot={onScheduleBot} onToast={onToast} />
+      {(tab === 'plugins' || tab === 'bots') && (
+        <PluginsPanel conversationId={catalogConversationId} allowWebResearch={catalogWebAllowed} key={tab === 'bots' ? 'bots' : pluginsTab} firstTab={tab === 'bots' ? 'bots' : pluginsTab} library={library} onSettings={onSettings} onUseSkill={onUseSkill} onStartBot={onStartBot} onScheduleBot={onScheduleBot} onToast={onToast} />
       )}
       {tab === 'analytics' && <Analytics on={settings.analytics} onSwitch={(on) => void onUpdateSettings({ analytics: on })} models={library.models} onToast={onToast} />}
       {tab === 'system' && (

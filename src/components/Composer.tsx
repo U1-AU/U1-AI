@@ -129,8 +129,7 @@ export function Composer({
     }
   }, [text, draftKey]);
   const [attachments, setAttachments] = useState<AttachmentItem[]>([]);
-  const localAction = allowLocalActions && !attachments.length && !imageMode?.on &&
-    (Boolean(parseRelativeReminder(text.trim())) || detectBotCreationIntent(text.trim()).isBotRequest);
+  const localAction = allowLocalActions && (Boolean(imageMode?.request) || (!imageMode?.on && (asksForImage(text.trim()) || (!attachments.length && (Boolean(parseRelativeReminder(text.trim())) || detectBotCreationIntent(text.trim()).isBotRequest)))));
   const sendBlocked = Boolean(disabled || (modelUnavailable && !localAction));
   const offerSuggestion = canOfferSuggestion({ text, suggestion, streaming, disabled: Boolean(disabled || modelUnavailable), imageMode: imageMode?.on, attachments: attachments.length });
   const acceptSuggestion = () => {

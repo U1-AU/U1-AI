@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ChevronDown, Copy, Power, RefreshCw } from 'lucide-react';
+import { ChevronDown, Copy, Power, RefreshCw, Trash2 } from 'lucide-react';
 import type { AppSettings, InstalledModel, ModelDetailsInfo } from '../../../../shared/types';
 import { displayModelName } from '../../../../shared/models';
 import { compressionWords, contextWords, licenceWords, supportsChat, tagsOfInstalled } from '../../../../shared/modelTags';
@@ -10,6 +10,7 @@ import { Badge } from '../../../ui';
 import { ModelFacts, Tags } from '../../ModelTags';
 import { WhatItIsLike } from '../../WhatItIsLike';
 import { errorText } from '../discover';
+import { sure } from '../../Sure';
 import { Live, LogoTile } from '../parts';
 
 type Toast = (message: string, kind?: 'info' | 'success' | 'error') => void;
@@ -106,6 +107,7 @@ export function InstalledRow({
   const tags = tagsOfInstalled(model);
   const chats = supportsChat(model);
   const engine = settings.provider === 'ollama';
+  const localEngine = engine && /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(?::\d+)?\/?$/.test(settings.ollamaUrl) && !model.remote && !model.cloud;
   const toggle = () => {
     setOpen(!open);
     if (open || !engine) return;
@@ -162,11 +164,16 @@ export function InstalledRow({
               <RefreshCw /> Update
             </button>
           )}
+          {localEngine && (
+            <button type="button" className="btn quiet danger" aria-label={`Delete ${model.name}`} disabled={busy||model.loaded} title={model.loaded?'Unload the model first':'Remove model files; chats remain'} onClick={async()=>{
+              if(await sure(`Delete ${model.name}?`,'Delete model','This removes its local model files. Chats and settings are kept. You can download it again.'))await act(()=>api.deleteLocalModel(model.name),`Deleted ${model.name}`)();
+            }}><Trash2 /> Delete</button>
+          )}
           {!chats ? (
             <Badge>Search only</Badge>
           ) : active ? (
             <Badge tone="iris" dot>
-              In use
+              Selected
             </Badge>
           ) : (
             <button type="button" className="btn" onClick={() => onUse(model.name)}>

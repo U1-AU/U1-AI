@@ -246,7 +246,9 @@ async function prepareChat(
 
   let autoSwitchDecision: ReturnType<typeof decideAutoSwitch> | undefined;
   if (!createBot && !pictureNote && settings.autoSwitchModels !== false && !askedModel && !image && !parsed.data.retry) {
-    const availableModels = await Promise.race([
+    // The chat UI sends the exact selected/approved model. No need to wait
+    // for an inventory request before streaming; legacy callers still use bounded discovery.
+    const availableModels = parsed.data.model ? [] : await Promise.race([
       listInstalledModels(settings).catch(() => []),
       new Promise<Array<{ name: string }>>((resolve) => setTimeout(() => resolve([]), 1200)),
     ]);
