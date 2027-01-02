@@ -39,6 +39,7 @@ try {
   browser=await chromium.launch({headless:true,...(process.env.U1_BROWSER_EXECUTABLE?{executablePath:process.env.U1_BROWSER_EXECUTABLE,args:['--no-sandbox','--disable-dev-shm-usage','--no-zygote','--in-process-gpu','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']}: {})});
   const errors=[];
   let stage='available', actions=[],checked=false,active=false;
+  let releaseCheck;const pendingCheck=new Promise(resolve=>{releaseCheck=resolve;});
   const job=()=>({id:STARTER_MODEL.id,model:STARTER_MODEL.id,state:stage==='cancelled'?'cancelled':['downloaded','verification-failed'].includes(stage)?'completed':'downloading',status:'Synthetic download',completed:45,total:100,percent:45,bytesPerSec:5,startedAt:1,updatedAt:1,purpose:'starter'});
   const report=()=>({computer:{name:'Synthetic Intel device',chip:'CPU',memoryGb:8,freeGb:12,fast:false},ollama:stage==='blocked'?'missing':'running',canOpenOllama:false,voice:false,installed:['downloaded','verification-failed'].includes(stage)?[STARTER_MODEL.id]:[],
     best:{id:'qwen3.5:4b',sizeGb:3.3,capabilities:['tools'],maxContext:262144},parallel:1,
@@ -53,6 +54,7 @@ try {
       if(action==='cancel'){stage='cancelled';return r.fulfill({json:{ok:true}});}
       if(action==='activate'&&!checked){checked=true;stage='verification-failed';return r.fulfill({status:502,json:{error:'The local model check did not finish.'}});}
       if(action==='retry-check'||action==='activate'){
+        await pendingCheck;
         const settings=await patch({setupDone:true,defaultModel:STARTER_MODEL.id,enableThinking:false,maxParallelTurns:1});
         active=true;return r.fulfill({json:{ok:true,settings}});
       }
@@ -79,8 +81,14 @@ try {
   assert.deepEqual(actions,['start','cancel','retry','activate']);
   assert.equal((await state()).settings.defaultModel,'qwen3.5:4b','failed check did not activate a model');
   await setup.getByRole('button',{name:'Retry local check'}).click();
+  const daily=setup.getByRole('switch',{name:/Check for updates and security problems/});
+  await daily.waitFor({state:'visible'});
+  assert.equal(await daily.isChecked(),true);
+  await daily.uncheck();
+  releaseCheck();
   await setup.waitFor({state:'hidden'});
   const done=await state();assert.equal(done.settings.defaultModel,STARTER_MODEL.id);
+  assert.equal(done.settings.dailyChecks,false,'latest switch value survives asynchronous model inference');
   assert.equal(done.settings.allowPaidModels,false);assert.equal(done.settings.blockOutside,true);
   assert.deepEqual(actions,['start','cancel','retry','activate','retry-check']);
   assert.ok(await page.getByText(/qwen3.5:2b-q4_K_M/i).first().count());

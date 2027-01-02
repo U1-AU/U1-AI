@@ -110,6 +110,7 @@ setupRoutes.post('/api/setup/starter', async (req,res) => {
   if(!parsed.success){res.status(400).json({error:'Invalid starter setup action.'});return;}
   const {action,dailyChecks}=parsed.data;
   const settings=store.getSettings(),engine=starterEngine(settings);
+  const initialDailyChecks=settings.dailyChecks;
   if(action==='cancel'){
     starterCheck?.abort();
     if(!settings.setupDone) downloadManager.cancelStarter(STARTER_MODEL.id,engine);
@@ -155,7 +156,7 @@ setupRoutes.post('/api/setup/starter', async (req,res) => {
     // The initial everyday model runs one turn at a time, without thinking by default.
     // A person can enable thinking and change models later; no permissions or costs change.
     const updated=store.updateSettings({setupDone:true,defaultModel:STARTER_MODEL.id,maxParallelTurns:1,
-      enableThinking:false,...(dailyChecks===undefined?{}:{dailyChecks})});
+      enableThinking:false,...(dailyChecks!==undefined&&store.getSettings().dailyChecks===initialDailyChecks?{dailyChecks}:{})});
     res.json({ok:true,settings:updated,elapsedMs});
   }catch{
     if(!check.signal.aborted)downloadManager.starterCheckFailed(STARTER_MODEL.id,startedAt,'The model could not complete its small local check. Retry or choose another model.');

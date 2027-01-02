@@ -130,12 +130,17 @@ test('first-run starter is cancellable, retries explicitly, pins the local ident
     assert.equal((await checking).status,409);
     assert.equal(store.getSettings().defaultModel,'my-explicit-model','concurrent selection wins');
     store.updateSettings({defaultModel:DEFAULT_SETTINGS.defaultModel});
-    probeMode='ok';
-    assert.equal((await action('retry-check')).status,200);
+    probeMode='held';probeHold=new Promise(resolve=>{releaseProbe=resolve;});
+    store.updateSettings({dailyChecks:false});
+    const finishing=action('retry-check');
+    for(let i=0;i<100&&probes<3;i++)await new Promise(resolve=>setTimeout(resolve,20));
+    assert.equal(probes,3);
+    store.updateSettings({dailyChecks:true});releaseProbe();
+    assert.equal((await finishing).status,200);
     const saved=store.getSettings();
     assert.equal(saved.defaultModel,STARTER_MODEL.id);assert.equal(saved.setupDone,true);
     assert.equal(saved.enableThinking,false);assert.equal(saved.maxParallelTurns,1);
-    assert.equal(saved.allowPaidModels,false);assert.equal(saved.dailyChecks,false);
+    assert.equal(saved.allowPaidModels,false);assert.equal(saved.dailyChecks,true,'a preference updated during inference wins over the captured request');
     assert.equal((await action('start')).status,409,'returning profile never pulls again');
   }finally{
     releaseManifest();releaseProbe();engine.close();app.close();

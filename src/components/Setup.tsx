@@ -219,6 +219,8 @@ export function Setup({ onFinish, verifyInstalled, firstRun }: Props) {
   const [report, setReport] = useState<SetupReport | null>(null);
   const [choice, setChoice] = useState("");
   const [daily, setDaily] = useState(true);
+  const latestDaily = useRef(true);
+  const finishingStarter = useRef(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [starterWork,setStarterWork] = useState<"starting"|"checking"|null>(null);
@@ -268,18 +270,22 @@ export function Setup({ onFinish, verifyInstalled, firstRun }: Props) {
     setStarterProblem("");
     setStarterWork(action==='activate'||action==='retry-check'?'checking':'starting');
     try{
-      const result=await api.starterSetup(action,daily);
+      const result=await api.starterSetup(action);
       if(result.settings && !manuallyChosen.current){
-        await onFinish({settings:{},starter:true});
+        finishingStarter.current=true;
+        setBusy(true);
+        await onFinish({settings:{dailyChecks:latestDaily.current},starter:true});
         return;
       }
       if(result.job) setReport(prev=>prev&&({...prev,starter:{...prev.starter,state:'downloading',message:result.job!.status,job:result.job,retry:false}}));
       await look();
     }catch(failure){
+      finishingStarter.current=false;
+      setBusy(false);
       if(!manuallyChosen.current)setStarterProblem(failure instanceof Error?failure.message:String(failure));
       await look();
     }finally{setStarterWork(null);}
-  },[daily,look,onFinish]);
+  },[look,onFinish]);
 
   useEffect(()=>{
     if(!firstRun||manuallyChosen.current||started.current||starter?.state!=='available')return;
@@ -313,7 +319,7 @@ export function Setup({ onFinish, verifyInstalled, firstRun }: Props) {
       const installed = local && report?.installed.includes(choice);
       if (installed && verifyInstalled) await api.probeSetupModel(choice);
       await onFinish({
-        settings: { setupDone: true, dailyChecks: daily && !skip, ...(report && { maxParallelTurns: report.parallel }), ...(installed && { defaultModel: choice }) },
+        settings: { setupDone: true, dailyChecks: latestDaily.current && !skip, ...(report && { maxParallelTurns: report.parallel }), ...(installed && { defaultModel: choice }) },
         download: local && !installed ? choice : undefined,
         cloud: !skip && choice === CLOUD,
       });
@@ -638,7 +644,8 @@ export function Setup({ onFinish, verifyInstalled, firstRun }: Props) {
               type="checkbox"
               role="switch"
               checked={daily}
-              onChange={(event) => setDaily(event.target.checked)}
+              disabled={busy}
+              onChange={(event) => { if(!finishingStarter.current){latestDaily.current=event.target.checked;setDaily(event.target.checked);} }}
             />
             <span className="welcome-switch" aria-hidden="true" />
             <span>
