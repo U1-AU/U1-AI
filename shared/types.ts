@@ -923,6 +923,8 @@ export interface HardwareProfile {
   }>;
   diskTotalBytes: number;
   diskFreeBytes: number;
+  /** Measured free bytes on the known local model storage volume, undefined when unknown. */
+  modelStorageFreeBytes?: number;
   /** What decides which models run well here */
   computer: Computer;
 }

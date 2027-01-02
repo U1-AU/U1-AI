@@ -1,4 +1,6 @@
 import os from 'node:os';
+import fs from 'node:fs';
+import path from 'node:path';
 import { execFile, execFileSync } from 'node:child_process';
 import type { EngineProvider, HardwareProfile, SystemTelemetry } from '../shared/types.js';
 
@@ -59,7 +61,30 @@ function getDiskStats(): { totalBytes: number; freeBytes: number } {
       return { totalBytes: totalKb * 1024, freeBytes: availKb * 1024 };
     }
   }
+  // fs.statfs also works on Windows, where the Unix df command is unavailable.
+  try { const stat=fs.statfsSync(os.homedir());return {totalBytes:Number(stat.blocks)*Number(stat.bsize),freeBytes:Number(stat.bavail)*Number(stat.bsize)}; } catch {}
   return { totalBytes: 0, freeBytes: 0 };
+}
+
+/** The model directory can be on another volume. A failed measurement is unknown, not zero. */
+export function modelStorageFreeBytes(): number | undefined {
+  try {
+    const configured=process.env.OLLAMA_MODELS;
+    if(configured&&!path.isAbsolute(configured))return undefined;
+    const userModels=path.join(os.homedir(),'.ollama','models');
+    const linuxModels='/usr/share/ollama/.ollama/models';
+    const exists=(p:string)=>{try{return fs.statSync(p).isDirectory()}catch{return false}};
+    const candidates=configured?[configured]:process.platform==='linux'
+      ? [userModels,linuxModels].filter(exists) : [userModels].filter(exists);
+    // Linux installations may use a system service; never assume its volume is the home directory.
+    if(!candidates.length&&process.platform==='linux')return undefined;
+    const modelPath=candidates[0]??path.join(os.homedir(),'.ollama');
+    const location=exists(modelPath)?modelPath:configured?modelPath:os.homedir();
+    if(candidates.length>1&&fs.statSync(candidates[0]).dev!==fs.statSync(candidates[1]).dev)return undefined;
+    const stat=fs.statfsSync(location);
+    const bytes=Number(stat.bavail)*Number(stat.bsize);
+    return Number.isFinite(bytes)&&bytes>=0?bytes:undefined;
+  } catch { return undefined; }
 }
 
 function parseGpus(): HardwareProfile['gpuSummary'] {
@@ -105,7 +130,7 @@ function moreAboutMac(profile: HardwareProfile): void {
 }
 
 export function getHardwareProfile(): HardwareProfile {
-  if (cachedHardware) return cachedHardware;
+  if (cachedHardware) return { ...cachedHardware, modelStorageFreeBytes:modelStorageFreeBytes() };
   const disk = getDiskStats();
   const osName = safeExec('sw_vers', ['-productName']) || os.platform();
   const osVer = safeExec('sw_vers', ['-productVersion']) || os.release();
@@ -136,6 +161,7 @@ export function getHardwareProfile(): HardwareProfile {
     gpuSummary: gpus,
     diskTotalBytes: disk.totalBytes,
     diskFreeBytes: disk.freeBytes,
+    modelStorageFreeBytes:modelStorageFreeBytes(),
     computer: {
       memoryGb: Math.round(os.totalmem() / 1024 ** 3),
       graphicsGb: nvidia && parseInt(nvidia.vram, 10) / 1024,

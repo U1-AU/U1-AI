@@ -32,7 +32,7 @@ export function UnifiedPullModels({ memoryBytes, downloads, installed, onPull, o
   const latestReq = useRef(0);
 
   const directRef = useMemo(() => parseDirectPullRef(query), [query]);
-  const ramGb = Math.max(1, Math.round(memoryBytes / 1024 ** 3));
+  const ramGb = memoryBytes > 0 ? Math.max(1, Math.round(memoryBytes / 1024 ** 3)) : 0;
 
   const load = useCallback(async (q: string, src: DiscoverSource, rl: DiscoverRole, win: TrendingWindow, by: DiscoverSort) => {
     const reqId = ++latestReq.current;
@@ -97,7 +97,7 @@ export function UnifiedPullModels({ memoryBytes, downloads, installed, onPull, o
         const res = await fetch('/api/models/compare-specs', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ modelIds: [model.id], ramGb }),
+          body: JSON.stringify({ modelIds: [model.id], ...(ramGb>0?{ramGb}:{}) }),
         });
         if (res.ok) {
           const data = asRecord(await res.json());
@@ -153,7 +153,7 @@ export function UnifiedPullModels({ memoryBytes, downloads, installed, onPull, o
           <Pills label="Trending window" items={WINDOWS} value={windowRange} onChange={setWindowRange} size="s" />
           <span className="cat-filter-end">
             <span className="cat-ram" title="Memory on this computer">
-              <MemoryStick aria-hidden="true" /> <span className="num">{ramGb} GB</span> memory
+              <MemoryStick aria-hidden="true" /> <span className="num">{ramGb>0?ramGb+' GB':'Unknown'}</span> memory
             </span>
             <select className="cat-select" aria-label="Sort models" value={sort} onChange={(event) => setSort(event.target.value as DiscoverSort)}>
               {SORTS.map((option) => (

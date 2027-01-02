@@ -5,7 +5,7 @@
 import { fitsMemory } from '../../../shared/models';
 
 export type SourceKind = 'ollama' | 'huggingface' | 'x' | 'open';
-export type FitKind = 'fits' | 'tight' | 'too_large' | 'cloud';
+export type FitKind = 'fits' | 'tight' | 'too_large' | 'cloud' | 'unknown';
 
 export const SOURCE_LABEL: Record<SourceKind, string> = {
   ollama: 'Ollama',
@@ -140,7 +140,8 @@ export function isInstalled(installed: string[], ...names: string[]): boolean {
 /** How well a model fits the memory of this computer, in words. */
 export function fitOf(model: Pick<Basics, 'pullable' | 'source' | 'ramGb' | 'sizeBytes'>, memoryBytes: number): { kind: FitKind; label: string } {
   if (!model.pullable && model.source === 'x') return { kind: 'cloud', label: 'Cloud' };
-  if (!model.pullable && model.ramGb <= 0 && model.sizeBytes <= 0) return { kind: 'cloud', label: 'Cloud' };
+  if (!model.pullable && model.ramGb <= 0 && model.sizeBytes <= 0) return { kind: 'unknown', label: 'Requirements unknown' };
+  if (!(memoryBytes>0)) return {kind:'unknown',label:'RAM not measured'};
   const totalGb = Math.max(1, memoryBytes / 1024 ** 3);
   if (model.sizeBytes > 0) {
     const gb = Math.max(1, Math.round(model.ramGb || model.sizeBytes / 1024 ** 3));
@@ -148,7 +149,7 @@ export function fitOf(model: Pick<Basics, 'pullable' | 'source' | 'ramGb' | 'siz
     if (model.sizeBytes < memoryBytes * 0.92) return { kind: 'tight', label: `Tight, ${gb} GB` };
     return { kind: 'too_large', label: `Too large, ${gb} GB` };
   }
-  if (model.ramGb <= 0) return { kind: 'fits', label: 'Fits' };
+  if (model.ramGb <= 0) return { kind: 'unknown', label: 'RAM fit unknown' };
   if (model.ramGb <= totalGb * 0.72) return { kind: 'fits', label: `Fits, ${model.ramGb} GB` };
   if (model.ramGb <= totalGb * 0.95) return { kind: 'tight', label: `Tight, ${model.ramGb} GB` };
   return { kind: 'too_large', label: `Too large, ${model.ramGb} GB` };

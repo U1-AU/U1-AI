@@ -1,3 +1,4 @@
+import { DeviceFitProvider } from './lib/deviceFitContext';
 import { defaultBriefingSubscriptions, updateBriefingItem } from '../shared/briefingPreferences';
 import { supportsChat } from '../shared/modelTags';
 import { parseRelativeReminder } from '../shared/reminders';
@@ -1504,6 +1505,7 @@ export default function App() {
   const page = dockOpen && dockTab !== 'canvas' ? dockTab : undefined;
 
   return (
+    <DeviceFitProvider.Provider value={{hardware:library.hardware,settings:settings??undefined,models,observations:modelStats,engineOnline:telemetry?.engineOnline}}>
     <div
       data-live={voiceNeedsApproval ? 'waiting' : streaming ? 'answering' : hasActiveDownloads || tasks.some((task) => Boolean(task.running)) ? 'working' : 'idle'}
       className="studio"
@@ -1848,5 +1850,6 @@ export default function App() {
         onToast={pushToast}
       />
     </div>
+    </DeviceFitProvider.Provider>
   );
 }

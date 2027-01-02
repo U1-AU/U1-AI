@@ -49,7 +49,7 @@ export function ModelsPanel({ library, firstTab, settings, activeModel, diskFree
   const models = library.models.filter((model) => !model.cloud);
   const [tab, setTab] = useState<TabId>(firstTab === 'hub' ? 'suggested' : (firstTab ?? (models.length ? 'yours' : 'suggested')));
   const [compareIds, setCompareIds] = useState<string[] | undefined>(undefined);
-  const memoryBytes = library.hardware?.totalRamBytes ?? 16 * 1024 ** 3;
+  const memoryBytes = library.hardware?.totalRamBytes ?? 0;
   const installedNames = library.models.map((model) => model.name);
   const jobs = downloads.filter((job) => job.state !== 'completed');
 

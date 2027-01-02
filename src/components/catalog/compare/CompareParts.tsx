@@ -1,3 +1,4 @@
+import { DeviceFitBadge } from '../../DeviceFitBadge';
 import { Award, Check, Cloud, Download, Gauge, LoaderCircle, MemoryStick, Plus, RefreshCw, ScanText, Sparkles, Trophy, X, Zap, type LucideIcon } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { Badge, Panel } from '../../../ui';
@@ -195,6 +196,10 @@ export function CompareTable({ compared, installed, pullingRef, onPull }: { comp
                 <Fit kind={model.ramFit} label={`${FIT_WORDS[model.ramFit]}${model.ramGb > 0 && model.ramFit !== 'cloud' ? `, ${model.ramGb} GB` : ''}`} />
               </td>
             ))}
+          </tr>
+          <tr>
+            <th scope="row">Device compatibility</th>
+            {compared.map(model=><td key={model.id}><DeviceFitBadge name={model.pullRef||model.id} sizeBytes={model.sizeBytes} remote={!model.pullable&&model.source==='x'} /></td>)}
           </tr>
           <tr>
             <th scope="row">Licence</th>

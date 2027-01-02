@@ -1281,3 +1281,13 @@ textarea.cat-field { display: block; min-height: 72px; padding: 10px 12px; resiz
 .lucid-result .lucid-stats {margin-top:10px;}
 .lucid-result ul {padding-left:18px;color:var(--text);font-size:12px;line-height:1.6;}
 .lucid-sources a {display:inline-flex;gap:3px;align-items:center;color:var(--live-2);}
+
+/* Device compatibility is deliberately separate from score/benchmark meters. */
+.device-fit-badge {
+  display:inline-flex; flex-wrap:wrap; align-items:baseline; gap:2px; max-width:100%;
+  color:var(--text-2); font-size:11.5px; font-weight:650; line-height:1.4;
+  white-space:normal; overflow-wrap:anywhere;
+}
+.device-fit-badge small { font-size:10.5px; font-weight:450; color:var(--text-3); }
+.device-fit-badge[data-device-fit="estimated"] { color:var(--text); }
+.device-fit-badge[data-device-fit="unsupported"] { color:var(--text); }
