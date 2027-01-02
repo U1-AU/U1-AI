@@ -1,6 +1,10 @@
 <p align="center">
-  <img src="docs/branding/u1-ai-banner.gif" width="100%" alt="U1 AI">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/branding/u1-ai-banner.png">
+    <img src="docs/branding/u1-ai-banner.gif" width="100%" alt="U1-AU Business &amp; IT — U1 AI">
+  </picture>
 </p>
+<p align="center"><a href="docs/branding/u1-ai-banner.png">Static banner</a> · <a href="docs/branding/README.md">Brand identity</a></p>
 
 <h3 align="center">Your local-first AI workspace for chat, code, research, images, models and specialist agents.</h3>
 

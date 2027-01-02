@@ -473,8 +473,8 @@
 /* The logo */
 .u1-logo {
   flex: none;
-  fill: none;
-  stroke-linejoin: round;
+  object-fit: contain;
+  border-radius: 19%;
 }
 .u1-logo stop {
   stop-color: #ffffff;
@@ -501,8 +501,7 @@
 .u1-logo.is-ready { opacity: 1; transition: opacity 180ms ease; }
 .studio[data-live='answering'] .u1-logo.is-ready { filter: drop-shadow(0 0 4px #8877ef); }
 @media (forced-colors: active) {
-  .u1-logo .compact-mark { fill: CanvasText; }
-  .u1-logo g { stroke: CanvasText; }
+  .u1-logo { outline: 1px solid CanvasText; outline-offset: 1px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .u1-logo { transition: none !important; }
