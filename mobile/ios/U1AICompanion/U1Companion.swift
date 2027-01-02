@@ -120,7 +120,10 @@ import SwiftUI
                 ScrollView {
                     if phase == .active {
                         VStack(alignment: .leading, spacing: 18) {
-                            Text("U1 AI").font(.largeTitle.bold()).foregroundStyle(Color.cyan)
+                            HStack(spacing: 10) {
+                                Image("U1Mark").resizable().scaledToFit().frame(width: 38, height: 38).clipShape(RoundedRectangle(cornerRadius: 9)).accessibilityHidden(true)
+                                Text("U1 AI").font(.largeTitle.bold()).foregroundStyle(Color.cyan)
+                            }
                             Text(model.paired ? "Native nearby workspace" : "Native nearby companion").font(.headline)
                             Text(model.message).foregroundStyle(Color.cyan).accessibilityIdentifier("status")
                             if model.paired { workspace } else { pairing }

@@ -1,23 +1,26 @@
 # U1-AU · visual identity
 
-One original U1 mark, shared by U1 AI project communications and the business Discord.
+The approved blue-indigo U1 monogram is shared by the U1 AI app and business identity. Use the exact square artwork without a subtitle on avatar, app and launch icons. The wider business headers use U1-AU Business & IT.
 
 | Element | Value |
 |---|---|
-| Midnight navy | `#081424` |
-| Deep slate | `#132B42` |
-| Silver | `#DBE5F2` |
-| Electric cyan | `#4FE0FF` |
-| Supporting text | `#B9CADC` |
+| Obsidian | `#030616` |
+| Cobalt | `#1A48DA` |
+| Electric blue | `#328EFF` |
+| Indigo | `#4E4BDC` |
+| Cool silver | `#E7EDFF` |
 
-## Ready-to-use assets
+## Assets
 
-- `u1-ai-banner.gif` — animated GitHub project header (PNG and SVG alternatives).
-- `u1-au-avatar.png` — static 512 × 512 GitHub / Discord icon.
-- `u1-au-avatar.gif` — animated icon for surfaces that support GIFs.
-- `u1-au-discord-banner.png` / `.gif` — matching 960 × 540 business server banner.
+- `u1-ai-banner.gif` — approved 800 × 400 animated GitHub header; `u1-ai-banner.png` — approved static 1280 × 640 fallback.
+- `u1-au-avatar.png` — approved static 512 × 512 avatar; `u1-au-avatar.gif` — 384 × 384 looping artwork.
+- `u1-au-discord-banner.png` / `.gif` — approved static 960 × 540 and animated 640 × 360 server header.
+- [App icon sizes](../../public/brand/) — approved static raster artwork (16 px is a downsample). The generated SVG wrappers contain the same raster for compatibility; this is not a native vector master.
+- The Mac menu template and PWA monochrome icon use a traced one-colour accessibility contour of the same mark. The colourful source remains unchanged everywhere else.
 
-The movement is a restrained sweeping accent, never a full-screen flash. Prefer the static files for reduced-motion contexts or where account/server features do not permit animation. The SVG uses a reduced-motion media query. No external images, fonts or scripts are loaded.
+The approved GIF is 48 frames, 80 ms per frame, 3.84 s loop. Prefer the static PNG where reduced-motion or account capabilities require it. The app uses the static artwork, respecting existing motion controls; GIFs do not autoplay in every app header. Never stretch, flip, recolour, or add subtitles to the icon.
+
+Regenerate wrappers and native assets with `node --import tsx build-logo.ts && python3 build-brand-assets.py --menu electron && python3 build-icon.py`. The source artwork is checked in; no external generator is required. The community asset verifier `python3 scripts/build-community-brand.py` checks approved bytes instead of recreating the retired ribbon identity.
 
 **GitHub profile name:** U1-AU Business & IT
 

@@ -1,12 +1,13 @@
-"""Rasterize the generated ribbon for menu-bar and macOS app icons without external SVG tools."""
+"""Copy approved colour artwork and rasterize its monochrome menu mask."""
 import math
+import shutil
 import re
 import struct
 import zlib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-POINTS = [(float(x), float(y)) for x, y in re.findall(r'[ML](-?\d+(?:\.\d+)?) (-?\d+(?:\.\d+)?)', (ROOT / 'public/u1-monochrome.svg').read_text())]
+POLYGONS = [[(float(x),float(y)) for x,y in re.findall(r'[ML](-?\d+(?:\.\d+)?) (-?\d+(?:\.\d+)?)', d)] for d in re.findall(r' d="([^"]+)"',(ROOT/'public/u1-monochrome.svg').read_text())]
 
 
 def mask(size, points, sample=4):
@@ -32,26 +33,15 @@ def png(path, size, pixels):
 
 
 def menu_icon(path, size):
-    coverage = mask(size, [(x*size/64,y*size/64) for x,y in POINTS])
+    # Fit the traced U1 contours to the tiny menu template; leave one-pixel safety margins.
+    scale = size * .88 / 380
+    layers = [mask(size, [((x-251)*scale+size/2,(y-249)*scale+size/2) for x,y in polygon]) for polygon in POLYGONS]
+    coverage = [max(values) for values in zip(*layers)]
     png(path,size,bytes(v for alpha in coverage for v in (0,0,0,alpha)))
 
 
 def app_icon(path, size=1024):
-    scale = size/512
-    coverage = mask(size, [((94+x*5)*scale,(94+y*5)*scale) for x,y in POINTS], sample=2)
-    pixels = bytearray(size*size*4)
-    for y in range(size):
-        t = min(1,max(0,(y/scale-35)/442))
-        bg = [round(a+(b-a)*t) for a,b in zip((30,32,44),(8,9,13))]
-        fg = [round(a+(b-a)*t) for a,b in zip((214,198,255),(61,170,255))]
-        for x in range(size):
-            xx,yy = (x+.5)/scale,(y+.5)/scale
-            dx,dy = max(abs(xx-256)-120,0),max(abs(yy-256)-120,0)
-            inside = min(1,max(0,(101-math.hypot(dx,dy))*scale+.5))
-            a = coverage[y*size+x]/255
-            i = (y*size+x)*4
-            pixels[i:i+4] = bytes([round(b+(f-b)*a) for b,f in zip(bg,fg)]+[round(255*inside)])
-    png(path,size,pixels)
+    shutil.copyfile(ROOT/'public'/'brand'/f'u1-icon-{size}.png',path)
 
 
 if __name__ == '__main__':
