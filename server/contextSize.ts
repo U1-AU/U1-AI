@@ -1,4 +1,5 @@
 import os from 'node:os';
+import { STARTER_CONTEXT, STARTER_MODEL } from '../shared/starterModel.js';
 import { cloudProviderOf } from '../shared/models.js';
 import type { AppSettings, ContextLimit } from '../shared/types.js';
 
@@ -43,6 +44,7 @@ export function fitContext(shape: ModelShape, totalMemory: number): number {
 /** The context to use for a model: the one the person chose, or the best fit for this computer. */
 export async function contextFor(settings: AppSettings, model: string): Promise<number> {
   if (settings.contextLimit) return settings.contextLimit;
+  if (settings.provider === 'ollama' && model === STARTER_MODEL.id) return STARTER_CONTEXT;
   if (cloudProviderOf(model) || settings.provider !== 'ollama') return 32768;
   let shape = shapes.get(model);
   if (!shape) {

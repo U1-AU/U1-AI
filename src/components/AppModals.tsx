@@ -94,7 +94,7 @@ export interface AppModalsProps {
   onVoiceStop: () => void;
   onCloseVoice: () => void;
   onCancelDownload: (id: string) => Promise<void>;
-  onFinishSetup: (result: { settings: Partial<AppSettings>; download?: string; cloud?: boolean }) => Promise<void>;
+  onFinishSetup: (result: { settings: Partial<AppSettings>; download?: string; cloud?: boolean; starter?: boolean }) => Promise<void>;
   onDismissToast: (id: number) => void;
   onToast: (message: string, kind?: ToastItem['kind']) => void;
 }
@@ -230,7 +230,7 @@ export function AppModals(props: AppModalsProps) {
       />
       {settings && (props.setupOpen || !settings.setupDone) && (
         <Suspense fallback={null}>
-          <Setup verifyInstalled={settings.provider === 'ollama'} onFinish={props.onFinishSetup} />
+          <Setup firstRun={!settings.setupDone} verifyInstalled={settings.provider === 'ollama'} onFinish={props.onFinishSetup} />
         </Suspense>
       )}
       <Toasts items={props.toasts} onDismiss={props.onDismissToast} />

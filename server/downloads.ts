@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { AppSettings, DownloadJob } from '../shared/types.js';
 import { normalizeModelPullRef, pullOllamaModel } from './providers.js';
-import { DATA_DIR } from './store.js';
+import { DATA_DIR, store } from './store.js';
 
 const DOWNLOADS_FILE = path.join(DATA_DIR, 'downloads.json');
 
@@ -76,7 +76,7 @@ class DownloadManager {
     return false;
   }
 
-  start(settings: AppSettings, rawModel: string, quant?: string): DownloadJob {
+  start(settings: AppSettings, rawModel: string, quant?: string, starter?: { engine: string; preflight: (signal: AbortSignal) => Promise<void> }): DownloadJob {
     if (settings.blockOutside) throw new Error('Outside connections are blocked. Allow them to download models.');
     if (settings.provider !== 'ollama') {
       throw new Error('Model pulling is only available with the Ollama engine.');
@@ -92,7 +92,7 @@ class DownloadManager {
     const job: DownloadJob = {
       id: normalized,
       model: normalized,
-      status: 'starting…',
+      status: starter ? 'Checking the reviewed model…' : 'starting…',
       state: 'downloading',
       completed: 0,
       total: 0,
@@ -100,6 +100,7 @@ class DownloadManager {
       bytesPerSec: 0,
       startedAt: now,
       updatedAt: now,
+      ...(starter && { purpose: 'starter' as const, starterEngine: starter.engine }),
     };
 
     const managed: ManagedJob = {
@@ -114,6 +115,8 @@ class DownloadManager {
     // Run fully detached from any HTTP request lifecycle so switching tabs/views NEVER cancels it
     void (async () => {
       try {
+        if (starter) await starter.preflight(controller.signal);
+        controller.signal.throwIfAborted();
         await pullOllamaModel(
           settings,
           normalized,
@@ -148,6 +151,7 @@ class DownloadManager {
             this.persist(false);
           },
           controller.signal,
+          Boolean(starter),
         );
         if (this.jobs.get(normalized) !== managed || controller.signal.aborted) return;
         job.state = 'completed';
@@ -193,10 +197,36 @@ class DownloadManager {
     return false;
   }
 
+  // Cancelling first-run setup also records a durable opt-out before a concurrent
+  // health check can schedule a pull; a manual download is never touched.
+  cancelStarter(id: string, engine?: string): boolean {
+    const entry = this.jobs.get(id);
+    if (entry && entry.job.purpose !== 'starter') return false;
+    if (!entry) {
+      if (!engine) return false;
+      const now = Date.now();
+      this.jobs.set(id, { job:{id,model:id,status:'cancelled',state:'cancelled',completed:0,total:0,percent:0,bytesPerSec:0,
+        startedAt:now,updatedAt:now,purpose:'starter',starterEngine:engine},controller:new AbortController(),lastSampleBytes:0,lastSampleAt:now });
+    } else if (entry.job.state === 'downloading') return this.cancel(id);
+    else {
+      entry.job.state = 'cancelled'; entry.job.status = 'cancelled'; entry.job.bytesPerSec = 0; entry.job.updatedAt = Date.now();
+    }
+    this.persist(true);
+    return true;
+  }
+
+  starterCheckFailed(id: string, startedAt: number, message: string): void {
+    const job = this.jobs.get(id)?.job;
+    if (!job || job.purpose !== 'starter' || job.state !== 'completed' || job.startedAt !== startedAt) return;
+    job.error = message;
+    job.updatedAt = Date.now();
+    this.persist(true);
+  }
+
   dismiss(id: string): boolean {
     const entry = this.jobs.get(id);
     if (!entry) return false;
-    if (entry.job.state === 'downloading') return false;
+    if (entry.job.state === 'downloading' || (entry.job.purpose === 'starter' && !store.getSettings().setupDone)) return false;
     this.jobs.delete(id);
     this.persist(true);
     return true;

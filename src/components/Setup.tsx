@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowRight,
@@ -26,6 +26,7 @@ import { Tags } from "./ModelTags";
 import { WhatItIsLike } from "./WhatItIsLike";
 import { U1Logo } from "./U1Logo";
 import { BrandIcon } from "./BrandIcon";
+import type { StarterAction } from "../../shared/starterModel";
 
 const CLOUD = "cloud";
 /** Free storage to keep after a download */
@@ -38,11 +39,13 @@ const MODELS_AT = SCAN_START + FINDINGS * SCAN_STEP + 0.15;
 
 interface Props {
   verifyInstalled: boolean;
+  firstRun: boolean;
   /** `model` is one to use or, if `download` is set, one to get first. Without a model, the person skipped. */
   onFinish: (choice: {
     settings: Partial<AppSettings>;
     download?: string;
     cloud?: boolean;
+    starter?: boolean;
   }) => Promise<void>;
 }
 
@@ -212,12 +215,18 @@ function ModelCard({
 }
 
 /** The first start: U1 looks at the computer, sets itself up for it, and suggests a model. */
-export function Setup({ onFinish, verifyInstalled }: Props) {
+export function Setup({ onFinish, verifyInstalled, firstRun }: Props) {
   const [report, setReport] = useState<SetupReport | null>(null);
   const [choice, setChoice] = useState("");
   const [daily, setDaily] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [starterWork,setStarterWork] = useState<"starting"|"checking"|null>(null);
+  const [starterProblem,setStarterProblem] = useState("");
+  const [manual,setManual] = useState(false);
+  const manuallyChosen = useRef(false);
+  const started = useRef(false);
+  const checked = useRef(false);
   const reduce = useReducedMotionPreference();
 
   const look = useCallback(async () => {
@@ -245,19 +254,62 @@ export function Setup({ onFinish, verifyInstalled }: Props) {
     }
   }, []);
   useEffect(() => void look(), [look]);
-  // Notice by itself when Ollama has been installed or opened.
+  // Setup observes the existing persistent background download manager.
   const waiting = report !== null && report.ollama !== "running";
+  const starter = report?.starter;
+  const downloadingStarter = starter?.state === 'downloading';
   useEffect(() => {
-    if (!waiting) return;
-    const timer = window.setInterval(() => void look(), 3000);
+    if (!waiting && !downloadingStarter && !starterWork) return;
+    const timer = window.setInterval(() => void look(), waiting ? 3000 : 1200);
     return () => window.clearInterval(timer);
-  }, [waiting, look]);
+  }, [waiting, downloadingStarter, starterWork, look]);
+
+  const requestStarter=useCallback(async(action:StarterAction)=>{
+    setStarterProblem("");
+    setStarterWork(action==='activate'||action==='retry-check'?'checking':'starting');
+    try{
+      const result=await api.starterSetup(action,daily);
+      if(result.settings && !manuallyChosen.current){
+        await onFinish({settings:{},starter:true});
+        return;
+      }
+      if(result.job) setReport(prev=>prev&&({...prev,starter:{...prev.starter,state:'downloading',message:result.job!.status,job:result.job,retry:false}}));
+      await look();
+    }catch(failure){
+      if(!manuallyChosen.current)setStarterProblem(failure instanceof Error?failure.message:String(failure));
+      await look();
+    }finally{setStarterWork(null);}
+  },[daily,look,onFinish]);
+
+  useEffect(()=>{
+    if(!firstRun||manuallyChosen.current||started.current||starter?.state!=='available')return;
+    started.current=true;
+    void requestStarter('start');
+  },[firstRun,starter?.state,requestStarter]);
+  useEffect(()=>{
+    if(!firstRun||manuallyChosen.current||checked.current||starter?.state!=='downloaded')return;
+    checked.current=true;
+    void requestStarter('activate');
+  },[firstRun,starter?.state,requestStarter]);
+
+  const chooseManual=()=>{
+    manuallyChosen.current=true;setManual(true);setStarterProblem("");
+    if(firstRun)void api.starterSetup('cancel').then(()=>look(),()=>{});
+  };
+  const retryStarter=()=>{
+    manuallyChosen.current=false;setManual(false);started.current=true;checked.current=false;
+    const state=starter?.state;
+    if(state==='verification-failed'||state==='downloaded')checked.current=true;
+    void requestStarter(state==='verification-failed'?'retry-check':state==='downloaded'?'activate':state==='available'?'start':'retry');
+  };
 
   const finish = async (skip: boolean) => {
     setBusy(true);
     setError("");
     const local = !skip && choice !== CLOUD;
     try {
+      manuallyChosen.current=true;
+      if(firstRun)await api.starterSetup('cancel').catch(()=>{});
       const installed = local && report?.installed.includes(choice);
       if (installed && verifyInstalled) await api.probeSetupModel(choice);
       await onFinish({
@@ -306,6 +358,8 @@ export function Setup({ onFinish, verifyInstalled }: Props) {
     );
   }
   const { computer, ollama, installed, best, quicker } = report;
+  const starterActive=firstRun&&!manual&&Boolean(starterWork||(!starterProblem&&['available','downloading','downloaded'].includes(starter?.state??'')));
+  const showManual=!starterActive;
   const suggested = [best, quicker].filter((model) => model !== undefined);
   const picked = suggested.find((model) => model.id === choice);
   const downloads = Boolean(picked && !installed.includes(picked.id));
@@ -356,10 +410,35 @@ export function Setup({ onFinish, verifyInstalled }: Props) {
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.24, duration: 0.5 }}
           >
-            U1 looked at this computer and set itself up for it. Pick a model
-            and you are ready.
+            {firstRun ? "U1 prepares one small, free everyday model when your device is ready. You can choose another model or skip." : "U1 looks at this computer and helps you choose a model."}
           </motion.p>
         </header>
+
+        {firstRun && starter && (
+          <section className="welcome-section welcome-starter" aria-label="Automatic everyday model">
+            <h2>Everyday starter · local and free</h2>
+            <div className="welcome-starter-panel">
+              <div className="welcome-starter-title">
+                <BrandIcon of={starter.model.id} size={28} fallback={<Box />} />
+                <div><b>{starter.model.title}</b><small>About 1.95 GB download · Apache-2.0 · No API key or model charges</small></div>
+              </div>
+              <p>For everyday chat, summaries, writing and small code tasks. Image understanding and tools depend on your engine and permissions. Large jobs can use a different approved model.</p>
+              <p>Model weights download from Ollama once; prompts then run on this computer. Ollama must be installed and running. Speed depends on your hardware.</p>
+              <div role={starterProblem?"alert":"status"} className="welcome-starter-status">
+                {starterProblem || (starterWork==='checking'?"Checking the downloaded model locally…":starter.message)}
+              </div>
+              {starterActive && (
+                <ProgressBar label={starterWork==='checking'?"Checking starter model":"Downloading everyday starter model"}
+                  percent={starterWork==='checking'||!starter.job?.total?undefined:starter.job.percent} />
+              )}
+              <div className="welcome-starter-actions">
+                {starterActive && <button type="button" className="btn quiet" onClick={chooseManual}>Cancel automatic setup</button>}
+                {(starter.retry||(starterProblem&&['available','downloaded'].includes(starter.state)))&&!starterActive&&<button type="button" className="btn primary" onClick={retryStarter}>{['verification-failed','downloaded'].includes(starter.state)?"Retry local check":"Retry starter download"}</button>}
+                {!starterActive&&<button type="button" className="btn quiet" onClick={()=>void look()}>Refresh local engine</button>}
+              </div>
+            </div>
+          </section>
+        )}
 
         <Reveal
           as="section"
@@ -412,7 +491,7 @@ export function Setup({ onFinish, verifyInstalled }: Props) {
                   </button>
                 ) : (
                   <>
-                    Run <code>ollama serve</code> in a terminal. U1 will notice.
+                    Open Ollama, or run <code>ollama serve</code> in a terminal. U1 will notice.
                   </>
                 ))}
               {ollama === "missing" && (
@@ -451,7 +530,7 @@ export function Setup({ onFinish, verifyInstalled }: Props) {
           )}
         </Reveal>
 
-        <Reveal
+        {showManual && <Reveal
           as="section"
           className="welcome-section welcome-models"
           delay={MODELS_AT}
@@ -474,7 +553,7 @@ export function Setup({ onFinish, verifyInstalled }: Props) {
                   }
                   pace={paceOf(model)}
                   tags={<Tags tags={tagsOfCatalog(model)} max={3} />}
-                  onPick={() => setChoice(model.id)}
+                  onPick={() => {chooseManual();setChoice(model.id);}}
                 />
               ))}
               {others.map((name, index) => (
@@ -490,7 +569,7 @@ export function Setup({ onFinish, verifyInstalled }: Props) {
                     kind: "ready",
                   }}
                   tags={<Tags tags={modelTags({ name })} max={3} />}
-                  onPick={() => setChoice(name)}
+                  onPick={() => {chooseManual();setChoice(name);}}
                 />
               ))}
             </div>
@@ -528,7 +607,7 @@ export function Setup({ onFinish, verifyInstalled }: Props) {
                 type="radio"
                 name="model"
                 checked={choice === CLOUD}
-                onChange={() => setChoice(CLOUD)}
+                onChange={() => {chooseManual();setChoice(CLOUD);}}
               />
               <span className="welcome-cloud-logos" aria-hidden="true">
                 <span className="brand-tile">
@@ -552,8 +631,7 @@ export function Setup({ onFinish, verifyInstalled }: Props) {
               </span>
             </label>
           </div>
-        </Reveal>
-
+        </Reveal>}
         <Reveal className="welcome-daily-wrap" delay={MODELS_AT + 0.3}>
           <label className="welcome-daily">
             <input
@@ -587,7 +665,7 @@ export function Setup({ onFinish, verifyInstalled }: Props) {
               aria-live="polite"
             >
               {blocked && <TriangleAlert aria-hidden="true" />}
-              {hint}
+              {starterActive?"The everyday starter is being prepared. Cancel to choose another model or skip.":hint}
             </p>
           )}
           <div className="welcome-actions">
@@ -602,10 +680,10 @@ export function Setup({ onFinish, verifyInstalled }: Props) {
             <button
               type="button"
               className="btn primary welcome-go"
-              disabled={busy || blocked}
+              disabled={busy || blocked || starterActive}
               onClick={() => void finish(false)}
             >
-              {choice === CLOUD
+              {starterActive ? "Preparing starter model…" : choice === CLOUD
                 ? "Continue to OpenRouter"
                 : downloads
                   ? `Download ${choice} and start`
