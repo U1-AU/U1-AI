@@ -55,6 +55,7 @@ test('a phone needs a code from the computer, and can only do what it is meant f
   const certificate = fs.readFileSync(path.join(data, 'phone.crt'));
   const identity = new X509Certificate(certificate);
   assert.equal(on.certificateFingerprint, identity.fingerprint256);
+  assert.equal(fs.readFileSync(path.join(data, 'phone-cert-profile-v1'), 'utf8').trim(), identity.fingerprint256);
   assert.equal(identity.ca, false, 'nearby certificate is a TLS server leaf, not a CA');
   assert.ok(identity.keyUsage?.includes('1.3.6.1.5.5.7.3.1'), 'desktop certificate has Apple-required server-auth EKU');
   // Normal HTTPS hostname/authentication must work with the desktop certificate as trust anchor.
@@ -131,4 +132,14 @@ test('a phone needs a code from the computer, and can only do what it is meant f
   const off = await mac('/api/phone', 'POST', { on: false });
   assert.equal(off.certificateFingerprint, undefined);
   await assert.rejects(phone('/phone/view'));
+  // The compliant generated certificate survives a normal listener restart.
+  const resumed = await mac('/api/phone', 'POST', { on: true });
+  assert.equal(resumed.certificateFingerprint, identity.fingerprint256);
+  await mac('/api/phone', 'POST', { on: false });
+  // A legacy/unprofiled certificate rotates; native clients must re-pair.
+  fs.unlinkSync(path.join(data, 'phone-cert-profile-v1'));
+  const upgraded = await mac('/api/phone', 'POST', { on: true });
+  assert.match(upgraded.certificateFingerprint, /^(?:[A-F0-9]{2}:){31}[A-F0-9]{2}$/);
+  assert.notEqual(upgraded.certificateFingerprint, identity.fingerprint256);
+  await mac('/api/phone', 'POST', { on: false });
 });
