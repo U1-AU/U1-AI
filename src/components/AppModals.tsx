@@ -4,6 +4,7 @@ import type {
   DownloadJob,
   LocalTask,
   InstalledModel,
+  McpServerConfig,
 } from '../../shared/types';
 import { lazy, Suspense, useEffect } from 'react';
 import type { DockTab, StudioView } from './ChatHeader';
@@ -33,6 +34,7 @@ export interface AppModalsProps {
   activeConv: Conversation | null;
   /** For the recent chats in the command menu */
   conversations?: Conversation[];
+  connections?: McpServerConfig[];
   activeWorkspace: string | null;
   studioView: StudioView;
   sidebarOpen: boolean;
@@ -65,7 +67,7 @@ export interface AppModalsProps {
   onAskStrongerSend: (model: string, text: string) => void;
   onClosePalette: () => void;
   onSelectModel: (name: string) => void;
-  onNewChat: () => void;
+  onNewChat: (where?: { project?: string }) => void;
   onOpenChat: (id: string) => void;
   onHome: () => void;
   onStopAll: () => void;
@@ -150,6 +152,12 @@ export function AppModals(props: AppModalsProps) {
         <Suspense fallback={null}>
           <CommandPalette
             models={models}
+            projects={settings?.projects ?? []}
+            connections={props.connections ?? []}
+            conversations={props.conversations ?? []}
+            workspace={props.activeWorkspace}
+            conversationId={activeConv?.id}
+            onProjectChat={(projectId) => props.onNewChat({ project: projectId })}
             recent={(props.conversations ?? []).filter((chat) => chat.messages.length && !chat.archived).sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 5)}
             onClose={props.onClosePalette}
             onSelectModel={props.onSelectModel}

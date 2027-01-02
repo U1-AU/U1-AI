@@ -82,6 +82,13 @@ router.get('/api/knowledge', (_req, res) => {
   res.json({ docs: store.getKnowledgeDocs() });
 });
 
+// Preview one document after the person explicitly chooses a search result.
+router.get('/api/knowledge/:id', (req, res) => {
+  const doc = store.getKnowledgeDocs().find(item => item.id === req.params.id);
+  if (!doc) { res.status(404).json({ error: 'This document was removed.' }); return; }
+  res.json({ text: doc.content.slice(0, 48_000), truncated: doc.content.length > 48_000 });
+});
+
 router.post('/api/knowledge', (req, res) => {
   const schema = z.object({
     title: z.string().min(1).max(120),
