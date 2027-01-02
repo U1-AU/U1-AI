@@ -353,6 +353,8 @@ export interface ChatMessage {
     reason: string;
   };
   statusNote?: string;
+  /** A local bot proposal. Only an explicit, authenticated decision may create it. */
+  botProposal?: { goal: string; domain: import('./botDomains.js').BotDomain; model: string; webAllowed: boolean; status: 'pending' | 'dismissed' | 'created'; botId?: string };
   plan?: PlanStep[];
   metrics?: MessageMetrics;
   /** This answer is a picture, made in this way */

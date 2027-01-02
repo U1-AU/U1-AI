@@ -1,12 +1,15 @@
 import { memo, useMemo, useRef } from 'react';
 import type { ArtifactItem, ChatMessage, Conversation, MadeImage, Reaction } from '../../shared/types';
 import { ApprovalCard, type Decision } from './ApprovalCard';
+import { BotProposalCard } from './BotProposalCard';
 import { MessageBubble } from './MessageBubble';
 import { proofOf, type Proof } from '../../shared/proof';
 import { CircleCheck, CircleDashed, CircleX, FileDiff, Terminal } from 'lucide-react';
 
 export interface TranscriptActions {
   openArtifact: (artifact: ArtifactItem) => void;
+  botProposal?: (conversationId: string, messageId: string, decision: 'create' | 'dismiss', research?: boolean) => Promise<void>;
+  openBots?: () => void;
   feedback: (messageId: string, feedback: 'up' | 'down' | null) => void;
   react?: (messageId: string, reaction: Reaction | null) => void;
   saveMemory: (text: string) => void;
@@ -69,7 +72,7 @@ const Row = memo(function Row({ message, actions, isLast, canRetry, busy, speaki
         onSpeak={actions.speak}
         onFollowUp={actions.followUp}
         onChangePicture={actions.changePicture}
-        showFollowUps={isLast && message.role === 'assistant' && !busy && !message.toolCalls?.length}
+        showFollowUps={isLast && message.role === 'assistant' && !busy && !message.botProposal && !message.toolCalls?.length}
         onForget={actions.forget}
         onModels={actions.openModels}
         onAskStronger={isLast && !busy && !message.askedModel && !message.toolCalls?.some((call) => call.status === 'pending_approval') ? actions.askStronger : undefined}
@@ -162,7 +165,7 @@ export function Transcript({
               actions={stable}
               isLast={isLast}
               canRetry={
-                isLast && !busy && !message.toolCalls?.length && messages[index - 1]?.role === 'user'
+                isLast && !busy && !message.botProposal && !message.toolCalls?.length && messages[index - 1]?.role === 'user'
               }
               busy={busy}
               speaking={speakingId === message.id}
@@ -170,6 +173,7 @@ export function Transcript({
               hidePlan={newerPlan(index)}
               step={message.role === 'assistant' && !message.content.trim() && !message.error && Boolean(message.toolCalls?.length) && (waiting.length > 0 || messages[index + 1]?.role === 'assistant')}
             />
+            {message.botProposal && !message.streaming && <BotProposalCard proposal={message.botProposal} busy={busy} onDecide={stable.botProposal ? (decision, research) => stable.botProposal!(conversation.id, message.id, decision, research) : undefined} onOpenBots={stable.openBots} />}
             {waiting.length > 0 && !message.streaming && (
               <ApprovalCard
                 calls={waiting}

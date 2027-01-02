@@ -11,6 +11,7 @@ test('outcome distinguishes stopped, interrupted, failed, approval and success',
   const toolCalls = [{ status: 'pending_approval' } as ToolCallRecord];
   assert.equal(classifyTurnOutcome({}), 'finished');
   assert.equal(classifyTurnOutcome({ toolCalls }), 'approval');
+  assert.equal(classifyTurnOutcome({botProposal:{goal:'monitor daily',domain:'research',model:'local',webAllowed:false,status:'pending'}}),'approval');
   assert.equal(classifyTurnOutcome({ error: 'network', toolCalls }), 'failed');
   assert.equal(classifyTurnOutcome({ interrupted: 'restart', toolCalls }), 'interrupted');
   assert.equal(classifyTurnOutcome({ interrupted: 'stopped', error: 'cancelled' }), 'stopped');

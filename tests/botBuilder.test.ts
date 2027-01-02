@@ -12,6 +12,8 @@ test('detectBotCreationIntent detects natural chat bot-building requests and ign
   assert.equal(research.isBotRequest, true);
   assert.match(research.goal, /monitors competitor pricing/i);
 
+  for(const prompt of ['Can you trade autonomously?', 'Monitor competitors every morning', 'Could you research climate papers weekly?', 'Can you automatically trade crypto?']) assert.equal(detectBotCreationIntent(prompt).isBotRequest,true,prompt);
+  for(const prompt of ['How can I trade autonomously?', 'What does autonomous trading mean?', 'Do not monitor competitors every day', 'Tell me how to research climate papers weekly']) assert.equal(detectBotCreationIntent(prompt).isBotRequest,false,prompt);
   const normal = detectBotCreationIntent('What is the weather in Sydney today?');
   assert.equal(normal.isBotRequest, false);
 });
