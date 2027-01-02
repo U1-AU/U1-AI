@@ -35,6 +35,15 @@ test('U1-0135 ordinary conversation passes through unchanged', () => {
 test('U1-0121 the filter sits on the path every online model takes', () => {
   const source = fs.readFileSync(path.resolve(import.meta.dirname, '..', 'server', 'providers.ts'), 'utf8');
   const body = source.slice(source.indexOf('export async function streamProviderChat'));
-  assert.match(body, /if \(runsOnline\(params\.model\)\) \{\s*const \{ messages, redacted \} = redactForCloud\(params\.messages\)/);
+  assert.match(body, /if \(modelTransportLeavesComputer\(params\.model, params\.settings\)\) \{\s*const \{ messages, redacted \} = redactForCloud\(params\.messages\)/);
   assert.ok(body.indexOf('redactForCloud') < body.indexOf('countedCloudChat(params)'), 'redaction happens before the request');
+});
+
+test('remote compatible and Ollama endpoints redact even ordinary model names; only true loopback is local', async()=>{
+ const { modelTransportLeavesComputer } = await import('../server/limits.js');
+ const settings={provider:'local_api' as const,localApiUrl:'https://gateway.example.invalid',ollamaUrl:'http://127.0.0.1:11434'};
+ assert.equal(modelTransportLeavesComputer('plain-model',settings),true);
+ assert.equal(modelTransportLeavesComputer('local',settings),true);
+ assert.equal(modelTransportLeavesComputer('plain-model',{...settings,localApiUrl:'http://127.0.0.1:9999'}),false);
+ assert.equal(modelTransportLeavesComputer('plain-model',{...settings,provider:'ollama',ollamaUrl:'https://gateway.example.invalid'}),true);
 });

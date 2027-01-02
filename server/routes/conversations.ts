@@ -5,7 +5,7 @@ import { z } from 'zod';
 import type {
     Conversation
 } from '../../shared/types.js';
-import { assertMayUse, isLocalOnly, settingsFor, leavesComputer } from '../limits.js';
+import { assertMayUse, isLocalOnly, isMemoryIsolated, settingsFor, leavesComputer } from '../limits.js';
 import { assessCommandRisk } from '../risk.js';
 import { learnFrom } from '../memory.js';
 import { store } from '../store.js';
@@ -17,6 +17,7 @@ import {
     validateWorkspaceRoot
 } from '../workspace.js';
 import { turns } from '../answers.js';
+import { knownProjectError, projectMoveError } from '../projectPrivacy.js';
 import { REACTIONS } from '../../shared/types.js';
 
 export const conversationsRoutes = express.Router();
@@ -75,7 +76,7 @@ router.post('/api/conversations', (req, res) => {
   const settings = store.getSettings();
   const schema = z.object({
     projectId: z.string().uuid().nullable().optional(),
-    botId: z.string().uuid().optional(),
+    botId: z.string().trim().min(1).max(240).optional(),
     title: z.string().max(120).optional(),
     model: z.string().max(160).optional(),
     mode: z.enum(['chat', 'agent','plan']).optional(),
@@ -84,6 +85,12 @@ router.post('/api/conversations', (req, res) => {
   const parsed = schema.safeParse(req.body ?? {});
   if (!parsed.success) {
     res.status(400).json({ error: 'Invalid payload' });
+    return;
+  }
+  const unknown = knownProjectError(parsed.data.projectId, settings.projects ?? []);
+  if (unknown) { res.status(unknown.status).json({ error: unknown.error }); return; }
+  if (parsed.data.botId && !store.getExtras().bots.some((bot) => bot.id === parsed.data.botId)) {
+    res.status(404).json({ error: 'This bot is unavailable or disabled.' });
     return;
   }
   let validWorkspace: string | null = null;
@@ -104,7 +111,7 @@ router.post('/api/conversations', (req, res) => {
     pinned: false,
     model: parsed.data.model || settings.defaultModel,
     mode: parsed.data.mode || settings.defaultMode,
-    workspacePath: validWorkspace ?? settings.workspacePath,
+    workspacePath: parsed.data.workspacePath === undefined ? settings.workspacePath : validWorkspace,
     messages: [],
     createdAt: now,
     updatedAt: now,
@@ -238,6 +245,11 @@ router.patch('/api/conversations/:id', (req, res) => {
     res.status(409).json({ error: 'Wait for this answer to finish before changing its model, mode or folder.' });
     return;
   }
+  const changingProject = parsed.data.projectId !== undefined && (parsed.data.projectId ?? null) !== (conv.projectId ?? null);
+  if (changingProject) {
+    const reject = projectMoveError(conv.projectId, parsed.data.projectId, store.getSettings().projects ?? [], turns.has(conv.id) || store.getPendingApprovals().some(call => call.conversationId === conv.id));
+    if (reject) {res.status(reject.status).json({error:reject.error});return;}
+  }
   const { goal, archived } = parsed.data;
   if (goal && assessCommandRisk(goal.command).riskLevel === 'danger') {
     res.status(400).json({ error: 'This command could do harm, and a goal runs its check without asking. Choose a test or a build.' });
@@ -266,6 +278,7 @@ router.patch('/api/conversations/:id', (req, res) => {
       }
     }
   }
+  if (changingProject) conv.autoEdits = conv.autoRun = false;
   // Putting a chat away, or getting it back, does not make it newer.
   if (Object.keys(parsed.data).some((key) => key !== 'archived')) conv.updatedAt = Date.now();
   store.saveConversation(conv);
@@ -367,7 +380,7 @@ router.post('/api/conversations/:id/compact', async (req, res) => {
 /** Looks for something worth remembering in the last message. The page asks for this when an answer is finished. */
 router.post('/api/conversations/:id/learn', async (req, res) => {
   const conv = store.getConversation(req.params.id);
-  const learned = conv && !isLocalOnly(conv) && store.getSettings().autoLearnMemory && turns.size === 0 ? await learnFrom(conv) : [];
+  const learned = conv && !isMemoryIsolated(conv) && store.getSettings().autoLearnMemory && turns.size === 0 ? await learnFrom(conv) : [];
   res.json({ learned, memories: store.getMemories() });
 });
 

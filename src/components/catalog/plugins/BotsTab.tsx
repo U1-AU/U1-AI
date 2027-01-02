@@ -2,8 +2,11 @@ import { useState } from 'react';
 import { Bot as BotIcon, ChartNoAxesCombined, Wallet, HeartPulse, FlaskConical, Code2, Telescope, Palette, CalendarClock, Loader2, MessageSquare, Pencil, Trash2, Wand2 } from 'lucide-react';
 import type { Bot } from '../../../../shared/types';
 import { Badge, Empty } from '../../../ui';
-import { botDomain, BOT_DOMAINS, type BotDomain } from '../../../../shared/botDomains';
+import { BOT_DOMAINS, type BotDomain } from '../../../../shared/botDomains';
+import { botProfileCategory, BOT_JOB_TITLES } from '../../../../shared/botIdentity';
+import { BotProfileArt } from './BotProfileArt';
 import { CatalogInstructions } from './CatalogInstructions';
+import { LucidEvaluation } from './LucidEvaluation';
 
 const DOMAIN_ICONS = { trading: ChartNoAxesCombined, finance: Wallet, health: HeartPulse, science: FlaskConical, coding: Code2, research: Telescope, creative: Palette, productivity: CalendarClock, general: BotIcon } as const;
 const TEMPLATES: { domain: BotDomain; text: string }[] = [
@@ -12,6 +15,7 @@ const TEMPLATES: { domain: BotDomain; text: string }[] = [
   { domain: 'science', text: 'Review scientific literature and evaluate reproducibility' },
   { domain: 'finance', text: 'Review my budget and identify opportunities to save money' },
   { domain: 'trading', text: 'Analyse crypto market data and paper-test a risk-managed strategy' },
+  { domain: 'trading', text: 'Prepare a Lucid funded evaluation research briefing, daily rule checks and reviewed market setups; no orders' },
   { domain: 'productivity', text: 'Organise my tasks and suggest practical next steps' },
 ];
 import { Card, Grid, Note, SearchField, Section } from '../parts';
@@ -20,10 +24,10 @@ type Matches = (...texts: string[]) => boolean;
 
 /** A bot's own mark: its first letter on its own colour. */
 function BotMark({ bot }: { bot: Bot }) {
-  const Icon = DOMAIN_ICONS[botDomain(bot.description || bot.name)];
+  const Icon = DOMAIN_ICONS[botProfileCategory(bot)];
   return (
     <span className="cat-logo cat-bot-mark" data-size="l" style={{ '--hue': bot.hue ?? 250 } as React.CSSProperties} aria-hidden="true">
-      <Icon size={23} />
+      <BotProfileArt bot={bot} Icon={Icon} />
     </span>
   );
 }
@@ -49,9 +53,12 @@ export function BotsTab({
   onDelete: (bot: Bot) => void;
 }) {
   const [goal, setGoal] = useState('');
-  const shown = bots.filter((bot) => matches(bot.name, bot.description, BOT_DOMAINS[botDomain(bot.description || bot.name)].label));
+  const [tradingBotId, setTradingBotId] = useState<string>();
+  const tradingBot = bots.find(bot => bot.id === tradingBotId && botProfileCategory(bot) === 'trading');
+  const shown = bots.filter((bot) => matches(bot.name, bot.description, bot.jobTitle ?? '', BOT_DOMAINS[botProfileCategory(bot)].label));
   return (
     <>
+      {tradingBot && <Section title={tradingBot.name} note="This manual evaluation review belongs to the selected trading bot only."><LucidEvaluation key={tradingBot.id} /><button type="button" className="btn" onClick={() => setTradingBotId(undefined)}>Close trading review</button></Section>}
       <Section title="Build a bot" note="Say what it should do. U1 creates a specialist profile and, when permitted, searches for general domain references without sharing your original goal. Creating a bot does not start background work or grant permissions. You can also type “build a bot to …” in any chat.">
         <SearchField
           label="Describe any bot you want U1 AI to build"
@@ -66,7 +73,7 @@ export function BotsTab({
           </button>
         </SearchField>
         <div className="cat-card-actions" aria-label="Bot starter ideas">
-          {TEMPLATES.map(({domain, text}) => { const Icon = DOMAIN_ICONS[domain]; return <button key={domain} type="button" className="btn quiet" disabled={building} onClick={() => setGoal(text)}><Icon size={16} /> {BOT_DOMAINS[domain].label}</button>; })}
+          {TEMPLATES.map(({domain, text}) => { const Icon = DOMAIN_ICONS[domain]; return <button key={text} type="button" className="btn quiet" disabled={building} onClick={() => setGoal(text)}><Icon size={16} /> {BOT_DOMAINS[domain].label}</button>; })}
         </div>
       </Section>
       {bots.length === 0 ? (
@@ -86,7 +93,7 @@ export function BotsTab({
                 className="cat-bot"
                 logo={<BotMark bot={bot} />}
                 title={bot.name}
-                badges={<><Badge>{BOT_DOMAINS[botDomain(bot.description || bot.name)].label}</Badge><Badge>Saved profile</Badge>{bot.instructions.includes('## Mandatory Trading & Risk Guardrails') && <Badge tone="ember">Paper trading only</Badge>}</>}
+                badges={<><Badge>{BOT_DOMAINS[botProfileCategory(bot)].label}</Badge><Badge>Saved profile</Badge><Badge>Local artwork</Badge>{bot.instructions.includes('## Mandatory Trading & Risk Guardrails') && <Badge tone="ember">Paper trading only</Badge>}</>}
                 more={<CatalogInstructions instructions={bot.instructions} />}
                 by={(bot.plugin ?? bot.from?.pack) ? `From ${bot.plugin ?? bot.from!.pack}` : bot.model ? `Uses ${bot.model}` : 'Uses the model in use'}
                 actions={
@@ -95,6 +102,7 @@ export function BotsTab({
                       <MessageSquare /> Chat
                     </button>
                     <button type="button" className="btn" onClick={() => onSchedule(bot)}><CalendarClock /> Schedule</button>
+                    {botProfileCategory(bot) === 'trading' && <button type="button" className="btn" onClick={() => setTradingBotId(bot.id)}><ChartNoAxesCombined /> Lucid risk review</button>}
                     {!bot.plugin && (
                       <span className="cat-card-tools">
                         <button type="button" className="cat-icon-btn" aria-label={`Change ${bot.name}`} title="Change" onClick={() => onChange(bot)}>
@@ -108,8 +116,9 @@ export function BotsTab({
                   </>
                 }
               >
+                <p className="cat-clamp"><strong>{bot.jobTitle || BOT_JOB_TITLES[botProfileCategory(bot)]}</strong></p>
                 {bot.description && <p className="cat-clamp">{bot.description}</p>}
-                <p className="cat-clamp">Suggested review: {BOT_DOMAINS[botDomain(bot.description || bot.name)].permission}. No new permissions are granted by this profile.</p>
+                <p className="cat-clamp">Suggested review: {BOT_DOMAINS[botProfileCategory(bot)].permission}. No new permissions are granted by this profile.</p>
               </Card>
             ))}
           </Grid>

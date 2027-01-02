@@ -52,11 +52,15 @@ export async function answer(
   signal: AbortSignal,
   options: Partial<Parameters<typeof runAssistantTurn>[0]> = {},
 ): Promise<void> {
-  // Save progress regularly so a crash loses seconds, not the whole answer.
-  const saver = setInterval(() => store.saveConversation(conv), 5000);
+  const isCurrent = () => store.getConversation(conv.id) === conv;
+  const deliver = emit;
+  // Late events must not restore a deleted chat (or overwrite a replacement in the renderer).
+  emit = event => { if (isCurrent()) deliver(event); };
+  // Save progress regularly, but never write a deleted or substituted conversation back.
+  const saver = setInterval(() => { if (isCurrent()) { try {store.saveConversation(conv);}catch{console.error('U1 could not persist chat progress.');} } }, 5000);
   try {
-    if (signal.aborted) throw new Error('Stopped');
-    assertMayUse(conv, message.image?.maker ?? message.askedModel ?? conv.model);
+    if (signal.aborted || !isCurrent()) throw new Error('Stopped');
+    if (message.image?.maker !== 'local') assertMayUse(conv, message.image?.maker ?? message.askedModel ?? conv.model);
     if (message.askedModel) {
       await askModel({ conversation: conv, message, model: message.askedModel, emit, signal });
       return;
@@ -95,7 +99,7 @@ export async function answer(
     }
     conv.updatedAt = Date.now();
     // Deleting a chat stops its answer first; do not bring the chat back.
-    if (store.getConversation(conv.id)) store.saveConversation(conv);
+    if (isCurrent()) store.saveConversation(conv);
     emit({ type: 'done', message, conversation: conv });
   } finally {
     clearInterval(saver);

@@ -1,3 +1,4 @@
+import { defaultBriefingSubscriptions, updateBriefingItem } from '../shared/briefingPreferences';
 import { supportsChat } from '../shared/modelTags';
 import { parseRelativeReminder } from '../shared/reminders';
 import { detectBotCreationIntent } from '../shared/botIntent';
@@ -50,7 +51,7 @@ import type { LibraryTab } from './components/LibraryPanel';
 import type { StudySource } from './components/StudyPanel';
 import { Alerts, type AlertItem } from './components/Alerts';
 import { DropOverlay, type ToastItem } from './components/Overlays';
-import { isNewMorning, morningText, stopEverything, useInbox } from './lib/useInbox';
+import { isNewBriefing, stopEverything, useInbox } from './lib/useInbox';
 import { useLibrary } from './lib/useLibrary';
 import { useImageMode } from './lib/useImageMode';
 import { useStickToBottom } from './lib/useStickToBottom';
@@ -108,13 +109,15 @@ export default function App() {
   const [auditLog, setAuditLog] = useState<AuditEntry[]>([]);
   const [speedSamples, setSpeedSamples] = useState<SpeedSample[]>([]);
 
-  useEffect(()=>{
-    const media=window.matchMedia('(max-width:799px)');
-    const sync=()=>setSidebarOpen(!media.matches);
-    media.addEventListener('change',sync);
-    return ()=>media.removeEventListener('change',sync);
-  },[]);
-  const [sidebarOpen, setSidebarOpen] = useState(()=>window.innerWidth>=800);
+  const [sidebarOpen, setSidebarOpen] = useState(() => window.innerWidth >= 800);
+  const [narrowSidebar, setNarrowSidebar] = useState(() => window.innerWidth < 800);
+  const sidebarModal = sidebarOpen && narrowSidebar;
+  useEffect(() => {
+    const media = window.matchMedia('(max-width:799px)');
+    const sync = () => { setNarrowSidebar(media.matches); setSidebarOpen(!media.matches); };
+    media.addEventListener('change', sync);
+    return () => media.removeEventListener('change', sync);
+  }, []);
   const [studioView, setStudioView] = useState<StudioView>('chat');
   const [dockOpen, setDockOpen] = useState(false);
   const [dockTab, setDockTab] = useState<DockTab>('models');
@@ -441,7 +444,7 @@ export default function App() {
   const activeModel = activeConv?.model || settings?.defaultModel || models[0]?.name || 'qwen3.5:4b';
   const activeMode: AssistantMode =
     studioView === 'chat' ? 'chat' : activeConv?.mode === 'plan' ? 'plan' : 'agent';
-  const activeWorkspace = activeConv?.workspacePath ?? settings?.workspacePath ?? null;
+  const activeWorkspace = activeConv ? activeConv.workspacePath : (settings?.workspacePath ?? null);
   const approvalProject = activeConv?.projectId ? `project:${activeConv.projectId}` : activeWorkspace ? `workspace:${activeWorkspace}` : null;
 
   const artifacts = useMemo(() => {
@@ -515,7 +518,7 @@ export default function App() {
     previousDownloads.current = downloads;
   }, [downloads]);
   const project = settings?.projects?.find(item=>item.id===activeConv?.projectId);
-  const localOnly = Boolean(project?.localOnly);
+  const localOnly = Boolean(activeConv?.projectId && (!project || project.localOnly));
   const isOnline = (name: string) => isModelOnline(name, models);
   const chatModels = models.filter(supportsChat);
   const usableModels = localOnly ? chatModels.filter((model) => !isOnline(model.name)) : chatModels;
@@ -600,15 +603,15 @@ export default function App() {
     );
   const stopAllRef = useRef(stopAll);
   stopAllRef.current = stopAll;
-  // Once a morning, say what happened since yesterday.
-  const morning = settings?.morningSummary && inbox.inbox;
+  // A saved local briefing replaces the old on-open summary; never emit both.
+  const briefing = settings?.morningSummary ? inbox.inbox?.briefing : undefined;
   useEffect(() => {
-    if (!morning || !isNewMorning()) return;
-    const text = morningText(morning, inbox.fresh);
-    if (!text) return;
-    notify('U1 AI', text, () => openDock('inbox'));
+    if (!briefing || !isNewBriefing(briefing)) return;
+    const text = 'Your daily briefing is ready. Open the inbox to review it.';
+    notify('U1 daily briefing', text, () => openDock('inbox'));
+    sounds.notify();
     pushToast(text, 'info', () => openDock('inbox'));
-  }, [morning]);
+  }, [briefing?.id]);
 
   // Less motion on battery, and while a model on this computer needs the processor.
   const calm =
@@ -621,6 +624,27 @@ export default function App() {
     const updated = await api.updateSettings(patch);
     setSettings(updated);
   };
+
+  const briefingKnown = useRef<{projects:Set<string>;bots:Set<string>}|undefined>(undefined);
+  const briefingSettings = useRef(settings);
+  briefingSettings.current=settings;
+  useEffect(()=>{
+    if(!settings)return;
+    const next={projects:new Set((settings.projects??[]).map(p=>p.id)),bots:new Set(library.extras.bots.map(b=>b.id))};
+    const prior=briefingKnown.current;
+    briefingKnown.current=next;
+    if(!prior||!settings.morningSummary)return;
+    const offer=(kind:'projectIds'|'botIds',id:string,name:string)=>{
+      pushToast(`Add ${name} to your daily briefing?`,'info',{label:'Add to briefing',run:()=>{
+        const current=briefingSettings.current;
+        if(!current?.morningSummary)return;
+        void applyUpdateSettings({briefingSubscriptions:updateBriefingItem(current.briefingSubscriptions??defaultBriefingSubscriptions(),kind,id,true)})
+          .then(()=>pushToast('Added to daily briefing.','success'),error=>pushToast(error instanceof Error?error.message:'Could not save briefing preference','error'));
+      }},false);
+    };
+    for(const p of settings.projects??[])if(!prior.projects.has(p.id))offer('projectIds',p.id,p.name);
+    for(const b of library.extras.bots)if(!prior.bots.has(b.id))offer('botIds',b.id,b.name);
+  },[settings?.projects,library.extras.bots,settings?.morningSummary]);
 
   const handleNewChat = async (modeOverride?: AssistantMode, projectId?: string, folder?: string) => {
     if(!homeOpen && activeConv?.messages.length===0 && (!folder || activeConv.workspacePath===folder) && (activeConv.projectId??null)===(projectId??null) && activeConv.mode===modeOverride && !sessionStorage.getItem('u1:draft:'+activeConv.id)){
@@ -1348,6 +1372,8 @@ export default function App() {
 
   const panels = settings && (
           <DockPanels
+            catalogConversationId={activeConvId ?? undefined}
+            catalogWebAllowed={Boolean(settings.webResearchEnabled && !settings.blockOutside && !localOnly)}
             inbox={{
               state: inbox,
               onOpen: (item) => {
@@ -1463,6 +1489,7 @@ export default function App() {
       {/* Left Sidebar */}
       <Sidebar
         open={sidebarOpen}
+        narrow={narrowSidebar}
         onClose={() => setSidebarOpen(false)}
         conversations={conversations}
         onHome={goHome}
@@ -1513,7 +1540,7 @@ export default function App() {
       />
 
       {/* Main Column */}
-      <main data-view={page ? 'page' : homeOpen ? 'home' : studioView}>
+      <main inert={sidebarModal} data-view={page ? 'page' : homeOpen ? 'home' : studioView}>
         {buildNotice && <BuildNotice notice={buildNotice} ready={canReloadUI({
           turns: anyTurn, downloads: hasActiveDownloads, queued: queue.length > 0 || Boolean(nextSend),
           approvals: Object.keys(pendingModels).length > 0 || resolvingIds.size > 0 || Boolean(lastMessage?.toolCalls?.some(call => call.status === 'pending_approval')), voice: voiceModalOpen || Boolean(speakingId),
@@ -1663,7 +1690,7 @@ export default function App() {
         </AnimatePresence>
       </main>
 
-      <SidePanel open={dockOpen && dockTab === 'canvas' && !(studioView === 'code' && !homeOpen)} title="Canvas" onClose={() => setDockOpen(false)}>
+      <SidePanel open={dockOpen && dockTab === 'canvas' && !(studioView === 'code' && !homeOpen)} title="Canvas" inert={sidebarModal} onClose={() => setDockOpen(false)}>
         {panels}
       </SidePanel>
 

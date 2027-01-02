@@ -114,7 +114,7 @@ export function AppearancePart({ settings, sound, onSound, onUpdate }: { setting
 
       <Card title="Notifications" icon={Bell}>
         <Switch label="Notifications" hint="Tells you when an answer is ready or needs your yes while you use another app." checked={notifying} onChange={(on) => void setNotifications(on).then(setNotifying)} />
-        <Switch label="Morning summary" hint="Shows what finished overnight and what waits for you when U1 opens." checked={settings.morningSummary} onChange={(on) => void onUpdate({ morningSummary: on })} />
+        <Switch label="Daily briefing" hint="11 am Australia/Melbourne; saved in Inbox when U1 is running, or on same-day reopening." checked={settings.morningSummary} onChange={(on) => void onUpdate({ morningSummary: on })} />
         <Row as="div" label="Desktop widget" hint="A small window that stays on top and shows what is running.">
           <button type="button" className="btn" onClick={openWidget}>
             <MonitorSmartphone aria-hidden="true" />

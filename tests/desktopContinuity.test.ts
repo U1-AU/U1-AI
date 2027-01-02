@@ -69,11 +69,21 @@ test('standalone Mac checks the exact processor asset and provenance without sta
   assert.equal(local.installed, installed);
   const latest = 'b'.repeat(40);
   const asset = { name: 'U1-Ai-macos-x64.zip', state: 'uploaded', digest: 'sha256:' + 'd'.repeat(64) };
-  const data = { body: 'Release notes\nBuilt from commit `' + latest + '`.\n', assets: [asset] };
-  const request = async () => Response.json(data);
+  const data = { tag_name: 'latest', body: 'Release notes\nBuilt from commit `' + latest + '`.\n', assets: [asset] };
+  const request = async (input: Parameters<typeof fetch>[0]) => {
+    assert.equal(String(input), 'https://api.github.com/repos/U1-AU/U1-AI/releases/tags/latest');
+    return Response.json(data);
+  };
   const release = await checkRelease(local, request);
   assert.equal(release.latest, latest);
   await assert.rejects(checkRelease({ ...local, arch: 'arm64' }, request), /no complete/);
+  data.tag_name = 'v3.1.0';
+  await assert.rejects(checkRelease(local, request), /no complete/);
+  data.tag_name = 'latest';
+  const body = data.body;
+  data.body += `Built from commit \`${'c'.repeat(40)}\`.\n`;
+  await assert.rejects(checkRelease(local, request), /no complete/);
+  data.body = body;
   asset.digest = 'broken';
   await assert.rejects(checkRelease(local, request), /no complete/);
   let prepared = false;

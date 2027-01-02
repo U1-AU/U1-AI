@@ -40,6 +40,7 @@
     "remark-gfm": "^4.0.1",
     "remark-parse": "^11.0.0",
     "smol-toml": "^1.9.1",
+    "undici": "7.30.5",
     "unified": "^11.0.5",
     "write-excel-file": "^4.1.23",
     "zod": "^4.6.7"

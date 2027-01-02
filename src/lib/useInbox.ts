@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
-import type { Inbox } from '../../shared/types';
+import type { DailyBriefing, Inbox } from '../../shared/types';
 import { every } from './every';
 import { request } from './local';
 
 const DONE = 'u1-inbox-done';
-const MORNING = 'u1-morning';
+const BRIEFING = 'u1-briefing-notified';
 
 export const stopEverything = () => request<{ stopped: number }>('/api/stop-everything', 'POST');
 
@@ -32,25 +32,12 @@ export function useInbox(working: number) {
   return { inbox, fresh, finish, load, count: (inbox?.needs.length ?? 0) + fresh.length };
 }
 
-/** The first look of the day, after 5 in the morning. */
-export function isNewMorning(now = new Date()): boolean {
-  const today = now.toDateString();
+/** A brief notification per saved receipt on this device; the full digest stays in Inbox. */
+export function isNewBriefing(receipt: DailyBriefing): boolean {
   try {
-    const last = localStorage.getItem(MORNING);
-    if (now.getHours() < 5 || last === today) return false;
-    localStorage.setItem(MORNING, today);
-    return last !== null;
+    const last = localStorage.getItem(BRIEFING);
+    if (last === receipt.id) return false;
+    localStorage.setItem(BRIEFING, receipt.id);
+    return true;
   } catch { return false; }
-}
-
-const count = (amount: number, one: string, more: string) => `${amount} ${amount === 1 ? one : more}`;
-
-export function morningText(inbox: Inbox, fresh: Inbox['results']): string | undefined {
-  const failed = fresh.filter((item) => item.failed).length;
-  const parts = [
-    fresh.length - failed > 0 && count(fresh.length - failed, 'result is ready', 'results are ready'),
-    inbox.needs.length > 0 && count(inbox.needs.length, 'chat waits for your answer', 'chats wait for your answer'),
-    failed > 0 && count(failed, 'thing went wrong', 'things went wrong'),
-  ].filter(Boolean);
-  return parts.length ? `Good morning. ${parts.join(', ')}.` : undefined;
 }

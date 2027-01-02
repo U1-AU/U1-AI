@@ -43,8 +43,8 @@ export function ChatEditor(p: ChatEdits & { projects: Project[]; chat?: Conversa
                   await p.onMove(editing.id, editing.projectId ?? null);
                 }
                 close();
-              } catch {
-                fail('Could not save changes. Check the local server.');
+              } catch (error) {
+                fail(error instanceof Error ? error.message : 'Could not save changes. Check the local server.');
               }
             }}
           >
@@ -151,9 +151,9 @@ export function ChatEditor(p: ChatEdits & { projects: Project[]; chat?: Conversa
                 <button
                   type="button"
                   onClick={async () => {
-                    if (await sure('Remove this project and its instructions?', 'Remove', 'Its chats stay.')) {
-                      await p.onProjects(p.projects.filter((i) => i.id !== project.id));
-                                            close();
+                    if (await sure('Remove this project and its instructions?', 'Remove', 'Move or remove its chats first. Private chats stay in their original project.')) {
+                      try {await p.onProjects(p.projects.filter((i) => i.id !== project.id)); close();}
+                      catch (error) {fail(error instanceof Error ? error.message : 'Could not remove project.');}
                     }
                   }}
                 >

@@ -186,3 +186,20 @@ test('U1-0645 the repository keeps its working rules for coding agents', () => {
   assert.ok(agents.length > 200);
   assert.ok(fs.existsSync(path.join(root, 'docs/prompt-log.md')));
 });
+
+test('manual Mac packaging gates the exact checkout on functional, dependency and rendered UI verification', () => {
+  const workflow = read('.github/workflows/mac-package.yml');
+  const checks = workflow.slice(0, workflow.indexOf('Prepare shared production app payload'));
+  for (const check of ['npm run typecheck','npm run build','npm test','npm audit --audit-level=high','node scripts/check-ui-layout.mjs']) assert.ok(checks.includes(check), check);
+  assert.match(workflow, /needs: package-macos/);
+});
+
+test('background update discovery never runs newly downloaded candidate code before review', () => {
+  const source=read('server/upkeep.ts');
+  const daily=source.slice(source.indexOf('export async function dailyCheck'),source.indexOf('async function fetchCanonicalMain'));
+  const automatic=source.slice(source.indexOf('export async function automaticCheck'),source.indexOf('export async function installOnQuit'));
+  assert.match(daily,/await check\(\)/);
+  assert.match(automatic,/fetchCanonicalMain\(/);
+  assert.doesNotMatch(daily,/\bprepare\(/);
+  assert.doesNotMatch(automatic,/\bprepare\(/);
+});

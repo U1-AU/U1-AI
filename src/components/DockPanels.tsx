@@ -67,6 +67,8 @@ function warmDockPanels() {
 
 interface Props {
   inbox: ComponentProps<typeof InboxPanel>;
+  catalogConversationId?: string;
+  catalogWebAllowed?: boolean;
   tasks: LocalTask[];
   onRefreshTasks: () => Promise<void>;
   onOpenTask: (task: LocalTask) => void;
@@ -113,6 +115,8 @@ interface Props {
 /** The tools beside the chat: canvas, files, models, apps and system settings. */
 export function DockPanels({
   inbox,
+  catalogConversationId,
+  catalogWebAllowed,
   tasks,
   onRefreshTasks,
   onOpenTask,
@@ -187,7 +191,7 @@ export function DockPanels({
         <LibraryPanel tab={libraryTab} onTab={onLibraryTab} source={studySource} onSourceUsed={onStudySourceUsed} blocked={settings.blockOutside} onOpen={onOpenArtifact} onWrite={onWrite} onMakePicture={onMakePicture} onOpenFolder={onOpenFolder} onToast={onToast} />
       )}
       {tab === 'plugins' && (
-        <PluginsPanel key={pluginsTab} firstTab={pluginsTab} library={library} onSettings={onSettings} onUseSkill={onUseSkill} onStartBot={onStartBot} onScheduleBot={onScheduleBot} onToast={onToast} />
+        <PluginsPanel conversationId={catalogConversationId} allowWebResearch={catalogWebAllowed} key={pluginsTab} firstTab={pluginsTab} library={library} onSettings={onSettings} onUseSkill={onUseSkill} onStartBot={onStartBot} onScheduleBot={onScheduleBot} onToast={onToast} />
       )}
       {tab === 'analytics' && <Analytics on={settings.analytics} onSwitch={(on) => void onUpdateSettings({ analytics: on })} models={library.models} onToast={onToast} />}
       {tab === 'system' && (

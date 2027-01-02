@@ -11,7 +11,9 @@ const read = (rel: string) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
 test('the Mac installer verifies the staged bundle before replacing an app and preserves quarantine', () => {
   const script = read('scripts/install-release-app.sh');
   assert.match(script, /set -euo pipefail/);
-  assert.match(script, /releases\/latest\/download/);
+  assert.match(script, /TAG="\$\{U1_RELEASE_TAG:-latest\}"/);
+  assert.match(script, /releases\/download\/\$\{TAG\}/);
+  assert.doesNotMatch(script, /releases\/latest\/download/);
   assert.match(script, /SHA256SUMS-\$\{ARCH\}\.txt/);
   const check = script.indexOf('does not match the release checksum');
   const verify = script.indexOf('codesign --verify --deep --strict');
@@ -42,7 +44,7 @@ test('simulated Mac install preserves the current app across verification and re
   fs.writeFileSync(path.join(desktop, 'U1 Ai'), 'user document');
   const stub = (name: string, script: string) => fs.writeFileSync(path.join(home, name), '#!/bin/bash\nset -eu\n' + script + '\n', { mode: 0o755 });
   stub('uname', 'if [[ "$1" == "-s" ]]; then echo Darwin; else echo x86_64; fi');
-  stub('curl', 'echo "mock U1-Ai-macos-x64.zip" > "${!#}"');
+  stub('curl', 'matched=0; for arg in "$@"; do if [[ "$arg" == "https://github.com/U1-AU/U1-AI/releases/download/$EXPECTED_TAG/"* ]]; then matched=1; fi; done; [[ "$matched" == 1 ]]; echo "mock U1-Ai-macos-x64.zip" > "${!#}"');
   stub('shasum', 'echo "mock file"');
   stub('ditto', 'if [[ "$1" == "-x" ]]; then mkdir -p "$4/U1 Ai.app"; echo new > "$4/U1 Ai.app/version"; else cp -R "$1" "$2"; fi');
   stub('codesign', '[[ "$FAIL" != verify ]]');
@@ -50,15 +52,15 @@ test('simulated Mac install preserves the current app across verification and re
   stub('pgrep', 'exit 1');
   stub('open', 'exit 0');
   stub('mv', 'if [[ "$FAIL" == replace && "$1" == */.U1-install.*/U1* ]]; then exit 2; fi; exec /bin/mv "$@"');
-  const run = (FAIL: string) => spawnSync('bash', [path.join(ROOT, 'scripts/install-release-app.sh')], {
-    env: { ...process.env, HOME: home, U1_INSTALL_DIR: apps, PATH: home + ':' + process.env.PATH, FAIL },
+  const run = (FAIL: string, U1_RELEASE_TAG = '') => spawnSync('bash', [path.join(ROOT, 'scripts/install-release-app.sh')], {
+    env: { ...process.env, HOME: home, U1_INSTALL_DIR: apps, PATH: home + ':' + process.env.PATH, FAIL, U1_RELEASE_TAG, EXPECTED_TAG: U1_RELEASE_TAG || 'latest' },
     encoding: 'utf8',
   });
   for (const stage of ['verify', 'replace']) {
     assert.notEqual(run(stage).status, 0);
     assert.equal(fs.readFileSync(path.join(dest, 'version'), 'utf8'), 'old');
   }
-  const ok = run('none');
+  const ok = run('none', 'v3.1.0');
   assert.equal(ok.status, 0, ok.stderr);
   assert.equal(fs.readFileSync(path.join(dest, 'version'), 'utf8').trim(), 'new');
   const backup = fs.readdirSync(apps).find(name => name.startsWith('U1 Ai previous '))!;

@@ -5,20 +5,17 @@ import { costOf, hasPrice, money, type TokenUse } from '../shared/prices.js';
 import type { AppSettings, Conversation, Spending } from '../shared/types.js';
 import { isThisComputer } from './connections.js';
 import { DATA_DIR, store } from './store.js';
+import { projectPrivacy } from './projectPrivacy.js';
 
 // ---------------------------------------------------------------- projects that stay on this computer
 
 export function isLocalOnly(conversation: Pick<Conversation, 'projectId'> | undefined): boolean {
-  const id = conversation?.projectId;
-  return Boolean(id && store.getSettings().projects?.some((project) => project.id === id && project.localOnly));
+  return projectPrivacy(conversation?.projectId, store.getSettings().projects).localOnly;
 }
 
 /** Whether what this model reads goes to another computer. */
-export function leavesComputer(model: string): boolean {
-  const settings = store.getSettings();
+export function modelTransportLeavesComputer(model: string, settings: Pick<AppSettings, 'provider' | 'localApiUrl' | 'ollamaUrl'>): boolean {
   const engine = settings.provider === 'local_api' ? settings.localApiUrl : settings.ollamaUrl;
-  // Pictures from an app on this computer have the maker "local".
-  if (model === 'local') return false;
   try {
     return runsOnline(model) || !isThisComputer(new URL(engine).hostname);
   } catch {
@@ -27,16 +24,26 @@ export function leavesComputer(model: string): boolean {
   }
 }
 
+/** The local image-maker identifier does not go through a model transport. */
+export function leavesComputer(model: string): boolean {
+  return model === 'local' ? false : modelTransportLeavesComputer(model, store.getSettings());
+}
+
 /** Refuses a model that would send a chat of a local-only project to another computer. */
 export function assertMayUse(conversation: Pick<Conversation, 'projectId'> | undefined, model: string): void {
-  if (!isLocalOnly(conversation) || !leavesComputer(model)) return;
+  if (!isLocalOnly(conversation) || !modelTransportLeavesComputer(model, store.getSettings())) return;
   throw new Error('This project stays on this computer, so this model cannot be used in it. Choose a model on this computer, or change the project.');
+}
+
+/** Neither an isolated nor a local-only project contributes to global memories. */
+export function isMemoryIsolated(conversation: Pick<Conversation, 'projectId'> | undefined): boolean {
+  return projectPrivacy(conversation?.projectId,store.getSettings().projects).isolated;
 }
 
 /** Chats that may add to what U1 knows everywhere. Those of a separate or local-only project may not. */
 export function sharedChats(): Conversation[] {
-  const apart = new Set(store.getSettings().projects?.filter((project) => project.isolated || project.localOnly).map((project) => project.id));
-  return store.listConversations().filter((chat) => !chat.projectId || !apart.has(chat.projectId));
+  const projects = store.getSettings().projects;
+  return store.listConversations().filter((chat) => !projectPrivacy(chat.projectId, projects).isolated);
 }
 
 const chatsIn = (folder: string) => store.listConversations().filter((chat) => chat.workspacePath === folder);

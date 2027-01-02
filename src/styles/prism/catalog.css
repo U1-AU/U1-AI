@@ -1261,3 +1261,23 @@ textarea.cat-field { display: block; min-height: 72px; padding: 10px 12px; resiz
 :root[data-theme='light'] :is(.cat-card-actions, .cat-row-actions, .cat-files li, .cat-table-actions) .btn.primary:hover:enabled { color: color-mix(in srgb, var(--iris) 90%, #000); background: color-mix(in srgb, var(--iris) 16%, #ffffff); }
 :root[data-theme='light'] .cat-row[data-state='error'] { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--bad) 30%, transparent), var(--card-shadow); }
 :root[data-theme='light'] .cat-winners li[data-key='overall'] { background: radial-gradient(100% 90% at 0 0, color-mix(in srgb, var(--iris) 10%, transparent), transparent 70%), #ffffff; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--iris) 34%, transparent), var(--card-shadow); }
+
+/* Supervised funded evaluation: compact, local and visibly non-executing. */
+.lucid-review {border:1px solid var(--line);border-radius:16px;padding:14px 18px;background:var(--panel-raised);margin:0 0 18px;display:grid;gap:12px;}
+.lucid-review summary {list-style:none;display:flex;justify-content:space-between;align-items:center;gap:12px;cursor:pointer;color:var(--text);}
+.lucid-review summary::-webkit-details-marker {display:none;}
+.lucid-title {display:flex;gap:9px;align-items:center;font-weight:650;}
+.lucid-review p,.lucid-review small {color:var(--text-3);font-size:12px;line-height:1.55;}
+.lucid-review p {margin:10px 0;}
+.lucid-inputs {display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:10px;margin:12px 0;}
+.lucid-inputs label {display:grid;gap:5px;font-size:12px;color:var(--text-2);}
+.lucid-inputs :is(input,select) {width:100%;min-width:0;background:var(--well);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px 10px;}
+.lucid-stats {display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;}
+.lucid-stats span {display:grid;gap:4px;background:var(--well);border-radius:10px;padding:10px;}
+.lucid-stats b {font-variant-numeric:tabular-nums;color:var(--text);}
+.lucid-check {display:flex;align-items:flex-start;gap:7px;font-size:12px;color:var(--text-2);margin:9px 0;}
+.lucid-actions {display:flex;gap:8px;flex-wrap:wrap;margin:10px 0;}
+.lucid-result {margin-top:12px;padding:12px;border-radius:12px;border:1px solid var(--line);}
+.lucid-result .lucid-stats {margin-top:10px;}
+.lucid-result ul {padding-left:18px;color:var(--text);font-size:12px;line-height:1.6;}
+.lucid-sources a {display:inline-flex;gap:3px;align-items:center;color:var(--live-2);}

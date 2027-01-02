@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   Archive,
@@ -33,6 +33,7 @@ import type { DockTab, StudioView } from './ChatHeader';
 import { Elapsed, ProgressBar } from './ProgressBar';
 import { U1Logo } from './U1Logo';
 import { AccountMenu } from './AccountMenu';
+import { keepFocusIn } from '../lib/focus';
 
 interface Props extends ChatEdits {
   turns: Record<string, TurnInfo>;
@@ -40,6 +41,7 @@ interface Props extends ChatEdits {
   /** Chats that finished while another one was open */
   unread: Set<string>;
   open: boolean;
+  narrow: boolean;
   onClose: () => void;
   conversations: Conversation[];
   activeId: string | null;
@@ -74,7 +76,6 @@ const IN_RECENT = 30;
 const CLOSED = 'u1:closed-folders';
 const SLIM = 'u1:sidebar-slim';
 const MORE_KEY = 'u1:sidebar-more';
-const narrowScreen = () => window.innerWidth < 800;
 
 const NAV = [
   ['companion', 'Companion', Sparkles],
@@ -107,13 +108,31 @@ export function Sidebar(p: Props) {
   const [more, setMore] = useState<Record<string, number>>({});
   const [slim, setSlim] = useState(() => localStorage.getItem(SLIM) === 'on');
   const [menuOpen, setMenuOpen] = useState(false);
-  const [narrow, setNarrow] = useState(narrowScreen);
-  useEffect(() => {
-    const media = window.matchMedia('(max-width: 799px)');
-    const sync = () => setNarrow(media.matches);
-    media.addEventListener('change', sync);
-    return () => media.removeEventListener('change', sync);
-  }, []);
+  const narrow = p.narrow;
+  const modal = p.open && narrow;
+  const rail = useRef<HTMLElement>(null);
+  const wasModal = useRef(false);
+  const returnTo = useRef<HTMLElement | null>(null);
+  useLayoutEffect(() => {
+    const box = rail.current;
+    // An exiting animated drawer stays mounted briefly; it must not stay in the tab order.
+    if (box) box.inert = !p.open;
+    if (modal && !wasModal.current) {
+      returnTo.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      box?.querySelector<HTMLButtonElement>('.sb-collapse')?.focus({ preventScroll: true });
+    } else if (!modal && wasModal.current && !p.open) {
+      const current = document.activeElement;
+      // Navigation may already have deliberately focused a composer, a dialog or a new page.
+      if (!current || current === document.body || box?.contains(current)) {
+        const previous = returnTo.current;
+        const target = previous?.isConnected && previous !== document.body && !previous.closest('[inert]')
+          ? previous : document.querySelector<HTMLElement>('.studio > main [aria-label="Open sidebar"]');
+        target?.focus({ preventScroll: true });
+      }
+      returnTo.current = null;
+    }
+    wasModal.current = modal;
+  }, [modal, p.open]);
   const [moreOpen, setMoreOpen] = useState(() => localStorage.getItem(MORE_KEY) === 'on');
   const setMoreSaved = (next: boolean) => {
     setMoreOpen(next);
@@ -236,6 +255,16 @@ export function Sidebar(p: Props) {
         {p.open && (
           <motion.aside
             key="rail"
+            ref={rail}
+            role={modal ? 'dialog' : undefined}
+            aria-modal={modal || undefined}
+            onKeyDown={(event) => {
+              if (!modal || event.defaultPrevented) return;
+              if (event.key === 'Escape' && !menuOpen && !event.ctrlKey && !event.metaKey && !event.altKey) {
+                event.preventDefault();
+                p.onClose();
+              } else keepFocusIn(event, rail.current);
+            }}
             className="rail sb"
             data-slim={slimNow || undefined}
             aria-label="Sidebar"
@@ -253,9 +282,9 @@ export function Sidebar(p: Props) {
               <button
                 type="button"
                 className="sb-icon-btn sb-collapse"
-                title={slimNow ? 'Expand sidebar (⌘B)' : narrowScreen() ? 'Close sidebar (⌘B)' : 'Collapse sidebar'}
+                title={slimNow ? 'Expand sidebar (⌘B)' : narrow ? 'Close sidebar (⌘B)' : 'Collapse sidebar'}
                 aria-label={slimNow ? 'Expand sidebar' : 'Collapse sidebar'}
-                onClick={() => (narrowScreen() ? p.onClose() : setSlimSaved(!slim))}
+                onClick={() => (narrow ? p.onClose() : setSlimSaved(!slim))}
               >
                 <PanelLeft />
               </button>

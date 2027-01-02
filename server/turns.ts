@@ -5,11 +5,19 @@ interface Turn extends TurnInfo {
   controller: AbortController;
   listeners: Set<(event: StreamEvent) => void>;
   finished: Promise<void>;
+  finish: () => void;
+  preparing: boolean;
   /** Lets a queued turn proceed, either because a slot opened or because it was stopped. */
   proceed: () => void;
 }
 
 type TurnWork = (emit: (event: StreamEvent) => void, signal: AbortSignal) => Promise<void>;
+
+export interface TurnReservation {
+  signal: AbortSignal;
+  start: (model: string, work: TurnWork, first?: StreamEvent) => TurnInfo;
+  release: () => void;
+}
 
 /**
  * Owns every running answer. Turns belong to the server, not to the window that started them,
@@ -24,43 +32,63 @@ export class TurnManager {
   constructor(private limit: () => number = () => 2) {}
 
   start(conversationId: string, model: string, work: TurnWork): TurnInfo {
+    return this.reserve(conversationId, model).start(model, work);
+  }
+
+  /** Claim before asynchronous preparation, without occupying an inference slot. */
+  reserve(conversationId: string, model: string): TurnReservation {
     if (this.turns.has(conversationId)) throw new Error('This chat is still answering.');
-    let proceed = () => {};
-    const ready = new Promise<void>((resolve) => {
-      proceed = resolve;
-    });
+    let finish = () => {};
+    const finished = new Promise<void>(resolve => { finish = resolve; });
     const turn: Turn = {
-      conversationId,
-      model,
-      state: 'queued',
-      startedAt: Date.now(),
-      controller: new AbortController(),
-      listeners: new Set(),
-      finished: Promise.resolve(),
-      proceed,
-    };
-    const emit = (event: StreamEvent) => {
-      for (const listener of turn.listeners) listener(event);
+      conversationId, model, state: 'queued', startedAt: Date.now(), preparing: true,
+      controller: new AbortController(), listeners: new Set(), finished, finish, proceed: () => {},
     };
     this.turns.set(conversationId, turn);
-    turn.finished = ready
-      .then(() => work(emit, turn.controller.signal))
-      .catch((error) => {
-        console.error('Turn failed:', error);
-        emit({ type: 'error', error: error instanceof Error ? error.message : String(error) });
-      })
-      .finally(() => {
-        this.turns.delete(conversationId);
+    const release = () => {
+      // An old preparation must never remove a newer turn for the same chat.
+      if (!turn.preparing || this.turns.get(conversationId) !== turn) return;
+      turn.controller.abort();
+      this.turns.delete(conversationId);
+      turn.finish();
+      this.schedule();
+    };
+    return {
+      signal: turn.controller.signal,
+      release,
+      start: (actualModel, work, first) => {
+        if (!turn.preparing || turn.controller.signal.aborted || this.turns.get(conversationId) !== turn) {
+          throw new Error('This chat was stopped before answering.');
+        }
+        turn.preparing = false;
+        turn.model = actualModel;
+        const ready = new Promise<void>(resolve => { turn.proceed = resolve; });
+        const emit = (event: StreamEvent) => {
+          for (const listener of turn.listeners) {
+            try { listener(event); } catch { /* A disconnected listener does not stop the answer. */ }
+          }
+        };
+        void ready.then(() => work(emit, turn.controller.signal))
+          .catch(error => {
+            console.error('Turn failed:', error);
+            emit({ type: 'error', error: error instanceof Error ? error.message : String(error) });
+          })
+          .finally(() => {
+            if (this.turns.get(conversationId) === turn) this.turns.delete(conversationId);
+            turn.finish();
+            this.schedule();
+          });
+        if (first) emit(first);
         this.schedule();
-      });
-    this.schedule();
-    return this.info(turn);
+        return this.info(turn);
+      },
+    };
   }
 
   private schedule(): void {
     const running = [...this.turns.values()].filter((turn) => turn.state === 'running');
     for (const turn of this.turns.values()) {
-      if (turn.state !== 'queued') continue;
+      if (turn.preparing || turn.state !== 'queued') continue;
       const fits =
         running.length === 0 ||
         (running.length < Math.max(1, this.limit()) &&
@@ -85,7 +113,13 @@ export class TurnManager {
     const turn = this.turns.get(conversationId);
     if (!turn) return Promise.resolve();
     turn.controller.abort();
-    turn.proceed();
+    if (turn.preparing) {
+      this.turns.delete(conversationId);
+      turn.finish();
+      this.schedule();
+    } else {
+      turn.proceed();
+    }
     return turn.finished;
   }
 

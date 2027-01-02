@@ -112,6 +112,7 @@ async function startBackend() {
       cwd: path.join(__dirname, '..'),
       env: {
         ...process.env, ELECTRON_RUN_AS_NODE: '1', PORT: String(PORT), AETHER_DATA_DIR: DATA_DIR,
+        U1_NATIVE_PROFILE: OTHER_DATA ? 'isolated' : 'installed',
         PATH: `${toolPath}${os.homedir()}/.local/bin:/usr/local/bin:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin`,
       },
       stdio: ['ignore', outFd, outFd, 'ipc'],

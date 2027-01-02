@@ -11,7 +11,7 @@ import type {
   SpeedBasis,
 } from '../shared/types.js';
 
-import { addSpending, assertWithinLimit } from './limits.js';
+import { addSpending, assertWithinLimit, modelTransportLeavesComputer } from './limits.js';
 import { resultForModel } from './outside.js';
 import { costOf } from '../shared/prices.js';
 import { contextFor } from './contextSize.js';
@@ -701,7 +701,7 @@ export async function streamProviderChat(params: ChatParams): Promise<StreamTurn
   };
   if (cloudProviderOf(params.model)) assertWithinLimit(params.model);
   // Secret filter: a model that runs online never receives keys, tokens or passwords from the chat.
-  if (runsOnline(params.model)) {
+  if (modelTransportLeavesComputer(params.model, params.settings)) {
     const { messages, redacted } = redactForCloud(params.messages);
     if (redacted) {
       params = { ...params, messages };
@@ -725,6 +725,50 @@ export async function streamProviderChat(params: ChatParams): Promise<StreamTurn
   if (!params.uncounted) recordRequest(params.model, { ...use, ms: result.totalDurationMs ?? Date.now() - started, writingMs: result.evalDurationMs, speedBasis: result.speedBasis, firstOutputMs });
   return result;
 }
+
+/** Consume complete protocol records across byte chunks, including an unterminated last line. */
+async function* providerLines(body: ReadableStream<Uint8Array>, signal: AbortSignal): AsyncGenerator<string> {
+  const reader = body.getReader();
+  const decoder = new TextDecoder('utf-8', { fatal: true });
+  let buf = '';
+  let ended = false;
+  try {
+    while (true) {
+      signal.throwIfAborted();
+      const { value, done } = await reader.read();
+      signal.throwIfAborted();
+      if (done) {
+        ended = true;
+        buf += decoder.decode();
+        if (buf) yield buf;
+        break;
+      }
+      buf += decoder.decode(value, { stream: true });
+      const lines = buf.split('\n');
+      buf = lines.pop() ?? '';
+      for (const line of lines) { signal.throwIfAborted(); yield line; }
+    }
+  } finally {
+    // A terminal record or a protocol error must not leave the request streaming.
+    if (!ended) await reader.cancel().catch(() => {});
+    reader.releaseLock();
+  }
+}
+
+/** Invalid arguments are not an empty argument object. Never hand them to the agent. */
+function requireToolArguments(raw: unknown): Record<string, unknown> {
+  let args = raw;
+  if (typeof args === 'string') {
+    try { args = JSON.parse(args); }
+    catch { throw new Error('The model returned malformed tool arguments. No tool was run for this response.'); }
+  }
+  if (!args || typeof args !== 'object' || Array.isArray(args)) {
+    throw new Error('The model returned invalid tool arguments. No tool was run for this response.');
+  }
+  return args as Record<string, unknown>;
+}
+
+const LENGTH_NOTICE = '\n\n> The answer reached the model’s length limit. Send “continue” to get the rest.';
 
 async function streamOllamaChat(
   params: ChatParams,
@@ -773,10 +817,9 @@ async function streamOllamaChat(
 
   if (!res.body) throw new Error('Ollama returned an empty response stream.');
 
-  const reader = res.body.getReader();
-  const decoder = new TextDecoder();
   const splitter = new ThinkTagSplitter();
-  let buf = '';
+  let completed = false;
+  let lengthLimited = false;
   let content = '';
   let thinking = '';
   let thinkingStartedAt: number | null = null;
@@ -805,80 +848,69 @@ async function streamOllamaChat(
     params.onToken(delta);
   };
 
-  while (true) {
-    const { value, done } = await reader.read();
-    if (done) break;
-    buf += decoder.decode(value, { stream: true });
-    const lines = buf.split('\n');
-    buf = lines.pop() ?? '';
-
-    for (const line of lines) {
-      if (!line.trim()) continue;
-      let chunk: {
-        error?: string;
-        done?: boolean;
-        message?: {
-          content?: string;
-          thinking?: string;
-          tool_calls?: Array<{
-            function?: { name?: string; arguments?: Record<string, unknown> | string };
-          }>;
-        };
-        prompt_eval_count?: number;
-        eval_count?: number;
-        eval_duration?: number;
-        prompt_eval_duration?: number;
-        total_duration?: number;
+  for await (const line of providerLines(res.body, params.signal)) {
+    if (!line.trim()) continue;
+    let chunk: {
+      error?: string;
+      done?: boolean;
+      done_reason?: string;
+      message?: {
+        content?: string;
+        thinking?: string;
+        tool_calls?: Array<{
+          function?: { name?: string; arguments?: Record<string, unknown> | string };
+        }>;
       };
-      try {
-        chunk = JSON.parse(line);
-      } catch {
-        continue;
-      }
+      prompt_eval_count?: number;
+      eval_count?: number;
+      eval_duration?: number;
+      prompt_eval_duration?: number;
+      total_duration?: number;
+    };
+    try {
+      chunk = JSON.parse(line);
+    } catch {
+      throw new Error('Ollama returned a malformed response record. The answer is incomplete.');
+    }
 
-      if (chunk.error) throw new Error(chunk.error);
+    if (!chunk || typeof chunk !== 'object' || Array.isArray(chunk)) throw new Error('Ollama returned a malformed response record. The answer is incomplete.');
+    if (chunk.error) throw new Error(chunk.error);
 
-      if (chunk.message?.thinking) {
-        emitThinking(chunk.message.thinking);
-      }
-      if (chunk.message?.content) {
-        const split = splitter.push(chunk.message.content);
-        if (split.thinking) emitThinking(split.thinking);
-        if (split.content) emitContent(split.content);
-      }
-      if (chunk.message?.tool_calls?.length) {
-        for (const tc of chunk.message.tool_calls) {
-          const name = tc.function?.name;
-          if (!name) continue;
-          let args: Record<string, unknown> = {};
-          const rawArgs = tc.function?.arguments;
-          if (typeof rawArgs === 'string') {
-            try {
-              args = JSON.parse(rawArgs) as Record<string, unknown>;
-            } catch {
-              args = {};
-            }
-          } else if (rawArgs && typeof rawArgs === 'object') {
-            args = rawArgs;
-          }
-          toolCalls.push({ name, args });
-        }
-      }
-      if (chunk.done) {
-        promptTokens = chunk.prompt_eval_count;
-        completionTokens = chunk.eval_count;
-        evalDurationMs = chunk.eval_duration ? Math.round(chunk.eval_duration / 1e6) : undefined;
-        promptDurationMs = chunk.prompt_eval_duration
-          ? Math.round(chunk.prompt_eval_duration / 1e6)
-          : undefined;
-        totalDurationMs = chunk.total_duration ? Math.round(chunk.total_duration / 1e6) : undefined;
+    if (chunk.message?.thinking) {
+      emitThinking(chunk.message.thinking);
+    }
+    if (chunk.message?.content) {
+      const split = splitter.push(chunk.message.content);
+      if (split.thinking) emitThinking(split.thinking);
+      if (split.content) emitContent(split.content);
+    }
+    if (chunk.message?.tool_calls?.length) {
+      for (const tc of chunk.message.tool_calls) {
+        const name = tc.function?.name;
+        if (typeof name !== 'string' || !name.trim()) throw new Error('Ollama returned an invalid tool call.');
+        toolCalls.push({ name, args: requireToolArguments(tc.function?.arguments) });
       }
     }
+    if (chunk.done === true) {
+      completed = true;
+      lengthLimited = chunk.done_reason === 'length';
+      promptTokens = chunk.prompt_eval_count;
+      completionTokens = chunk.eval_count;
+      evalDurationMs = chunk.eval_duration ? Math.round(chunk.eval_duration / 1e6) : undefined;
+      promptDurationMs = chunk.prompt_eval_duration
+        ? Math.round(chunk.prompt_eval_duration / 1e6)
+        : undefined;
+      totalDurationMs = chunk.total_duration ? Math.round(chunk.total_duration / 1e6) : undefined;
+      break;
+    }
   }
+  if (!completed) throw new Error('Ollama ended before confirming completion. The answer is incomplete.');
+  if (lengthLimited && toolCalls.length) throw new Error('The model reached its length limit during a tool call. No tool was run for this response.');
 
   const tail = splitter.flush();
   if (tail.thinking) emitThinking(tail.thinking);
   if (tail.content) emitContent(tail.content);
+  if (lengthLimited) emitContent(LENGTH_NOTICE);
   let thinkingDurationMs: number | undefined;
   if (thinkingStartedAt !== null) {
     thinkingDurationMs = Date.now() - thinkingStartedAt;
@@ -942,10 +974,9 @@ async function streamCompatibleChat(params: ChatParams): Promise<StreamTurnResul
     throw new Error(`Local API error (HTTP ${res.status}): ${text || res.statusText}`);
   }
 
-  const reader = res.body.getReader();
-  const decoder = new TextDecoder();
   const splitter = new ThinkTagSplitter();
-  let buf = '';
+  let completed = false;
+  let finishReason: string | undefined;
   let content = '';
   let thinking = '';
   let thinkingStartedAt: number | null = null;
@@ -972,62 +1003,74 @@ async function streamCompatibleChat(params: ChatParams): Promise<StreamTurnResul
     params.onToken(d);
   };
 
-  while (true) {
-    const { value, done } = await reader.read();
-    if (done) break;
-    buf += decoder.decode(value, { stream: true });
-    const lines = buf.split('\n');
-    buf = lines.pop() ?? '';
-    for (const rawLine of lines) {
-      const line = rawLine.trim();
-      if (!line.startsWith('data:')) continue;
-      const payload = line.slice(5).trim();
-      if (payload === '[DONE]') continue;
-      let parsed: {
-        usage?: { prompt_tokens?: number; completion_tokens?: number };
-        choices?: Array<{
-          delta?: {
-            content?: string;
-            reasoning_content?: string;
-            tool_calls?: Array<{
-              index?: number;
-              function?: { name?: string; arguments?: string };
-            }>;
-          };
-        }>;
-      };
-      try {
-        parsed = JSON.parse(payload);
-      } catch {
-        continue;
+  for await (const rawLine of providerLines(res.body, params.signal)) {
+    const line = rawLine.trim();
+    if (!line.startsWith('data:')) continue;
+    const payload = line.slice(5).trim();
+    if (!payload) continue; // An empty SSE heartbeat carries no response record.
+    if (payload === '[DONE]') { completed = true; break; }
+    let parsed: {
+      error?: { message?: string };
+      usage?: { prompt_tokens?: number; completion_tokens?: number };
+      choices?: Array<{
+        finish_reason?: string | null;
+        delta?: {
+          content?: string;
+          reasoning_content?: string;
+          tool_calls?: Array<{
+            index?: number;
+            function?: { name?: string; arguments?: string };
+          }>;
+        };
+      }>;
+    };
+    try {
+      parsed = JSON.parse(payload);
+    } catch {
+      throw new Error('The compatible API returned a malformed response record. The answer is incomplete.');
+    }
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('The compatible API returned a malformed response record.');
+    if (parsed.error) throw new Error('The compatible API interrupted the response: ' + (parsed.error.message || 'unknown error'));
+    if (parsed.usage) {
+      promptTokens = parsed.usage.prompt_tokens ?? promptTokens;
+      completionTokens = parsed.usage.completion_tokens ?? completionTokens;
+    }
+    const choice = parsed.choices?.[0];
+    if (choice?.finish_reason != null) {
+      if (!['stop', 'length', 'tool_calls', 'function_call', 'content_filter'].includes(choice.finish_reason)) {
+        throw new Error('The compatible API returned an unsuccessful completion reason.');
       }
-      if (parsed.usage) {
-        promptTokens = parsed.usage.prompt_tokens ?? promptTokens;
-        completionTokens = parsed.usage.completion_tokens ?? completionTokens;
-      }
-      const delta = parsed.choices?.[0]?.delta;
-      if (!delta) continue;
-      if (delta.reasoning_content) emitThinking(delta.reasoning_content);
-      if (delta.content) {
-        const sp = splitter.push(delta.content);
-        if (sp.thinking) emitThinking(sp.thinking);
-        if (sp.content) emitContent(sp.content);
-      }
-      if (delta.tool_calls?.length) {
-        for (const tc of delta.tool_calls) {
-          const idx = tc.index ?? 0;
-          const prev = toolAcc.get(idx) ?? { name: '', argsText: '' };
-          if (tc.function?.name) prev.name += tc.function.name;
-          if (tc.function?.arguments) prev.argsText += tc.function.arguments;
-          toolAcc.set(idx, prev);
-        }
+      finishReason = choice.finish_reason;
+      completed = true;
+    }
+    const delta = choice?.delta;
+    if (!delta) continue;
+    if (delta.reasoning_content) emitThinking(delta.reasoning_content);
+    if (delta.content) {
+      const sp = splitter.push(delta.content);
+      if (sp.thinking) emitThinking(sp.thinking);
+      if (sp.content) emitContent(sp.content);
+    }
+    if (delta.tool_calls?.length) {
+      for (const tc of delta.tool_calls) {
+        const idx = tc.index ?? 0;
+        if (!Number.isInteger(idx) || idx < 0) throw new Error('The compatible API returned an invalid tool call index.');
+        const prev = toolAcc.get(idx) ?? { name: '', argsText: '' };
+        if (tc.function?.name) prev.name += tc.function.name;
+        if (tc.function?.arguments) prev.argsText += tc.function.arguments;
+        toolAcc.set(idx, prev);
       }
     }
   }
+  if (!completed) throw new Error('The compatible API ended before confirming completion. The answer is incomplete.');
+  if (finishReason === 'content_filter') throw new Error('The compatible API filtered the response before completion.');
+  if ((finishReason === 'tool_calls' || finishReason === 'function_call') && !toolAcc.size) throw new Error('The compatible API announced a tool call without a complete tool call.');
+  if (finishReason === 'length' && toolAcc.size) throw new Error('The model reached its length limit during a tool call. No tool was run for this response.');
 
   const tail = splitter.flush();
   if (tail.thinking) emitThinking(tail.thinking);
   if (tail.content) emitContent(tail.content);
+  if (finishReason === 'length') emitContent(LENGTH_NOTICE);
   let thinkingDurationMs: number | undefined;
   if (thinkingStartedAt !== null) {
     thinkingDurationMs = Date.now() - thinkingStartedAt;
@@ -1036,14 +1079,8 @@ async function streamCompatibleChat(params: ChatParams): Promise<StreamTurnResul
 
   const toolCalls: Array<{ name: string; args: Record<string, unknown> }> = [];
   for (const [, entry] of toolAcc) {
-    if (!entry.name) continue;
-    let args: Record<string, unknown> = {};
-    try {
-      args = JSON.parse(entry.argsText || '{}') as Record<string, unknown>;
-    } catch {
-      args = {};
-    }
-    toolCalls.push({ name: entry.name, args });
+    if (!entry.name.trim()) throw new Error('The compatible API returned an invalid tool call.');
+    toolCalls.push({ name: entry.name, args: requireToolArguments(entry.argsText) });
   }
 
   const totalDurationMs = Date.now() - start;

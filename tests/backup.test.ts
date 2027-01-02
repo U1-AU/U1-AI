@@ -147,3 +147,28 @@ test('Backup export rejects missing consent before producing a file', async (t) 
   assert.equal(results.errors.length, 6);
   assert.deepEqual(results.titles, ['Preserve me']);
 });
+
+test('portable restore never transfers a local API credential or activates historical scheduled work', async (t) => {
+  const root=mkdtempSync(join(tmpdir(),'u1-backup-schedule-'));
+  t.after(()=>rmSync(root,{recursive:true,force:true}));
+  const source=join(root,'source'), target=join(root,'target'), file=join(root,'backup');
+  const key='fixture-do-not-export';
+  await u1(source, `
+    const {DatabaseSync}=await import('node:sqlite');
+    store.updateSettings({localApiKey:${JSON.stringify(key)},morningSummary:true});
+    const db=new DatabaseSync('${join(source,'studio.sqlite')}');
+    db.exec('CREATE TABLE tasks(id TEXT PRIMARY KEY, definition TEXT NOT NULL)');
+    db.prepare('INSERT INTO tasks VALUES (?,?)').run('fixture', JSON.stringify({id:'fixture',name:'Historical work',enabled:true,nextRun:1,prompt:'fixture',model:'local',repeat:'daily'}));db.close();
+    writeFileSync('${file}',await makeBackup({allowUnencrypted:true}));
+  `);
+  const files=unzipSync(readFileSync(file));
+  assert.ok(!strFromU8(files['state.json']).includes(key));
+  await u1(target,`await stageBackup(readFileSync('${file}'));`);
+  const restored=await u1(target,`
+    const {DatabaseSync}=await import('node:sqlite');
+    const db=new DatabaseSync('${join(target,'studio.sqlite')}');
+    const task=JSON.parse(db.prepare('SELECT definition FROM tasks').get().definition);db.close();
+    return {key:store.getSettings().localApiKey,briefing:store.getSettings().morningSummary,enabled:task.enabled,id:task.id};
+  `);
+  assert.deepEqual(restored,{key:'',briefing:false,enabled:false,id:'fixture'});
+});

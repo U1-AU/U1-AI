@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import type { Conversation, MemoryItem } from '../shared/types.js';
-import { settingsFor } from './limits.js';
+import { isMemoryIsolated, settingsFor } from './limits.js';
 import { listInstalledModels, streamProviderChat } from './providers.js';
 import { store } from './store.js';
 
@@ -43,6 +43,7 @@ export function readLearned(text: string, known: MemoryItem[], said: string): Ar
 
 /** Asks a model on this computer whether the last message says something lasting about the person. */
 export async function learnFrom(conversation: Conversation): Promise<MemoryItem[]> {
+  if (isMemoryIsolated(conversation) || !store.getSettings().autoLearnMemory) return [];
   const said = conversation.messages.findLast((message) => message.role === 'user')?.content.trim() ?? '';
   if (said.length < 12 || said.length > 3000 || !ABOUT_ME.test(said) || SECRET.test(said)) return [];
   const settings = settingsFor(conversation);
@@ -86,6 +87,8 @@ Never keep passwords, keys, addresses, health or money details.`,
   } catch {
     return [];
   }
+  // Privacy settings may change while the local model is running. Never publish stale results.
+  if (isMemoryIsolated(store.getConversation(conversation.id) ?? conversation) || !store.getSettings().autoLearnMemory) return [];
   const from = { id: conversation.id, title: conversation.title };
   return readLearned(text, known, said).flatMap(({ text: fact, category, replaces }) => {
     if (replaces) {

@@ -52,7 +52,7 @@ export async function makeBackup(options: unknown): Promise<Buffer> {
   for (const name of SAVED_FILES) {
     if (portableChats && name === 'chats.sqlite') continue;
     const file = path.join(DATA_DIR, name);
-    if (fs.existsSync(file)) add(name, name.endsWith('.sqlite') ? databaseCopy(file) : fs.readFileSync(file), 6);
+    if (fs.existsSync(file)) add(name, name === 'state.json' ? Buffer.from(withoutCredential(fs.readFileSync(file))) : name.endsWith('.sqlite') ? databaseCopy(file) : fs.readFileSync(file), 6);
   }
   const pictures = path.join(DATA_DIR, PICTURES);
   for (const name of fs.existsSync(pictures) ? fs.readdirSync(pictures) : []) {
@@ -136,16 +136,48 @@ export async function stageBackup(backup: Buffer, password?: string): Promise<St
       if (name === 'backup.json' || name === 'chats.json') continue;
       fs.writeFileSync(path.join(folder, name), name === 'state.json' ? cautious(data) : data, { mode: 0o600 });
     }
+    const studio = path.join(folder, 'studio.sqlite');
+    if (fs.existsSync(studio)) pauseRestoredTasks(studio);
     const chatFile = path.join(folder, 'chats.sqlite');
     if (chats) store.writePortableChats(chatFile, chats);
     else store.protectRestoredChats(chatFile);
   });
 }
 
+/** A portable archive must not carry the separate configured API credential. */
+function withoutCredential(data: Uint8Array): string {
+  const state = JSON.parse(strFromU8(data)) as { settings?: Record<string, unknown> };
+  return JSON.stringify({ ...state, settings: { ...state.settings, localApiKey: '' } });
+}
+
+/** An imported task is data, not fresh permission to execute work. Verify the
+ * staged copy and pause every restored definition, not the currently running DB. */
+function pauseRestoredTasks(file: string): void {
+  const db = new DatabaseSync(file);
+  try {
+    db.exec('PRAGMA trusted_schema=OFF;');
+    const check = db.prepare('PRAGMA integrity_check').all();
+    if (check.length!==1 || Object.values(check[0])[0]!=='ok') throw new Error('The backup task database is damaged.');
+    const table=db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='tasks'").get();
+    if (!table) return; // Old compatible backups may predate scheduled work.
+    const rows=db.prepare('SELECT id, definition FROM tasks').all() as {id:string;definition:string}[];
+    const update=db.prepare('UPDATE tasks SET definition=? WHERE id=?');
+    db.exec('BEGIN');
+    try {
+      for(const row of rows) {
+        const task=JSON.parse(row.definition) as Record<string,unknown>;
+        if (!task || typeof task!=='object' || task.id!==row.id) throw new Error('Invalid scheduled task in backup.');
+        update.run(JSON.stringify({...task, enabled:false, running:false}),row.id);
+      }
+      db.exec('COMMIT');
+    } catch(error) {db.exec('ROLLBACK');throw error;}
+  } finally {db.close();}
+}
+
 /** What listens, watches or was waiting for a yes stays off until the person turns it on again. */
 function cautious(data: Uint8Array): string {
-  const state = JSON.parse(strFromU8(data)) as { settings?: object; pendingApprovals?: unknown[] };
-  return JSON.stringify({ ...state, pendingApprovals: [], settings: { ...state.settings, wakeWord: false, screenLook: false, screenToCloud: false, browserUse: 'off', macUse: 'off' } });
+  const state = JSON.parse(withoutCredential(data)) as { settings?: object; pendingApprovals?: unknown[] };
+  return JSON.stringify({ ...state, pendingApprovals: [], settings: { ...state.settings, wakeWord: false, screenLook: false, screenToCloud: false, browserUse: 'off', macUse: 'off', morningSummary: false, autoInstallUpdates: false, dailyChecks: false } });
 }
 
 /** The list is written last. Without it, U1 leaves the folder alone. */

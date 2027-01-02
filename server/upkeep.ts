@@ -506,19 +506,14 @@ export function discard(id: string): void {
   save();
 }
 
-/** Once a day, if the person turned it on: look, then prepare and test what was found. It never installs. */
+/** Once a day, if enabled, discover available updates. Running downloaded code requires a deliberate Prepare action. */
 export async function dailyCheck(): Promise<void> {
   const settings = store.getSettings();
   const state = load();
   if (!settings.dailyChecks || settings.blockOutside || 'problem' in findSource()) return;
   if (state.checkedAt && Date.now() - state.checkedAt < DAY) return;
   await check();
-  // New code is only tried without being asked where a sandbox holds it.
-  if (!sandboxAvailable() || job) return;
-  const open = (kind: UpkeepKind) => state.changes.some((item) => item.kind === kind && item.state !== 'installed');
-  const urgent = state.packages.some((item) => item.fixable && ['high', 'critical'].includes(item.severity));
-  if (state.news.length && !open('update')) prepare('update');
-  else if (urgent && !open('patch')) prepare('patch');
+  // A candidate can contain lifecycle scripts and tests. Do not execute it on a background check.
 }
 
 /** Explicit canonical-main fetch, never a PR or branch selected by an agent. */
@@ -534,7 +529,7 @@ async function fetchCanonicalMain(folder: string, timeout: number): Promise<bool
   } catch { return false; }
 }
 
-/** Discover and test main updates independently from the daily package audit. */
+/** Discover main updates independently from the daily package audit; never execute a candidate in the background. */
 export async function automaticCheck(): Promise<void> {
   const settings = store.getSettings();
   if (!settings.autoInstallUpdates || settings.blockOutside || job || !sandboxAvailable()) return;
@@ -547,7 +542,7 @@ export async function automaticCheck(): Promise<void> {
   if (!await fetchCanonicalMain(source.folder, 90_000)) return;
   state.news = runGit(source.folder, ['log', '--no-merges', '--format=%s', '-n', '30', 'HEAD..refs/remotes/origin/main']).split('\n').filter(Boolean);
   save();
-  if (state.news.length && !state.changes.some((item) => item.kind === 'update' && item.state !== 'installed') && !job) prepare('update');
+  // A manually prepared, verified cosmetic update may still install on quit under the existing policy.
 }
 
 /** Only trusted native quit IPC calls this. A fresh fetch and every policy gate must pass. */

@@ -275,6 +275,6 @@ export async function runResearch(params: {
   store.recordModelTurn(model, report.result.speedBasis === 'engine' ? report.result.tokensPerSecond : undefined);
   recordAnswer(model, true);
   conversation.updatedAt = Date.now();
-  if (store.getConversation(conversation.id)) store.saveConversation(conversation);
+  if (store.getConversation(conversation.id) === conversation) store.saveConversation(conversation);
   emit({ type: 'done', message, conversation });
 }

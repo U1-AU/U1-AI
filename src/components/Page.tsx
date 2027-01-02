@@ -39,7 +39,7 @@ export function Page({ tab, onOpenSidebar, onClose, children }: { tab: Exclude<D
 }
 
 /** A panel beside the chat that can be widened by dragging its edge. */
-export function SidePanel({ open, title, onClose, children }: { open: boolean; title: string; onClose: () => void; children: ReactNode }) {
+export function SidePanel({ open, title, onClose, children, inert }: { open: boolean; title: string; onClose: () => void; children: ReactNode; inert?: boolean }) {
   const [width, setWidth] = useState(() => Number(localStorage.getItem('u1:canvas-width')) || Math.round(Math.max(420, window.innerWidth * 0.4)));
   const [wide, setWide] = useState(false);
   const latest = useRef(width);
@@ -63,7 +63,7 @@ export function SidePanel({ open, title, onClose, children }: { open: boolean; t
   return (
     <AnimatePresence initial={false}>
       {open && (
-        <motion.aside className="side-panel" aria-label={title} data-wide={wide} initial={{ width: 0, opacity: 0 }} animate={{ width: wide ? '70vw' : width, opacity: 1 }} exit={{ width: 0, opacity: 0 }} transition={{ duration: 0.3, ease: EASE }}>
+        <motion.aside className="side-panel" inert={inert} aria-label={title} data-wide={wide} initial={{ width: 0, opacity: 0 }} animate={{ width: wide ? '70vw' : width, opacity: 1 }} exit={{ width: 0, opacity: 0 }} transition={{ duration: 0.3, ease: EASE }}>
           <div className="panel-resize" onPointerDown={resize} title="Drag to resize" />
           <div className="side-panel-body" style={{ width: wide ? '70vw' : width }}>
             <header>

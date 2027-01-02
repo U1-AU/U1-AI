@@ -5,8 +5,8 @@
 <h3 align="center">Your private AI workspace for the Mac: chat, code, models and automation, on your own computer.</h3>
 
 <p align="center">
-  <a href="https://github.com/U1-AU/U1-AI/releases/latest/download/U1-Ai-macos-arm64.dmg"><img alt="Download for Apple Silicon" src="https://img.shields.io/badge/%E2%AC%87%20Download-Apple%20Silicon-7b5cff?style=for-the-badge&logo=apple&logoColor=white"></a>
-  <a href="https://github.com/U1-AU/U1-AI/releases/latest/download/U1-Ai-macos-x64.dmg"><img alt="Download for Intel Macs" src="https://img.shields.io/badge/%E2%AC%87%20Download-Intel%20Mac-3d8bff?style=for-the-badge&logo=apple&logoColor=white"></a>
+  <a href="https://github.com/U1-AU/U1-AI/releases/download/latest/U1-Ai-macos-arm64.dmg"><img alt="Download for Apple Silicon" src="https://img.shields.io/badge/%E2%AC%87%20Download-Apple%20Silicon-7b5cff?style=for-the-badge&logo=apple&logoColor=white"></a>
+  <a href="https://github.com/U1-AU/U1-AI/releases/download/latest/U1-Ai-macos-x64.dmg"><img alt="Download for Intel Macs" src="https://img.shields.io/badge/%E2%AC%87%20Download-Intel%20Mac-3d8bff?style=for-the-badge&logo=apple&logoColor=white"></a>
 </p>
 
 <p align="center">
@@ -100,10 +100,10 @@
 ## Install
 
 ### Option 1: Standalone macOS App (Recommended)
-Download the disk image for your Mac from **[GitHub Releases (`latest`)](https://github.com/U1-AU/U1-AI/releases/latest)**:
+Download the disk image for your Mac from **[GitHub Releases (`latest`)](https://github.com/U1-AU/U1-AI/releases/tag/latest)**:
 
-- **Apple Silicon (M1 and later):** [U1-Ai-macos-arm64.dmg](https://github.com/U1-AU/U1-AI/releases/latest/download/U1-Ai-macos-arm64.dmg)
-- **Intel:** [U1-Ai-macos-x64.dmg](https://github.com/U1-AU/U1-AI/releases/latest/download/U1-Ai-macos-x64.dmg)
+- **Apple Silicon (M1 and later):** [U1-Ai-macos-arm64.dmg](https://github.com/U1-AU/U1-AI/releases/download/latest/U1-Ai-macos-arm64.dmg)
+- **Intel:** [U1-Ai-macos-x64.dmg](https://github.com/U1-AU/U1-AI/releases/download/latest/U1-Ai-macos-x64.dmg)
 
 Open the `.dmg` and drag **U1 Ai.app** into **Applications**. The app files are too large for the repository itself (GitHub refuses files over 100 MB), so every build is published to the `latest` release instead.
 

@@ -10,6 +10,7 @@ import { buildTelemetrySnapshot, getHardwareProfile, getMemory, measure } from '
 import { turnProgress } from '../../shared/progress.js';
 import type { Conversation, Overview, SystemTelemetry } from '../../shared/types.js';
 import { turns } from '../answers.js';
+import { projectSettingsChangeError } from '../projectPrivacy.js';
 import { answerTo } from '../door.js';
 import { downloadManager } from '../downloads.js';
 import {
@@ -237,6 +238,7 @@ const settingsPatchSchema = z.object({
   selfCritiqueEnabled: z.boolean().optional(),
   autoDiscoveryEnabled: z.boolean().optional(),
   morningSummary: z.boolean().optional(),
+  briefingSubscriptions: z.object({categories:z.array(z.enum(['projects','tasks','inbox','system','trading','github'])).max(6),projectIds:z.array(z.string().uuid()).max(100),botIds:z.array(z.string().min(1).max(250)).max(100)}).optional(),
   wakeWord: z.boolean().optional(),
   screenLook: z.boolean().optional(),
   screenToCloud: z.boolean().optional(),
@@ -251,6 +253,11 @@ router.patch('/api/settings', (req, res) => {
   if (!parsed.success) {
     res.status(400).json({ error: parsed.error.issues[0]?.message || 'Invalid settings' });
     return;
+  }
+  if (parsed.data.projects !== undefined) {
+    const pending = new Set(store.getPendingApprovals().map((call) => call.conversationId));
+    const reject = projectSettingsChangeError(store.getSettings().projects ?? [], parsed.data.projects, store.listConversations(), (id) => turns.has(id) || pending.has(id));
+    if (reject) { res.status(reject.status).json({ error: reject.error }); return; }
   }
   const updated = store.updateSettings(parsed.data);
   if (parsed.data.blockOutside) {

@@ -522,6 +522,9 @@ dialog.ov-sheet[data-leaving]::backdrop { animation: ovFadeOut 0.15s var(--ease)
   overflow-y: auto;
   pointer-events: none;
 }
+/* A modal drawer must have sole focus and hit targets at narrow sizes. Notices
+   remain in their existing stack/history and reappear after the drawer closes. */
+:root:has(.rail.sb[aria-modal='true']) .ov-notices { visibility: hidden; pointer-events: none; }
 .ov-notice-group { display: contents; }
 .ov-notice {
   position: relative;

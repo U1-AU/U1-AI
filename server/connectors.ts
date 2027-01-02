@@ -9,6 +9,7 @@ import { isSignedIn, loginFetch, loginProvider, signOut } from './connector-logi
 import { recordConnection } from './connections.js';
 import type { ProviderToolSpec } from './providers.js';
 import { assertSafeMcpUrl, isSafeMcpUrl } from './security.js';
+import { guardedOutboundFetch } from './outboundFetch.js';
 import { SecretFile } from './secrets.js';
 import { DATA_DIR, store } from './store.js';
 
@@ -124,9 +125,9 @@ async function open(server: McpServerConfig, keys: Keys, connection: Connection)
           // Everything but the connector itself is a request to renew the pass.
           if (new URL(targetUrl).href !== new URL(server.url!).href) return loginFetch(server.url!)(input, init);
           await assertSafeMcpUrl(targetUrl);
-          const response = await globalThis.fetch(input, { ...init, redirect: 'manual' });
+          const response = await guardedOutboundFetch(input, { ...init, redirect: 'manual' }, true);
           const next = response.status >= 300 && response.status < 400 && response.headers.get('location');
-          if (next) throw new Error(`This connector moved to ${new URL(next, server.url).origin}. Add it again with its new address.`);
+          if (next) { void response.body?.cancel().catch(() => {}); throw new Error(`This connector moved to ${new URL(next, server.url).origin}. Add it again with its new address.`); }
           return response;
         },
       }),
