@@ -8,6 +8,7 @@ import { DATA_DIR, store } from '../store.js';
 import { installedRelease } from '../releaseCheck.js';
 import { locateMacDmg, stageVerifiedDmg, verifyStagedDmg, type MacDmgAsset, type StagedMacUpdate } from '../releaseDownload.js';
 import { listStageReceipts, markStageUnavailable, stageRecordAvailable, writeStageReceipt, type ReleaseHealth, type ReleaseStageRecord } from '../releaseStageRecords.js';
+import { ownerReleaseRequest, ownerReleaseSession } from '../ownerReleaseAuth.js';
 import { emergencyStop } from '../trustCenter.js';
 import { publishUpdateHealth } from '../launchHealth.js';
 
@@ -48,11 +49,11 @@ type Dependencies={
 };
 const defaults:Dependencies={
  root,installed,allowed,
- locate:(local,expected)=>locateMacDmg(local,expected,async(input,init)=>{
-  if(!allowed())throw new Error('Outside connections are blocked.');
-  return fetch(input,init);
- }),
- stage:(folder,asset)=>stageVerifiedDmg(folder,asset,{allowed,quarantine}),
+ locate:(local,expected)=>locateMacDmg(local,expected,ownerReleaseRequest()),
+ stage:(folder,asset)=>{
+  const session=ownerReleaseSession();
+  return stageVerifiedDmg(folder,asset,{allowed:session.allowed,fetcher:session.request,quarantine});
+ },
  verify:verifyStagedDmg,
  quarantine:checkQuarantine,
  reveal:async(file)=>{await run('/usr/bin/open',['-R',file],{timeout:5000});},

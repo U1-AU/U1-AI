@@ -4,10 +4,24 @@ import * as upkeep from '../upkeep.js';
 import { MaintenanceCleaner } from '../maintenanceCleaner.js';
 import { isValidBenchmarkBytes } from '../firstBenchmark.js';
 import { DATA_DIR } from '../store.js';
+import { ownerReleaseStatus, saveOwnerReleaseToken, disconnectOwnerReleaseToken } from '../ownerReleaseAuth.js';
 import { releaseDownloadRoutes } from './releaseDownload.js';
 
 export const upkeepRoutes = express.Router();
 upkeepRoutes.use(releaseDownloadRoutes);
+upkeepRoutes.get('/api/upkeep/owner-release-access',(_req,res)=>res.setHeader('Cache-Control','no-store').json(ownerReleaseStatus()));
+upkeepRoutes.put('/api/upkeep/owner-release-access',(req,res)=>{
+ const parsed=z.object({token:z.string().min(20).max(512)}).strict().safeParse(req.body);
+ if(!parsed.success){res.status(400).json({error:'A dedicated fine-grained owner token is required.'});return;}
+ try{res.setHeader('Cache-Control','no-store').json(saveOwnerReleaseToken(parsed.data.token.trim()));}
+ catch(error){res.status(409).json({error:error instanceof Error?error.message:'Could not save owner access.'});}
+});
+upkeepRoutes.delete('/api/upkeep/owner-release-access',(req,res)=>{
+ const confirmed=z.object({confirmed:z.literal(true)}).strict().safeParse(req.body);
+ if(!confirmed.success){res.status(400).json({error:'Confirm removal of the saved owner token.'});return;}
+ try{res.setHeader('Cache-Control','no-store').json(disconnectOwnerReleaseToken());}
+ catch(error){res.status(409).json({error:error instanceof Error?error.message:'Could not remove owner access.'});}
+});
 
 const Request = z.discriminatedUnion('action', [
   z.object({ action: z.literal('look') }),
