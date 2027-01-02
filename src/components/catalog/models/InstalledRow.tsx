@@ -1,3 +1,4 @@
+import { ModelOfferBadges } from '../../ModelOfferBadges';
 import { DeviceFitBadge } from '../../DeviceFitBadge';
 import { useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -158,6 +159,7 @@ export function InstalledRow({
         <span className="cat-row-badges">
           {model.loaded && <Live>In memory</Live>}
           <Tags tags={tags} max={3} />
+          <ModelOfferBadges {...model} licence={details?.licence??model.licence} licenceOrigin="engine" />
           <DeviceFitBadge name={model.name} sizeBytes={model.sizeBytes} installed={!model.remote&&!model.cloud} remote={Boolean(model.remote||model.cloud)} />
         </span>
         <span className="cat-row-actions">

@@ -1293,3 +1293,11 @@ textarea.cat-field { display: block; min-height: 72px; padding: 10px 12px; resiz
 .device-fit-badge small { font-size:10.5px; font-weight:450; color:var(--text-3); }
 .device-fit-badge[data-device-fit="estimated"] { color:var(--text); }
 .device-fit-badge[data-device-fit="unsupported"] { color:var(--text); }
+
+/* Cost, transport and license are distinct from capability / device-fit. */
+.model-offer-labels { display:inline-flex; flex-wrap:wrap; align-items:center; gap:4px; max-width:100%; }
+.model-offer-tag { display:inline-block; border:1px solid var(--line); border-radius:5px; padding:2px 5px; font-size:10px; line-height:1.25; font-weight:750; letter-spacing:.015em; color:var(--text-2); overflow-wrap:anywhere; white-space:normal; }
+.model-offer-tag[data-offer="free"] { color:var(--live-2); border-color:currentColor; }
+.model-offer-tag[data-offer="paid"] { color:var(--text); border-color:var(--ember, #ba8044); }
+.model-offer-tag[data-offer="cloud"] { color:var(--text); }
+.model-offer-tag[data-offer="license"] { font-weight:600; }

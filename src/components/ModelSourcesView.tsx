@@ -1,3 +1,4 @@
+import { ModelOfferBadges } from './ModelOfferBadges';
 import { DeviceFitBadge } from './DeviceFitBadge';
 import { useCallback, useEffect, useState } from 'react';
 import { Copy, Download, ExternalLink, FileBox, Heart, LoaderCircle, RefreshCw, Route } from 'lucide-react';
@@ -82,6 +83,7 @@ function OllamaLibrary({ onPull }: { onPull: (model: string) => Promise<void> })
                 badges={
                   (
                     <>
+                      <ModelOfferBadges name={item.pullRef} downloadable />
                       <DeviceFitBadge name={item.pullRef} />
                       {item.capabilities.map((cap) => (
                         <Badge key={cap} tone="iris">
@@ -154,7 +156,7 @@ function MediaModels({ onToast }: { onToast: Toast }) {
                   logo={<LogoTile of={[item.author, item.id]} size="l" />}
                   title={name}
                   by={item.author}
-                  badges={item.library && <Badge>{item.library}</Badge>}
+                  badges={<><ModelOfferBadges name={item.id} catalogEntry licence={item.tags.find(t=>t.startsWith('license:'))?.slice(8)} licenceOrigin="catalog" />{item.library && <Badge>{item.library}</Badge>}</>}
                   facts={
                     <span className="cat-facts">
                       <span title="Downloads">

@@ -284,6 +284,7 @@ export async function checkEngineHealth(settings: AppSettings): Promise<{
 
 interface Abilities {
   capabilities: string[];
+  licence?: string;
   maxContext?: number;
 }
 /** By digest, because a model's abilities only change when its files do */
@@ -302,7 +303,8 @@ async function askAbilities(base: string, model: string, digest = model): Promis
     });
     const data = (await res.json()) as { capabilities?: string[]; model_info?: Record<string, unknown> };
     if (!res.ok) return { capabilities: [] };
-    const abilities = { capabilities: data.capabilities ?? [], maxContext: contextIn(data.model_info) };
+    const licence=data.model_info?.['general.license'];
+    const abilities = { capabilities: data.capabilities ?? [], maxContext: contextIn(data.model_info), licence: typeof licence==='string'&&licence.length<=80?licence:undefined };
     abilitiesSeen.set(digest, abilities);
     return abilities;
   } catch {
@@ -371,7 +373,7 @@ export async function listInstalledModels(settings: AppSettings): Promise<Instal
     return Promise.all(
       (tags.models ?? []).map(async (m) => {
         const run = runningMap.get(m.name);
-        const abilities = m.capabilities ? { capabilities: m.capabilities, maxContext: m.details?.context_length } : await askAbilities(base, m.name, m.digest);
+        const abilities:Abilities = m.capabilities ? { capabilities: m.capabilities, maxContext: m.details?.context_length } : await askAbilities(base, m.name, m.digest);
         return {
           name: m.name,
           sizeBytes: m.size ?? 0,
@@ -381,6 +383,7 @@ export async function listInstalledModels(settings: AppSettings): Promise<Instal
           parameterSize: m.details?.parameter_size,
           quantization: m.details?.quantization_level,
           capabilities: abilities.capabilities,
+          licence: abilities.licence,
           maxContext: abilities.maxContext,
           remote: Boolean(m.remote_host) || undefined,
           efforts: localEfforts(m.name, abilities.capabilities),

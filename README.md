@@ -156,6 +156,10 @@ U1 is free-first: paid models require a separately enabled personal provider acc
 
 Local model selection and downloads show an estimated device fit out of 100 when actual requirements are known: memory (60 points), model storage (25), and CPU/accelerator/runtime (15). Shortfalls cap the score. Unknown quantization, measurements or runtime stay unrated; online models are not rated using this computer's hardware. Prior measured generation speed appears separately in the rating explanation when available. A high rating does not guarantee speed, answer quality or model suitability for a particular task. Custom model storage, larger contexts and simultaneous workloads can alter available resources.
 
+### Model cost and license tags
+
+The model picker and download catalogs distinguish **FREE / LOCAL** (no inference-provider fee when run locally), **CLOUD**, **FREE** (verified OpenRouter free variant, with rate limits), **PAID**, and **PRICE UNKNOWN**. Filter Get Models by cost or open weights; All Models retains the full browsing catalog. A compatible loopback gateway can still forward paid requests, so a local endpoint alone is not treated as free. Open-weight license tags describe declared or reviewed published license terms, not certification of a model's full training data, exact downloaded artifact, or OSI open-source status. Unknown or restrictive licenses are marked separately. Catalog browsing changes no saved choice, paid-account permission or routing setting.
+
 ## Development & Verification
 
 ```bash
