@@ -19,6 +19,7 @@ import type { TurnManager } from './turns.js';
 const FILE = path.join(DATA_DIR, 'phone.json');
 const CERT = path.join(DATA_DIR, 'phone.crt');
 const KEY = path.join(DATA_DIR, 'phone.pem');
+const CERT_PROFILE = path.join(DATA_DIR, 'phone-cert-profile-v1');
 export const PHONE_PORT = Number(process.env.U1_PHONE_PORT || 4322);
 const COOKIE = 'u1-phone';
 const CODE_MINUTES = 5;
@@ -67,7 +68,8 @@ async function certificate(names: string[]) {
     const covers = names.every((name) => (/^[\d.]+$/.test(name) ? known.checkIP(name) : known.checkHost(name)));
     // Apple TLS validation requires an explicit server-auth EKU on modern certificates.
     // Upgrade older generated certificates once; native phones must verify the new fingerprint.
-    const serverIdentity = known.keyUsage?.includes('1.3.6.1.5.5.7.3.1') && !known.ca;
+    const serverIdentity = known.keyUsage?.includes('1.3.6.1.5.5.7.3.1') && !known.ca
+      && fs.readFileSync(CERT_PROFILE, 'utf8').trim() === known.fingerprint256;
     if (covers && serverIdentity && Date.parse(known.validFrom) <= Date.now() &&
         Date.parse(known.validTo) > Date.now() + 7 * 86_400_000) return { cert, key: fs.readFileSync(KEY) };
   } catch {
@@ -79,12 +81,26 @@ async function certificate(names: string[]) {
   let cert = '';
   try {
     const [keyFile, certFile] = [path.join(folder, 'key.pem'), path.join(folder, 'cert.pem')];
+    const configFile = path.join(folder, 'tls.cnf');
+    // Some platform OpenSSL/LibreSSL defaults add their own x509 extensions.
+    // Combining those defaults with -addext can produce duplicate extension IDs.
+    // Explicitly select one complete, standards-compliant leaf extension section.
+    fs.writeFileSync(configFile, `[req]
+distinguished_name = subject
+prompt = no
+x509_extensions = phone_tls
+[subject]
+CN = U1 AI
+[phone_tls]
+subjectAltName = ${alt}
+basicConstraints = critical,CA:FALSE
+keyUsage = critical,digitalSignature,keyEncipherment
+extendedKeyUsage = serverAuth
+`, { mode: 0o600 });
     await promisify(execFile)(
       fs.existsSync('/usr/bin/openssl') ? '/usr/bin/openssl' : 'openssl',
-      ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-sha256', '-days', '390', '-subj', '/CN=U1 AI',
-        '-addext', `subjectAltName=${alt}`, '-addext', 'basicConstraints=critical,CA:FALSE',
-        '-addext', 'keyUsage=critical,digitalSignature,keyEncipherment', '-addext', 'extendedKeyUsage=serverAuth',
-        '-keyout', keyFile, '-out', certFile],
+      ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-sha256', '-days', '390',
+        '-config', configFile, '-extensions', 'phone_tls', '-keyout', keyFile, '-out', certFile],
       { timeout: 30_000 },
     );
     key = fs.readFileSync(keyFile, 'utf8');
@@ -95,6 +111,9 @@ async function certificate(names: string[]) {
   if (!key.includes('PRIVATE KEY') || !cert.includes('CERTIFICATE')) throw new Error('The certificate could not be made.');
   writePrivate(KEY, key);
   writePrivate(CERT, cert);
+  // Bind the generation profile to these exact certificate bytes. A previous
+  // build with duplicate extensions must not be mistaken for this profile.
+  writePrivate(CERT_PROFILE, new crypto.X509Certificate(cert).fingerprint256);
   return { key, cert };
 }
 
