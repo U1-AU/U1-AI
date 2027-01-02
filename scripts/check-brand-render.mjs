@@ -59,19 +59,23 @@ try{
  await page.waitForFunction(()=>document.querySelector('.boot img')?.complete&&document.querySelector('.boot img')?.naturalWidth===128);
  releaseBoot();
  await page.locator('.home-start .greet').waitFor({state:'visible'});
+ await page.waitForFunction(()=>document.querySelector('.greet-mark-frame .u1-logo')?.getAttribute('src')==='/brand/u1-welcome-motion.webp');
  await page.unroute('**/assets/index-*.js');
  const sidebarMark=page.getByRole('button',{name:'U1 AI, home'}).locator('img.u1-logo');
  await sidebarMark.waitFor({state:'visible'});
- assert.equal(await sidebarMark.getAttribute('src'),'/brand/u1-icon-64.png');
+ assert.equal(await sidebarMark.getAttribute('src'),'/brand/u1-mark-64.png');
  assert.ok(await sidebarMark.evaluate(el=>el.complete&&el.naturalWidth===64));
  const sidebarBox=await sidebarMark.boundingBox();
  assert.ok(sidebarBox.width>=28&&sidebarBox.width<=32,'Sidebar mark must retain its small geometry');
  console.log('Approved boot and 30px sidebar artwork decoded');
 
  await page.evaluate(()=>{document.documentElement.dataset.calm='false';document.documentElement.dataset.documentHidden='false'});
- assert.deepEqual(await animation(),{name:'greetMarkLift',count:'2'});
+ assert.equal((await animation()).name,'none','No duplicate CSS animation alongside local wave');
+ const srcBefore=await mark.getAttribute('src');
+ assert.ok(['/brand/u1-welcome-motion.webp','/brand/u1-mark-128.png'].includes(srcBefore));
  await bounds('Dark desktop');
  await page.evaluate(()=>{document.documentElement.dataset.calm='true'});
+ await page.waitForFunction(()=>document.querySelector('.greet-mark-frame .u1-logo')?.getAttribute('src')==='/brand/u1-mark-128.png');
  assert.equal((await animation()).name,'none');
  await page.evaluate(()=>{document.documentElement.dataset.calm='false';document.documentElement.dataset.documentHidden='true'});
  assert.equal((await animation()).name,'none');
@@ -84,6 +88,7 @@ try{
  await load('light');
  assert.equal((await animation()).name,'none');
  await bounds('Light narrow, reduced motion');
+ assert.equal(await mark.getAttribute('src'),'/brand/u1-mark-128.png');
  if(process.env.U1_BRAND_SCREENSHOTS) await page.screenshot({path:join(process.env.U1_BRAND_SCREENSHOTS,'u1-brand-light-narrow.png')});
  assert.deepEqual(errors,[]);
  console.log('Approved brand imagery, static fallback and composer geometry verified.');

@@ -1,7 +1,7 @@
 /* U1 AI Phone Companion — Same-Origin Offline Shell Service Worker */
 
 const CACHE_PREFIX = 'u1-phone-shell-';
-const CACHE_NAME = `${CACHE_PREFIX}v3`;
+const CACHE_NAME = `${CACHE_PREFIX}v4`;
 
 const SHELL_ASSETS = [
   '/phone.html',

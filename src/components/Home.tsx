@@ -193,8 +193,7 @@ export function Home(p: HomeProps) {
         <h1 className="greet">
           <span className="greet-mark" aria-hidden="true">
             <span className="greet-mark-frame">
-              <span className="greet-mark-sheen" />
-              <U1Logo size={42} />
+              <U1Logo size={42} animateWelcome />
             </span>
             <span className="greet-brand-label">U1 AI</span>
           </span>

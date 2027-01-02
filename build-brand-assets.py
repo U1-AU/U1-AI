@@ -34,8 +34,8 @@ def png(path, size, pixels):
 
 def menu_icon(path, size):
     # Fit the traced U1 contours to the tiny menu template; leave one-pixel safety margins.
-    scale = size * .88 / 380
-    layers = [mask(size, [((x-251)*scale+size/2,(y-249)*scale+size/2) for x,y in polygon]) for polygon in POLYGONS]
+    scale = size * .88 / 413
+    layers = [mask(size, [((x-231.5)*scale+size/2,(y-251.5)*scale+size/2) for x,y in polygon]) for polygon in POLYGONS]
     coverage = [max(values) for values in zip(*layers)]
     png(path,size,bytes(v for alpha in coverage for v in (0,0,0,alpha)))
 

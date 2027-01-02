@@ -170,6 +170,7 @@ test('public/phone-sw.js strictly bypasses /api/* and handles offline navigation
   // Seed both stale caches to confirm branding refresh purges old versions.
   cacheStore.set('u1-phone-shell-v1', new Map([['/phone.html', new Response('old')]]));
   cacheStore.set('u1-phone-shell-v2', new Map([['/u1-mark.svg', new Response('old logo')]]));
+  cacheStore.set('u1-phone-shell-v3', new Map([['/u1-mark.svg', new Response('prior logo')]]));
 
   let failNetwork = false;
   const sandboxSelf: any = {
@@ -222,7 +223,8 @@ test('public/phone-sw.js strictly bypasses /api/* and handles offline navigation
   }
   assert.ok(deletedKeys.includes('u1-phone-shell-v1'), 'activate should purge stale v1 cache');
   assert.ok(deletedKeys.includes('u1-phone-shell-v2'), 'activate should purge stale v2 branding cache');
-  assert.ok(cacheStore.has('u1-phone-shell-v3'), 'install should populate v3 cache');
+  assert.ok(deletedKeys.includes('u1-phone-shell-v3'), 'activate should purge prior branding cache');
+  assert.ok(cacheStore.has('u1-phone-shell-v4'), 'install should populate v4 cache');
 
   const dispatchFetch = (pathname: string, options: { method?: string; mode?: string; accept?: string } = {}) => {
     let responded: Promise<Response> | null = null;

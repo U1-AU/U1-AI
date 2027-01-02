@@ -2,7 +2,7 @@
  * No SVG/vector master is claimed; the monochrome template is an accessibility adaptation. */
 import { readFileSync, writeFileSync } from 'node:fs';
 function data(size:number) {
-  return 'data:image/png;base64,'+readFileSync(`public/brand/u1-icon-${size}.png`).toString('base64');
+  return 'data:image/png;base64,'+readFileSync(`public/brand/u1-mark-${size}.png`).toString('base64');
 }
 function wrapper(size:number) {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}"><title>U1 AI</title><image width="${size}" height="${size}" href="${data(size)}"/></svg>\n`;
