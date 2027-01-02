@@ -51,3 +51,24 @@ jobs:
           codesign --force --deep --sign - "$APP_PATH"
           codesign --verify --deep --strict "$APP_PATH"
           ./scripts/smoke-mac-app.sh "$APP_PATH"
+          # Only a successful exact main-branch native smoke can create the private-development CI artifact.
+          if [[ "$GITHUB_EVENT_NAME" == "push" && "$GITHUB_REF" == "refs/heads/main" ]]; then
+            STAGE="$RUNNER_TEMP/u1-mac-ci-dmg"
+            mkdir -p "$STAGE"
+            ditto "$APP_PATH" "$STAGE/U1 Ai.app"
+            ln -s /Applications "$STAGE/Applications"
+            DMG="$RUNNER_TEMP/U1-AI-macos-x64-ci.dmg"
+            hdiutil create -volname "U1 AI" -srcfolder "$STAGE" -ov -format UDZO "$DMG"
+            hdiutil verify "$DMG"
+            (cd "$RUNNER_TEMP" && shasum -a 256 U1-AI-macos-x64-ci.dmg > U1-AI-macos-x64-ci.dmg.sha256)
+          fi
+      - name: Retain verified Intel Mac development installer
+        if: runner.os == 'macOS' && github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@v7
+        with:
+          name: U1-AI-macos-x64-ci
+          path: |
+            ${{ runner.temp }}/U1-AI-macos-x64-ci.dmg
+            ${{ runner.temp }}/U1-AI-macos-x64-ci.dmg.sha256
+          retention-days: 7
+          if-no-files-found: error
