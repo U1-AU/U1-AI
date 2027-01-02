@@ -245,6 +245,13 @@ try {
   await modelPage.getByRole('button',{name:'Delete model',exact:true}).click();
   await deleteButton.waitFor({state:'hidden'});
   assert.equal(names.includes('fixture-delete:3b'),false);
+  await modelPage.getByRole('tab',{name:'Compatibility packs',exact:true}).click();
+  await modelPage.getByText('Local image studio',{exact:true}).waitFor({state:'visible'});
+  await modelPage.getByText('Nano Banana',{exact:true}).waitFor({state:'visible'});
+  await modelPage.getByRole('button',{name:'Configure free models',exact:true}).click();
+  await modelPage.getByText('Free only',{exact:true}).waitFor({state:'visible'});
+  assert.ok(await modelPage.getByRole('button',{name:'Enable optional paid models',exact:true}).isVisible());
+  console.log('Compatibility packs, free-only policy and explicit optional paid access verified');
   if(await side.isVisible())await side.click();
   await modelPage.getByRole('button',{name:'Bots',exact:true}).first().click();
   await modelPage.locator('.page[data-page="bots"]').waitFor({state:'visible'});

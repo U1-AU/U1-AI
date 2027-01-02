@@ -18,6 +18,7 @@ import {
 } from '../providers.js';
 import { getBuildInfo } from '../updates.js';
 import { ensureFirstBenchmark, readFirstBenchmark } from '../firstBenchmark.js';
+import {configureLaunchHealth,disconnectLaunchHealth,launchHealthConnection,readLaunchHealth,recordRendererHealth} from '../launchHealth.js';
 import {
     getSecurityPosture
 } from '../security.js';
@@ -78,6 +79,21 @@ router.get('/api/state', (_req, res) => {
     extras: store.getExtras(),
     hardware: getHardwareProfile(),
   });
+});
+
+router.get('/api/system/launch-health',(req,res)=>{
+  if(req.query.download==='1'){res.attachment('u1-launch-health.json').json(readLaunchHealth());return;}
+  res.setHeader('Cache-Control','no-store').json({report:readLaunchHealth(),connection:launchHealthConnection()});
+});
+router.put('/api/system/launch-health/connection',(req,res)=>{
+  try{res.json(configureLaunchHealth(typeof req.body?.token==='string'?req.body.token.trim():'',req.body?.consent===true));}
+  catch(error){res.status(400).json({error:(error as Error).message});}
+});
+router.delete('/api/system/launch-health/connection',(_req,res)=>res.json(disconnectLaunchHealth()));
+router.post('/api/system/launch-health/event',(req,res)=>{
+  const parsed=z.object({type:z.enum(['ready','error','longtask']),amount:z.number().int().min(0).max(50).optional()}).strict().safeParse(req.body);
+  if(!parsed.success){res.status(400).json({error:'Only aggregate health events are accepted.'});return;}
+  recordRendererHealth(parsed.data.type,parsed.data.amount);res.json({ok:true});
 });
 
 router.get('/api/system/first-benchmark', (req,res) => {
@@ -221,7 +237,7 @@ const settingsPatchSchema = z.object({
   askBeforeRead: z.boolean().optional(),
   commandTimeoutSec: z.number().int().min(5).max(300).optional(),
   maxParallelTurns: z.number().int().min(1).max(4).optional(),
-  workloadProfile: z.enum(['custom', 'quiet', 'balanced', 'focused']).optional(),
+  workloadProfile: z.enum(['adaptive', 'custom', 'quiet', 'balanced', 'focused']).optional(),
   dailyChecks: z.boolean().optional(),
   autoInstallUpdates: z.boolean().optional(),
   autoUpdateFromGithub: z.boolean().optional(),
@@ -230,6 +246,7 @@ const settingsPatchSchema = z.object({
   setupDone: z.boolean().optional(),
   commandSandbox: z.boolean().optional(),
   blockOutside: z.boolean().optional(),
+  allowPaidModels: z.boolean().optional(),
   monthlyLimit: z.number().min(0).max(10_000).optional(),
   dailyLimit: z.number().min(0).max(10_000).optional(),
   accent: z.enum(['aurora', 'emerald', 'amber', 'violet']).optional(),

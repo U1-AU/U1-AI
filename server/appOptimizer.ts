@@ -12,6 +12,7 @@ export const OVERSIZED_CHUNK_BYTES = 500 * 1024; // 500 KB
 
 export const FORBIDDEN_SAFE_KEYS: ReadonlySet<keyof AppSettings> = new Set<keyof AppSettings>([
   'blockOutside',
+  'allowPaidModels',
   'dailyLimit',
   'monthlyLimit',
   'askBeforeRead',

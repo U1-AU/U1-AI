@@ -19,6 +19,17 @@ import './styles/flagship.css';
 import './shell.css';
 import './styles/prism/index.css';
 
+// Numeric/categorical health only. Never send exceptions, URLs or user text.
+const healthEvent=(type:'ready'|'error'|'longtask',amount=1)=>void fetch('/api/system/launch-health/event',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type,amount})}).catch(()=>{});
+window.addEventListener('error',()=>healthEvent('error'));
+window.addEventListener('unhandledrejection',()=>healthEvent('error'));
+healthEvent('ready');
+try {
+  if(PerformanceObserver.supportedEntryTypes.includes('longtask')){
+    healthEvent('longtask',0);
+    new PerformanceObserver(list=>healthEvent('longtask',Math.min(50,list.getEntries().length))).observe({type:'longtask',buffered:true});
+  }
+}catch{/* no observer on this browser */}
 restoreTheme();
 const page = new URLSearchParams(location.search);
 // In the Mac app, the window's own buttons sit on the page.

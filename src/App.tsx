@@ -137,7 +137,7 @@ export default function App() {
   const [libraryTab, setLibraryTab] = useState<LibraryTab>('tools');
   const [studySource, setStudySource] = useState<StudySource>();
   const forgetSource = useCallback(() => setStudySource(undefined), []);
-  const [pluginsTab, setPluginsTab] = useState<'store' | undefined>();
+  const [pluginsTab, setPluginsTab] = useState<'store' | 'skills' | 'connectors' | undefined>();
   /** Only the next message becomes a report */
   const [research, setResearch] = useState(false);
   const [askingStronger, setAskingStronger] = useState(false);
@@ -1424,6 +1424,7 @@ export default function App() {
             speedSamples={speedSamples}
             modelsTab={modelsTab}
             pluginsTab={pluginsTab}
+            onOpenPacksSection={(tab)=>{openDock('plugins');setPluginsTab(tab);}}
             libraryTab={libraryTab}
             onLibraryTab={setLibraryTab}
             studySource={studySource}

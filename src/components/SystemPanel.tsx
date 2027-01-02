@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Activity, Box, CheckCircle2, Cpu, FileClock, Gauge, Laptop, Leaf, Scale, ShieldCheck, SlidersHorizontal, Target, TriangleAlert } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
-import type { FileCheckpointMeta, HardwareProfile, SpeedSample, SystemTelemetry, VoiceStatus, WorkloadProfile } from '../../shared/types';
+import type { AnalyticsReport, FileCheckpointMeta, HardwareProfile, SpeedSample, SystemTelemetry, VoiceStatus, WorkloadProfile } from '../../shared/types';
 import { formatBytes } from '../lib/utils';
+import { automaticParallelLimit } from '../../shared/workload';
 import { ProgressBar } from './ProgressBar';
 import { BrandIcon } from './BrandIcon';
 import { Ring, Sparkline } from '../ui';
@@ -28,6 +29,7 @@ interface SystemPanelProps {
 }
 
 const MODES: Array<[CoolingPerfMode, string, string, LucideIcon]> = [
+  ['adaptive', 'Auto optimise', 'Automatically caps new conversation concurrency to measured device resources.', Gauge],
   ['quiet', 'Quiet', 'One chat at a time, a smaller Ollama context and less thinking.', Leaf],
   ['balanced', 'Balanced', 'Up to two chats at once, with no automatic second pass.', Scale],
   ['focused', 'Focused', 'One chat at a time, keeping your context and thinking.', Target],
@@ -38,6 +40,45 @@ const get = <T,>(path: string): Promise<T | null> =>
   fetch(path)
     .then((res) => (res.ok ? (res.json() as Promise<T>) : null))
     .catch(() => null);
+
+interface LaunchHealthView {report:null|{report:{buildId:string;lagMs:number|null;rendererErrors:number|null;longTasks:number|null;startupMs:number|null};delivery:{state:string;issue?:number}};connection:{configured:boolean;repository:string;public:boolean}}
+function LaunchHealthCard(){
+  const [health,setHealth]=useState<LaunchHealthView|null>(null);
+  const [first,setFirst]=useState<number|null>(null);
+  const [token,setToken]=useState('');
+  const [consent,setConsent]=useState(false);
+  const [error,setError]=useState('');
+  const [busy,setBusy]=useState(false);
+  const load=useCallback(()=>void get<LaunchHealthView>('/api/system/launch-health').then(setHealth),[]);
+  useEffect(()=>{
+    load();const timer=window.setInterval(load,5000);
+    void get<AnalyticsReport>('/api/analytics?range=7').then(data=>{
+      const measured=data?.models.filter(m=>m.firstOutputMs!==undefined&&(m.firstOutputSamples??0)>0)??[];
+      const samples=measured.reduce((sum,m)=>sum+(m.firstOutputSamples??0),0);
+      setFirst(samples?Math.round(measured.reduce((sum,m)=>sum+m.firstOutputMs!*(m.firstOutputSamples??0),0)/samples):null);
+    });
+    return()=>window.clearInterval(timer);
+  },[load]);
+  const change=async(remove=false)=>{
+    setBusy(true);setError('');
+    try{
+      const res=await fetch('/api/system/launch-health/connection',{method:remove?'DELETE':'PUT',headers:{'Content-Type':'application/json'},...(remove?{}:{body:JSON.stringify({token,consent})})});
+      const body=await res.json();
+      if(!res.ok)throw new Error(body.error||'Connection could not be updated.');
+      setToken('');setConsent(false);load();
+    }catch(e){setError(e instanceof Error?e.message:'Connection failed.');}finally{setBusy(false);}
+  };
+  const report=health?.report?.report;
+  return <Card title="Automatic health monitor" icon={Activity}>
+    <Note>Measures launch, event-loop delay, renderer errors and long tasks. No chat content or error messages are recorded. These are symptoms to review, not proof of a bug.</Note>
+    {report&&<Items label="Measured health"><Item title="Backend startup" note={report.startupMs===null?'Not measured':report.startupMs+' ms'} icon={<Gauge/>}/><Item title="Event-loop delay p95" note={report.lagMs===null?'Not measured':report.lagMs+' ms'} icon={<Activity/>}/><Item title="Renderer errors and long tasks" note={(report.rendererErrors??'Unknown')+' errors / '+(report.longTasks??'Unknown')+' long tasks'} icon={<TriangleAlert/>}/></Items>}
+    <Note>Average first output from measured model responses in the last 7 days: {first===null?'Not measured':first+' ms'}.</Note>
+    {report&&<a className="btn" href="/api/system/launch-health?download=1" download>Export sanitised diagnostics</a>}
+    <Note>GitHub U1-AU/U1-AI is public. Optional reports contain only fixed build and numeric health fields. No raw logs, chat, keys or paths are uploaded. Configure a dedicated fine-grained token for this repository only, Issues write permission. Reporting occurs on a subsequent launch.</Note>
+    {health?.connection.configured?<><Note>GitHub reporting configured. Last status: {health.report?.delivery.state??'Not sent yet'}{health.report?.delivery.issue?' (issue #'+health.report.delivery.issue+')':''}.</Note><button type="button" className="btn quiet" disabled={busy} onClick={()=>void change(true)}>Disconnect diagnostic reporting</button></>:<div className="cat-form"><label>Dedicated GitHub token<input className="cat-field" type="password" autoComplete="off" value={token} onChange={e=>setToken(e.target.value)}/></label><label><input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)}/> I agree to post sanitised launch reports to the public U1-AI repository.</label><button type="button" className="btn primary" disabled={busy||!token.trim()||!consent} onClick={()=>void change()}>Enable GitHub reporting</button></div>}
+    {error&&<Note>{error}</Note>}
+  </Card>;
+}
 
 /** What this computer is doing for U1, and how well it is protected. */
 export function SystemPanel({ hardware, telemetry, cpuHistory, speedSamples, mode, onApplyPerfMode, onUnload }: SystemPanelProps) {
@@ -106,6 +147,7 @@ export function SystemPanel({ hardware, telemetry, cpuHistory, speedSamples, mod
         </div>
       </Card>
 
+      <LaunchHealthCard />
       <Card title="First-launch benchmark" icon={Gauge}>
         {telemetry.firstBenchmark ? <>
           <Items label="First-launch measured results">
@@ -142,7 +184,7 @@ export function SystemPanel({ hardware, telemetry, cpuHistory, speedSamples, mod
       </Card>
 
       <Card title="Workload profile" icon={Gauge}>
-        <Note>Applies to new chat turns. It does not change fans, clocks or provider prices, and does not stop loaded models.</Note>
+        <Note>Auto optimise currently allows up to {automaticParallelLimit({totalMemoryBytes:telemetry.ramTotalBytes,freeMemoryBytes:telemetry.ramFreeBytes,cores:hardware?.cpuCores??1,powerSource:thermal?.powerSource,cpuSpeedLimit:thermal?.cpuSpeedLimit})} concurrent turns, also capped by your saved maximum. It preserves model and quality settings. Applies to new chat turns. It does not change fans, clocks or provider prices, and does not stop loaded models.</Note>
         <div className="st-modes">
           {MODES.map(([id, name, detail, Icon]) => (
             <button key={id} type="button" className="st-mode" aria-pressed={mode === id} onClick={() => void onApplyPerfMode(id)}>

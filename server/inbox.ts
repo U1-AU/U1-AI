@@ -8,6 +8,7 @@ import { BriefingLedger } from './dailyBriefing.js';
 import { githubBriefing, briefingGitHubToken, briefingGitHubStatus, saveBriefingGitHubCredential, disconnectBriefingGitHub } from './briefingGithub.js';
 import { defaultBriefingSubscriptions } from '../shared/briefingPreferences.js';
 import { emergencyStop } from './trustCenter.js';
+import {healthBriefingSummary} from './launchHealth.js';
 const briefing = new BriefingLedger(path.join(DATA_DIR,'daily-briefings.json'));
 import type { TurnManager } from './turns.js';
 
@@ -114,6 +115,7 @@ async function dailyTick(tasks: LocalTask[], running: string[], now = Date.now()
         const runs=tasks.filter(t=>t.botId===id&&t.finishedAt&&t.finishedAt>=now-86_400_000);
         selected.push({title:'Bot: '+bot.name,body:`${matching.length} saved chats updated; ${runs.length} scheduled runs with a saved result, ${runs.filter(t=>t.error).length} failed. Open the bot for details and controls.`});
       }
+      if(subscriptions.categories.includes('system'))selected.push({title:'Launch diagnostics',body:healthBriefingSummary()});
       return { subscriptions,selected,github,projects:new Set(chats.map(c=>c.projectId)).size,activeProjects:new Set(recent.map(c=>c.projectId)).size,projectChats:recent.length,
         reminders:reminders.length,overdueReminders:reminders.filter(t=>t.nextRun<=now).length,scheduledTasks:tasks.filter(t=>t.enabled&&t.kind!=='reminder').length,
         completed:recentResults.filter(r=>!r.failed).length,failures:recentResults.filter(r=>r.failed).length,approvals:inbox.needs.length,running:inbox.running.length,

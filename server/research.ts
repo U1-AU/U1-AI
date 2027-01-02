@@ -4,7 +4,7 @@ import { recordAnswer } from './analytics.js';
 import { cloudProviderOf } from '../shared/models.js';
 import { contextFor } from './contextSize.js';
 import { streamProviderChat } from './providers.js';
-import { getHardwareProfile } from './system.js';
+import { deviceLoad, getHardwareProfile } from './system.js';
 import { store } from './store.js';
 import { fetchPageText, searchWeb } from './web.js';
 
@@ -120,7 +120,7 @@ export async function runResearch(params: {
   read?: typeof fetchPageText;
 }): Promise<void> {
   const { conversation, message, signal, emit, search = searchWeb, read = fetchPageText } = params;
-  const settings = effectiveWorkload(params.settings, conversation.model);
+  const settings = effectiveWorkload(params.settings, conversation.model,deviceLoad());
   if (settings.blockOutside) throw new Error('Research needs the web, and outside connections are blocked for this chat.');
   const model = conversation.model;
   const started = Date.now();

@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useState } from 'react';
-import { Boxes, Cloud, Download, GitCompare, HardDrive } from 'lucide-react';
+import { Boxes, Cloud, Download, GitCompare, HardDrive, PackagePlus } from 'lucide-react';
 import type { AppSettings } from '../../shared/types';
 import { api } from '../lib/api';
 import type { Library } from '../lib/useLibrary';
@@ -8,6 +8,7 @@ import { CatalogFrame, Note } from './catalog/parts';
 import { errorText } from './catalog/discover';
 import { Downloads } from './catalog/models/Downloads';
 import { Yours } from './catalog/models/Yours';
+import { CompatibilityPacks } from './catalog/models/CompatibilityPacks';
 import { AnyModel } from './catalog/models/AnyModel';
 
 const CloudModels = lazy(() => import('./CloudModels').then((m) => ({ default: m.CloudModels })));
@@ -21,6 +22,7 @@ const TABS = [
   { id: 'compare', label: 'Compare', icon: GitCompare },
   { id: 'more', label: 'More sources', icon: Boxes },
   { id: 'cloud', label: 'Cloud', icon: Cloud },
+  { id: 'packs', label: 'Compatibility packs', icon: PackagePlus },
 ] as const;
 
 type TabId = (typeof TABS)[number]['id'];
@@ -36,10 +38,11 @@ interface Props {
   onCompare: () => void;
   onUpdate: (patch: Partial<AppSettings>) => Promise<void>;
   onToast: Toast;
+  onOpenPacksSection:(tab:'skills'|'connectors') => void;
 }
 
 /** Pick, download and compare the models on this computer, and connect cloud ones. */
-export function ModelsPanel({ library, firstTab, settings, activeModel, diskFreeBytes, onSelectModel, onCompare, onUpdate, onToast }: Props) {
+export function ModelsPanel({ library, firstTab, settings, activeModel, diskFreeBytes, onSelectModel, onCompare, onUpdate, onToast, onOpenPacksSection }: Props) {
   const { downloads, modelUpdates, refreshModels, setDownloads, setModelUpdates } = library;
   const models = library.models.filter((model) => !model.cloud);
   const [tab, setTab] = useState<TabId>(firstTab === 'hub' ? 'suggested' : (firstTab ?? (models.length ? 'yours' : 'suggested')));
@@ -88,10 +91,12 @@ export function ModelsPanel({ library, firstTab, settings, activeModel, diskFree
         />
       ) : (
         <Suspense fallback={<Note>Loading models…</Note>}>
-          {tab === 'compare' ? (
+          {tab === 'packs' ? (
+            <CompatibilityPacks library={library} settings={settings} onCloud={()=>setTab('cloud')} onSources={()=>setTab('more')} onPlugins={onOpenPacksSection} />
+          ) : tab === 'compare' ? (
             <ModelComparisonView initialIds={compareIds} memoryBytes={memoryBytes} installed={installedNames} onPull={pull} />
           ) : tab === 'cloud' ? (
-            <CloudModels models={library.models} blocked={settings.blockOutside} onRefresh={refreshModels} limits={{ day: settings.dailyLimit, month: settings.monthlyLimit }} onLimits={onUpdate} />
+            <CloudModels allowPaid={settings.allowPaidModels===true} onPaidChange={async allowPaidModels=>{await onUpdate({allowPaidModels});await refreshModels();}} models={library.models} blocked={settings.blockOutside} onRefresh={refreshModels} limits={{ day: settings.dailyLimit, month: settings.monthlyLimit }} onLimits={onUpdate} />
           ) : tab === 'more' ? (
             <ModelSourcesView settings={settings} onPull={pull} onUseServer={onUpdate} onRefreshModels={refreshModels} onToast={onToast} />
           ) : (

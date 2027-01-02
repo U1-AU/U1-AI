@@ -62,6 +62,9 @@ const PRICES: Array<[RegExp, Price]> = [
   [/^google:gemini-2\.5-pro$/, gemini(1.25, 0.125, 10, { above: 200_000, read: 2, write: 1.5 })],
   [/^google:gemini-2\.5-flash$/, gemini(0.3, 0.03, 2.5)],
   [/^google:gemini-2\.5-flash-lite$/, gemini(0.1, 0.01, 0.4)],
+  // Nano Banana 3 list pricing (Google, 2027-01-02); actual image/text split
+  // is estimated in the image adapter, which supplies charged usage.
+  [/^google:gemini-nano-banana-3$/, gemini(1.5,1.5,30)],
   [/^openai:gpt-image-2\.6-(sunburst|flare)$/, { read: 5, cached: 5, cacheWrite: 5, readImages: 8, write: 30 }],
 ];
 

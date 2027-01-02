@@ -65,7 +65,7 @@ interface RouterModel {
   created: number;
   context_length?: number;
   architecture?: { input_modalities?: string[]; output_modalities?: string[] };
-  pricing?: { prompt?: string; completion?: string };
+  pricing?: { prompt?: string; completion?: string; [key:string]: unknown };
   supported_parameters?: string[];
 }
 
@@ -73,6 +73,7 @@ function routerCost(model: RouterModel): NonNullable<CloudModel['usageCost']> {
   const values = [model.pricing?.prompt, model.pricing?.completion];
   if (values.some(v => typeof v !== 'string' || !v.trim() || !Number.isFinite(Number(v)) || Number(v) < 0)) return 'unknown';
   if (values.some(v => Number(v) > 0)) return 'paid';
+  if (Object.entries(model.pricing??{}).some(([key,value])=>!['prompt','completion'].includes(key) && (typeof value!=='string'||!value.trim()||!Number.isFinite(Number(value))||Number(value)!==0))) return 'unknown';
   return model.id.endsWith(':free') || model.id === 'openrouter/free' ? 'free' : 'zero-listed';
 }
 
@@ -188,7 +189,7 @@ export async function streamCompatible(params: ChatParams, key: string, model: C
     ...(provider === 'google'
       ? { reasoning_effort: effort as OpenAI.ReasoningEffort }
       : // Only companies that promise not to keep what they are sent.
-        { reasoning: effort && { effort }, provider: { data_collection: 'deny' } }),
+        { reasoning: effort && { effort }, provider: { data_collection: 'deny', ...(params.settings.allowPaidModels!==true ? { max_price: { prompt:0, completion:0, image:0, request:0 }, allow_fallbacks:false } : {}) } }),
   };
   const calls: PartialCall[] = [];
   const thoughts: Extra[] = [];

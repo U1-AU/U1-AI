@@ -88,6 +88,7 @@ async function run(root: string, url: string, code: string) {
       });
       return { ...result, text, streamedThinking: thinking };
     };
+    store.updateSettings({allowPaidModels:true});
     const main = async () => { ${code} };
     console.log('RESULT' + JSON.stringify(await main() ?? null));`;
   const { stdout } = await promisify(execFile)(process.execPath, ['--import', 'tsx', '--input-type=module', '-e', script], {
@@ -189,7 +190,7 @@ async function compatible(t: { after: (fn: () => void) => void }) {
             chunk({ tool_calls: [{ index: 0, function: { arguments: '"a.txt"}' } }] }),
             chunk({}, 'tool_calls'),
           ];
-    chunks.push({ choices: [], usage: { prompt_tokens: 15, completion_tokens: 7, ...(side === 'router' ? { cost: 0.25 } : {}) } });
+    chunks.push({ choices: [], usage: { prompt_tokens: 15, completion_tokens: 7, ...(side === 'router' ? { cost: body.model.endsWith(':free')?0:0.25 } : {}) } });
     res.setHeader('Content-Type', 'text/event-stream');
     res.end(chunks.map((item) => `data: ${JSON.stringify(item)}\n\n`).join('') + 'data: [DONE]\n\n');
   }).listen(0, '127.0.0.1');
@@ -249,4 +250,29 @@ test('Gemini and OpenRouter answer, use tools and say what they cost', async (t)
   const last = received.at(-1).body;
   assert.deepEqual(last.provider, { data_collection: 'deny' });
   assert.deepEqual(last.messages[2].reasoning_details, [{ type: 'reasoning.text', index: 0, text: 'Let me look.', signature: 'signed' }]);
+});
+
+
+test('free-only policy hides and blocks paid and unknown models, with zero-price routing',async t=>{
+ const root=mkdtempSync(join(tmpdir(),'u1-free-policy-'));
+ t.after(()=>rmSync(root,{recursive:true,force:true}));
+ const {url,received}=await compatible(t);
+ const result=await run(root,url,`
+  await connectProvider('openrouter','${KEY}');
+  await connectProvider('google','${KEY}');
+  store.updateSettings({allowPaidModels:false});
+  const models=await listCloudModels();
+  const errors=[];
+  for(const model of ['google:gemini-4-argon','openrouter:b/new','openrouter:f/unknown','openrouter:missing:free','engine:cloud']) {
+   try{await say(model,[{role:'user',content:'Do not send'}]);errors.push('unexpected success')}catch(e){errors.push(e.message)}
+  }
+  const free=await say('openrouter:e/free:free',[{role:'user',content:'Hi'}]);
+  return {models,errors,free};
+ `);
+ assert.deepEqual(result.models.map((m:any)=>m.name),['openrouter:e/free:free']);
+ assert.ok(result.errors.every((e:string)=>/Free-only mode/.test(e)),JSON.stringify(result.errors));
+ assert.equal(received.length,1);
+ assert.equal(received[0].body.model,'e/free:free');
+ assert.deepEqual(received[0].body.provider,{data_collection:'deny',max_price:{prompt:0,completion:0,image:0,request:0},allow_fallbacks:false});
+ assert.equal(result.free.cost,0);
 });

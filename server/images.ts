@@ -7,7 +7,7 @@ import { SHAPES } from '../shared/images.js';
 import { costOf } from '../shared/prices.js';
 import type { ChatMessage, Conversation, ImageMaker, ImageRequest, MadeImage, StreamEvent } from '../shared/types.js';
 import { recordAnswer, recordRequest } from './analytics.js';
-import { openaiClient, plainError } from './cloud.js';
+import { googleImageKey, openaiClient, plainError } from './cloud.js';
 import { addSpending, assertWithinLimit } from './limits.js';
 import { DATA_DIR, store } from './store.js';
 
@@ -82,12 +82,13 @@ async function findLocal(): Promise<{ port: number; name: string; model?: string
 export async function imageMakers(): Promise<ImageMaker[]> {
   const here = await findLocal();
   const makers: ImageMaker[] = here ? [{ id: 'local', name: here.name, about: here.model ? `On this computer, with ${here.model}` : 'On this computer' }] : [];
-  if (openaiClient() && !store.getSettings().blockOutside) {
+  if (store.getSettings().allowPaidModels===true && openaiClient() && !store.getSettings().blockOutside) {
     makers.push(
       { id: 'openai:gpt-image-2.6-flare', name: 'GPT Image 2.6 Flare', about: 'OpenAI, quick' },
       { id: 'openai:gpt-image-2.6-sunburst', name: 'GPT Image 2.6 Sunburst', about: 'OpenAI, finest detail' },
     );
   }
+  if (store.getSettings().allowPaidModels===true && googleImageKey() && !store.getSettings().blockOutside) makers.push({id:'google:gemini-nano-banana-3',name:'Nano Banana 3',about:'Google · paid API, 1K output; image output about US$0.0336 plus input and thinking'});
   return makers;
 }
 
@@ -96,6 +97,7 @@ interface Made {
   read?: number;
   readImages?: number;
   written?: number;
+  charged?: number;
 }
 
 async function withOpenai(request: ImageRequest, prompt: string, sources: Buffer[], signal: AbortSignal, onPreview: (base64: string) => void): Promise<Made> {
@@ -134,6 +136,38 @@ async function withOpenai(request: ImageRequest, prompt: string, sources: Buffer
     throw plainError('openai', error);
   }
   throw new Error('OpenAI ended without a picture. Try again.');
+}
+
+/** Explicit Google image selection only. No automatic cloud fallback or search add-ons. */
+async function withGoogleImage(request:ImageRequest,prompt:string,sources:Buffer[],signal:AbortSignal):Promise<Made>{
+  const key=googleImageKey();
+  if(!key)throw new Error('Connect Google under Models → Cloud before using Nano Banana.');
+  if(sources.reduce((n,b)=>n+b.length,0)>15*1024*1024)throw new Error('Reference images are too large for this integration.');
+  const ratio:Record<string,string>={square:'1:1',wide:'3:2',tall:'2:3'};
+  const parts=[{text:prompt},...sources.map(data=>({inlineData:{mimeType:typeOf(data).mime,data:data.toString('base64')}}))];
+  const response=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-nano-banana-3:generateContent',{
+    method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},redirect:'error',
+    body:JSON.stringify({contents:[{role:'user',parts}],generationConfig:{responseModalities:['IMAGE'],candidateCount:1,imageConfig:{imageSize:'1K',...(ratio[request.shape]?{aspectRatio:ratio[request.shape]}:{})},thinkingConfig:{thinkingLevel:'MINIMAL'}}}),
+    signal:AbortSignal.any([signal,AbortSignal.timeout(180000)])
+  });
+  if(!response.ok)throw new Error('Nano Banana could not make the picture. Check your Google account, quota, and prompt.');
+  if(Number(response.headers.get('content-length'))>MAX_IMAGE*2)throw new Error('The picture response is too large.');
+  // Bound decoded response length even if the server uses chunked encoding.
+  const reader=response.body?.getReader();if(!reader)throw new Error('Nano Banana did not return a picture.');
+  const chunks:Uint8Array[]=[];let size=0;
+  try{while(true){const part=await reader.read();if(part.done)break;size+=part.value.length;if(size>MAX_IMAGE*2){await reader.cancel();throw new Error('The picture response is too large.');}chunks.push(part.value);}}
+  finally{reader.releaseLock();}
+  const answer=JSON.parse(Buffer.concat(chunks).toString('utf8')) as {candidates?:Array<{content?:{parts?:Array<{thought?:boolean;inlineData?:{mimeType?:string;data?:string}}>}}>;usageMetadata?:{promptTokenCount?:number;candidatesTokenCount?:number;thoughtsTokenCount?:number;candidatesTokensDetails?:Array<{modality?:string;tokenCount?:number}>}};
+  const image=answer.candidates?.flatMap(c=>c.content?.parts??[]).find(p=>!p.thought&&typeof p.inlineData?.data==='string'&&/^image\/(png|jpeg|webp)$/.test(p.inlineData.mimeType??''))?.inlineData;
+  if(!image?.data)throw new Error('Nano Banana returned no final image. Change the description or try again.');
+  const data=Buffer.from(image.data,'base64');typeOf(data);if(data.length>MAX_IMAGE)throw new Error('The picture is too large.');
+  const numeric=(value:unknown)=>typeof value==='number'&&Number.isFinite(value)&&value>=0?value:0;
+  const use=answer.usageMetadata;
+  const read=numeric(use?.promptTokenCount);
+  const imageTokens=use?.candidatesTokensDetails?.filter(d=>d.modality==='IMAGE').reduce((sum,d)=>sum+numeric(d.tokenCount),0)||1120;
+  const written=Math.max(imageTokens,numeric(use?.candidatesTokenCount))+numeric(use?.thoughtsTokenCount);
+  const charged=(read*1.5+imageTokens*30+(written-imageTokens)*7.5)/1000000;
+  return {data,read,written,charged};
 }
 
 async function onThisComputer(request: ImageRequest, prompt: string, sources: Buffer[], signal: AbortSignal): Promise<Made> {
@@ -223,12 +257,13 @@ export async function answerWithImage(params: {
   sources.forEach(typeOf);
 
   const started = Date.now();
-  const online = request.maker.startsWith('openai:');
+  const online = request.maker !== 'local';
+  if (online && store.getSettings().allowPaidModels!==true) throw new Error('Free-only mode: connect a local image engine. Paid image generation is disabled.');
   if (online) assertWithinLimit(request.maker);
-  const made = online
-    ? await withOpenai(request, prompt, sources, signal, (data) => emit({ type: 'image_preview', data }))
-    : await onThisComputer(request, prompt, sources, signal);
-  const use = { read: made.read ?? 0, readImages: made.readImages, written: made.written ?? 0 };
+  const made = request.maker === 'google:gemini-nano-banana-3'
+    ? await withGoogleImage(request,prompt,sources,signal)
+    : online ? await withOpenai(request,prompt,sources,signal,(data)=>emit({type:'image_preview',data})) : await onThisComputer(request,prompt,sources,signal);
+  const use = { read: made.read ?? 0, readImages: made.readImages, written: made.written ?? 0, charged:made.charged };
   if (online) addSpending(request.maker, use);
   if (signal.aborted) throw new Error('Stopped');
   typeOf(made.data);
