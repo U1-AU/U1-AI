@@ -1,0 +1,40 @@
+name: Attach verified Windows and Android rolling assets
+on:
+  push:
+    branches: [main]
+    paths: ['.github/rolling-platform-assets.json']
+  pull_request:
+    branches: [main]
+    paths: ['.github/rolling-platform-assets.json','.github/workflows/rolling-platform-assets.yml','scripts/attach-rolling-platform-assets.sh']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: rolling-platform-assets
+  cancel-in-progress: false
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: bash -n scripts/attach-rolling-platform-assets.sh
+      - run: jq -e '[.mac,.windows,.android]|all(.run|type=="number")' .github/rolling-platform-assets.json
+  attach:
+    needs: validate
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    permissions:
+      contents: write
+      actions: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Verify exact CI provenance, checksums and Mac release before attaching
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/attach-rolling-platform-assets.sh

@@ -1,0 +1,14 @@
+{
+  "mac": {
+    "run": 53269764202,
+    "commit": "7e49808fe1f0c710d97203217756131ba1bef8be"
+  },
+  "windows": {
+    "run": 53269123406,
+    "commit": "83ca6bcf3b18fb2244769bb53d913400bdda2e8d"
+  },
+  "android": {
+    "run": 53269083351,
+    "commit": "40f7d00ae1febacb425d8001d91173c89e6d07fd"
+  }
+}
