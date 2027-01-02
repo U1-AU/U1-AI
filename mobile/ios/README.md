@@ -10,3 +10,9 @@ Build on a Mac with Xcode and an installed iOS simulator SDK:
 
     bash mobile/ios/tests/check.sh
     xcodebuild -project mobile/ios/U1AICompanion.xcodeproj -target U1AICompanion -configuration Debug -sdk iphonesimulator CODE_SIGNING_ALLOWED=NO build
+
+### Native Quick Launch widget
+
+The iOS companion embeds a WidgetKit extension for the small Home Screen widget. After installing the companion on a supported device, long-press the Home Screen, open the widget gallery, and add **U1 AI Quick Launch**. The static widget opens the companion; typing and sending happen in the app. It has no shared app group, credentials, conversation content, microphone access, network access, or scheduled refresh. It does not add an order or message.
+
+Hosted iOS CI builds the app and embedded widget for the simulator, validates the extension bundle and confirms the simulator binary platform. This is not a signed device IPA. Actual Home Screen widget placement and launch on a device still require provisioned app/extension signing and physical testing.
