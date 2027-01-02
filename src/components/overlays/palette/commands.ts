@@ -129,7 +129,7 @@ export function buildCommands(a: PaletteActions, models: InstalledModel[]): Comm
       run: () => a.onOpenDock('plugins'),
     },
     { id: 'stop', group: act, label: 'Stop everything', keys: '⌘ .', words: 'cancel halt kill', icon: OctagonX, tone: 'ember', run: a.onStopAll },
-    { id: 'companion', group: go, label: 'U1 Companion', words: 'personal assistant reminders memory actions notifications', icon: Brain, run: () => a.onOpenDock('companion') },
+    { id: 'companion', group: go, label: 'Personal activity', words: 'reminders memory actions notifications briefing', icon: Brain, run: () => a.onOpenDock('companion') },
     { id: 'inbox', group: go, label: 'Inbox', words: 'results approvals finished', icon: Inbox, run: () => a.onOpenDock('inbox') },
     { id: 'home', group: go, label: 'Home', words: 'dashboard', icon: House, run: a.onHome },
     { id: 'chat', group: go, label: 'Chat', keys: '⌘ 1', icon: MessageSquare, run: () => a.onView('chat') },
