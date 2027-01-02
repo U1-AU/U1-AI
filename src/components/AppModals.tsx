@@ -39,6 +39,7 @@ export interface AppModalsProps {
   homeOpen: boolean;
   streaming: boolean;
   lastAssistantReply: string;
+  lastAssistantReplyId: string;
   downloads: DownloadJob[];
   toasts: ToastItem[];
   folderModalOpen: boolean;
@@ -50,6 +51,7 @@ export interface AppModalsProps {
   paletteOpen: boolean;
   compareModalOpen: boolean;
   voiceModalOpen: boolean;
+  voiceContext: string;
   wokenWith: string;
   setupOpen: boolean;
   screenOn: boolean;
@@ -86,7 +88,7 @@ export interface AppModalsProps {
   onWakeVoice: (words: string) => void;
   onStopListening: () => void;
   onStopScreen: () => void;
-  onVoiceSend: (text: string) => void;
+  onVoiceSend: (text: string) => Promise<string | undefined>;
   onVoiceStop: () => void;
   onCloseVoice: () => void;
   onCancelDownload: (id: string) => Promise<void>;
@@ -201,8 +203,10 @@ export function AppModals(props: AppModalsProps) {
         <Suspense fallback={null}>
           <VoiceChat
             model={models.find((model) => model.name === activeModel)?.label ?? activeModel}
+            conversationTitle={props.voiceContext}
             streaming={props.streaming}
             reply={props.lastAssistantReply}
+            replyId={props.lastAssistantReplyId}
             opening={props.wokenWith}
             onSend={props.onVoiceSend}
             onStop={props.onVoiceStop}

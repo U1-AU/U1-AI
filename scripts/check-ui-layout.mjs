@@ -74,7 +74,8 @@ try {
     assert.ok(await brand.evaluate(el => { const r = el.getBoundingClientRect(); return el.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)); }), `${mode}: brand is obscured or inaccessible`);
   };
   await assertBrand('Mac expanded');
-  for (const [label, tab] of [['Companion','companion'], ['Models','models'], ['Plugins','plugins'], ['Inbox','inbox']]) {
+  await page.getByRole('button', {name:'More', exact:true}).click();
+  for (const [label, tab] of [['Personal activity','companion'], ['Models','models'], ['Plugins','plugins'], ['Inbox','inbox']]) {
     await page.getByRole('button', { name: label, exact: true }).first().click();
     const panel = page.locator(`.page[data-page="${tab}"]`);
     await panel.waitFor({ state: 'visible' });
@@ -139,6 +140,25 @@ try {
   await composer.press('Enter');
   await page.getByText(/Reminder scheduled for/).first().waitFor({state:'visible', timeout:10000});
   console.log('Offline reminder scheduled via chat');
+  // A call is in this conversation, not a standalone assistant. Simulate a missing
+  // local speech recogniser to exercise the typed fallback without microphone access.
+  const voiceStatus = route => route.fulfill({json: {available:false}});
+  await page.route('**/api/voice/status', voiceStatus);
+  const beforeVoice = await (await fetch(`${base}/api/state`,{headers})).json();
+  await page.getByRole('button',{name:'Start voice call',exact:true}).click();
+  const voice = page.getByRole('dialog',{name:'Voice conversation'});
+  await voice.waitFor({state:'visible'});
+  await voice.getByText(/Voice call ·/).waitFor();
+  const fallback = voice.getByRole('textbox',{name:'Type to U1'});
+  await fallback.fill('Remind me to water the plants in 30 minutes');
+  await voice.getByRole('button',{name:'Send',exact:true}).click();
+  await voice.getByText(/Reminder scheduled for/).waitFor();
+  await voice.getByRole('button',{name:'End voice conversation'}).click();
+  await voice.waitFor({state:'hidden'});
+  const afterVoice = await (await fetch(`${base}/api/state`,{headers})).json();
+  assert.equal(afterVoice.conversations.length,beforeVoice.conversations.length,'Voice reminder must not create a separate assistant conversation');
+  console.log('Contextual voice call, typed fallback, local reminder and end-call verified');
+  await page.unroute('**/api/voice/status',voiceStatus);
   await page.setViewportSize({ width: 660, height: 720 });
   await page.getByRole('button', { name: 'Open sidebar', exact: true }).first().click();
   await assertBrand('Mac narrow');
@@ -272,6 +292,7 @@ try {
   if(await side.isVisible())await side.click();
   await modelPage.getByRole('button',{name:'Code',exact:true}).click();
   await selector.waitFor({state:'visible'});
+  await modelPage.getByRole('button',{name:'Start voice call',exact:true}).waitFor({state:'visible'});
   await pick('fixture-chat');
   await modelPage.waitForFunction(()=>document.querySelector('.model-picker button')?.textContent?.includes('fixture-chat'));
   if(await side.isVisible())await side.click();

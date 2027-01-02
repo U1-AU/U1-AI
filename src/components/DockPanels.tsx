@@ -73,7 +73,6 @@ interface Props {
   onRefreshTasks: () => Promise<void>;
   onOpenTask: (task: LocalTask) => void;
   onOpenInbox: () => void;
-  onCompanionAsk: (prompt: string) => void;
   tab: DockTab;
   settings: AppSettings;
   library: Library;
@@ -122,7 +121,6 @@ export function DockPanels({
   onRefreshTasks,
   onOpenTask,
   onOpenInbox,
-  onCompanionAsk,
   tab,
   settings,
   library,
@@ -173,7 +171,7 @@ export function DockPanels({
         />
       )}
       {tab === 'inbox' && <LazyInboxPanel {...inbox} />}
-      {tab === 'companion' && <CompanionPanel settings={settings} library={library} inbox={inbox.state} tasks={tasks} onRefreshTasks={onRefreshTasks} onOpenTask={onOpenTask} onOpenInbox={onOpenInbox} onManageTasks={inbox.onTasks} onSettings={onUpdateSettings} onAsk={onCompanionAsk} onToast={onToast} />}
+      {tab === 'companion' && <CompanionPanel settings={settings} library={library} inbox={inbox.state} tasks={tasks} onRefreshTasks={onRefreshTasks} onOpenTask={onOpenTask} onOpenInbox={onOpenInbox} onManageTasks={inbox.onTasks} onSettings={onUpdateSettings} onToast={onToast} />}
       {tab === 'mission' && <MissionControlPanel onToast={onToast} />}
       {tab === 'models' && (
         <ModelsPanel

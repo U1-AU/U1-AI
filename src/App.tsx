@@ -762,8 +762,10 @@ export default function App() {
       try {
         await studio<LocalTask>('tasks', reminder);
         await loadTasks();
-        pushToast(`Reminder scheduled for ${new Date(reminder.nextRun).toLocaleString()}.`, 'success', () => openDock('companion'));
-      } catch (error) { pushToast(error instanceof Error ? error.message : 'Could not schedule reminder.', 'error'); window.dispatchEvent(new CustomEvent('u1:focus-composer', { detail: text })); }
+        const confirmation = `Reminder scheduled for ${new Date(reminder.nextRun).toLocaleString()}.`;
+        pushToast(confirmation, 'success', () => openDock('companion'));
+        return confirmation;
+      } catch (error) { pushToast(error instanceof Error ? error.message : 'Could not schedule reminder.', 'error'); window.dispatchEvent(new CustomEvent('u1:focus-composer', { detail: text })); return 'I could not schedule that reminder.'; }
       return;
     }
     if (pendingModel && !approvedModel) {
@@ -1170,6 +1172,24 @@ export default function App() {
     setWokenWith('');
   }, []);
 
+  const voiceNeedsApproval = Boolean(lastMessage?.toolCalls?.some(call => call.status === 'pending_approval'));
+  const voiceScope = useRef<string | null>(null);
+  const beginVoice = () => {
+    if (streaming || pendingModel || voiceNeedsApproval) { pushToast('Finish the current turn or review its approval first.', 'info'); return; }
+    voiceScope.current = activeConvId;
+    if (homeOpen) setActiveConvId(null);
+    sounds.open();
+    setVoiceModalOpen(true);
+  };
+  // A modal must never obscure approval controls or follow a different conversation.
+  useEffect(() => {
+    if (!voiceModalOpen) return;
+    if (pendingModel || voiceNeedsApproval || homeOpen || (dockOpen && dockTab !== 'canvas') || (voiceScope.current && voiceScope.current !== activeConvId)) {
+      closeVoice();
+      if (pendingModel || voiceNeedsApproval) pushToast('Review the approval in your conversation. You can resume the voice call afterward.', 'info');
+    } else if (activeConvId) voiceScope.current = activeConvId;
+  }, [voiceModalOpen, pendingModel, voiceNeedsApproval, activeConvId, homeOpen, dockOpen, dockTab, closeVoice, pushToast]);
+
   const contextUsedTokens = useMemo(() => estimateContextTokens(activeConv), [activeConv]);
 
   const handleWindowDrop = async (e: React.DragEvent) => {
@@ -1371,10 +1391,7 @@ export default function App() {
         installedModels={models}
         autoRouteEnabled={autoRouteEnabled}
         onSwitchModel={(m) => void handleSelectModel(m)}
-        onOpenVoiceChat={() => {
-          sounds.open();
-          setVoiceModalOpen(true);
-        }}
+        onOpenVoiceChat={beginVoice}
         imageMode={studioView === 'chat' ? imageMode : undefined}
         onAddKey={() => openModels('cloud')}
         incomingAttachments={incomingAttachments}
@@ -1408,12 +1425,6 @@ export default function App() {
             onRefreshTasks={loadTasks}
             onOpenTask={(task) => void openTask(task)}
             onOpenInbox={() => openDock('inbox')}
-            onCompanionAsk={(prompt) => { void (async () => {
-              try {
-                const created = await api.createConversation({ model: activeModel, mode: 'chat', workspacePath: null });
-                setConversations(prev => [created, ...prev]); setActiveConvId(created.id); setDockOpen(false); setStudioView('chat'); setNextSend({ id: created.id, text: prompt });
-              } catch (error) { pushToast(error instanceof Error ? error.message : 'Could not open Companion chat.', 'error'); }
-            })(); }}
             settings={settings}
             library={library}
             activeModel={activeModel}
@@ -1434,7 +1445,7 @@ export default function App() {
             onSettings={(next) => setSettings(next)}
             onUpdateSettings={applyUpdateSettings}
             onSelectModel={(name) => void handleSelectModel(name)}
-            onSend={(prompt) => handleSend(prompt, [])}
+            onSend={async (prompt) => { await handleSend(prompt, []); }}
             onImported={(chats) => setConversations((prev) => [...prev, ...chats.filter((chat) => !prev.some((item) => item.id === chat.id))])}
             onOpenConversation={(conversation) => {
               setConversations((prev) => [conversation, ...prev.filter((c) => c.id !== conversation.id)]);
@@ -1726,6 +1737,7 @@ export default function App() {
         homeOpen={homeOpen}
         streaming={streaming}
         lastAssistantReply={lastMessage?.role === 'assistant' ? lastMessage.content : ''}
+        lastAssistantReplyId={lastMessage?.role === 'assistant' ? lastMessage.id : ''}
         downloads={downloads}
         toasts={toasts}
         folderModalOpen={folderModalOpen}
@@ -1736,7 +1748,8 @@ export default function App() {
         askingStronger={askingStronger}
         paletteOpen={paletteOpen}
         compareModalOpen={compareModalOpen}
-        voiceModalOpen={voiceModalOpen}
+        voiceModalOpen={voiceModalOpen && !pendingModel && !voiceNeedsApproval}
+        voiceContext={project?.name ? `${project.name} · ${activeConv?.title ?? 'New conversation'}` : activeConv?.title ?? (studioView === 'code' ? 'New Code conversation' : 'New chat')}
         wokenWith={wokenWith}
         setupOpen={setupOpen}
         screenOn={screen.on}
@@ -1800,13 +1813,13 @@ export default function App() {
           scroll.stick.current = true;
         }}
         onWakeVoice={(words) => {
-          if (/Electron\//.test(navigator.userAgent)) window.open('/');
+          if (homeOpen || page || streaming || pendingModel || voiceNeedsApproval) { pushToast('Open an idle chat or Code project to start a voice call.', 'info'); return; }
           setWokenWith(words);
-          setVoiceModalOpen(true);
+          beginVoice();
         }}
         onStopListening={() => void applyUpdateSettings({ wakeWord: false })}
         onStopScreen={screen.stop}
-        onVoiceSend={(text) => void handleSend(text, [])}
+        onVoiceSend={(text) => handleSend(text, [], { skipScreen: true })}
         onVoiceStop={handleStop}
         onCloseVoice={closeVoice}
         onCancelDownload={async (id) => library.setDownloads((await api.cancelDownload(id)).downloads ?? [])}

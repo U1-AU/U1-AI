@@ -7,26 +7,29 @@ import { nextSentences, SpeechDetector } from '../lib/speech';
 import { reducedMotion } from '../lib/theme';
 import { keepFocusIn, useReturnFocus } from '../lib/focus';
 import { BrandIcon } from './BrandIcon';
-import { PrismOrb } from './overlays/voice/PrismOrb';
 import { LABELS, loudness, MOODS, speak, toBase64, type Phase, type Voice } from './overlays/voice/voiceParts';
 
 /** A spoken conversation: it hears when you stop, answers sentence by sentence, and stops when you talk over it. */
 export function VoiceChat({
   model,
+  conversationTitle,
   streaming,
   reply,
+  replyId,
   opening = '',
   onSend,
   onStop,
   onClose,
 }: {
   model: string;
+  conversationTitle: string;
   streaming: boolean;
   /** The text of the last message when it is an answer, while it is being written too */
   reply: string;
+  replyId: string;
   /** Words that were already said, to answer first */
   opening?: string;
-  onSend: (text: string) => void;
+  onSend: (text: string) => Promise<string | undefined>;
   onStop: () => void;
   onClose: () => void;
 }) {
@@ -59,14 +62,25 @@ export function VoiceChat({
   const speech = useRef({ active: false, before: '' as string | undefined, spoken: 0, queue: [] as Array<Promise<Blob | string>>, playing: false, player: undefined as HTMLAudioElement | undefined });
 
   const replyRef = useRef(reply);
+  const replyIdRef = useRef(replyId);
+  replyIdRef.current = replyId;
+  const [localReply, setLocalReply] = useState('');
   replyRef.current = reply;
 
   const tell = useCallback(
     (text: string) => {
       setHeard(text);
-      speech.current = { active: true, before: replyRef.current, spoken: 0, queue: [], playing: false, player: undefined };
+      setLocalReply('');
+      speech.current = { active: true, before: replyIdRef.current, spoken: 0, queue: [], playing: false, player: undefined };
       setPhase('thinking');
-      now.current.onSend(text);
+      const mine = speech.current;
+      void now.current.onSend(text).then(result => {
+        if (mine !== speech.current || now.current.phase === 'paused') return;
+        if (result) setLocalReply(result);
+        else if (mine.before !== undefined && replyIdRef.current === mine.before) setLocalReply('No reply was received. You can try again or return to the conversation.');
+      }, () => {
+        if (mine === speech.current && now.current.phase !== 'paused') setLocalReply('Could not send your message. Please try again.');
+      });
     },
     [setPhase],
   );
@@ -131,8 +145,11 @@ export function VoiceChat({
         // No Mac voice here, so use the browser's.
         level.current = 0.4;
         await new Promise<void>((done) => {
+          const localVoice = window.speechSynthesis?.getVoices().find(item => item.localService && item.lang.startsWith(navigator.language.split('-')[0]));
+          if (!localVoice || typeof SpeechSynthesisUtterance === 'undefined') { done(); return; }
           const utterance = new SpeechSynthesisUtterance(audio);
           utterance.onend = utterance.onerror = () => done();
+          utterance.voice = localVoice;
           window.speechSynthesis.speak(utterance);
         });
         continue;
@@ -163,12 +180,13 @@ export function VoiceChat({
     if (!mine.active) return;
     // The previous answer is still the last one until the new one begins.
     if (mine.before !== undefined) {
-      if (reply === mine.before && reply) return;
+      if (!localReply && replyId === mine.before) return;
       mine.before = undefined;
     }
-    const finished = !streaming && Boolean(reply);
+    const response = localReply || reply;
+    const finished = !streaming && Boolean(response);
     if (!now.current.muted) {
-      const { say, to } = nextSentences(reply, mine.spoken, finished);
+      const { say, to } = nextSentences(response, mine.spoken, finished);
       mine.spoken = to;
       for (const sentence of say) mine.queue.push(speak(sentence, now.current.voice));
       if (say.length) void play();
@@ -181,7 +199,7 @@ export function VoiceChat({
       listen();
     }, 120);
     return () => clearInterval(timer);
-  }, [reply, streaming, play, listen]);
+  }, [reply, replyId, localReply, streaming, play, listen]);
 
   // An answer that failed or was stopped has no text, so go back to listening.
   const wasStreaming = useRef(streaming);
@@ -318,7 +336,7 @@ export function VoiceChat({
 
   // Keep the newest words of the answer in view.
   const replyBox = useRef<HTMLDivElement>(null);
-  const showing = speech.current.active || phase === 'speaking' ? reply.slice(-420) : '';
+  const showing = speech.current.active || phase === 'speaking' ? (localReply || (speech.current.before === replyId ? '' : reply)).slice(-420) : '';
   useEffect(() => {
     const box = replyBox.current;
     if (box) box.scrollTop = box.scrollHeight;
@@ -387,10 +405,12 @@ export function VoiceChat({
       </header>
 
       <div className="vc-stage">
-        <PrismOrb mood={mood} level={level} />
+        <div className="vc-wave" aria-hidden="true">{Array.from({length: 15}, (_, i) => <i key={i} style={{height: `${12 + (1 - Math.abs(i - 7) / 8) * 36}px`}} />)}</div>
       </div>
 
       <div className="vc-captions">
+        <p className="vc-heard">Voice call · {conversationTitle}</p>
+        <p className="vc-heard">Speech is processed locally. Replies use this conversation’s selected model and permissions.</p>
         <h2 aria-live="polite" className="vc-state">
           <AnimatePresence mode="wait" initial={false}>
             <motion.span key={phase} initial={{ opacity: 0, y: 10, filter: 'blur(6px)' }} animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }} exit={{ opacity: 0, y: -8, filter: 'blur(4px)' }} transition={{ duration: 0.28 }}>
