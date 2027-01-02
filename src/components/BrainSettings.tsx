@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { ArrowLeftRight, Download, Library, RefreshCw, Sparkles, Upload, Wand2 } from 'lucide-react';
-import type { AppSettings } from '../../shared/types';
-import { Card, Note, Switch } from './settings/kit';
+import type { AppSettings, McpServerConfig } from '../../shared/types';
+import { Card, Field, Note, Switch } from './settings/kit';
+import { BrainSources } from './settings/BrainSources';
+import { showSettingsPart } from './SettingsPart';
 import { BrainCard, BrainGrid, BrainHero, BrainMaker, formatTimestamp, type BrainDraft, type BrainLearningView, type BrainProfileView } from './settings/BrainParts';
 
 interface BrainOverviewResponse {
@@ -17,10 +19,15 @@ const errorText = (error: unknown): string =>
 export function BrainSettings({
   settings,
   onUpdate,
+  connections = [],
+  onOpenConnections,
 }: {
   settings: AppSettings;
+  connections?: McpServerConfig[];
+  onOpenConnections?: () => void;
   onUpdate: (patch: Partial<AppSettings>) => Promise<void>;
 }) {
+  const [chosenId, setChosenId] = useState('');
   const [overview, setOverview] = useState<BrainOverviewResponse | null>(null);
   const [busy, setBusy] = useState('');
   const [statusNote, setStatusNote] = useState('');
@@ -73,9 +80,6 @@ export function BrainSettings({
     });
     if (syncSettings && data.profile) {
       await onUpdate({
-        autoSwitchModels: data.profile.autoSwitchModels,
-        dailyChecks: data.profile.selfImprove,
-        defaultModel: data.profile.chatbotModel,
         systemPrompt: data.profile.systemInstructions,
         temperature: data.profile.temperature,
       });
@@ -107,6 +111,7 @@ export function BrainSettings({
       };
       if (!res.ok) throw new Error(payload.error ?? 'Could not make the brain.');
       await applyOverviewAndSettings(payload, true);
+      setChosenId(payload.profile?.id ?? '');
       setDraft((now) => ({ ...now, name: '', description: '', systemInstructions: '' }));
       setStatusNote(`Made "${payload.profile?.name ?? 'your brain'}" and switched to it.`);
     });
@@ -123,6 +128,7 @@ export function BrainSettings({
       };
       if (!res.ok) throw new Error(payload.error ?? 'Could not switch to that brain.');
       await applyOverviewAndSettings(payload, true);
+      setChosenId(id);
       setStatusNote(`Now using "${payload.profile?.name ?? id}".`);
     });
 
@@ -165,15 +171,16 @@ export function BrainSettings({
       const res = await fetch('/api/brain/import', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ rawJson, activate: true }),
+        body: JSON.stringify({ rawJson, activate: false }),
       });
       const payload = (await res.json().catch(() => ({}))) as BrainOverviewResponse & {
         profile?: BrainProfileView;
         error?: string;
       };
       if (!res.ok) throw new Error(payload.error ?? 'Could not import that file.');
-      await applyOverviewAndSettings(payload, true);
-      setStatusNote(`Imported "${payload.profile?.name ?? file.name}" and switched to it.`);
+      await applyOverviewAndSettings(payload, false);
+      setChosenId(payload.profile?.id ?? "");
+      setStatusNote(`Imported "${payload.profile?.name ?? file.name}". Review its instructions before using it.`);
     });
   };
 
@@ -209,8 +216,10 @@ export function BrainSettings({
 
   const activeBrain =
     overview?.profiles.find((p) => p.id === overview.activeId) ?? overview?.presets[0] ?? null;
-  const presetIds = new Set((overview?.presets ?? []).map((p) => p.id));
-  const customBrains = (overview?.profiles ?? []).filter((p) => !presetIds.has(p.id));
+  const nativeBrains = (overview?.profiles ?? []).filter((p) => overview?.presets.some((preset) => preset.id === p.id && preset.checksum === p.checksum));
+  const nativeIds = new Set(nativeBrains.map((p) => p.id));
+  const customBrains = (overview?.profiles ?? []).filter((p) => !nativeIds.has(p.id));
+  const chosenBrain = overview?.profiles.find((p) => p.id === chosenId) ?? activeBrain;
   const learning = overview?.learning;
 
   const busyNow = Boolean(busy);
@@ -225,26 +234,34 @@ export function BrainSettings({
 
       <Card title="How it works" icon={Sparkles}>
         <Switch
-          label="Switch between chat and code by itself"
-          hint="Everyday questions go to your chat model. Work on your project goes to your best coding model."
+          label="Recommend switching between chat and code"
+          hint="U1 can recommend a suitable model. Existing model approvals still apply."
           checked={settings.autoSwitchModels !== false}
           onChange={(on) => void onUpdate({ autoSwitchModels: on })}
         />
         <Switch
-          label="Keep getting better"
-          hint="Learns from your thumbs up, the edits you keep and tests that pass, so it picks the models that work best for you."
+          label="Daily checks"
+          hint="Enable routine maintenance checks. Feedback records model performance; it does not retrain model weights."
           checked={Boolean(settings.dailyChecks)}
           onChange={(on) => void onUpdate({ dailyChecks: on })}
         />
       </Card>
 
       <Card title="Ready-made brains" icon={Library}>
-        <Note>Start from one tuned for everyday chat, deep research, quick answers on a laptop or building whole apps.</Note>
-        <BrainGrid>
-          {(overview?.presets ?? []).map((preset) => (
-            <BrainCard key={preset.id} brain={preset} active={overview?.activeId === preset.id} busy={busyNow} useWords="Use this brain" onUse={() => void handleActivate(preset.id)} onExport={() => void handleDownload(preset.id)} />
-          ))}
-        </BrainGrid>
+        <Note>Free native U1 brains are ready to use: they are instruction profiles, not additional models or downloaded knowledge. Choosing one does not install or switch models or enable paid services.</Note>
+        <Field label="Choose a brain">
+          <select className="st-select" value={chosenBrain?.id ?? ''} onChange={(event) => setChosenId(event.target.value)} disabled={busyNow || !overview}>
+            <optgroup label="Free U1 native brains">
+              {nativeBrains.map((preset) => <option key={preset.id} value={preset.id}>{preset.name}</option>)}
+            </optgroup>
+            {customBrains.length > 0 && <optgroup label="Your custom brains">{customBrains.map((brain) => <option key={brain.id} value={brain.id}>{brain.name}</option>)}</optgroup>}
+          </select>
+        </Field>
+        {chosenBrain && <>
+          <Note>{chosenBrain.description || 'Your custom instruction profile.'}</Note>
+          <details><summary>Review brain instructions</summary><p>{chosenBrain.systemInstructions}</p></details>
+          <button type="button" className="btn primary" disabled={busyNow || chosenBrain.id === overview?.activeId} onClick={() => void handleActivate(chosenBrain.id)}>{chosenBrain.id === overview?.activeId ? 'In use' : 'Use this brain'}</button>
+        </>}
       </Card>
 
       {customBrains.length > 0 && (
@@ -258,9 +275,12 @@ export function BrainSettings({
       )}
 
       <Card title="Make your own brain" icon={Wand2}>
-        <Note>Pick a model for chatting, a model for coding, and tell it how to behave.</Note>
+        <Note>Build your own instructions for free. Add personal files and memories separately in Memory &amp; Context. Neither option trains model weights or changes your model.</Note>
+        <button type="button" className="btn" onClick={() => showSettingsPart('Memory & Context')}>Add files and manage memory</button>
         <BrainMaker draft={draft} onDraft={setDraft} onSubmit={handleBuildAndActivate} busy={busyNow} making={busy === 'build'} />
       </Card>
+
+      <BrainSources blocked={settings.blockOutside} connections={connections} onOpenConnections={onOpenConnections} />
 
       <Card title="Move your brain to another computer" icon={ArrowLeftRight}>
         <Note>Export your brain as a file to import on another computer. Keys are never included. You can also import a brain someone shared, or keep two computers in step.</Note>

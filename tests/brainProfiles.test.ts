@@ -21,13 +21,17 @@ after(() => {
   fs.rmSync(tmpDataDir, { recursive: true, force: true });
 });
 
-test('BUILTIN_BRAIN_PRESETS includes all 4 presets with valid checksums and preset loading works', () => {
+test('BUILTIN_BRAIN_PRESETS includes all 8 presets with valid checksums and preset loading works', () => {
   const ids = BUILTIN_BRAIN_PRESETS.map((p) => p.id);
   assert.deepEqual(ids, [
     'adaptive-everyday-coder',
     'deep-research-analyst',
     'fast-local-laptop',
     'autonomous-builder',
+    'science-literature',
+    'australian-business-data',
+    'privacy-security',
+    'learning-writing',
   ]);
   for (const preset of BUILTIN_BRAIN_PRESETS) {
     assert.match(preset.checksum, /^[a-f0-9]{64}$/);
@@ -39,13 +43,14 @@ test('BUILTIN_BRAIN_PRESETS includes all 4 presets with valid checksums and pres
   const brainStore = new BrainProfileStore(subDir);
   assert.equal(brainStore.getActive().id, 'adaptive-everyday-coder');
 
+  store.updateSettings({defaultModel: 'gemma3:12b', dailyChecks: true, autoSwitchModels: false});
   const activated = brainStore.activate('fast-local-laptop');
   assert.equal(activated.id, 'fast-local-laptop');
   assert.equal(brainStore.getActive().id, 'fast-local-laptop');
   const settings = store.getSettings();
-  assert.equal(settings.defaultModel, 'gemma3:4b');
-  assert.equal(settings.dailyChecks, false);
-  assert.equal(settings.autoSwitchModels, true);
+  assert.equal(settings.defaultModel, 'gemma3:12b');
+  assert.equal(settings.dailyChecks, true);
+  assert.equal(settings.autoSwitchModels, false);
 });
 
 test('createOrUpdate, activate, persist, and delete custom brain safely apply settings', () => {
@@ -68,12 +73,13 @@ test('createOrUpdate, activate, persist, and delete custom brain safely apply se
   assert.equal(created.id, 'systems-architect-brain');
   assert.match(created.checksum, /^[a-f0-9]{64}$/);
 
+  store.updateSettings({defaultModel: 'gemma3:4b', dailyChecks: false, autoSwitchModels: false});
   const active = brainStore.activate(created.id);
   assert.equal(active.id, created.id);
   const settings = store.getSettings();
-  assert.equal(settings.defaultModel, 'llama3.3:8b');
-  assert.equal(settings.autoSwitchModels, true);
-  assert.equal(settings.dailyChecks, true);
+  assert.equal(settings.defaultModel, 'gemma3:4b');
+  assert.equal(settings.autoSwitchModels, false);
+  assert.equal(settings.dailyChecks, false);
   assert.equal(settings.systemPrompt, 'Always verify invariants and write unit tests.');
 
   // Reload from disk to verify persistence
@@ -258,7 +264,7 @@ test('Express HTTP routes handle CRUD, activation, export, import, sync, and val
       learning: { totalRecordedTurns: number };
     };
     assert.equal(listData.activeId, 'adaptive-everyday-coder');
-    assert.equal(listData.presets.length, 4);
+    assert.equal(listData.presets.length, 8);
     assert.equal(typeof listData.learning.totalRecordedTurns, 'number');
 
     // 2. POST /api/brain/profiles (invalid -> 400)
