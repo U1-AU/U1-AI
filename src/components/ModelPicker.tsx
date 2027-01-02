@@ -1,5 +1,6 @@
-import { useMenuRoom } from '../lib/useMenuRoom';
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { createPortal } from 'react-dom';
+import { modelPickerPlacement } from '../../shared/modelPickerPlacement';
 import { AnimatePresence, motion } from 'framer-motion';
 import { moveBetween, radioKeys } from '../lib/focus';
 import { Toggle } from '../ui';
@@ -71,7 +72,21 @@ export function ModelPicker({
   onClearApprovals?: () => void;
 }) {
   const [open, setOpen] = useState(false);
-  const { anchor, style } = useMenuRoom(open);
+  const anchor = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const [style,setStyle] = useState<CSSProperties>({});
+  useLayoutEffect(() => {
+    if (!open || !anchor.current) return;
+    const place=()=>{
+      if (!anchor.current) return;
+      const p=modelPickerPlacement(anchor.current.getBoundingClientRect(),window.innerWidth,window.innerHeight,document.documentElement.classList.contains('mac-app')?44:0);
+      setStyle({position:'fixed',left:p.left,width:p.width,maxHeight:p.maxHeight,top:p.top,bottom:p.bottom,right:'auto'});
+    };
+    place();
+    window.addEventListener('resize',place);
+    window.addEventListener('scroll',place,true);
+    return ()=>{window.removeEventListener('resize',place);window.removeEventListener('scroll',place,true)};
+  },[open]);
   const [query, setQuery] = useState('');
   const [all, setAll] = useState<string[]>([]);
   const model = models.find((item) => item.name === active);
@@ -81,6 +96,7 @@ export function ModelPicker({
   const close = () => {
     setOpen(false);
     setQuery('');
+    trigger.current?.focus({preventScroll:true});
   };
   const pick = (run: () => void) => () => {
     close();
@@ -98,6 +114,9 @@ export function ModelPicker({
     <div ref={anchor} className="model-picker" onKeyDown={(event) => event.key === 'Escape' && close()}>
       <button
         type="button"
+        ref={trigger}
+        aria-label="Select model"
+        aria-haspopup="dialog"
         aria-expanded={open}
         disabled={disabled}
         title={auto ? `Recommends a model for each message and asks before switching. Active: ${selectedLabel}` : active}
@@ -105,16 +124,17 @@ export function ModelPicker({
       >
         {fast && model?.fast && <Zap className="lit" aria-label="Fast" />}
         {auto ? <Sparkles className="picker-auto" aria-hidden="true" /> : <BrandIcon of={[active, model?.label, model?.family, model?.cloud]} size={16} fallback={<BrandLogo id={model?.cloud ?? active} name={selectedLabel} size={16} />} />}
-        <b>{auto ? 'Auto' : (selectedLabel)}</b>
+        <b>{auto ? `Auto · ${selectedLabel}` : selectedLabel}{!model ? ' · unavailable' : ''}</b>
         {level && <small>{effortLabel(level)}</small>}
         <ChevronDown />
       </button>
-      <AnimatePresence>
+      {createPortal(<AnimatePresence>
         {open && (
           <>
             <button type="button" className="ov-shade" aria-label="Close menu" onClick={close} />
             <motion.div
-              className="ov-surface ov-menu ov-picker"
+              className="ov-surface ov-menu ov-picker ov-model-portal"
+              role="dialog" aria-label="Choose model"
               style={style}
               onKeyDown={move}
               initial={{ opacity: 0, y: 8, scale: 0.97 }}
@@ -122,7 +142,7 @@ export function ModelPicker({
               exit={{ opacity: 0, y: 6, scale: 0.98, transition: { duration: 0.13 } }}
               transition={{ type: 'spring', stiffness: 520, damping: 36 }}
             >
-              {models.length > 6 && (
+              {models.length > 0 && (
                 <label className="ov-search">
                   <Search aria-hidden="true" />
                   <input autoFocus aria-label="Find a model" placeholder="Find a model or tag" value={query} onChange={(event) => setQuery(event.target.value)} />
@@ -217,7 +237,7 @@ export function ModelPicker({
             </motion.div>
           </>
         )}
-      </AnimatePresence>
+      </AnimatePresence>,document.body)}
     </div>
   );
 }

@@ -4,6 +4,7 @@ import { spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { createServer } from 'node:net';
+import { createServer as createHttpServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { chromium } from 'playwright-core';
@@ -22,6 +23,7 @@ const app = spawn(process.execPath, ['dist-server/server/index.js'], {
 const stopped = new Promise(resolve => app.once('exit', resolve));
 const headers = { 'x-u1-key': key, 'content-type': 'application/json' };
 let browser;
+let mockEngine;
 try {
   let healthy = false;
   for (let attempt = 0; attempt < 80; attempt++) {
@@ -199,10 +201,59 @@ try {
   await review.getByRole('button',{name:'Review risk (no order)'}).click();
   await review.getByText('Hold — check account',{exact:true}).waitFor({state:'visible'});
   console.log('Trading bot Lucid review stays scoped and holds on missing account data');
+  // A real model picker and deletion round trip, using a synthetic loopback engine.
+  const names=['fixture-chat:1b','fixture-code:2b','fixture-delete:3b'];
+  mockEngine=createHttpServer(async(req,res)=>{
+    let raw=''; for await(const chunk of req)raw+=chunk;
+    res.setHeader('Content-Type','application/json');
+    if(req.url==='/api/tags')return res.end(JSON.stringify({models:names.map(name=>({name,size:1024,capabilities:['completion']}))}));
+    if(req.url==='/api/ps')return res.end(JSON.stringify({models:[]}));
+    if(req.url==='/api/version')return res.end(JSON.stringify({version:'fixture'}));
+    if(req.url==='/api/delete'&&req.method==='DELETE'){const name=JSON.parse(raw).model;const i=names.indexOf(name);if(i!==-1)names.splice(i,1);return res.end('{}');}
+    return res.end('{}');
+  }).listen(0,'127.0.0.1');
+  await new Promise(resolve=>mockEngine.once('listening',resolve));
+  assert.ok((await fetch(`${base}/api/settings`,{method:'PATCH',headers,body:JSON.stringify({provider:'ollama',ollamaUrl:`http://127.0.0.1:${mockEngine.address().port}`,defaultModel:'fixture-chat:1b'})})).ok);
+  const modelPage=await browser.newPage({viewport:{width:660,height:720},userAgent:ua,reducedMotion:'reduce'});
+  modelPage.on('pageerror',e=>errors.push(e.message));
+  await modelPage.goto(`${base}/?key=${key}`,{waitUntil:'domcontentloaded'});
+  const selector=modelPage.getByRole('button',{name:'Select model',exact:true});
+  await selector.waitFor({state:'visible'});
+  const pick=async(name)=>{
+    await selector.click();
+    const menu=modelPage.getByRole('dialog',{name:'Choose model'});
+    await menu.waitFor({state:'visible'});
+    const box=await menu.boundingBox();
+    assert.ok(box&&box.x>=0&&box.x+box.width<=660.5&&box.y>=44&&box.y+box.height<=720.5,'Model picker is clipped or overlaps the title bar');
+    const option=menu.getByRole('button').filter({hasText:name}).first();
+    await option.click();
+    await menu.waitFor({state:'hidden'});
+  };
+  await modelPage.waitForFunction(()=>document.querySelector('.model-picker button')?.textContent?.includes('fixture-chat'));
+  await pick('fixture-code');
+  await modelPage.waitForFunction(()=>document.querySelector('.model-picker button')?.textContent?.includes('fixture-code'));
+  const side=modelPage.getByRole('button',{name:'Open sidebar',exact:true}).first();
+  if(await side.isVisible())await side.click();
+  await modelPage.getByRole('button',{name:'Code',exact:true}).click();
+  await selector.waitFor({state:'visible'});
+  await pick('fixture-chat');
+  await modelPage.waitForFunction(()=>document.querySelector('.model-picker button')?.textContent?.includes('fixture-chat'));
+  if(await side.isVisible())await side.click();
+  await modelPage.getByRole('button',{name:'Models',exact:true}).first().click();
+  const deleteButton=modelPage.getByRole('button',{name:'Delete fixture-delete:3b',exact:true});
+  await deleteButton.click();
+  await modelPage.getByRole('button',{name:'Delete model',exact:true}).click();
+  await deleteButton.waitFor({state:'hidden'});
+  assert.equal(names.includes('fixture-delete:3b'),false);
+  if(await side.isVisible())await side.click();
+  await modelPage.getByRole('button',{name:'Bots',exact:true}).first().click();
+  await modelPage.locator('.page[data-page="bots"]').waitFor({state:'visible'});
+  console.log('Chat and Code model picker and confirmed deletion, direct Bots sidebar verified');
   assert.deepEqual(errors, [], 'Unexpected runtime JavaScript errors');
   console.log('PASS: rendered Mac expanded, compact, narrow, light, browser, Companion, Models, Plugins, Inbox, offline bot and reminder chat');
 } finally {
   if (browser) await browser.close();
+  if(mockEngine){mockEngine.closeAllConnections();mockEngine.close();}
   if (app.exitCode === null) app.kill();
   await Promise.race([stopped, new Promise(resolve => setTimeout(resolve, 4000))]);
   await rm(profile, {recursive:true, force:true});

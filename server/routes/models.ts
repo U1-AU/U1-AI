@@ -219,8 +219,24 @@ router.post('/api/models/unload', async (req, res) => {
   }
 });
 
-router.post('/api/models/delete', (_req, res) => {
-  res.status(405).json({ error: 'U1 AI does not delete installed models.' });
+router.post('/api/models/delete', async (req, res) => {
+  const parsed=z.object({model:z.string().trim().min(1).max(240),confirm:z.string().min(1).max(240)}).safeParse(req.body);
+  if(!parsed.success || parsed.data.model!==parsed.data.confirm) {res.status(400).json({error:'Confirm the exact installed model name before deleting.'});return;}
+  const name=parsed.data.model;
+  const settings=store.getSettings();
+  const url=URL.parse(settings.ollamaUrl);
+  if(settings.provider!=='ollama'||!url||!['http:','https:'].includes(url.protocol)||!['localhost','127.0.0.1','[::1]'].includes(url.hostname)||url.username||url.password||url.search||url.hash||url.pathname!=='/') {res.status(409).json({error:'Deletion is supported only by Ollama on this computer.'});return;}
+  const busy=()=>turns.list().some(turn=>turn.model===name)||downloadManager.list().some(job=>job.model===name&&job.state==='downloading');
+  if(busy()){res.status(409).json({error:'Stop or finish work with this model before deleting it.'});return;}
+  try{
+    const model=(await listInstalledModels(settings)).find(entry=>entry.name===name);
+    if(!model){res.status(404).json({error:'This exact model is not installed.'});return;}
+    if(model.remote||model.cloud){res.status(409).json({error:'Cloud and remote models cannot be deleted here.'});return;}
+    if(model.loaded||busy()||store.getSettings().ollamaUrl!==settings.ollamaUrl||store.getSettings().provider!=='ollama'){res.status(409).json({error:'Unload the model and finish active work before deleting it.'});return;}
+    const response=await fetch(new URL('/api/delete',url),{method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:name}),signal:AbortSignal.timeout(15000),redirect:'error'});
+    if(!response.ok){res.status(502).json({error:'Ollama did not delete the model. It may still be installed.'});return;}
+    res.json({ok:true,model:name});
+  }catch{res.status(502).json({error:'The local model engine could not confirm deletion. Refresh the catalogue before trying again.'});}
 });
 
 router.post('/api/models/inspect', async (req, res) => {
@@ -314,7 +330,7 @@ router.post('/api/models/save-custom', async (req, res) => {
 });
 
 router.delete('/api/models/:name', (_req, res) => {
-  res.status(405).json({ error: 'U1 AI does not delete installed models.' });
+  res.status(405).json({ error: 'Use the confirmed deletion control in Models.' });
 });
 
 router.get('/api/discover/ollama-library', async (req, res) => {

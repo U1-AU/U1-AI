@@ -46,6 +46,7 @@ export function Yours({
 }) {
   const [category, setCategory] = useState('all');
   const [query, setQuery] = useState('');
+  const [sort,setSort]=useState<'name'|'size'|'recent'>('name');
   const [checking, setChecking] = useState(false);
   const updates = new Set(modelUpdates.filter((item) => item.updateAvailable).map((item) => item.name));
   const filtered = models.filter((model) => {
@@ -53,9 +54,10 @@ export function Yours({
     const matches = category === 'all' || (category === 'chat' ? supportsChat(model) : category === 'embedding' ? !supportsChat(model) : tags.some((tag) => tag.id === category));
     return matches && [model.name, displayModelName(model), ...tags.map((tag) => tag.label)].join(' ').toLowerCase().includes(query.trim().toLowerCase());
   });
+  filtered.sort((a,b)=>Number(b.name===activeModel)-Number(a.name===activeModel)||(sort==='size'?b.sizeBytes-a.sizeBytes:sort==='recent'?b.modifiedAt.localeCompare(a.modifiedAt):displayModelName(a).localeCompare(displayModelName(b)))||a.name.localeCompare(b.name));
   // Only the kinds that some model here has are worth a pill.
   const present = CATEGORIES.filter((id) => id === 'all' || models.some((model) => (id === 'chat' ? supportsChat(model) : id === 'embedding' ? !supportsChat(model) : tagsOfInstalled(model).some((tag) => tag.id === id))));
-  const total = models.reduce((sum, model) => sum + model.sizeBytes, 0);
+  const total = models.filter(model=>!model.remote&&!model.cloud).reduce((sum, model) => sum + model.sizeBytes, 0);
   const loaded = models.filter((model) => model.loaded);
   const chatting = models.filter(supportsChat);
   const check = async () => {
@@ -127,8 +129,10 @@ export function Yours({
         </span>
       </div>
 
+      <Note>{models.some(model=>model.name===activeModel)?`Selected: ${displayModelName(models.find(model=>model.name===activeModel)!)}`:`Selected model unavailable: ${activeModel}. Choose a model to resume chat or code.`}</Note>
       <Toolbar>
         <SearchField label="Find installed models" placeholder="Find a model or tag" value={query} onChange={setQuery} />
+        <label className="cat-field">Sort <select value={sort} aria-label="Sort installed models" onChange={e=>setSort(e.target.value as typeof sort)}><option value="name">Name</option><option value="size">Largest first</option><option value="recent">Recently added</option></select></label>
         <button type="button" className="btn" onClick={() => void onRefresh().catch((error) => onToast(String(error), 'error'))}>
           <RefreshCw /> Refresh
         </button>

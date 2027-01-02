@@ -759,6 +759,12 @@ export const api = {
     return data;
   },
 
+  async deleteLocalModel(model:string):Promise<void>{
+    const res=await fetch('/api/models/delete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model,confirm:model})});
+    const data=await res.json().catch(()=>({}));
+    if(!res.ok)throw new Error(data.error||'Model deletion failed.');
+  },
+
   async copyModel(source: string, destination: string): Promise<{ ok: boolean; destination: string }> {
     const res = await fetch('/api/models/copy', {
       method: 'POST',

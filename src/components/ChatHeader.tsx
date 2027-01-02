@@ -5,7 +5,7 @@ import { Brain, Ellipsis, FolderClosed, FolderOpen, Layers, PanelLeft } from 'lu
 import { showSettingsPart } from './SettingsPart';
 import { UpdateReadyBanner } from './UpdateReadyBanner';
 
-export type DockTab = 'canvas' | 'companion' | 'inbox' | 'mission' | 'models' | 'apps' | 'plugins' | 'system' | 'analytics';
+export type DockTab = 'canvas' | 'bots' | 'companion' | 'inbox' | 'mission' | 'models' | 'apps' | 'plugins' | 'system' | 'analytics';
 export type StudioView = 'chat' | 'code';
 
 interface BrainProfilesPayload {

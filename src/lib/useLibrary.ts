@@ -1,6 +1,4 @@
-import { supportsChat } from '../../shared/modelTags';
 import { every } from './every';
-import { cloudProviderOf } from '../../shared/models';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type {
     AppSettings,
@@ -24,7 +22,7 @@ export type Library = ReturnType<typeof useLibrary>;
 
 /** Models, downloads, memories, documents and extensions: what the app holds besides chats. */
 export function useLibrary(
-  onSettings: (update: (previous: AppSettings | null) => AppSettings | null) => void,
+  _onSettings: (update: (previous: AppSettings | null) => AppSettings | null) => void,
   pushToast: (message: string, kind?: 'info' | 'success' | 'error') => void,
 ) {
   const [hardware, setHardware] = useState<HardwareProfile | null>(null);
@@ -58,24 +56,10 @@ export function useLibrary(
 
   const refreshModels = useCallback(async () => {
     const data = await api.getModels();
-    const chatModels = data.models.filter(supportsChat);
+    // Inventory refresh never changes the selected provider or model.
+    // Setup and the explicit model picker own that decision.
     setModels(data.models);
-    if (chatModels.length > 0) {
-      onSettings((prev) => {
-        if (!prev) return prev;
-        // A cloud model can be missing only because the internet is.
-        if (!cloudProviderOf(prev.defaultModel) && !chatModels.some((m) => m.name === prev.defaultModel)) {
-          const preferred =
-            chatModels.find((m) => m.name === 'qwen3.5:9b')?.name ||
-            chatModels.find((m) => m.name.includes('coder'))?.name ||
-            chatModels[0].name;
-          void api.updateSettings({ defaultModel: preferred });
-          return { ...prev, defaultModel: preferred };
-        }
-        return prev;
-      });
-    }
-  }, [onSettings]);
+  }, []);
 
   const hasActiveDownloads = useMemo(
     () => downloads.some((d) => d.state === 'downloading'),

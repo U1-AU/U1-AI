@@ -699,13 +699,16 @@ export default function App() {
   };
 
   const handleSelectModel = async (name: string) => {
-    if(autoRouteEnabled) toggleAutoRoute();
-    await applyUpdateSettings({ defaultModel: name });
-    if (activeConv) {
-      const updated = await api.updateConversation(activeConv.id, { model: name });
-      setConversations((prev) => prev.map((c) => (c.id === updated.id ? updated : c)));
-    }
-    pushToast(`Switched to ${name}`, 'info');
+    if (!usableModels.some(model=>model.name===name)) { pushToast('That model is unavailable in this chat. Choose another installed model.', 'error'); return; }
+    try {
+      if (activeConv) {
+        const updated = await api.updateConversation(activeConv.id, { model: name });
+        setConversations((prev) => prev.map((c) => (c.id === updated.id ? updated : c)));
+      }
+      await applyUpdateSettings({ defaultModel: name });
+      if (autoRouteEnabled) setAutoRouteEnabled(false);
+      pushToast(`Switched to ${name}`, 'info');
+    } catch(error) { pushToast(error instanceof Error?error.message:'Model selection could not be saved.','error'); }
   };
 
   const permission: Permission = activeMode === 'plan' ? 'plan' : activeConv?.autoRun ? 'auto' : activeConv?.autoEdits ? 'edits' : 'ask';
@@ -1261,7 +1264,7 @@ export default function App() {
         onStop={handleStop}
         streaming={streaming}
         disabled={Boolean(pendingModel)}
-        modelUnavailable={!models.length || (!telemetry?.engineOnline && !cloudProviderOf(activeModel))}
+        modelUnavailable={!usableModels.some(model=>model.name===activeModel) || (!telemetry?.engineOnline && !cloudProviderOf(activeModel))}
         allowLocalActions={studioView === 'chat'}
         suggestion={suggestion}
         onDismissSuggestion={() => setSuggestionState(undefined)}
@@ -1467,6 +1470,7 @@ export default function App() {
               setActiveConvId(created.id);
               setStudioView('chat');
               if (bot.model) setAutoRouteEnabled(false);
+              setDockOpen(false);
             }}
             sound={soundEnabled}
             onSound={toggleSound}

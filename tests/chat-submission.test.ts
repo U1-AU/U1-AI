@@ -19,12 +19,14 @@ async function fixture(t: TestContext) {
   const release = deferred();
   let first = true;
   let modelCalls = 0;
+  let discoveryCalls = 0;
   const fetchHttp = globalThis.fetch;
   const model = 'fixture';
   store.updateSettings({ provider: 'ollama', ollamaUrl: 'http://127.0.0.1:14111', defaultModel: model, contextLimit: 8192, autoSwitchModels: true, webResearchEnabled: false });
   t.mock.method(globalThis, 'fetch', async (input: Parameters<typeof fetch>[0]) => {
     const url = new URL(String(input));
     if (url.pathname === '/api/tags') {
+      discoveryCalls++;
       if (first) { first = false; before.open(); await release.promise; }
       return Response.json({ models: [{ name: model, capabilities: ['chat'] }] });
     }
@@ -44,7 +46,7 @@ async function fixture(t: TestContext) {
   const id = randomUUID();
   const conv: Conversation = { id, title: 'Fixture', model, mode: 'chat', workspacePath: null, pinned: false, messages: [], createdAt: 1, updatedAt: 1 };
   store.saveConversation(conv);
-  const send = (content: string) => fetchHttp(`${base}/api/chat/stream`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ conversationId: id, content, mode: 'chat' }) });
+  const send = (content: string, selected?:string) => fetchHttp(`${base}/api/chat/stream`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ conversationId: id, content, mode: 'chat', model:selected }) });
   const stop = () => fetchHttp(`${base}/api/chat/stop`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ conversationId: id }) });
   const watch = () => fetchHttp(`${base}/api/turns/${id}/events`);
   const remove = () => fetchHttp(`${base}/api/conversations/${id}`, { method: 'DELETE' });
@@ -55,7 +57,7 @@ async function fixture(t: TestContext) {
     server.closeAllConnections();
     server.close();
   });
-  return { id, send, stop, remove, watch, before, release, modelCalls: () => modelCalls };
+  return { id, send, stop, remove, watch, before, release, modelCalls: () => modelCalls, discoveryCalls:()=>discoveryCalls };
 }
 
 test('a second send is rejected before changing the chat while model discovery is pending', async (t) => {
@@ -134,4 +136,14 @@ test('a picture request without a free maker returns setup help without calling 
   assert.equal(response.status, 200);
   assert.match(store.getConversation(f.id)?.messages.at(-1)?.content ?? '', /free local/i);
   assert.equal(f.modelCalls(), 0);
+});
+
+test('a chat sent with an already selected model skips redundant inventory discovery',async t=>{
+  const f=await fixture(t);
+  f.release.open();
+  const response=await f.send('Hello','fixture');
+  await response.text();
+  assert.equal(response.status,200);
+  assert.equal(f.modelCalls(),1);
+  assert.equal(f.discoveryCalls(),0);
 });
