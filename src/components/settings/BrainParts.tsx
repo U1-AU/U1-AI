@@ -23,6 +23,11 @@ export interface BrainProfileView {
   checksum: string;
 }
 
+/** Stored selection is not proof that its current revision has been applied. */
+export function isBrainApplied(brain: BrainProfileView | null | undefined, activeId: string | undefined, settings: {systemPrompt: string; temperature: number}): boolean {
+  return Boolean(brain && brain.id === activeId && brain.systemInstructions === settings.systemPrompt && brain.temperature === settings.temperature);
+}
+
 export interface BrainLearningView {
   totalRecordedTurns: number;
   modelsTracked: number;
@@ -52,7 +57,7 @@ export function ModelChip({ model, role }: { model: string; role: string }) {
 }
 
 /** The brain in use, large, with what it has learned so far. */
-export function BrainHero({ brain, fallbackModel, learning }: { brain: BrainProfileView | null; fallbackModel: string; learning?: BrainLearningView }) {
+export function BrainHero({ brain, fallbackModel, learning, applied = false }: { brain: BrainProfileView | null; fallbackModel: string; learning?: BrainLearningView; applied?: boolean }) {
   return (
     <div className="st-brain-hero">
       <div className="st-brain-now">
@@ -62,8 +67,8 @@ export function BrainHero({ brain, fallbackModel, learning }: { brain: BrainProf
         <div>
           <div className="st-brain-title">
             <h3 className="display">{brain?.name ?? 'Everyday and coding'}</h3>
-            <Badge tone="aqua" dot>
-              In use
+            <Badge tone={applied ? "aqua" : "neutral"} dot>
+              {applied ? "In use" : brain ? "Review and apply" : "Not yet loaded"}
             </Badge>
           </div>
           <p>{brain?.description ?? 'An everyday instruction profile.'}</p>

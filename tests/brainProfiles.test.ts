@@ -341,3 +341,20 @@ test('Express HTTP routes handle CRUD, activation, export, import, sync, and val
     await new Promise<void>((resolve) => server.close(() => resolve()));
   }
 });
+
+test('same-ID import remains reviewable until its changed instructions are explicitly applied', async () => {
+  const { isBrainApplied } = await import('../src/components/settings/BrainParts');
+  const brainStore = new BrainProfileStore(path.join(tmpDataDir, 'same-id-import'));
+  const original = brainStore.createOrUpdate({name:'Review fixture',systemInstructions:'Original synthetic instructions.',temperature:0.2});
+  brainStore.activate(original.id);
+  const before = store.getSettings();
+  assert.equal(isBrainApplied(original, brainStore.getActiveId(), before), true);
+  const imported = brainStore.importBundle({...original, systemInstructions:'New synthetic instructions to review.',temperature:0.8, chatbotModel:'remote:fixture'});
+  assert.equal(imported.id, original.id);
+  assert.equal(store.getSettings().systemPrompt, before.systemPrompt);
+  assert.equal(isBrainApplied(imported, brainStore.getActiveId(), store.getSettings()), false);
+  brainStore.activate(imported.id);
+  assert.equal(isBrainApplied(imported, brainStore.getActiveId(), store.getSettings()), true);
+  assert.equal(store.getSettings().defaultModel, before.defaultModel);
+  assert.equal(store.getSettings().autoSwitchModels,before.autoSwitchModels);
+});

@@ -4,7 +4,7 @@ import type { AppSettings, McpServerConfig } from '../../shared/types';
 import { Card, Field, Note, Switch } from './settings/kit';
 import { BrainSources } from './settings/BrainSources';
 import { showSettingsPart } from './SettingsPart';
-import { BrainCard, BrainGrid, BrainHero, BrainMaker, formatTimestamp, type BrainDraft, type BrainLearningView, type BrainProfileView } from './settings/BrainParts';
+import { BrainCard, BrainGrid, BrainHero, BrainMaker, isBrainApplied, formatTimestamp, type BrainDraft, type BrainLearningView, type BrainProfileView } from './settings/BrainParts';
 
 interface BrainOverviewResponse {
   activeId: string;
@@ -221,13 +221,15 @@ export function BrainSettings({
   const customBrains = (overview?.profiles ?? []).filter((p) => !nativeIds.has(p.id));
   const chosenBrain = overview?.profiles.find((p) => p.id === chosenId) ?? activeBrain;
   const learning = overview?.learning;
+  const activeApplied = isBrainApplied(activeBrain, overview?.activeId, settings);
+  const chosenApplied = isBrainApplied(chosenBrain, overview?.activeId, settings);
 
   const busyNow = Boolean(busy);
 
   return (
     <>
       <Card className="st-brain-card">
-        <BrainHero brain={activeBrain} fallbackModel={settings.defaultModel} learning={learning} />
+        <BrainHero brain={activeBrain} fallbackModel={settings.defaultModel} learning={learning} applied={activeApplied} />
         {statusNote && <Note tone="good" role="status">{statusNote}</Note>}
         {error && <Note tone="bad" role="alert">{error}</Note>}
       </Card>
@@ -260,7 +262,8 @@ export function BrainSettings({
         {chosenBrain && <>
           <Note>{chosenBrain.description || 'Your custom instruction profile.'}</Note>
           <details><summary>Review brain instructions</summary><p>{chosenBrain.systemInstructions}</p></details>
-          <button type="button" className="btn primary" disabled={busyNow || chosenBrain.id === overview?.activeId} onClick={() => void handleActivate(chosenBrain.id)}>{chosenBrain.id === overview?.activeId ? 'In use' : 'Use this brain'}</button>
+          {chosenBrain.id === overview?.activeId && !chosenApplied && <Note>Saved instructions or temperature differ from your current settings. Review the profile, then apply it when ready.</Note>}
+          <button type="button" className="btn primary" disabled={busyNow || chosenApplied} onClick={() => void handleActivate(chosenBrain.id)}>{chosenApplied ? 'In use' : chosenBrain.id === overview?.activeId ? 'Apply reviewed brain' : 'Use this brain'}</button>
         </>}
       </Card>
 
@@ -268,7 +271,7 @@ export function BrainSettings({
         <Card title="Your brains">
           <BrainGrid>
             {customBrains.map((brain) => (
-              <BrainCard key={brain.id} brain={brain} active={overview?.activeId === brain.id} busy={busyNow} useWords="Use" onUse={() => void handleActivate(brain.id)} onExport={() => void handleDownload(brain.id)} onDelete={() => void handleDelete(brain.id)} />
+              <BrainCard key={brain.id} brain={brain} active={isBrainApplied(brain, overview?.activeId, settings)} busy={busyNow} useWords="Use" onUse={() => void handleActivate(brain.id)} onExport={() => void handleDownload(brain.id)} onDelete={() => void handleDelete(brain.id)} />
             ))}
           </BrainGrid>
         </Card>
