@@ -325,7 +325,7 @@ async function prepareChat(
         signal.throwIfAborted();
         const built = await buildCustomBotFromPrompt({
           prompt: parsed.data.content,
-          blockOutside: Boolean(store.getSettings().blockOutside || isLocalOnly(conversation) || parsed.data.webResearch === false),
+          blockOutside: Boolean(store.getSettings().blockOutside || !store.getSettings().webResearchEnabled || isLocalOnly(conversation) || parsed.data.webResearch !== true),
           preferredModel: conversation.model,
         });
         signal.throwIfAborted();
@@ -358,7 +358,7 @@ async function prepareChat(
     await answer(conversation, assistantMessage, emit, signal, {
       titleUpdated,
       superpowerPrompt: websiteNote ? [parsed.data.superpowerPrompt, WEBSITE_BRIEF].filter(Boolean).join('\n\n') : parsed.data.superpowerPrompt,
-      webResearch: parsed.data.webResearch ?? settings.webResearchEnabled,
+      webResearch: settings.webResearchEnabled && parsed.data.webResearch !== false,
       selfCritique: parsed.data.selfCritique ?? settings.selfCritiqueEnabled,
     });
     if (assistantMessage.versions) {
