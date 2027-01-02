@@ -1,0 +1,31 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import express from 'express';
+import {DATA_DIR} from '../server/store.js';
+import {systemRoutes} from '../server/routes/system.js';
+
+test('manual beta support export includes only allowlisted health measurements; owner reporting stays separate',async t=>{
+ const file=path.join(DATA_DIR,'launch-health.json');
+ fs.mkdirSync(DATA_DIR,{recursive:true});
+ const app=express();app.use(express.json(),systemRoutes);
+ const server=app.listen(0,'127.0.0.1');
+ await new Promise<void>(resolve=>server.on('listening',resolve));
+ const url='http://127.0.0.1:'+(server.address() as {port:number}).port+'/api/system/launch-health';
+ t.after(()=>{server.closeAllConnections();server.close();});
+ assert.equal((await fetch(url+'?download=1')).status,404);
+ fs.writeFileSync(file,JSON.stringify({at:12345678,report:{buildId:'123456789',lagMs:25,rendererErrors:3,longTasks:2,serverErrors:1,startupMs:42,hostname:'secret-host',chat:'private text'},delivery:{state:'sent',issue:991,token:'secret-token'},path:'/private/path'}));
+ const config=await fetch(url+'/connection',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:'github_pat_synthetic_owner_test_only123456',consent:true})});
+ assert.equal(config.status,200,'explicit owner consent still functions');
+ assert.equal((await config.json()).configured,true);
+ const downloaded=await fetch(url+'?download=1');
+ assert.equal(downloaded.status,200);
+ assert.match(downloaded.headers.get('content-disposition')??'',/attachment.*u1-launch-health.json/);
+ assert.equal(downloaded.headers.get('cache-control'),'no-store');
+ const body=await downloaded.text();
+ assert.doesNotMatch(body,/private|secret|hostname|github_pat|token|delivery|issue|12345678,/);
+ assert.deepEqual(JSON.parse(body),{buildId:'123456789',lagMs:25,rendererErrors:3,longTasks:2,serverErrors:1,startupMs:42});
+ assert.equal((await(await fetch(url)).json()).connection.configured,true,'export cannot change owner reporting setting');
+ assert.equal((await(await fetch(url+'/connection',{method:'DELETE'})).json()).configured,false);
+});
