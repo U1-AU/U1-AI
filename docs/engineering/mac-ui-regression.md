@@ -1,0 +1,7 @@
+# Mac interface regression pass
+
+The reported logo collision was reproduced in rendered Chromium with a Mac Electron user agent: the brand button began at y=10 and the SVG at (18,19.5), exactly where the native traffic lights sit; a generic rail SVG rule reduced the mark to 17 px. The new 44 px native drag strip and 30 px brand fix the collision without shifting browser users. Narrow sidebar layering is corrected and the warning stack no longer overlays page close buttons. The large background glow uses gradients rather than continuous large blur filters; unused notice geometry polling was removed. These are targeted changes, not a benchmark claim.
+
+The real app is now tested with a temporary local profile, real production HTTP backend, no installed model and outside connections blocked. The browser regression opens and closes Companion, Models, Plugins and Inbox; exercises expanded/compact/narrow/light Mac layouts, normal browser layout, a real offline bot creation and literal reminder; verifies ordinary model chat remains disabled without a model; fails on uncaught renderer errors. CI runs it on Linux Chromium in addition to the existing Linux/Mac suites. Run `npm run build && npx playwright-core install chromium && node scripts/check-ui-layout.mjs`. On the cloud Linux runner an available test Chromium was used through `U1_BROWSER_EXECUTABLE`.
+
+This does not replace a physical Mac GUI test, live model or connected-account acceptance, mobile remote push, or Apple notarization. Do not label the entire app fully verified from this pass alone.

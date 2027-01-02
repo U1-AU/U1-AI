@@ -1,3 +1,5 @@
+import { parseRelativeReminder } from '../../shared/reminders';
+import { detectBotCreationIntent } from '../../shared/botIntent';
 import { canOfferSuggestion, suggestionKeyAction } from '../../shared/suggestionPolicy';
 import { useRef, useState, useEffect, type KeyboardEvent, type DragEvent, type ReactNode } from 'react';
 import { ImagePlus, Wand2 } from 'lucide-react';
@@ -27,6 +29,8 @@ interface ComposerProps {
   onStop: () => void;
   streaming: boolean;
   disabled?: boolean;
+  modelUnavailable?: boolean;
+  allowLocalActions?: boolean;
   options: ComposerOptionsProps;
   /** A likely next message, shown in the empty box */
   suggestion?: string;
@@ -82,6 +86,8 @@ export function Composer({
   onStop,
   streaming,
   disabled,
+  modelUnavailable = false,
+  allowLocalActions = false,
   options,
   suggestion,
   onDismissSuggestion,
@@ -123,7 +129,10 @@ export function Composer({
     }
   }, [text, draftKey]);
   const [attachments, setAttachments] = useState<AttachmentItem[]>([]);
-  const offerSuggestion = canOfferSuggestion({ text, suggestion, streaming, disabled, imageMode: imageMode?.on, attachments: attachments.length });
+  const localAction = allowLocalActions && !attachments.length && !imageMode?.on &&
+    (Boolean(parseRelativeReminder(text.trim())) || detectBotCreationIntent(text.trim()).isBotRequest);
+  const sendBlocked = Boolean(disabled || (modelUnavailable && !localAction));
+  const offerSuggestion = canOfferSuggestion({ text, suggestion, streaming, disabled: Boolean(disabled || modelUnavailable), imageMode: imageMode?.on, attachments: attachments.length });
   const acceptSuggestion = () => {
     if (!offerSuggestion || !suggestion) return;
     setText(suggestion);
@@ -230,7 +239,7 @@ export function Composer({
       return;
     }
     if (imageMode?.on && !imageMode.request) return;
-    if ((!trimmed && attachments.length === 0) || disabled) return;
+    if ((!trimmed && attachments.length === 0) || sendBlocked) return;
     try {
       sessionStorage.removeItem(draftKey);
     } catch {
@@ -396,7 +405,7 @@ export function Composer({
                 streaming={streaming}
                 canQueue={typed}
                 canTalk={Boolean(onOpenVoiceChat) && !text.trim() && !attachments.length}
-                canSend={!disabled && typed}
+                canSend={!sendBlocked && typed}
                 onSend={handleSubmit}
                 onStop={onStop}
                 onTalk={onOpenVoiceChat}

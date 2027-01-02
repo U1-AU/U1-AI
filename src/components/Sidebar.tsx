@@ -246,7 +246,7 @@ export function Sidebar(p: Props) {
           >
             <div className="sb-head">
               <button type="button" className="sb-brand" title="Home" aria-label="U1 AI, home" onClick={p.onHome}>
-                <U1Logo size={26} ready={p.workspaceReady} />
+                <U1Logo size={30} ready={p.workspaceReady} />
                 <span className="sb-word">U1 AI</span>
               </button>
               {!slimNow && p.alerts}
