@@ -5,7 +5,8 @@ import { pluginsApi, type PluginState } from '../lib/plugins';
 import { pluginScopeSummary, pluginSearchFields } from '../../shared/pluginScopes';
 import { sure } from './Sure';
 import { Badge } from '../ui';
-import { Card, Grid, LogoTile, SourceLogoTile, Section } from './catalog/parts';
+import { BrandIcon } from './BrandIcon';
+import { Card, Grid, SourceLogoTile, Section } from './catalog/parts';
 
 export type RunPlugin = (work: () => Promise<PluginState>, done?: string) => Promise<boolean>;
 
@@ -17,7 +18,8 @@ const MOMENTS: Record<string, string> = {
   PostToolUse: 'After a tool finishes',
   Stop: 'When a response completes',
 };
-const MADE_FOR = { Claude: 'Compatible plugin', Codex: 'Compatible plugin', both: 'Compatible plugin' } as const;
+const MADE_FOR = { Claude: 'Claude format', Codex: 'Codex format', both: 'Claude + Codex formats' } as const;
+function FormatMark({format}:{format:InstalledPlugin['madeFor']}) { return <span className="cat-format-mark" title={MADE_FOR[format]}>{format!=='Codex'&&<BrandIcon of={undefined} slug="anthropic" size={14}/>} {format!=='Claude'&&<BrandIcon of={undefined} slug="openai" size={14}/>}<span>{MADE_FOR[format]}</span></span>; }
 
 export const count = (number: number, word: string) => `${number} ${word}${number === 1 ? '' : 's'}`;
 
@@ -42,7 +44,7 @@ function Connector({ plugin, connector, run }: { plugin: InstalledPlugin; connec
   const [busy, setBusy] = useState(false);
   const program = !connector.target.startsWith('https://');
   const add = async () => {
-    if (program && !(await sure(`Run ${connector.name} locally on this device?`, 'Add', `${connector.target}\n\nThis connector runs a local program from the plugin with your account permissions.`))) return;
+    if (!(await sure(program?`Run ${connector.name} locally on this device?`:`Connect to ${connector.name}?`, 'Add connector', program?`${connector.target}\n\nThis connector runs a local program from the plugin with your account permissions.`:`${connector.target}\n\nThe external service can receive tool inputs and may use your account or incur provider fees. Review its permissions before connecting.`))) return;
     setBusy(true);
     const keys = Object.fromEntries((connector.keys ?? []).map(({ name, prefix = '' }) => [name, given[name]?.trim().startsWith(prefix) ? given[name].trim() : prefix + (given[name] ?? '').trim()]));
     if (await run(() => pluginsApi.connect(plugin.id, connector.name, keys), `Added ${connector.name}. Test it or sign in under Connectors.`)) setAsking(false);
@@ -51,7 +53,7 @@ function Connector({ plugin, connector, run }: { plugin: InstalledPlugin; connec
   return (
     <li className="cat-row">
       <div className="cat-row-main">
-        <LogoTile of={[connector.name, connector.target]} size="m" fallback={<Plug />} />
+        <SourceLogoTile source={plugin.from} size="m" fallback={<Plug />} />
         <span className="cat-row-name">
           <b>{connector.name}</b>
           <small>{connector.problem ?? (program ? `Runs on your computer: ${connector.target}` : `Connects to ${connector.target}`)}</small>
@@ -97,7 +99,7 @@ function Connector({ plugin, connector, run }: { plugin: InstalledPlugin; connec
 }
 
 /** One plugin with all its files: what it holds, what it runs by itself, and its switches. */
-export function PluginDetails({ plugin, run }: { plugin: InstalledPlugin; run: RunPlugin }) {
+export function PluginDetails({ plugin, run,conversationId }: { plugin: InstalledPlugin; run: RunPlugin;conversationId?:string }) {
   const [busy, setBusy] = useState('');
   const work = async (name: string, change: () => Promise<PluginState>, done?: string) => {
     setBusy(name);
@@ -187,7 +189,7 @@ export function PluginDetails({ plugin, run }: { plugin: InstalledPlugin; run: R
         </p>
       )}
       <div className="cat-form-actions">
-        {plugin.reviewedSource?<p className="cat-note">Reviewed text only · {plugin.reviewedSource.license} · <code>{plugin.reviewedSource.commit.slice(0,12)}</code>. To update, pull and review a new source.</p>:<button type="button" className="btn" disabled={Boolean(busy)} onClick={() => void work('update', () => pluginsApi.update(plugin.id), `${plugin.title} has the newest files`)}>
+        {plugin.reviewedSource?<p className="cat-note">Reviewed text only · {plugin.reviewedSource.license} · <code>{plugin.reviewedSource.commit.slice(0,12)}</code>. To update, pull and review a new source.</p>:<button type="button" className="btn" disabled={Boolean(busy)} onClick={() => void sure('Review updated external files?', 'Update disabled','Fetching new files disables the plugin and its connectors until you review them again.').then(yes=>{if(yes)return work('update', () => pluginsApi.update(plugin.id,conversationId), `${plugin.title} updated and disabled`);})}>
           {busy === 'update' && <LoaderCircle className="cat-spin" />}
           {online ? 'Update' : 'Copy again'}
         </button>}
@@ -210,7 +212,7 @@ export function PluginDetails({ plugin, run }: { plugin: InstalledPlugin; run: R
 }
 
 /** Installed plugins with their files, plus compatible plugins detected on disk. */
-export function InstalledPlugins({ installed, onDisk, matches, run }: { installed: InstalledPlugin[]; onDisk: PluginOnDisk[]; matches: (...texts: string[]) => boolean; run: RunPlugin }) {
+export function InstalledPlugins({ installed, onDisk, matches, run,conversationId }: { conversationId?:string; installed: InstalledPlugin[]; onDisk: PluginOnDisk[]; matches: (...texts: string[]) => boolean; run: RunPlugin }) {
   const [open, setOpen] = useState<string>();
   const [copying, setCopying] = useState('');
   const shown = installed.filter((plugin) => matches(...pluginSearchFields(plugin)));
@@ -230,11 +232,14 @@ export function InstalledPlugins({ installed, onDisk, matches, run }: { installe
                   className="cat-installed-plugin"
                   logo={<SourceLogoTile source={plugin.from} fallback={<Puzzle />} />}
                   title={plugin.title}
-                  by={`${MADE_FOR[plugin.madeFor]}${plugin.version ? `, version ${plugin.version}` : ''}`}
+                  by={<><FormatMark format={plugin.madeFor}/>{plugin.version?' · '+plugin.version:''}</>}
                   side={<input type="checkbox" role="switch" aria-label={`Use ${plugin.title}`} checked={plugin.enabled} onChange={() => void run(() => pluginsApi.change(plugin.id, { enabled: !plugin.enabled }))} />}
                   badges={
                     <>
                       <Badge>{holds(plugin)}</Badge>
+                      <Badge tone={plugin.enabled?'aqua':'neutral'}>{plugin.enabled?'Enabled':'Disabled'}</Badge>
+                      {(plugin.hooks.length>0||plugin.connectors.length>0)&&<Badge tone="ember">Separate hook / MCP approval</Badge>}
+                      {!plugin.hooks.length&&!plugin.connectors.length&&<Badge>Instruction features</Badge>}
                       {wants && open !== plugin.id && (
                         <button type="button" className="cat-badge-btn" onClick={() => setOpen(plugin.id)}>
                           <Badge tone="ember" dot>
@@ -250,7 +255,7 @@ export function InstalledPlugins({ installed, onDisk, matches, run }: { installe
                       {open === plugin.id ? 'Close' : 'Details'}
                     </button>
                   }
-                  more={open === plugin.id && <PluginDetails plugin={plugin} run={run} />}
+                  more={open === plugin.id && <PluginDetails plugin={plugin} run={run} conversationId={conversationId} />}
                 >
                   {plugin.about && <p className="cat-clamp">{plugin.about}</p>}
                 </Card>
@@ -266,10 +271,10 @@ export function InstalledPlugins({ installed, onDisk, matches, run }: { installe
             {others.map((item) => (
               <li key={item.path} className="cat-row">
                 <div className="cat-row-main">
-                  <LogoTile of={[item.name]} size="m" fallback={<Puzzle />} />
+                  <SourceLogoTile size="m" fallback={<Puzzle />} />
                   <span className="cat-row-name">
                     <b>{item.name}</b>
-                    <small>Found on this computer</small>
+                    <small>Found locally · <FormatMark format={item.app}/></small>
                   </span>
                   <span className="cat-row-actions">
                     <button
@@ -277,8 +282,9 @@ export function InstalledPlugins({ installed, onDisk, matches, run }: { installe
                       className="btn"
                       disabled={Boolean(copying)}
                       onClick={async () => {
+                        if(!await sure('Copy local plugin files?', 'Import disabled','This copies the local plugin, including any scripts, without activating its skills, hooks or connectors.'))return;
                         setCopying(item.path);
-                        await run(() => pluginsApi.copy(item.path), `Installed ${item.name}`);
+                        await run(() => pluginsApi.copy(item.path,conversationId), `Installed ${item.name} disabled`);
                         setCopying('');
                       }}
                     >

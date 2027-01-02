@@ -99,6 +99,8 @@ test('Previously enabled executable hooks fail closed when a sandbox is unavaila
   const plugin = copyPlugin(source, home);
   const previous = process.env[INSIDE_SANDBOX];
   try {
+    assert.equal(plugin.enabled,false,'External local imports start disabled');
+    changePlugin(plugin.id,{enabled:true});
     // Simulate an existing settings file that predates the API's capability check.
     assert.equal(changePlugin(plugin.id, { hooksOn: true })?.hooksOn, true);
     process.env[INSIDE_SANDBOX] = '1';
@@ -213,8 +215,12 @@ test('The app installs a plugin, uses it, and works toward a goal', { timeout: 6
   // A plugin of Claude Code on this computer is copied with all its files.
   const listed = (await api('plugins')).data;
   assert.deepEqual(listed.onDisk.map((item: any) => [item.name, item.app]), [['Demo', 'Claude']]);
-  assert.equal((await api('plugins', 'POST', { path: '/etc' })).status, 502);
-  const added = (await api('plugins', 'POST', { path: listed.onDisk[0].path })).data;
+  assert.equal((await api('plugins', 'POST', { path: '/etc' })).status, 400);
+  assert.equal((await api('plugins', 'POST', { path: '/etc',approved:true })).status, 502);
+  const imported = (await api('plugins', 'POST', { path: listed.onDisk[0].path,approved:true })).data;
+  assert.equal(imported.plugin.enabled,false);
+  assert.equal(imported.extras.skills.filter((skill:any)=>skill.name.startsWith('demo:')).length,0);
+  const added=(await api(`plugins/${imported.plugin.id}`,'PATCH',{enabled:true})).data;
   const { id } = added.plugin;
   assert.equal(added.plugin.hooksOn, false);
   assert.deepEqual(added.extras.skills.map((skill: any) => skill.name).sort(), ['demo:ship', 'demo:tidy']);
@@ -241,6 +247,7 @@ test('The app installs a plugin, uses it, and works toward a goal', { timeout: 6
   assert.equal((await api('plugins')).data.mcpServers.find((server: any) => server.pluginId === id).enabled, false);
   const enabled = await api(`plugins/${id}`, 'PATCH', { enabled: true });
   assert.equal(enabled.status, 200);
+  assert.equal(enabled.data.mcpServers.find((server:any)=>server.pluginId===id).enabled,false,'Enabling plugin instructions does not re-enable external connectors');
   const hooksSupported = sandboxAvailable();
   const hooks = await api(`plugins/${id}`, 'PATCH', { hooksOn: true });
   if (hooksSupported) {

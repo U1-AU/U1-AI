@@ -44,6 +44,8 @@ jobs:
         run: node scripts/check-voice-ui.mjs
       - name: Verify plugin source preview and explicit approval
         run: node scripts/check-plugin-source-ui.mjs
+      - name: Verify GitHub Community date scopes and Plugins UI
+        run: node scripts/check-community-ui.mjs
       - name: Verify New Chat model orbit and reduced motion
         run: node scripts/check-new-chat-orbit.mjs
       - name: Verify rendered device compatibility ratings
