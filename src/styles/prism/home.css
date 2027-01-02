@@ -56,30 +56,22 @@
   background: radial-gradient(ellipse at 35% 18%, color-mix(in srgb, var(--iris) 21%, transparent), transparent 72%), var(--panel-raised);
   box-shadow: inset 0 1px 0 color-mix(in srgb, var(--text) 13%, transparent), 0 6px 20px color-mix(in srgb, var(--iris) 16%, transparent);
 }
-.greet-mark-frame .u1-logo { position: relative; z-index: 1; animation: greetMarkLift 2.8s var(--ease) 2; }
-.greet-mark-sheen {
-  position: absolute; inset: 0; z-index: 0; pointer-events: none;
-  background: linear-gradient(110deg, transparent 24%, color-mix(in srgb, var(--aqua) 32%, transparent) 50%, transparent 74%);
-  transform: translateX(-110%); opacity: 0;
-  animation: greetMarkSweep 2.8s var(--ease) 2;
-}
+.greet-mark-frame .u1-logo { position: relative; z-index: 1; }
 .greet-brand-label {
   font: 650 9px/1 var(--font-ui); letter-spacing: .18em; color: var(--text-2);
 }
-@keyframes greetMarkLift { 0%, 100% { transform: translateY(0); } 45% { transform: translateY(-2px) rotate(-4deg); } }
-@keyframes greetMarkSweep { 0%, 18% { transform: translateX(-110%); opacity: 0; } 40%, 70% { opacity: .7; } 90%, 100% { transform: translateX(110%); opacity: 0; } }
 @media (max-width: 680px) {
   .greet, .home-start .greet { font-size: clamp(28px, 6vw, 40px); gap: 10px; }
   .greet-mark-frame { width: 48px; height: 48px; border-radius: 15px; }
   .greet-mark-frame .u1-logo { width: 34px; height: 34px; }
 }
-:root[data-calm='true'] :is(.greet-copy,.greet-mark-frame .u1-logo,.greet-mark-sheen),
-:root[data-document-hidden='true'] :is(.greet-copy,.greet-mark-frame .u1-logo,.greet-mark-sheen),
-:root[data-reduced-motion='true'] :is(.greet-copy,.greet-mark-frame .u1-logo,.greet-mark-sheen) {
+:root[data-calm='true'] :is(.greet-copy,.greet-mark-frame .u1-logo),
+:root[data-document-hidden='true'] :is(.greet-copy,.greet-mark-frame .u1-logo),
+:root[data-reduced-motion='true'] :is(.greet-copy,.greet-mark-frame .u1-logo) {
   animation: none !important; transform: none;
 }
 @media (prefers-reduced-motion: reduce) {
-  :is(.greet-copy,.greet-mark-frame .u1-logo,.greet-mark-sheen) { animation: none !important; transform: none; }
+  :is(.greet-copy,.greet-mark-frame .u1-logo) { animation: none !important; transform: none; }
 }
 
 .home-pulse { display: inline-flex; align-items: center; gap: 9px; margin: -2px 0 8px; font-size: var(--text-m); color: var(--text-2); }

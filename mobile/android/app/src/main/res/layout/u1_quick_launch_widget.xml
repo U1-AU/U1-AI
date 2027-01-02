@@ -15,7 +15,7 @@
             android:layout_width="40dp"
             android:layout_height="40dp"
             android:importantForAccessibility="no"
-            android:src="@drawable/ic_u1"/>
+            android:src="@drawable/u1_mark"/>
         <LinearLayout
             android:layout_width="0dp"
             android:layout_weight="1"

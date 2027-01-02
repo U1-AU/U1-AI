@@ -50,9 +50,11 @@ try{
  const animation=()=>mark.evaluate(el=>({name:getComputedStyle(el).animationName,count:getComputedStyle(el).animationIterationCount}));
  await load('dark');
  await page.evaluate(()=>{document.documentElement.dataset.calm='false';document.documentElement.dataset.documentHidden='false'});
- assert.deepEqual(await animation(),{name:'greetMarkLift',count:'2'});
+ assert.equal((await animation()).name,'none');
+ await page.waitForFunction(()=>document.querySelector('.greet-mark-frame .u1-logo')?.getAttribute('src')==='/brand/u1-welcome-motion.webp');
  await bounds('Dark desktop');
  await page.evaluate(()=>{document.documentElement.dataset.calm='true'});
+ await page.waitForFunction(()=>document.querySelector('.greet-mark-frame .u1-logo')?.getAttribute('src')==='/brand/u1-mark-128.png');
  assert.equal((await animation()).name,'none');
  await page.evaluate(()=>{document.documentElement.dataset.calm='false';document.documentElement.dataset.documentHidden='true'});
  assert.equal((await animation()).name,'none');
@@ -65,6 +67,7 @@ try{
  await load('light');
  assert.equal((await animation()).name,'none');
  await bounds('Light narrow, reduced motion');
+ assert.equal(await mark.getAttribute('src'),'/brand/u1-mark-128.png');
  if(process.env.U1_WELCOME_SCREENSHOTS) await page.screenshot({path:join(process.env.U1_WELCOME_SCREENSHOTS,'welcome-light-narrow.png')});
  assert.deepEqual(errors,[]);
  console.log('Welcome motion, static fallback and composer geometry verified.');
