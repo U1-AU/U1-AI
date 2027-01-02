@@ -14,6 +14,8 @@ export interface HaltTargets {
   stopJobs: () => void;
   /** Ends every process group that still runs, including ones started outside jobs. */
   stopCommands: () => void;
+  stopDownloads?: () => void;
+  stopTasks?: () => void;
 }
 
 export interface HaltReport {
@@ -42,6 +44,8 @@ export function installEmergencyHalt(
     attempt('turns', targets.stopTurns);
     attempt('jobs', targets.stopJobs);
     attempt('commands', targets.stopCommands);
+    if (targets.stopDownloads) attempt('downloads', targets.stopDownloads);
+    if (targets.stopTasks) attempt('tasks', targets.stopTasks);
     onHalted({ reason: event.reason, stoppedAt: event.timestamp, failures });
   });
 }
@@ -53,7 +57,8 @@ export const HALTED_REQUESTS: ReadonlyArray<{ method: string; pattern: RegExp }>
   { method: 'POST', pattern: /^\/api\/terminal\/?$/ },
   { method: 'POST', pattern: /^\/api\/races\/?$/ },
   { method: 'POST', pattern: /^\/api\/compare(\/.*)?$/ },
-  { method: 'POST', pattern: /^\/api\/models\/trial$/ },
+  { method: 'POST', pattern: /^\/api\/models\/(trial|pull(\/start)?)$/ },
+  { method: 'POST', pattern: /^\/api\/(bots\/build-from-prompt|skills\/discover-and-create|setup\/(open-ollama|probe-model)|voice\/(speak|transcribe))$/ },
   { method: 'POST', pattern: /^\/api\/workspace\/(edit|revert|commit|publish)$/ },
   { method: 'POST', pattern: /^\/api\/checkpoints\/[^/]+\/restore$/ },
   { method: 'POST', pattern: /^\/api\/studio(\/.*)?$/ },
@@ -64,6 +69,7 @@ export const HALTED_MESSAGE =
 
 export function isHaltedRequest(method: string, pathname: string): boolean {
   const upper = method.toUpperCase();
+  pathname = pathname.toLowerCase().replace(/\/+$/, '');
   if (/\/stop$|\/cancel$/.test(pathname)) return false;
   return HALTED_REQUESTS.some((rule) => rule.method === upper && rule.pattern.test(pathname));
 }

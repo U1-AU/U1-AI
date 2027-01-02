@@ -1,3 +1,5 @@
+import { spawnSync } from 'node:child_process';
+import os from 'node:os';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -6,14 +8,18 @@ import { test } from 'node:test';
 const ROOT = path.resolve(import.meta.dirname, '..');
 const read = (rel: string) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
 
-test('the Mac installer verifies the release checksum before it clears quarantine', () => {
+test('the Mac installer verifies the staged bundle before replacing an app and preserves quarantine', () => {
   const script = read('scripts/install-release-app.sh');
   assert.match(script, /set -euo pipefail/);
   assert.match(script, /releases\/latest\/download/);
   assert.match(script, /SHA256SUMS-\$\{ARCH\}\.txt/);
   const check = script.indexOf('does not match the release checksum');
-  const clear = script.indexOf('xattr -dr com.apple.quarantine');
-  assert.ok(check > 0 && clear > 0 && check < clear, 'quarantine is cleared only after the checksum matched');
+  const verify = script.indexOf('codesign --verify --deep --strict');
+  const replace = script.indexOf('mv "$DEST" "$OLD"');
+  assert.ok(check > 0 && verify > check && replace > verify);
+  assert.match(script, /trap restore EXIT/);
+  assert.match(script, /mv "\$OLD" "\$DEST"/);
+  assert.doesNotMatch(script, /xattr|rm -rf "\$DEST"/);
   assert.doesNotMatch(script, /spctl\s+--master-disable/, 'never turns Gatekeeper off for the whole Mac');
   assert.match(script, /\$HOME\/Desktop\/U1 Ai/);
 });
@@ -22,4 +28,40 @@ test('the double-click installer uses the release installer', () => {
   const command = read('Install U1 AI.command');
   assert.match(command, /scripts\/install-release-app\.sh/);
   assert.ok(fs.statSync(path.join(ROOT, 'Install U1 AI.command')).mode & 0o111, 'it stays executable');
+});
+
+test('simulated Mac install preserves the current app across verification and replacement failures', { skip: process.platform === 'win32' }, (t) => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'u1-install-'));
+  t.after(() => fs.rmSync(home, { recursive: true, force: true }));
+  const apps = path.join(home, 'Applications');
+  const dest = path.join(apps, 'U1 Ai.app');
+  const desktop = path.join(home, 'Desktop');
+  fs.mkdirSync(dest, { recursive: true });
+  fs.mkdirSync(desktop);
+  fs.writeFileSync(path.join(dest, 'version'), 'old');
+  fs.writeFileSync(path.join(desktop, 'U1 Ai'), 'user document');
+  const stub = (name: string, script: string) => fs.writeFileSync(path.join(home, name), '#!/bin/bash\nset -eu\n' + script + '\n', { mode: 0o755 });
+  stub('uname', 'if [[ "$1" == "-s" ]]; then echo Darwin; else echo x86_64; fi');
+  stub('curl', 'echo "mock U1-Ai-macos-x64.zip" > "${!#}"');
+  stub('shasum', 'echo "mock file"');
+  stub('ditto', 'if [[ "$1" == "-x" ]]; then mkdir -p "$4/U1 Ai.app"; echo new > "$4/U1 Ai.app/version"; else cp -R "$1" "$2"; fi');
+  stub('codesign', '[[ "$FAIL" != verify ]]');
+  stub('plutil', 'echo local.aether.studio');
+  stub('pgrep', 'exit 1');
+  stub('open', 'exit 0');
+  stub('mv', 'if [[ "$FAIL" == replace && "$1" == */.U1-install.*/U1* ]]; then exit 2; fi; exec /bin/mv "$@"');
+  const run = (FAIL: string) => spawnSync('bash', [path.join(ROOT, 'scripts/install-release-app.sh')], {
+    env: { ...process.env, HOME: home, U1_INSTALL_DIR: apps, PATH: home + ':' + process.env.PATH, FAIL },
+    encoding: 'utf8',
+  });
+  for (const stage of ['verify', 'replace']) {
+    assert.notEqual(run(stage).status, 0);
+    assert.equal(fs.readFileSync(path.join(dest, 'version'), 'utf8'), 'old');
+  }
+  const ok = run('none');
+  assert.equal(ok.status, 0, ok.stderr);
+  assert.equal(fs.readFileSync(path.join(dest, 'version'), 'utf8').trim(), 'new');
+  const backup = fs.readdirSync(apps).find(name => name.startsWith('U1 Ai previous '))!;
+  assert.equal(fs.readFileSync(path.join(apps, backup, 'version'), 'utf8'), 'old');
+  assert.equal(fs.readFileSync(path.join(desktop, 'U1 Ai'), 'utf8'), 'user document');
 });

@@ -48,6 +48,8 @@ export function VoiceChat({
   }, []);
 
   const recorder = useRef<MediaRecorder>(undefined);
+  const transcription = useRef<AbortController>(undefined);
+  const micPaused = useRef(false);
   const microphone = useRef<MediaStream>(undefined);
   const context = useRef<AudioContext>(undefined);
   const output = useRef<AnalyserNode>(undefined);
@@ -73,28 +75,33 @@ export function VoiceChat({
     const stream = microphone.current;
     // With no microphone, U1 waits for typed words instead.
     if (!stream) return setPhase(now.current.phase === 'failed' ? 'failed' : 'ready');
+    if (micPaused.current) return setPhase('paused');
     detector.current.reset();
-    recorder.current?.stop();
+    if (recorder.current?.state === 'recording') recorder.current.stop();
     const chunks: Blob[] = [];
     const next = new MediaRecorder(stream);
     next.ondataavailable = (event) => chunks.push(event.data);
     next.onstop = async () => {
       if (now.current.phase !== 'writing' || recorder.current !== next) return;
+      const controller = new AbortController();
+      transcription.current = controller;
       try {
         const audio = new Blob(chunks, { type: next.mimeType || 'audio/webm' });
         const res = await fetch('/api/voice/transcribe', {
+          signal: controller.signal,
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ audioBase64: await toBase64(audio), mimeType: audio.type }),
         });
         const data = (await res.json()) as { text?: string; error?: string };
-        if (now.current.phase !== 'writing') return;
+        if (controller.signal.aborted || now.current.phase !== 'writing' || recorder.current !== next) return;
         if (!res.ok) throw new Error(data.error ?? 'Your words could not be written down.');
         // The recogniser describes a noise in brackets, such as [BLANK_AUDIO].
         const text = (data.text ?? '').replace(/\[[^\]]*\]|\([^)]*\)/g, '').trim();
         if (!text) return listen();
         tell(text);
       } catch (error) {
+        if (controller.signal.aborted || recorder.current !== next) return;
         setProblem(error instanceof Error ? error.message : String(error));
         setPhase('failed');
       }
@@ -254,6 +261,8 @@ export function VoiceChat({
       closed = true;
       clearInterval(timer);
       now.current.phase = 'paused';
+      transcription.current?.abort();
+      micPaused.current = false;
       if (recorder.current?.state === 'recording') recorder.current.stop();
       speech.current.player?.pause();
       speech.current = { ...speech.current, active: false, queue: [] };
@@ -270,7 +279,11 @@ export function VoiceChat({
   }, [onClose]);
 
   const pause = () => {
-    if (phase === 'paused') return listen();
+    const resume = phase === 'paused';
+    micPaused.current = !resume;
+    microphone.current?.getAudioTracks().forEach((track) => { track.enabled = resume; });
+    transcription.current?.abort();
+    if (resume) return listen();
     hush();
     setPhase('paused');
     if (recorder.current?.state === 'recording') recorder.current.stop();

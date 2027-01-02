@@ -320,6 +320,9 @@ function validateBar(bar: OHLCBar, index: number): void {
   if (bar.high < bar.low) {
     throw new Error(`Bar at index ${index} has high (${bar.high}) below low (${bar.low}).`);
   }
+  if (bar.high < Math.max(bar.open, bar.close) || bar.low > Math.min(bar.open, bar.close)) {
+    throw new Error(`Bar at index ${index} has an open or close outside its price range.`);
+  }
   if (bar.volume !== undefined && (!Number.isFinite(bar.volume) || bar.volume < 0)) {
     throw new Error(`Bar at index ${index} has invalid volume: ${String(bar.volume)}.`);
   }
@@ -369,8 +372,12 @@ export function runSimulationBacktest(
   const feeRate = feeBps / BPS_DENOMINATOR;
   const slipRate = slippageBps / BPS_DENOMINATOR;
 
+  const times = new Set<string>();
   const indexedBars = bars.map((bar, index) => {
     validateBar(bar, index);
+    const key = normalizeTimeKey(bar.time);
+    if (times.has(key)) throw new Error(`Duplicate bar timestamp at index ${index}.`);
+    times.add(key);
     return { bar, index, order: sortOrderValue(bar.time, index) ?? index };
   });
 

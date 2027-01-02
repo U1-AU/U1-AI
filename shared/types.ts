@@ -1052,7 +1052,7 @@ export type StreamEvent =
   | { type: 'image_preview'; data: string }
   | { type: 'tool_call'; toolCall: ToolCallRecord }
   | { type: 'tool_update'; toolCall: ToolCallRecord }
-  | { type: 'done'; message: ChatMessage; conversation: Conversation; speedSample?: SpeedSample }
+  | { type: 'done'; message: ChatMessage; conversation: Conversation; speedSample?: SpeedSample; createdBot?: Bot }
   | { type: 'error'; error: string };
 
 /** What makes a task start by itself */
@@ -1163,6 +1163,7 @@ export interface PackageProblem {
 }
 
 export interface UpkeepReport {
+  release?: { installed: string; arch: 'x64' | 'arm64'; latest?: string; digest?: string };
   /** The project that U1 is built from. Without one it cannot change itself. */
   source?: { folder: string; from: string; version: string; edited: boolean };
   problem?: string;

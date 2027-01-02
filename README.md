@@ -107,6 +107,10 @@ Download the disk image for your Mac from **[GitHub Releases (`latest`)](https:/
 
 Open the `.dmg` and drag **U1 Ai.app** into **Applications**. The app files are too large for the repository itself (GitHub refuses files over 100 MB), so every build is published to the `latest` release instead.
 
+**Mac updates.** In the packaged app, open Upkeep and choose **Check now** to compare your build with GitHub. Download the matching ZIP for your processor or use the installer from a current checkout. Quit U1 first. The installer retains an existing U1 app alongside the new copy for rollback. It does not remove macOS security attributes.
+
+**Windows browser preview (experimental).** With Node.js 22 LTS or newer installed, double-click **Start U1 AI.cmd** in the source folder. The first run needs internet access for npm. Leave the console open while using the app. Ctrl+C stops the server. Data is under `%LOCALAPPDATA%\U1 AI\data`. Run `npm ci` and `npm run build` again after updating the source. Native Mac controls are unavailable.
+
 **First launch.** Until the release is signed with an Apple Developer ID and notarized, macOS blocks the first open of an app downloaded from the internet. Open **U1 Ai** once, then go to **System Settings → Privacy & Security**, scroll to the message about U1 Ai and choose **Open Anyway**. After that it opens normally. Each release build is opened and checked on a Mac in CI before it is published (`scripts/smoke-mac-app.sh`).
 
 To sign and notarize releases, add the repository secrets `MACOS_CERT_P12`, `MACOS_CERT_PASSWORD`, `APPLE_ID`, `APPLE_TEAM_ID` and `APPLE_APP_SPECIFIC_PASSWORD`; `.github/workflows/mac-package.yml` uses them automatically.

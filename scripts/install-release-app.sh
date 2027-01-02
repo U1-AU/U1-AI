@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Installs the newest U1 Ai.app from the GitHub release, with no developer tools needed.
 # It picks the build for this Mac, checks its SHA-256 against the release, puts it in /Applications,
-# clears the "downloaded from the internet" mark so macOS opens it without the Open Anyway step,
+# verifies the staged app, keeps a previous copy for rollback,
 # and puts a launcher for it on the Desktop.
 set -euo pipefail
 
@@ -46,21 +46,50 @@ echo "Checksum verified."
 ditto -x -k "$WORK/U1-Ai.zip" "$WORK/unzipped"
 [[ -d "$WORK/unzipped/$APP_NAME" ]] || { echo "The download did not contain $APP_NAME." >&2; exit 1; }
 
-# Close a running copy so it can be replaced.
-osascript -e 'tell application id "local.aether.studio" to quit' >/dev/null 2>&1 || true
-sleep 1
-
-if [[ -w "$DEST_DIR" ]]; then
-  rm -rf "$DEST"
-  ditto "$WORK/unzipped/$APP_NAME" "$DEST"
-else
-  echo "Installing into $DEST_DIR needs your Mac password."
-  sudo rm -rf "$DEST"
-  sudo ditto "$WORK/unzipped/$APP_NAME" "$DEST"
+# Stage and verify on the destination volume. Only rename a known U1 bundle.
+install_cmd() {
+  if [[ -w "$DEST_DIR" ]]; then "$@"; else sudo "$@"; fi
+}
+if [[ -L "$DEST" ]] || { [[ -e "$DEST" ]] && [[ "$(plutil -extract CFBundleIdentifier raw "$DEST/Contents/Info.plist" 2>/dev/null)" != local.aether.studio ]]; }; then
+  echo "Another item already uses $DEST. Nothing was replaced." >&2
+  exit 1
 fi
-
-# This copy came straight from the release and its checksum matched, so the quarantine mark can go.
-xattr -dr com.apple.quarantine "$DEST" 2>/dev/null || sudo xattr -dr com.apple.quarantine "$DEST" 2>/dev/null || true
+STAGE="$(install_cmd mktemp -d "$DEST_DIR/.U1-install.XXXXXXXX")"
+NEW="$STAGE/$APP_NAME"
+OLD="$STAGE/Previous.app"
+restore() {
+  local status=$?
+  trap - EXIT
+  if install_cmd test -d "$OLD" && [[ ! -e "$DEST" && ! -L "$DEST" ]]; then
+    install_cmd mv "$OLD" "$DEST" || echo "Previous copy retained at $OLD" >&2
+  fi
+  if ! install_cmd test -e "$OLD"; then
+    install_cmd rm -rf "$STAGE"
+  fi
+  rm -rf "$WORK"
+  exit "$status"
+}
+trap restore EXIT
+install_cmd ditto "$WORK/unzipped/$APP_NAME" "$NEW"
+install_cmd test ! -L "$NEW"
+[[ "$(install_cmd plutil -extract CFBundleIdentifier raw "$NEW/Contents/Info.plist")" == local.aether.studio ]]
+install_cmd codesign --verify --deep --strict "$NEW"
+if [[ -d "$DEST" ]]; then
+  if pgrep -f "$DEST/Contents/MacOS/" >/dev/null; then
+    echo "Quit U1 Ai, then run this installer again. Your current app is unchanged." >&2
+    exit 1
+  fi
+  install_cmd mv "$DEST" "$OLD"
+fi
+install_cmd mv "$NEW" "$DEST"
+if install_cmd test -d "$OLD"; then
+  BACKUP="$DEST_DIR/U1 Ai previous ${STAGE##*.}.app"
+  if [[ -e "$BACKUP" || -L "$BACKUP" ]] || ! install_cmd mv "$OLD" "$BACKUP"; then
+    echo "Previous copy retained at $OLD"
+  else
+    echo "For rollback, quit U1 Ai and restore $BACKUP as $DEST."
+  fi
+fi
 
 # Never remove a real Desktop item (or a shortcut to someone else's app).
 # The launcher is optional; installation has already succeeded.

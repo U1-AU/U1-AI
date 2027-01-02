@@ -1,3 +1,4 @@
+import { checkRelease, installedRelease } from './releaseCheck.js';
 import { execFile, spawn } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -192,10 +193,20 @@ async function audit(folder: string): Promise<PackageProblem[]> {
 }
 
 let checking: Promise<void> | undefined;
+let releaseReport: UpkeepReport | undefined;
 
 /** Looks for a newer version, and for known security problems in the packages that U1 uses. */
 export function check(): Promise<void> {
   checking ??= (async () => {
+    const local = installedRelease(store.getProjectRoot());
+    if (local) {
+      if (store.getSettings().blockOutside) throw new Error(BLOCKED_MESSAGE);
+      releaseReport = undefined;
+      const release = await checkRelease(local);
+      const news = release.latest === local.installed ? [] : [`Mac release ${release.latest!.slice(0, 7)} differs from your build.`];
+      releaseReport = { release, checkedAt: Date.now(), news, packages: [], missed: [], changes: [] };
+      return;
+    }
     const state = load();
     const { folder } = sourceFolder();
     const [news, packages] = await Promise.allSettled([fetchNews(folder), audit(folder)]);
@@ -210,6 +221,8 @@ export function check(): Promise<void> {
 }
 
 export function report(): UpkeepReport {
+  const release = installedRelease(store.getProjectRoot());
+  if (release) return releaseReport ?? { release, news: [], packages: [], missed: [], changes: [] };
   const { checkedAt, news, packages, missed, changes } = load();
   const source = findSource();
   return {
@@ -458,6 +471,7 @@ export function patchOf(id: string): string {
 
 /** One line for the warnings above the chat, when there is something to decide. */
 export function notice(): SystemTelemetry['upkeep'] {
+  if (releaseReport?.news.length) return { id: `release:${releaseReport.release?.latest}`, text: releaseReport.news[0] };
   const { changes, news, packages, checkedAt } = load();
   const done = changes.find((item) => item.installedAt && Date.now() - item.installedAt < 10 * 60_000);
   if (done) return { id: `done:${done.id}`, text: `Installed: ${done.title}.` };

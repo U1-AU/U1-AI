@@ -274,6 +274,10 @@ export default function App() {
       return;
     }
     if (event.type !== 'done') return;
+    const bot = event.createdBot;
+    if (bot) {
+      library.setExtras((prev) => ({ ...prev, bots: [bot, ...prev.bots.filter((item) => item.id !== bot.id)] }));
+    }
     const outcome = classifyTurnOutcome(event.message);
     if (outcome !== 'approval') recordAlert.current({ id: `chat:${event.message.id}:${event.conversation.updatedAt}:${outcome}`, target: 'chat', targetId: convId, outcome, at: event.conversation.updatedAt, seen: false });
     if (outcome !== 'finished' && lastFinished.current === event.message.id) lastFinished.current = '';
@@ -301,7 +305,8 @@ export default function App() {
       pushToast(outcome === 'stopped' ? `${title} was stopped` : `${title} was interrupted`, 'info', show, false);
       return;
     }
-    notify('U1 has finished', title, show);
+    if (bot) notify('Your bot is ready', 'Open U1 to review it or start a chat.', show);
+    else notify('U1 has finished', title, show);
     if (!visible) pushToast(`${title} is ready`, 'success', show, false);
     lastFinished.current = event.message.id;
     lastSuggestionCompletion.current = visible && !homeOpen ? suggestionIdentity(event.conversation) : undefined;
@@ -497,6 +502,17 @@ export default function App() {
     if(narrow()) setSidebarOpen(false);
   };
   openDockRef.current = openDock;
+  const previousDownloads = useRef(downloads);
+  useEffect(() => {
+    for (const job of downloads) {
+      const prior = previousDownloads.current.find((item) => item.id === job.id && item.startedAt === job.startedAt);
+      if (prior?.state !== 'downloading' || (job.state !== 'completed' && job.state !== 'failed')) continue;
+      notify(job.state === 'completed' ? 'Model ready' : 'Model download failed',
+        job.state === 'completed' ? 'Open U1 to choose your new model.' : 'Open U1 to review the download and retry.',
+        () => openDockRef.current('models'));
+    }
+    previousDownloads.current = downloads;
+  }, [downloads]);
   const project = settings?.projects?.find(item=>item.id===activeConv?.projectId);
   const localOnly = Boolean(project?.localOnly);
   const isOnline = (name: string) => isModelOnline(name, models);
