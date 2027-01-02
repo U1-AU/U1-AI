@@ -1,17 +1,17 @@
 <p align="center">
-  <img src="docs/images/u1-ai-hero.svg" width="100%" alt="U1 AI">
+  <img src="docs/branding/u1-ai-banner.gif" width="100%" alt="U1 AI">
 </p>
 
-<h3 align="center">Your private AI workspace for the Mac: chat, code, models and automation, on your own computer.</h3>
+<h3 align="center">Your local-first AI workspace for chat, code, research, images, models and specialist agents.</h3>
 
 <p align="center">
-  <a href="https://github.com/U1-AU/U1-AI/releases/download/latest/U1-Ai-macos-arm64.dmg"><img alt="Download for Apple Silicon" src="https://img.shields.io/badge/%E2%AC%87%20Download-Apple%20Silicon-7b5cff?style=for-the-badge&logo=apple&logoColor=white"></a>
-  <a href="https://github.com/U1-AU/U1-AI/releases/download/latest/U1-Ai-macos-x64.dmg"><img alt="Download for Intel Macs" src="https://img.shields.io/badge/%E2%AC%87%20Download-Intel%20Mac-3d8bff?style=for-the-badge&logo=apple&logoColor=white"></a>
+  <a href="https://github.com/U1-AU/U1-AI/releases/download/latest/U1-Ai-macos-arm64.dmg"><img alt="Download for Apple Silicon" src="https://img.shields.io/badge/%E2%AC%87%20Download-Apple%20Silicon-0F304A?style=for-the-badge&logo=apple&logoColor=white"></a>
+  <a href="https://github.com/U1-AU/U1-AI/releases/download/latest/U1-Ai-macos-x64.dmg"><img alt="Download for Intel Macs" src="https://img.shields.io/badge/%E2%AC%87%20Download-Intel%20Mac-0F304A?style=for-the-badge&logo=apple&logoColor=white"></a>
 </p>
 
 <p align="center">
   <a href="https://github.com/U1-AU/U1-AI/actions/workflows/tests.yml"><img alt="Tests" src="https://img.shields.io/github/actions/workflow/status/U1-AU/U1-AI/tests.yml?branch=main&style=for-the-badge&label=Tests&logo=githubactions&logoColor=white"></a>
-  <img alt="Local first" src="https://img.shields.io/badge/Local--first-127.0.0.1%20only-22c55e?style=for-the-badge&logo=lock&logoColor=white">
+  <img alt="Local first" src="https://img.shields.io/badge/Local--first-Free%20by%20default-17627A?style=for-the-badge&logo=lock&logoColor=white">
 </p>
 
 <p align="center">
@@ -20,7 +20,7 @@
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white">
   <img alt="Node" src="https://img.shields.io/badge/Node-22%2B-5FA04E?logo=nodedotjs&logoColor=white">
   <img alt="Ollama" src="https://img.shields.io/badge/Ollama-ready-000000?logo=ollama&logoColor=white">
-  <img alt="Platform" src="https://img.shields.io/badge/macOS-Apple%20Silicon%20%7C%20Intel-111111?logo=apple&logoColor=white">
+  <img alt="Platform" src="https://img.shields.io/badge/Desktop-macOS%20%7C%20Windows-132B42">
 </p>
 
 <p align="center">
@@ -43,8 +43,8 @@
 <table>
   <tr>
     <td width="50%" valign="top">
-      <h3>💬 Chat that switches to code by itself</h3>
-      Ask everyday questions on a fast chat model. When a request turns into a coding job, U1 AI reads your project's stack and moves to <b>Code</b> mode with your best coding model.
+      <h3>💬 Smart chat and code, on your terms</h3>
+      Talk naturally in Chat or Code. U1 recommends a compatible model for the task and asks before switching, with scoped approval options.
     </td>
     <td width="50%" valign="top">
       <h3>🧠 Portable Brains</h3>
@@ -105,11 +105,13 @@ Download the disk image for your Mac from **[GitHub Releases (`latest`)](https:/
 - **Apple Silicon (M1 and later):** [U1-Ai-macos-arm64.dmg](https://github.com/U1-AU/U1-AI/releases/download/latest/U1-Ai-macos-arm64.dmg)
 - **Intel:** [U1-Ai-macos-x64.dmg](https://github.com/U1-AU/U1-AI/releases/download/latest/U1-Ai-macos-x64.dmg)
 
-Open the `.dmg` and drag **U1 Ai.app** into **Applications**. The app files are too large for the repository itself (GitHub refuses files over 100 MB), so every build is published to the `latest` release instead.
+Open the `.dmg` and drag **U1 Ai.app** into **Applications**. The app files are too large for the repository itself (GitHub refuses files over 100 MB), so rolling release downloads and development artifacts are stored separately on GitHub. For a newer verified Intel development build, check successful [Tests workflow runs](https://github.com/U1-AU/U1-AI/actions/workflows/tests.yml) for the <code>U1-AI-macos-x64-ci</code> artifact.
 
 **Mac updates.** In the packaged app, open Upkeep and choose **Check now** to compare your build with GitHub. Download the matching ZIP for your processor or use the installer from a current checkout. Quit U1 first. The installer retains an existing U1 app alongside the new copy for rollback. It does not remove macOS security attributes.
 
-**Windows browser preview (experimental).** With Node.js 22 LTS or newer installed, double-click **Start U1 AI.cmd** in the source folder. The first run needs internet access for npm. Leave the console open while using the app. Ctrl+C stops the server. Data is under `%LOCALAPPDATA%\U1 AI\data`. Run `npm ci` and `npm run build` again after updating the source. Native Mac controls are unavailable.
+**Windows native development build.** Download the <code>U1-AI-windows-x64-ci</code> portable artifact from a successful [Windows native package and smoke run](https://github.com/U1-AU/U1-AI/actions). Requires GitHub sign-in; unsigned development builds are not a signed installer. Windows terminal/MCP executable tools remain restricted.
+
+**Windows browser preview (alternative).** With Node.js 22 LTS or newer installed, double-click **Start U1 AI.cmd** in the source folder. The first run needs internet access for npm. Leave the console open while using the app. Ctrl+C stops the server. Data is under `%LOCALAPPDATA%\U1 AI\data`. Run `npm ci` and `npm run build` again after updating the source. Native Mac controls are unavailable.
 
 **First launch.** Until the release is signed with an Apple Developer ID and notarized, macOS blocks the first open of an app downloaded from the internet. Open **U1 Ai** once, then go to **System Settings → Privacy & Security**, scroll to the message about U1 Ai and choose **Open Anyway**. After that it opens normally. Each release build is opened and checked on a Mac in CI before it is published (`scripts/smoke-mac-app.sh`).
 
@@ -136,7 +138,7 @@ npm ci
 - **Zero-Secret Exports** — Portable `.u1brain.json` exports, forensic bundles, and release notifications automatically strip API keys, tokens, and credentials.
 - **Vulnerability Disclosure** — See [SECURITY.md](SECURITY.md) and `public/.well-known/security.txt`.
 
-Model availability and capabilities depend on your configured provider, installed models, and hardware. Cloud providers process requests sent to them under their own terms.
+U1 is free-first: paid models require a separately enabled personal provider account and are never an automatic fallback. The skill catalog and Trend Radar live in the app; external services and executable tools still require authorization. Model availability and capabilities depend on your configured provider, installed models, and hardware. Cloud providers process requests sent to them under their own terms.
 
 ---
 
@@ -151,3 +153,9 @@ npm run verify        # typecheck + production build + full test suite + npm aud
 **Architecture:** React 19 + Vite 6 + TypeScript (`src/`), Express 5 + `node:sqlite` (`server/`), shared contracts (`shared/`), and macOS Electron shell (`electron/`).
 
 Found a bug or have a feature idea? [Open an issue](https://github.com/U1-AU/U1-AI/issues).
+
+---
+
+## U1-AU Business & IT
+
+U1 AI is an independent Australian software project. The midnight navy, silver and electric-cyan identity is shared across project updates and business communications. See the [brand assets and usage guide](docs/branding/README.md).
