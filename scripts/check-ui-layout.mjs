@@ -125,7 +125,13 @@ try {
   assert.ok(await page.getByRole('button', {name:'Send', exact:true}).isDisabled(), 'General chat must not submit without a model');
   await composer.fill('Create a science bot that reviews published research');
   await composer.press('Enter');
+  const proposal=page.getByRole('region',{name:'Bot proposal'}).last();
+  await proposal.getByText('Proposed · awaiting approval').waitFor();
+  const beforeBot=await (await fetch(`${base}/api/state`,{headers})).json();
+  await proposal.getByRole('button',{name:'Approve & create',exact:true}).click();
   await page.getByText(/Saved to Bots/).first().waitFor({state:'visible', timeout: 20000});
+  const afterBot=await (await fetch(`${base}/api/state`,{headers})).json();
+  assert.equal(afterBot.extras.bots.length,beforeBot.extras.bots.length+1,'Bot is saved only after explicit approval');
   console.log('Offline bot saved via chat');
   const addToBriefing=page.getByRole('button',{name:'Add to briefing',exact:true});
   await addToBriefing.first().waitFor({state:'visible'});
@@ -244,6 +250,9 @@ try {
   const webComposer=web.getByRole('textbox',{name:'Message U1 AI'});
   await webComposer.fill('Create a trading bot that researches Lucid funded evaluation rules');
   await webComposer.press('Enter');
+  const tradingProposal=web.getByRole('region',{name:'Bot proposal'}).last();
+  await tradingProposal.getByText(/Research and paper trading only/).waitFor();
+  await tradingProposal.getByRole('button',{name:'Approve & create',exact:true}).click();
   await web.getByText(/Saved to Bots/).first().waitFor({state:'visible',timeout:20000});
   await web.getByRole('button',{name:'Plugins',exact:true}).first().click();
   await web.getByRole('tab',{name:/Bots/}).click();

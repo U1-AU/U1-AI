@@ -97,7 +97,7 @@ test('standalone Mac checks the exact processor asset and provenance without sta
   assert.equal(prepared, false);
 });
 
-test('a direct offline bot request creates exactly one saved bot and returns a complete chat response with no model call', async (t) => {
+test('a direct bot request proposes before any creation and explicit approval saves one bot without a model call', async (t) => {
   const { chatRoutes } = await import('../server/routes/chat.js');
   const { store } = await import('../server/store.js');
   const { EventEmitter } = await import('node:events');
@@ -117,8 +117,41 @@ test('a direct offline bot request creates exactly one saved bot and returns a c
   const events = chunks.map(line => JSON.parse(line.slice(6)));
   const done = events.find(event => event.type === 'done');
   assert.equal(done.message.streaming, false);
-  assert.match(done.message.content, /Saved to Bots/);
-  assert.equal(store.getExtras().bots.length, before + 1);
-  assert.ok(store.getExtras().bots.some(bot => bot.id === done.createdBot.id));
+  assert.match(done.message.content, /No bot has been created/);
+  assert.equal(done.message.botProposal.status, 'pending');
+  assert.equal(store.getExtras().bots.length, before);
+  assert.equal(store.getConversation(done.conversation.id)?.messages.at(-1)?.botProposal?.status, 'pending');
   assert.deepEqual(calls, []);
+  const decide = (decision: 'create' | 'dismiss') => new Promise<any>((resolve,reject)=>{
+    const req = {method:'POST',url:`/api/chat/${done.conversation.id}/bot-proposals/${done.message.id}`,headers:{},body:{decision,research:false}};
+    const res = Object.assign(new EventEmitter(), {status(code:number){return this;},json(data:any){resolve(data);}});
+    chatRoutes(req as never,res as never,reject);
+  });
+  const decisions = await Promise.all([decide('create'),decide('create')]);
+  const approved = decisions.find(result => result.bot);
+  assert.ok(approved);
+  assert.equal(approved.conversation.messages.at(-1).botProposal.status, 'created');
+  assert.equal(store.getExtras().bots.length,before + 1);
+  assert.ok(store.getExtras().bots.some(bot => bot.id===approved.bot.id));
+  const duplicate = await decide('create');
+  assert.equal(duplicate.bot.id,approved.bot.id);
+  assert.equal(store.getExtras().bots.length,before+1);
+  assert.deepEqual(calls,[]);
+  const otherChunks: string[] = [];
+  await new Promise<void>((resolve,reject)=>{
+    const req={method:'POST',url:'/api/chat/stream',headers:{},body:{content:'Can you trade autonomously?',mode:'chat',webResearch:false}};
+    const res=Object.assign(new EventEmitter(),{setHeader(){},write(data:string){otherChunks.push(data);},end(){resolve();}});
+    chatRoutes(req as never,res as never,reject);
+  });
+  const other=otherChunks.map(chunk=>JSON.parse(chunk.slice(6))).find(event=>event.type==='done');
+  assert.equal(other.message.botProposal.domain,'trading');
+  const rejectProposal = (decision:'create'|'dismiss') => new Promise<any>((resolve,reject)=>{
+    const req={method:'POST',url:`/api/chat/${other.conversation.id}/bot-proposals/${other.message.id}`,headers:{},body:{decision,research:false}};
+    const res=Object.assign(new EventEmitter(),{status(){return this;},json(data:any){resolve(data);}});
+    chatRoutes(req as never,res as never,reject);
+  });
+  assert.equal((await rejectProposal('dismiss')).conversation.messages.at(-1).botProposal.status,'dismissed');
+  assert.equal((await rejectProposal('create')).conversation.messages.at(-1).botProposal.status,'dismissed');
+  assert.equal(store.getExtras().bots.length,before+1);
+  assert.deepEqual(calls,[]);
 });

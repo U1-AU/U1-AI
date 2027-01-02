@@ -58,7 +58,7 @@
     </td>
     <td valign="top">
       <h3>🤖 Bots you describe</h3>
-      Type <i>"build a bot to…"</i> and U1 AI researches the job, designs the bot with safety limits and saves it, ready to launch.
+      Type <i>"build a bot to…"</i> (or ask about ongoing work) and U1 AI shows a proposal first. Approve to create a reviewed native bot; public specialty research is optional and requires explicit permission. No schedule or execution starts automatically.
     </td>
   </tr>
   <tr>

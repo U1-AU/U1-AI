@@ -29,6 +29,7 @@ import { decideAutoSwitch, summarizeBrainLearning } from '../autoSwitch.js';
 import { NO_PICTURE_MAKER, pickPictureMaker, wantsPicture, WEBSITE_BRIEF, wantsWebsite, websiteFolderName } from '../everydayIntent.js';
 import { imageMakers } from '../images.js';
 import { buildCustomBotFromPrompt, detectBotCreationIntent } from '../botBuilder.js';
+import { botDomain, BOT_DOMAINS } from '../../shared/botDomains.js';
 import { listInstalledModels } from '../providers.js';
 import type { TurnReservation } from '../turns.js';
 
@@ -160,7 +161,7 @@ router.post('/api/chat/stream', async (req: Request, res: Response) => {
   const last = conv?.messages.at(-1);
   if (
     parsed.data.retry &&
-    (last?.role !== 'assistant' || conv?.messages.at(-2)?.role !== 'user' || last.toolCalls?.length)
+    (last?.role !== 'assistant' || conv?.messages.at(-2)?.role !== 'user' || last.toolCalls?.length || last.botProposal)
   ) {
     res.status(409).json({ error: 'Only the latest answer can be retried, before any tools have run.' });
     return;
@@ -219,7 +220,8 @@ async function prepareChat(
   }
 
   const { askModel: askedModel } = parsed.data;
-  const createBot = !askedModel && !parsed.data.image && !parsed.data.retry && detectBotCreationIntent(parsed.data.content).isBotRequest;
+  const botIntent = detectBotCreationIntent(parsed.data.content);
+  const createBot = !askedModel && !parsed.data.image && !parsed.data.retry && !parsed.data.attachments?.length && botIntent.isBotRequest;
   let image = parsed.data.image;
   // "Make me a website for ..." with no project folder gets its own new folder, so the coding agent can build it.
   let websiteNote: string | undefined;
@@ -318,30 +320,25 @@ async function prepareChat(
     const isCurrent = () => store.getConversation(conversation.id) === conversation;
     const deliver = emit;
     emit = event => { if (isCurrent()) deliver(event); };
-    // Create once, inside the cancellable turn. Never send the private goal to a second model or search.
+    // Intent is only a proposal. No creation, model call or research before approval.
     if (createBot) {
-      let createdBot;
-      try {
-        signal.throwIfAborted();
-        const built = await buildCustomBotFromPrompt({
-          prompt: parsed.data.content,
-          blockOutside: Boolean(store.getSettings().blockOutside || isLocalOnly(conversation) || parsed.data.webResearch === false),
-          preferredModel: conversation.model,
-        });
-        signal.throwIfAborted();
-        if (!isCurrent()) return;
-        store.saveExtra('bots', built.bot);
-        createdBot = built.bot;
-        assistantMessage.content = built.summary + '\n\nOpen **Bots** to chat with it or review its schedule.';
-        if (built.sources.length) assistantMessage.sources = built.sources;
-      } catch (error) {
-        if (signal.aborted) assistantMessage.interrupted = 'stopped';
-        else assistantMessage.error = error instanceof Error ? error.message : 'Could not create the bot.';
+      if (!isCurrent()) return;
+      if (signal.aborted) {
+        assistantMessage.interrupted = 'stopped';
+        assistantMessage.streaming = false;
+        conversation.updatedAt = Date.now();
+        store.saveConversation(conversation);
+        emit({ type: 'done', message: assistantMessage, conversation });
+        return;
       }
+      const goal = botIntent.goal.slice(0, 2500);
+      const domain = botDomain(goal);
+      assistantMessage.botProposal = { goal, domain, model: conversation.model, webAllowed: parsed.data.webResearch === true && !store.getSettings().blockOutside && !isLocalOnly(conversation), status: 'pending' };
+      assistantMessage.content = `A ${BOT_DOMAINS[domain].label.toLowerCase()} bot could help with this. Review the proposal below. No bot has been created or started.`;
       assistantMessage.streaming = false;
       conversation.updatedAt = Date.now();
-      if (isCurrent()) store.saveConversation(conversation);
-      emit({ type: 'done', message: assistantMessage, conversation, createdBot });
+      store.saveConversation(conversation);
+      emit({ type: 'done', message: assistantMessage, conversation });
       return;
     }
     if (pictureNote) {
@@ -369,6 +366,59 @@ async function prepareChat(
   }, { type: 'snapshot', conversation });
   await streamTurn(res, conversation.id, { type: 'snapshot', conversation });
 }
+
+const botDecisionSchema = z.object({ decision: z.enum(['create', 'dismiss']), research: z.boolean().optional() }).strict();
+
+router.post('/api/chat/:convId/bot-proposals/:msgId', async (req, res) => {
+  const parsed = botDecisionSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: 'Choose whether to create or dismiss the bot.' });
+  const conversation = store.getConversation(req.params.convId);
+  const message = conversation?.messages.find(m => m.id === req.params.msgId && m.role === 'assistant');
+  const proposal = message?.botProposal;
+  if (!conversation || !message || !proposal) return res.status(404).json({ error: 'Bot proposal not found.' });
+  if (turns.has(conversation.id)) return res.status(409).json({ error: 'Wait for the current work to finish.' });
+  if (proposal.status !== 'pending') {
+    const bot = proposal.botId ? store.getExtras().bots.find(item => item.id === proposal.botId) : undefined;
+    return res.json({ conversation, bot });
+  }
+  if (parsed.data.decision === 'dismiss') {
+    message.botProposal = { ...proposal, status: 'dismissed' };
+    message.content = 'Bot proposal dismissed. Nothing was created or started.';
+    conversation.updatedAt = Date.now();
+    store.saveConversation(conversation);
+    return res.json({ conversation });
+  }
+  // Use a stable ID tied to the stored proposal. A crash after saving the bot
+  // but before saving the chat can be retried without making a second bot.
+  const botId = 'proposal-' + crypto.createHash('sha256').update(JSON.stringify([conversation.id, message.id])).digest('hex');
+  const lease = turns.reserve(conversation.id, proposal.model);
+  try {
+    let bot = store.getExtras().bots.find(item => item.id === botId);
+    let summary = 'Already saved to Bots. No background work started.';
+    let sources: ChatMessage['sources'];
+    if (!bot) {
+      const currentSettings = store.getSettings();
+      const webAllowed = parsed.data.research === true && proposal.webAllowed === true && currentSettings.webResearchEnabled === true && !currentSettings.blockOutside && !isLocalOnly(conversation);
+      const built = await buildCustomBotFromPrompt({ prompt: proposal.goal, blockOutside: !webAllowed, preferredModel: proposal.model });
+      lease.signal.throwIfAborted();
+      if (store.getConversation(conversation.id) !== conversation || message.botProposal !== proposal) return res.status(409).json({error:'This proposal changed. No bot was created.'});
+      bot = { ...built.bot, id: botId };
+      summary = built.summary;
+      sources = built.sources;
+      store.saveExtra('bots', bot);
+    }
+    lease.signal.throwIfAborted();
+    if (store.getConversation(conversation.id) !== conversation || message.botProposal !== proposal) return res.status(409).json({error:'This proposal is no longer current.'});
+    message.botProposal = { ...proposal, status: 'created', botId };
+    message.content = summary + '\n\nOpen **Bots** to review its instructions or chat.';
+    if (sources?.length) message.sources = sources;
+    conversation.updatedAt = Date.now();
+    store.saveConversation(conversation);
+    res.json({ conversation, bot });
+  } catch (error) {
+    res.status(409).json({error: lease.signal.aborted ? 'Bot creation was stopped.' : error instanceof Error ? error.message : 'Could not create the bot.'});
+  } finally { lease.release(); }
+});
 
 function versionOf(message: ChatMessage): MessageVersion {
   const { content, thinking, thinkingDurationMs, sources, metrics, error, interrupted, image, images } = message;

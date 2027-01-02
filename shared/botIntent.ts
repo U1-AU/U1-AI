@@ -3,12 +3,13 @@ export interface BotCreationIntent {
   goal: string;
 }
 
-// Only a direct request to create something triggers a side effect, never a how-to question,
-// quoted example, or a request to review a bot that already exists.
+// Recognise direct bot-building and ongoing-work requests for a proposal only.
+// Detection never grants permission to create or run a bot.
 const BOT_INTENT_PATTERNS: RegExp[] = [
   /^(?:(?:please|hey)\s+|(?:can|could|would)\s+you\s+|(?:i\s+(?:want|need)\s+you\s+to)\s+)*(?:build|create|make|design|spin up|set up|generate)\s+(?:me\s+)?(?:(?:a|an|new|custom|autonomous|ai)\s+)*(?:bot|agent|assistant)\s+(?:to|that|for|which)\s+([\s\S]+)/i,
   /^(?:(?:please|hey)\s+|(?:can|could|would)\s+you\s+|(?:i\s+(?:want|need)\s+you\s+to)\s+)*(?:build|create|make|design|set up|generate)\s+(?:me\s+)?(?:a|an|new)\s+(.+?)\s+(?:bot|agent|assistant)\s*([\s\S]*)$/i,
   /^new\s+(?:bot|agent|assistant)\s*:\s*([\s\S]+)/i,
+  /^(?:(?:please|hey)\s+|(?:can|could|would)\s+you\s+|(?:i\s+(?:want|need)\s+you\s+to)\s+)*(?=.{3,2500}$)((?:(?:autonomously\s+)?(?:trade|trading)\b[^.!?]*(?:autonomously|automatically|on my behalf|for me|without me)|(?:autonomously|automatically)\s+trade\b[^.!?]*|(?:monitor|track|watch|research|check|keep an eye on)\b[^.!?]*(?:every\s+(?:day|week|hour|morning|night)|daily|weekly|hourly|continuously|ongoing|automatically|and (?:alert|notify|report) me))[^.!?]*)[.!?]*$/i,
 ];
 
 export function detectBotCreationIntent(prompt: string): BotCreationIntent {

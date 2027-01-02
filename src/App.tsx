@@ -52,6 +52,7 @@ import type { StudySource } from './components/StudyPanel';
 import { Alerts, type AlertItem } from './components/Alerts';
 import { DropOverlay, type ToastItem } from './components/Overlays';
 import { isNewBriefing, stopEverything, useInbox } from './lib/useInbox';
+import { request } from './lib/local';
 import { useLibrary } from './lib/useLibrary';
 import { useImageMode } from './lib/useImageMode';
 import { useStickToBottom } from './lib/useStickToBottom';
@@ -791,7 +792,7 @@ export default function App() {
     // Auto picks the model on this computer that fits the message.
     let targetModel = approvedModel ?? askModel ?? activeModel;
     const approvedContext = { chat: activeConvId, project: approvalProject };
-    const localBotRequest = !retry && !image && !askModel && !given.length && studioView === 'chat' && detectBotCreationIntent(text).isBotRequest;
+    const localBotRequest = !retry && !image && !askModel && !given.length && detectBotCreationIntent(text).isBotRequest;
     if (!localBotRequest && !approvedModel && !retry && !image && !askModel && autoRouteEnabled && chatModels.filter((model) => !isOnline(model.name)).length > 1) {
       const decision = pickSmartModel({
         prompt: text,
@@ -924,7 +925,7 @@ export default function App() {
   const waits = queue.filter((item) => item.chat === activeConvId);
   const [first] = waits;
   // After Stop, a failure or a question to the person, the next message waits until the person sends it.
-  const free = !pendingModel && !streaming && !last?.streaming && !last?.interrupted && !last?.error && !last?.toolCalls?.some((call) => call.status === 'pending_approval');
+  const free = !pendingModel && !streaming && !last?.streaming && !last?.interrupted && !last?.error && last?.botProposal?.status !== 'pending' && !last?.toolCalls?.some((call) => call.status === 'pending_approval');
   const sendQueued = (item: Queued) => {
     setQueue((all) => all.filter((other) => other.key !== item.key));
     void handleSend(item.text, item.attachments, { image: item.image, research: item.research });
@@ -1028,6 +1029,13 @@ export default function App() {
   };
 
   const transcriptActions: TranscriptActions = {
+    botProposal: async (conversationId, messageId, decision, research = false) => {
+      const result = await request<{conversation: Conversation; bot?: import('../shared/types').Bot}>(`/api/chat/${encodeURIComponent(conversationId)}/bot-proposals/${encodeURIComponent(messageId)}`, 'POST', {decision, research});
+      setConversations(previous => previous.map(chat => chat.id === conversationId ? result.conversation : chat));
+      if (result.bot) library.setExtras(previous => ({...previous, bots: [result.bot!, ...previous.bots.filter(bot => bot.id !== result.bot!.id)]}));
+      void inbox.load();
+    },
+    openBots: () => openDock('bots'),
     openArtifact: (artifact) => handleOpenArtifact(artifact),
     feedback: async (msgId, feedback) => {
       if (!activeConvId) return;
@@ -1172,7 +1180,7 @@ export default function App() {
     setWokenWith('');
   }, []);
 
-  const voiceNeedsApproval = Boolean(lastMessage?.toolCalls?.some(call => call.status === 'pending_approval'));
+  const voiceNeedsApproval = Boolean(lastMessage?.botProposal?.status === 'pending' || lastMessage?.toolCalls?.some(call => call.status === 'pending_approval'));
   const voiceScope = useRef<string | null>(null);
   const beginVoice = () => {
     if (streaming || pendingModel || voiceNeedsApproval) { pushToast('Finish the current turn or review its approval first.', 'info'); return; }
@@ -1494,7 +1502,7 @@ export default function App() {
 
   return (
     <div
-      data-live={lastMessage?.toolCalls?.some((call) => call.status === 'pending_approval') ? 'waiting' : streaming ? 'answering' : hasActiveDownloads || tasks.some((task) => Boolean(task.running)) ? 'working' : 'idle'}
+      data-live={voiceNeedsApproval ? 'waiting' : streaming ? 'answering' : hasActiveDownloads || tasks.some((task) => Boolean(task.running)) ? 'working' : 'idle'}
       className="studio"
       onDragEnter={(e) => {
         if (!e.dataTransfer.types.includes('Files')) return;
@@ -1572,7 +1580,7 @@ export default function App() {
       <main inert={sidebarModal} data-view={page ? 'page' : homeOpen ? 'home' : studioView}>
         {buildNotice && <BuildNotice notice={buildNotice} ready={canReloadUI({
           turns: anyTurn, downloads: hasActiveDownloads, queued: queue.length > 0 || Boolean(nextSend),
-          approvals: Object.keys(pendingModels).length > 0 || resolvingIds.size > 0 || Boolean(lastMessage?.toolCalls?.some(call => call.status === 'pending_approval')), voice: voiceModalOpen || Boolean(speakingId),
+          approvals: Object.keys(pendingModels).length > 0 || resolvingIds.size > 0 || voiceNeedsApproval, voice: voiceModalOpen || Boolean(speakingId),
           taskRunning: tasks.some(task => Boolean(task.running)), temporary, compacting,
         })} />}
         {studioView === 'chat' && !homeOpen && !page && (
