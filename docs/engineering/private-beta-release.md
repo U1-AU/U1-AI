@@ -1,0 +1,16 @@
+# Private owner updates and beta admission
+
+## Owner only
+The installed owner app may use a separately configured fine-grained personal access token for **U1-AU/U1-AI**, with repository **Contents: Read** only (GitHub also grants necessary read-only metadata). The token should have a limited expiry and be revoked after any suspected compromise. The app never requests a classic token, discovers Git/CLI credentials, borrows briefing/diagnostic tokens, or copies a token into chats or backups. Credential presence is not proof of valid access or least-privilege scopes; the owner must verify the selected repository and permissions on GitHub. The Mac's Keychain-backed encrypted credential store is required to save it.
+
+The fixed release API retrieves metadata, authenticates the exact asset ID and forward commit comparison. GitHub's asset endpoint accepts application/octet-stream and may reply with a binary stream or redirect to a GitHub asset CDN. Authentication is sent only to the exact API repository routes; never to the CDN. Redirect URLs and upstream bodies must not enter logs or UI. The existing installer verification path checks release provenance, processor, unique uploaded asset, size, SHA-256, recognized DMG format and quarantine. These checks are not Apple notarization nor proof of source integrity against a compromised publisher account. A changed token or blocked connection cancels access; no fallback to ambient credentials. Without an owner token, the existing public release flow can work if the repository is public, but a private release requires authorization.
+
+Official reference: https://docs.github.com/en/rest/releases/assets and https://docs.github.com/en/rest/releases/releases .
+
+## Beta admission (planned, not deployed)
+1. Keep request intake separate from the private source repository. Do not put applicant identity, email, contact details or private reasons in public GitHub issues. Use a minimal private intake form/channel, disclose intended use and retention, allow voluntary submission.
+2. Owner reviews each request manually, then separately approves or declines access. Record minimum necessary identity and admission status in a private list. No approval merely because a request is received.
+3. Initially distribute a checksum-verified installer privately only after approval. Provide version/commit and SHA-256 via the same trusted channel. Beta testers do not receive the source repository, GitHub collaborator role, owner token or signing keys. Testers cannot use private GitHub updater unless separately authorized to read source; the owner-only updater is not the tester distribution mechanism.
+4. If self-service updates are needed later, add a separate artifact-only, authenticated storage gateway with revocable short-lived per-recipient downloads, scope to approved release and asset, rate limits and minimal audit. Service credentials remain server-side. No public installer URL or source read grant by default. Individual files already delivered cannot be retroactively recalled.
+
+Do not switch repository visibility until the owner updater and one complete private release download have been verified on a real installed Mac and the beta delivery/admin process is ready. No intake or artifact service has been deployed by this change.

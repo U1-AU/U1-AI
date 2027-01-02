@@ -1,3 +1,5 @@
+import { ownerReleaseRequest } from './ownerReleaseAuth.js';
+import { locateMacDmg } from './releaseDownload.js';
 import { checkRelease, installedRelease } from './releaseCheck.js';
 import { execFile, spawn } from 'node:child_process';
 import crypto from 'node:crypto';
@@ -202,7 +204,10 @@ export function check(): Promise<void> {
     if (local) {
       if (store.getSettings().blockOutside) throw new Error(BLOCKED_MESSAGE);
       releaseReport = undefined;
-      const release = await checkRelease(local);
+      const request=ownerReleaseRequest();
+      const release = await checkRelease(local,request);
+      // Only advertise a forward release if a matching DMG and ancestry can also be verified.
+      if(release.latest&&release.latest!==local.installed)await locateMacDmg(local,release.latest,request);
       const news = release.latest === local.installed ? [] : [`Mac release ${release.latest!.slice(0, 7)} differs from your build.`];
       releaseReport = { release, checkedAt: Date.now(), news, packages: [], missed: [], changes: [] };
       return;

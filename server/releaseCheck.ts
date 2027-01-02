@@ -23,7 +23,17 @@ export async function checkRelease(local: Release, request: typeof fetch = fetch
     headers: { Accept: 'application/vnd.github+json' }, redirect: 'error', signal: AbortSignal.timeout(12000),
   });
   if (!response.ok) throw new Error(`GitHub release check failed (HTTP ${response.status}).`);
-  const data = await response.json() as {
+  if (!response.body) throw new Error('GitHub release metadata was unavailable.');
+  const reader=response.body.getReader();
+  const pieces:Buffer[]=[];let size=0;
+  let parsed:unknown;
+  try {
+    for(;;){const part=await reader.read();if(part.done)break;size+=part.value.length;if(size>1_500_000)throw new Error();pieces.push(Buffer.from(part.value));}
+    parsed=JSON.parse(Buffer.concat(pieces).toString('utf8'));
+    if(!parsed||typeof parsed!=='object'||Array.isArray(parsed))throw new Error();
+  }catch{throw new Error('GitHub release metadata could not be verified.');}
+  finally{await reader.cancel().catch(()=>{});}
+  const data = parsed as {
     tag_name?: string; body?: string; draft?: boolean; prerelease?: boolean; assets?: { name: string; digest?: string; state?: string }[];
   };
   // A rolling tag is not necessarily what GitHub marks Latest, and ambiguous provenance is not a valid update.
