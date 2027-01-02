@@ -2,6 +2,7 @@ import { useEffect, useState, type ComponentProps } from 'react';
 import { motion } from 'framer-motion';
 import { ExternalLink, KeyRound, ShieldCheck, Wallet } from 'lucide-react';
 import type { CloudProvider, CloudProviderId, InstalledModel, Spending } from '../../shared/types';
+import { displayModelName } from '../../shared/models';
 import { noteFor } from '../../shared/modelNotes';
 import { money } from '../../shared/prices';
 import { api } from '../lib/api';
@@ -72,7 +73,7 @@ function Provider({ provider, index, models, blocked, onChange }: { provider: Cl
               {models.slice(0, 5).map((model) => (
                 <li key={model.name}>
                   <BrandIcon of={[model.name, model.label]} size={15} />
-                  <b>{model.label ?? model.name}</b>
+                  <b>{displayModelName(model)}</b>
                   {noteFor(model.name)?.about && <small>{noteFor(model.name)?.about}</small>}
                 </li>
               ))}

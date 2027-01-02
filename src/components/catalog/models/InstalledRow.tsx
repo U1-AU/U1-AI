@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ChevronDown, Copy, Power, RefreshCw } from 'lucide-react';
 import type { AppSettings, InstalledModel, ModelDetailsInfo } from '../../../../shared/types';
+import { displayModelName } from '../../../../shared/models';
 import { compressionWords, contextWords, licenceWords, supportsChat, tagsOfInstalled } from '../../../../shared/modelTags';
 import { api } from '../../../lib/api';
 import { formatBytes } from '../../../lib/utils';
@@ -142,9 +143,9 @@ export function InstalledRow({
     >
       <div className="cat-row-main">
         <button type="button" className="cat-row-open" aria-expanded={open} onClick={toggle}>
-          <LogoTile of={[model.name, model.family]} size="l" />
+          <LogoTile of={[model.name, model.label, model.family, model.cloud]} size="l" />
           <span className="cat-row-name">
-            <b>{model.name}</b>
+            <b title={model.name}>{displayModelName(model)}</b>
             <small className="cat-facts">
               {facts.length ? facts.map((fact) => <span key={fact}>{fact}</span>) : <span>{chats ? 'Available through the engine' : 'For search and retrieval'}</span>}
             </small>

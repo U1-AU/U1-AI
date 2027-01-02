@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { cloudProviderOf, runsOnline } from '../shared/models.js';
 import type { AssistantMode, InstalledModel, ModelPerformanceStat } from '../shared/types.js';
 
 export type AutoSwitchIntent = 'chat' | 'code';
@@ -221,7 +222,7 @@ export function decideAutoSwitch(opts: {
   currentModel: string;
   currentMode: AssistantMode;
   workspacePath?: string | null;
-  availableModels: Array<Pick<InstalledModel, 'name' | 'cloud'>>;
+  availableModels: Array<Pick<InstalledModel, 'name' | 'cloud' | 'remote'>>;
   modelStats?: ModelPerformanceStat[];
   enabled?: boolean;
   explicitModelOverride?: boolean;
@@ -269,7 +270,14 @@ export function decideAutoSwitch(opts: {
       const learn = computeAdaptiveLearningBonus(statsByModel.get(name.toLowerCase()), intent);
       return { base, learn, total: base + learn };
     };
+    // Auto can switch models within the same trust boundary, not from local inference to an online provider.
+    const scope = (model: Pick<InstalledModel, 'name' | 'cloud' | 'remote'>) => {
+      const cloud = model.cloud ?? cloudProviderOf(model.name);
+      return cloud ? `cloud:${cloud}` : model.remote || runsOnline(model.name) ? 'ollama-online' : 'local';
+    };
+    const currentScope = scope(opts.availableModels.find((model) => model.name === opts.currentModel) ?? { name: opts.currentModel });
     const candidates = opts.availableModels
+      .filter((model) => scope(model) === currentScope)
       .map((m) => ({ name: m.name, ...scoreOf(m.name) }))
       .filter((c) => c.base > 0)
       .sort((a, b) => b.total - a.total);

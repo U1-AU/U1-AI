@@ -13,22 +13,24 @@ interface Props {
 /** The company's own logo, at icon size, beside the thing it makes. */
 export function BrandIcon({ of, size = 18, fallback = null, className }: Props) {
   const slug = brandOf(...(Array.isArray(of) ? of : [of]));
-  const [svg, setSvg] = useState('');
+  const [loaded, setLoaded] = useState<{ slug: string; svg: string }>();
   useEffect(() => {
     let live = true;
-    setSvg('');
-    if (slug) void loadBrand(slug).then((text) => live && setSvg(text));
+    if (slug) void loadBrand(slug).then((svg) => {
+      if (live && svg) setLoaded({ slug, svg });
+    }).catch(() => { /* Retain the fallback if the asset cannot be loaded. */ });
     return () => { live = false; };
   }, [slug]);
   if (!slug) return <>{fallback}</>;
+  const svg = loaded?.slug === slug ? loaded.svg : '';
   return (
     <span
       className={['brand-icon', className].filter(Boolean).join(' ')}
       data-brand={slug}
       aria-hidden="true"
       style={{ width: size, height: size }}
-      // The files are this app's own, checked in under src/assets/brands.
-      dangerouslySetInnerHTML={{ __html: svg }}
-    />
+    >
+      {svg ? <span className="brand-icon-art" dangerouslySetInnerHTML={{ __html: svg }} /> : fallback}
+    </span>
   );
 }

@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { ArrowLeft, ExternalLink } from 'lucide-react';
+import { displayModelName } from '../../../../shared/models';
 import { Panel } from '../../../ui';
 
 export interface Draft {
@@ -74,7 +75,7 @@ export function Editor({
                 <option value="">The one in use</option>
                 {models.map((model) => (
                   <option key={model.name} value={model.name}>
-                    {model.label ?? model.name}
+                    {displayModelName(model)}
                   </option>
                 ))}
               </select>

@@ -6,7 +6,7 @@ import { BrandIcon } from './BrandIcon';
 import { U1Logo } from './U1Logo';
 import { ComputerCheck } from './ComputerCheck';
 import { searchesOnly, tagsOfInstalled } from '../../shared/modelTags';
-import { CLOUD, runsOnline } from '../../shared/models';
+import { CLOUD, runsOnline, displayModelName } from '../../shared/models';
 import { modelName, timeLeft, turnProgress } from '../../shared/progress';
 import type { AnalyticsReport, Conversation, InstalledModel, LocalTask, Spending, SystemTelemetry, TurnInfo } from '../../shared/types';
 import { api } from '../lib/api';
@@ -36,7 +36,7 @@ function bodiesOf(library: Library, turns: TurnInfo[], telemetry: SystemTelemetr
       const near = loaded.has(model.name) || model.loaded || working.has(model.name);
       return {
         id: model.name,
-        label: modelName(model.name),
+        label: displayModelName(model),
         detail: working.has(model.name) ? 'Working' : near ? 'In memory' : model.sizeBytes ? formatBytes(model.sizeBytes) : 'On this computer',
         ring: near ? 0 : 1,
         size: size(model.sizeBytes),
@@ -415,8 +415,8 @@ export function Home(p: HomeProps) {
                 {local.slice(0, 5).map((model) => (
                   <li key={model.name}>
                     <button type="button" onClick={() => p.onUseModel(model.name)}>
-                      <span className="home-model-logo"><BrandIcon of={[model.name, model.family]} size={16} fallback={<Boxes />} /></span>
-                      <b>{modelName(model.name)}</b>
+                      <span className="home-model-logo"><BrandIcon of={[model.name, model.label, model.family, model.cloud]} size={16} fallback={<Boxes />} /></span>
+                      <b>{displayModelName(model)}</b>
                       <small>{inMemory.has(model.name) ? <Badge tone="aqua" dot>In memory</Badge> : model.sizeBytes ? formatBytes(model.sizeBytes) : 'On this computer'}</small>
                     </button>
                   </li>

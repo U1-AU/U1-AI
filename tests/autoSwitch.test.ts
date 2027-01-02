@@ -131,3 +131,20 @@ test('discoverModels role=chatbot returns dedicated ChatGPT-style conversational
   assert.ok(res.items.some((m) => m.id === 'llama3.1:8b'));
   assert.ok(res.items.some((m) => m.id === 'mistral:7b'));
 });
+
+test('automatic model selection never crosses from a local model to an online model', () => {
+  const decision = decideAutoSwitch({
+    content: 'Build a React component and fix the bug', currentModel: 'gemma3:4b', currentMode: 'chat',
+    availableModels: [{ name: 'gemma3:4b' }, { name: 'claude-opus-5.6-cloud', remote: true }, { name: 'anthropic:claude-opus-5-6', cloud: 'anthropic' }],
+  });
+  assert.equal(decision.toModel, 'gemma3:4b');
+  assert.equal(decision.toMode, 'agent');
+});
+test('a manually chosen model stays pinned while the coding workspace can still open', () => {
+  const decision = decideAutoSwitch({
+    content: 'Build a React component and fix the bug', currentModel: 'gemma3:4b', currentMode: 'chat',
+    availableModels: [{ name: 'gemma3:4b' }, { name: 'qwen3-coder:14b' }], explicitModelOverride: true,
+  });
+  assert.equal(decision.toModel, 'gemma3:4b');
+  assert.equal(decision.toMode, 'agent');
+});

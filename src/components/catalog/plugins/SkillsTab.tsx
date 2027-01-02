@@ -1,13 +1,19 @@
 import { useState } from 'react';
-import { Download, Loader2, Pencil, Trash2, Wand2 } from 'lucide-react';
+import { BookOpen, Code2, Download, Globe, Loader2, Palette, Pencil, Sparkles, Trash2, Wand2 } from 'lucide-react';
 import type { Skill } from '../../../../shared/types';
 import type { FoundSkill } from '../../../../shared/connectors';
 import { ONLINE_SKILLS } from '../../../lib/starters';
-import { SUPERPOWERS } from '../../../lib/superpowers';
+import { SUPERPOWERS, type SuperpowerGroup } from '../../../lib/superpowers';
 import { Badge } from '../../../ui';
 import { Card, Grid, LogoTile, Note, Pills, SearchField, Section } from '../parts';
+import { CatalogInstructions } from './CatalogInstructions';
 
 type Matches = (...texts: string[]) => boolean;
+const GROUPS = {
+  everyday: { title: 'Everyday', Icon: BookOpen }, core: { title: 'Core workflow', Icon: Sparkles },
+  engineering: { title: 'Engineering', Icon: Code2 }, creative: { title: 'Creative', Icon: Palette }, research: { title: 'Research', Icon: Globe },
+} satisfies Record<SuperpowerGroup, { title: string; Icon: typeof BookOpen }>;
+function SkillMark({ group }: { group: SuperpowerGroup }) { const Icon = GROUPS[group].Icon; return <Icon />; }
 
 /** Skills: ways of working for one chat, kept here or downloaded from GitHub. */
 export function SkillsTab({
@@ -40,7 +46,7 @@ export function SkillsTab({
   const [link, setLink] = useState('');
   const onlineSkills = ONLINE_SKILLS.filter((skill) => matches(skill.name, skill.about, skill.by) && !skills.some((item) => item.name === skill.name));
   const mine = skills.filter((skill) => matches(skill.name, skill.description));
-  const builtIn = SUPERPOWERS.filter((skill) => matches(skill.label, skill.shortDesc));
+  const builtIn = SUPERPOWERS.filter((skill) => matches(skill.label, skill.shortDesc, GROUPS[skill.group].title));
   return (
     <>
       <Note>A skill is a way of working for one chat. Pick one here, or under Options in the message box.</Note>
@@ -76,9 +82,11 @@ export function SkillsTab({
                   key={skill.id}
                   index={index}
                   on
-                  logo={<LogoTile of={[skill.name]} size="l" fallback={<Wand2 />} />}
+                  logo={<LogoTile of={[skill.name, skill.plugin, skill.from?.pack]} size="l" fallback={<Wand2 />} />}
                   title={skill.name}
-                  by={(skill.plugin ?? skill.from?.pack) ? `From ${skill.plugin ?? skill.from!.pack}` : 'Yours'}
+                  by={(skill.plugin ?? skill.from?.pack) ? `From ${skill.plugin ?? skill.from!.pack}` : skill.from ? 'Imported from GitHub' : 'Yours'}
+                  badges={<><Badge>Chat skill</Badge><Badge>{skill.plugin ? 'Plugin' : skill.from ? 'Imported' : 'Local'}</Badge></>}
+                  more={<CatalogInstructions instructions={skill.instructions} />}
                   actions={
                     <>
                       <button type="button" className="btn" onClick={() => onUse(skill.id)}>
@@ -104,9 +112,11 @@ export function SkillsTab({
                 <Card
                   key={skill.id}
                   index={mine.length + index}
-                  logo={<LogoTile of={[skill.id, skill.label]} size="l" fallback={<Wand2 />} />}
+                  logo={<LogoTile of={[skill.id, skill.label]} size="l" fallback={<SkillMark group={skill.group} />} />}
                   title={skill.label}
                   by="Comes with U1"
+                  badges={<><Badge>{GROUPS[skill.group].title}</Badge><Badge>Built-in</Badge></>}
+                  more={<CatalogInstructions instructions={skill.instruction} />}
                   actions={
                     <button type="button" className="btn" onClick={() => onUse(skill.id)}>
                       Use
@@ -148,10 +158,10 @@ export function SkillsTab({
               <Card
                 key={skill.link}
                 index={index}
-                logo={<LogoTile of={[skill.name, skill.by]} size="l" fallback={<Wand2 />} />}
+                logo={<LogoTile of={[skill.name, skill.by, 'github']} size="l" fallback={<Wand2 />} />}
                 title={skill.name}
                 by={`By ${skill.by}`}
-                badges={<Badge>GitHub</Badge>}
+                badges={<><Badge>GitHub</Badge><Badge>Review before adding</Badge></>}
                 actions={
                   <button type="button" className="btn" disabled={Boolean(getting)} onClick={() => onDownload(skill.link, skill)}>
                     {getting === skill.link ? <Loader2 className="cat-spin" /> : <Download />}

@@ -233,7 +233,8 @@ router.post('/api/chat/stream', async (req: Request, res: Response) => {
       availableModels,
       modelStats: store.getModelStats(),
       enabled: true,
-      explicitModelOverride: Boolean(parsed.data.model && parsed.data.model !== settings.defaultModel && parsed.data.model !== conv.model),
+      // The approved selection is part of the request; no server-side silent model change.
+      explicitModelOverride: true,
       explicitModeOverride: Boolean(parsed.data.mode && parsed.data.mode === 'plan'),
     });
     conv.mode = autoSwitchDecision.toMode;

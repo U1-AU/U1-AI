@@ -542,7 +542,11 @@ input[role='switch']:active::after { width: 20px; }
 
 /* ---------- Company logos beside their models, connectors and plugins */
 .brand-icon { display: inline-grid; place-items: center; flex: none; vertical-align: -0.2em; line-height: 0; }
-.brand-icon > svg { width: 100%; height: 100%; }
+.brand-icon > svg, .brand-icon-art, .brand-icon-art > svg { width: 100%; height: 100%; }
+.brand-icon-art { display: inline-grid; place-items: center; animation: brand-arrive 180ms ease-out both; }
+@keyframes brand-arrive { from { opacity: .35; transform: scale(.94); } to { opacity: 1; transform: scale(1); } }
+:root[data-reduced-motion='true'] .brand-icon-art { animation: none; }
+@media (prefers-reduced-motion: reduce) { .brand-icon-art { animation: none; } }
 .brand-tile {
   display: inline-grid;
   place-items: center;

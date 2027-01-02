@@ -39,11 +39,17 @@ export function isNearby(address = ''): boolean {
   const ip = address.replace(/^::ffff:/, '');
   return /^(10|127)\.|^192\.168\.|^169\.254\.|^172\.(1[6-9]|2\d|3[01])\./.test(ip);
 }
-const localIps = () =>
-  Object.values(os.networkInterfaces())
-    .flat()
-    .filter((item) => item && item.family === 'IPv4' && !item.internal && isNearby(item.address))
-    .map((item) => item!.address);
+const localIps = (): string[] => {
+  try {
+    return Object.values(os.networkInterfaces())
+      .flat()
+      .filter((item) => item && item.family === 'IPv4' && !item.internal && isNearby(item.address))
+      .map((item) => item!.address);
+  } catch {
+    // An unreadable interface list must not make the companion crash or admit an unknown host.
+    return [];
+  }
+};
 const bonjour = () => {
   const name = os.hostname().toLowerCase();
   return /^[a-z0-9-]+\.local$/.test(name) ? name : undefined;

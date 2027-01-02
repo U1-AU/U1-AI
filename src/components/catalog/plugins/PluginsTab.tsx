@@ -5,6 +5,7 @@ import { MORE_PLUGINS } from '../../../lib/more';
 import { Badge } from '../../../ui';
 import { InstalledPlugins, type RunPlugin } from '../../InstalledPlugins';
 import { Card, Grid, LogoTile, Note, Section } from '../parts';
+import { CatalogInstructions } from './CatalogInstructions';
 
 type Matches = (...texts: string[]) => boolean;
 
@@ -60,6 +61,8 @@ export function PluginsTab({
               logo={<LogoTile of={[plugin.name]} size="l" fallback={<KindIcon kind={plugin.category} />} />}
               title={plugin.name}
               by={plugin.builtin ? 'Comes with U1' : 'Yours'}
+              badges={<><Badge>{sentence(plugin.category)}</Badge><Badge tone={plugin.enabled ? 'aqua' : 'neutral'}>{plugin.enabled ? 'On for every chat' : 'Off'}</Badge></>}
+              more={<CatalogInstructions instructions={plugin.instruction} />}
               side={<input type="checkbox" role="switch" aria-label={`Use ${plugin.name}`} checked={plugin.enabled} onChange={() => onToggle(plugin)} />}
               actions={
                 !plugin.builtin && (
@@ -83,7 +86,8 @@ export function PluginsTab({
                 index={index}
                 logo={<LogoTile of={[plugin.name]} size="l" fallback={<KindIcon kind={plugin.category} />} />}
                 title={plugin.name}
-                badges={plugin.category && <Badge>{sentence(plugin.category)}</Badge>}
+                badges={<><Badge>{sentence(plugin.category)}</Badge><Badge>Every chat when added</Badge></>}
+                more={<CatalogInstructions instructions={plugin.instruction} />}
                 actions={
                   <button type="button" className="btn" onClick={() => onAdd(plugin)}>
                     <Plus /> Add

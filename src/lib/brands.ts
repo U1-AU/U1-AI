@@ -209,7 +209,11 @@ export function loadBrand(slug: string): Promise<string> {
   if (!loader) return Promise.resolve('');
   let svg = cache.get(slug);
   if (!svg) {
-    svg = loader();
+    svg = loader().catch((error: unknown) => {
+      // Do not permanently cache a failed lazy import.
+      cache.delete(slug);
+      throw error;
+    });
     cache.set(slug, svg);
   }
   return svg.then((text) => {
