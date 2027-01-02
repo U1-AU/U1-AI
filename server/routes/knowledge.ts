@@ -7,6 +7,7 @@ import type {
 } from '../../shared/types.js';
 import { sharedChats } from '../limits.js';
 import { store } from '../store.js';
+import { KNOWLEDGE_CAPACITY_ERROR, KNOWLEDGE_DOCUMENT_LIMIT } from '../knowledgeRetrieval.js';
 import {
     streamProviderChat
 } from '../providers.js';
@@ -92,7 +93,9 @@ router.post('/api/knowledge', (req, res) => {
     res.status(400).json({ error: 'Document title and content (10+ chars) are required' });
     return;
   }
+  if (store.getKnowledgeDocs().length >= KNOWLEDGE_DOCUMENT_LIMIT) return void res.status(409).json({ error: KNOWLEDGE_CAPACITY_ERROR });
   const content = parsed.data.content.trim();
+  if (content.length < 10 || !parsed.data.title.trim()) return void res.status(400).json({ error: 'Document title and content (10+ chars) are required' });
   const doc = store.addKnowledgeDoc({
     id: crypto.randomUUID(),
     title: parsed.data.title.trim(),
@@ -134,6 +137,7 @@ router.post('/api/knowledge/upload-file', (req, res) => {
     res.status(400).json({ error: 'Valid filename and file contents required' });
     return;
   }
+  if (store.getKnowledgeDocs().length >= KNOWLEDGE_DOCUMENT_LIMIT) return void res.status(409).json({ error: KNOWLEDGE_CAPACITY_ERROR });
   try {
     const content = extractDocumentText(parsed.data.filename, parsed.data.base64);
     const doc = store.addKnowledgeDoc({

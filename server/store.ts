@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { ChatDatabase, type ChatRecord } from './chats.js';
 import { applyRestore } from './restore.js';
 import { writePrivate } from './secrets.js';
+import { KNOWLEDGE_DOCUMENT_LIMIT, KNOWLEDGE_CAPACITY_ERROR, searchKnowledge, type KnowledgeHit } from './knowledgeRetrieval.js';
 import type {
   AppSettings,
   AuditEntry,
@@ -65,6 +66,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
   commandSandbox: true,
   blockOutside: false,
   allowPaidModels: false,
+  openRouterEnabled: false,
+  openRouterAllowedModels: [],
   monthlyLimit: 0,
   dailyLimit: 0,
   accent: 'aurora',
@@ -803,10 +806,9 @@ class LocalStore {
   }
 
   addKnowledgeDoc(doc: KnowledgeDoc): KnowledgeDoc {
+    if (this.state.knowledgeDocs.length >= KNOWLEDGE_DOCUMENT_LIMIT) throw new Error(KNOWLEDGE_CAPACITY_ERROR);
+    if (this.state.knowledgeDocs.some(item => item.id === doc.id)) throw new Error('A document with this ID already exists.');
     this.state.knowledgeDocs.unshift(doc);
-    if (this.state.knowledgeDocs.length > 30) {
-      this.state.knowledgeDocs = this.state.knowledgeDocs.slice(0, 30);
-    }
     this.persist();
     return doc;
   }
@@ -819,34 +821,8 @@ class LocalStore {
     return changed;
   }
 
-  searchKnowledgeChunks(query: string, maxChunks = 3): Array<{ title: string; snippet: string; score: number }> {
-    if (!this.state.knowledgeDocs.length || !query.trim()) return [];
-    const tokens = query
-      .toLowerCase()
-      .replace(/[^a-z0-9\s]/g, ' ')
-      .split(/\s+/)
-      .filter((t) => t.length >= 3);
-    if (tokens.length === 0) return [];
-    const scored: Array<{ title: string; snippet: string; score: number }> = [];
-    for (const doc of this.state.knowledgeDocs) {
-      const titleLow = doc.title.toLowerCase();
-      // Split into ~750-char overlapping chunks
-      const step = 650;
-      const chunkLen = 820;
-      for (let i = 0; i < Math.min(doc.content.length, 40_000); i += step) {
-        const snippet = doc.content.slice(i, i + chunkLen).trim();
-        if (!snippet) continue;
-        const low = snippet.toLowerCase();
-        let score = 0;
-        for (const tok of tokens) {
-          if (titleLow.includes(tok)) score += 2;
-          if (low.includes(tok)) score += 1;
-        }
-        if (score > 0) scored.push({ title: doc.title, snippet, score });
-      }
-    }
-    scored.sort((a, b) => b.score - a.score);
-    return scored.slice(0, maxChunks);
+  searchKnowledgeChunks(query: string, maxChunks = 3): KnowledgeHit[] {
+    return searchKnowledge(this.state.knowledgeDocs, query, maxChunks);
   }
 
   getProjectRoot(): string {

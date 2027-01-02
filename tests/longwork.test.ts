@@ -64,6 +64,12 @@ test('the inbox shows what waits, what finished and what failed', () => {
   assert.deepEqual(inbox.results.map((item) => [item.title, item.about, item.failed]).sort(), [['Nightly', 'The model is gone.', true], ['built', 'Done All tests pass.', false]]);
   assert.equal(inbox.next[0].title, 'Nightly');
   assert.deepEqual(readInbox([], ['waits']).needs, []);
+  store.saveConversation(chat('interrupted-inbox', { messages: [{ id: '4', role: 'assistant', content: 'Partial response', createdAt: now, interrupted: 'restart', toolCalls: call('completed') }] as never }));
+  const interrupted = readInbox([], []).results.find(item => item.title === 'interrupted-inbox');
+  assert.equal(interrupted?.failed, true);
+  assert.match(interrupted?.about ?? '', /interrupted/);
+  store.saveConversation(chat('stopped-inbox', { messages: [{ id: '5', role: 'assistant', content: 'Stopped voluntarily', createdAt: now, interrupted: 'stopped', toolCalls: call('completed') }] as never }));
+  assert.equal(readInbox([], []).results.some(item => item.title === 'stopped-inbox'), false, 'A user-stopped turn is neither success nor failure');
 });
 
 test('the limit for a day stops cloud models, and starts again the next day', () => {

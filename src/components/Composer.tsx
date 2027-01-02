@@ -16,11 +16,16 @@ import { FileMenu, SLASH_COMMANDS, SlashMenu, type SlashItem } from './chat/Comp
 import { SkillBadge, ThermalNote, VisionNote } from './chat/ComposerNotes';
 import { MicButton, SendButtons } from './chat/SendControls';
 import { Starters } from './chat/Starters';
+import { GithubProjectPicker, useGithubProjectPicker } from './chat/GithubProjectPicker';
 import { useVoiceInput } from './chat/useVoiceInput';
 
 interface ComposerProps {
   /** Outside connections are blocked */
   offline?: boolean;
+  githubProjectBlocked?: boolean;
+  githubConversationId?: string;
+  onGithubAttach?: (path:string)=>Promise<void>;
+  onGithubLocalFolder?: ()=>void;
   /** Extra controls beside the attach button */
   leading?: ReactNode;
   /** The model, beside the microphone */
@@ -82,6 +87,7 @@ const SMALLER_MODEL = 'qwen3.5:4b';
 /** The message box: a large glass box whose prism edge lights while you type and stays live while U1 answers. */
 export function Composer({
   offline = false,
+  githubProjectBlocked = false, githubConversationId, onGithubAttach, onGithubLocalFolder,
   onSend,
   onStop,
   streaming,
@@ -128,6 +134,7 @@ export function Composer({
       /* draft remains in memory */
     }
   }, [text, draftKey]);
+  const githubPicker = useGithubProjectPicker({text,conversationId:githubConversationId,blocked:offline||githubProjectBlocked,enabled:Boolean(onGithubAttach&&onGithubLocalFolder&&!streaming&&!disabled&&!imageMode?.on)});
   const [attachments, setAttachments] = useState<AttachmentItem[]>([]);
   const localAction = allowLocalActions && (Boolean(imageMode?.request) || (!imageMode?.on && (asksForImage(text.trim()) || (!attachments.length && (Boolean(parseRelativeReminder(text.trim())) || detectBotCreationIntent(text.trim()).isBotRequest)))));
   const sendBlocked = Boolean(disabled || (modelUnavailable && !localAction));
@@ -251,6 +258,7 @@ export function Composer({
 
   const handleKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.nativeEvent.isComposing) return;
+    if (githubPicker.key(e.key,e.shiftKey)) {e.preventDefault();return;}
     const picks = e.key === 'Tab' ? !e.shiftKey : e.key === 'Enter' && !e.shiftKey;
     if (showSlash && slashItems.length > 0) {
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
@@ -309,6 +317,7 @@ export function Composer({
     <div className="compose chat-compose" data-compact={compact || undefined} data-welcome={welcome || undefined}>
       <div className="chat-compose-col">
         <div className="chat-compose-pops">
+          {onGithubAttach&&onGithubLocalFolder&&<GithubProjectPicker picker={githubPicker} conversationId={githubConversationId} onAttach={onGithubAttach} onOpenLocal={onGithubLocalFolder}/>}
           <SlashMenu items={showSlash ? slashItems : []} index={slashIdx} onPick={(item) => pickCommand(item.cmd, '', item.skill)} />
           <FileMenu files={fileItems} index={fileIdx} onPick={pickFile} />
         </div>

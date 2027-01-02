@@ -76,7 +76,7 @@ async function company(t: { after: (fn: () => void) => void }) {
 
 async function run(root: string, url: string, code: string) {
   const script = `
-    const { connectProvider, disconnectProvider, listCloudModels, listProviders } = await import('./server/cloud.ts');
+    const { connectProvider, disconnectProvider, listCloudModels, listProviders, openRouterCatalog } = await import('./server/cloud.ts');
     const { streamProviderChat } = await import('./server/providers.ts');
     const { store } = await import('./server/store.ts');
     const say = async (model, messages, effort = 'max') => {
@@ -204,20 +204,21 @@ test('Gemini and OpenRouter answer, use tools and say what they cost', async (t)
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const { url, received } = await compatible(t);
 
-  const { wrong, models } = await run(root, url, `
+  const { wrong, models, catalog } = await run(root, url, `
     const wrong = [];
     for (const id of ['google', 'openrouter']) {
       try { await connectProvider(id, 'wrong-0123456789abcdefgh') } catch (e) { wrong.push(e.message) }
       await connectProvider(id, '${KEY}');
     }
-    return { wrong, models: await listCloudModels() };`);
+    store.updateSettings({openRouterEnabled:true,openRouterAllowedModels:['openrouter:e/free:free','openrouter:b/new','openrouter:f/unknown','openrouter:a/old']});
+    return { wrong, models: await listCloudModels(),catalog:await openRouterCatalog() };`);
   assert.equal(wrong.length, 2);
   for (const message of wrong) assert.match(message, /did not accept the key/);
-  assert.deepEqual(models.map((model: any) => model.name), ['google:gemini-4-argon', 'google:gemini-3.5-flash', 'openrouter:e/free:free', 'openrouter:b/new', 'openrouter:f/unknown', 'openrouter:a/old']);
+  assert.deepEqual(models.map((model: any) => model.name), ['google:gemini-4-argon', 'google:gemini-3.5-flash', 'openrouter:e/free:free', 'openrouter:b/new', 'openrouter:a/old']);
   assert.equal(models[2].prices, undefined);
   assert.equal(models.find((m:any)=>m.name==="openrouter:e/free:free").usageCost,"free");
   assert.equal(models.find((m:any)=>m.name==="openrouter:b/new").usageCost,"paid");
-  assert.equal(models.find((m:any)=>m.name==="openrouter:f/unknown").usageCost,"unknown");
+  assert.equal(catalog.find((m:any)=>m.name==="openrouter:f/unknown").usageCost,"unknown");
 
   const ask = (model: string) => run(root, url, `
     store.updateSettings({ dailyLimit: 0.4 });
@@ -260,7 +261,7 @@ test('free-only policy hides and blocks paid and unknown models, with zero-price
  const result=await run(root,url,`
   await connectProvider('openrouter','${KEY}');
   await connectProvider('google','${KEY}');
-  store.updateSettings({allowPaidModels:false});
+  store.updateSettings({allowPaidModels:false,openRouterEnabled:true,openRouterAllowedModels:['openrouter:e/free:free']});
   const models=await listCloudModels();
   const errors=[];
   for(const model of ['google:gemini-4-argon','openrouter:b/new','openrouter:f/unknown','openrouter:missing:free','engine:cloud']) {
@@ -275,4 +276,35 @@ test('free-only policy hides and blocks paid and unknown models, with zero-price
  assert.equal(received[0].body.model,'e/free:free');
  assert.deepEqual(received[0].body.provider,{data_collection:'deny',max_price:{prompt:0,completion:0,image:0,request:0},allow_fallbacks:false});
  assert.equal(result.free.cost,0);
+});
+
+test('OpenRouter connection does not itself enable inference; allowlist gates manual and routed models',async t=>{
+ const root=mkdtempSync(join(tmpdir(),'u1-router-allowlist-'));
+ t.after(()=>rmSync(root,{recursive:true,force:true}));
+ const {url,received}=await compatible(t);
+ const outcome=await run(root,url,`
+  await connectProvider('openrouter','${KEY}');
+  store.updateSettings({allowPaidModels:false});
+  const before=await listCloudModels();
+  const error=async()=>{try{await say('openrouter:e/free:free',[{role:'user',content:'Do not send'}]);return 'unexpected success'}catch(e){return e.message}};
+  const off=await error();
+  store.updateSettings({openRouterEnabled:true});
+  const empty=await listCloudModels();const disabled=await error();
+  store.updateSettings({openRouterAllowedModels:['openrouter:e/free:free']});
+  const enabled=await listCloudModels();
+  store.updateSettings({allowPaidModels:true});
+  const free=await say('openrouter:e/free:free',[{role:'user',content:'Hi'}]);
+  store.updateSettings({openRouterEnabled:false});
+  const paused=await error();
+  return {before,off,empty,disabled,enabled,free,paused,providers:listProviders()};
+ `);
+ assert.deepEqual(outcome.before,[]);
+ assert.deepEqual(outcome.empty,[]);
+ assert.match(outcome.off,/OpenRouter.*disabled/i);
+ assert.match(outcome.disabled,/OpenRouter.*enable/i);
+ assert.deepEqual(outcome.enabled.map((m:any)=>m.name),['openrouter:e/free:free']);
+ assert.match(outcome.paused,/OpenRouter.*disabled/i);
+ assert.equal(received.length,1);
+ assert.deepEqual(received[0].body.provider,{data_collection:'deny',max_price:{prompt:0,completion:0,image:0,request:0},allow_fallbacks:false});
+ assert.equal(outcome.providers.find((p:any)=>p.id==='openrouter').keyEnding,'ghij');
 });

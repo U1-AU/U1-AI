@@ -6,6 +6,8 @@ import { BOT_DOMAINS, type BotDomain } from '../../../../shared/botDomains';
 import { botProfileCategory, BOT_JOB_TITLES } from '../../../../shared/botIdentity';
 import { BotProfileArt } from './BotProfileArt';
 import { CommunityRadar } from './CommunityRadar';
+import { BotPresetLibrary } from './BotPresetLibrary';
+import type { Draft } from './Editor';
 import { CatalogInstructions } from './CatalogInstructions';
 import { LucidEvaluation } from './LucidEvaluation';
 
@@ -51,6 +53,7 @@ export function BotsTab({
   matches,
   building,
   onBuild,
+  onReviewPreset,
   onChat,
   onSchedule,
   onChange,
@@ -60,6 +63,7 @@ export function BotsTab({
   matches: Matches;
   building: boolean;
   onBuild: (goal: string) => Promise<boolean>;
+  onReviewPreset: (draft: Draft) => void;
   onChat: (bot: Bot) => void;
   onSchedule: (bot: Bot) => void;
   onChange: (bot: Bot) => void;
@@ -91,6 +95,7 @@ export function BotsTab({
           {TEMPLATES.map(({domain, text,title}) => { const Icon = DOMAIN_ICONS[domain]; return <button key={text} type="button" className="btn quiet" disabled={building} onClick={() => setGoal(text)}><Icon size={16} /> {title||BOT_DOMAINS[domain].label}</button>; })}
         </div>
       </Section>
+      <BotPresetLibrary matches={matches} onReview={onReviewPreset} />
       {bots.length === 0 ? (
         <div className="cat-empty-hero">
           <Empty icon={BotIcon} title="No bots yet">

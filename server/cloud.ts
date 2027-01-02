@@ -42,7 +42,9 @@ export function listProviders(): CloudProvider[] {
 export async function connectProvider(id: CloudProviderId, key: string, maySave: () => boolean = () => true): Promise<void> {
   const models = await fetchModels(id, key);
   if (!maySave()) throw new Error("Connection cancelled.");
+  const previous=loadKeys()[id];
   saveKeys({ ...loadKeys(), [id]: key });
+  if(id==='openrouter'&&previous!==key)store.updateSettings({openRouterEnabled:false,openRouterAllowedModels:[]});
   lists.set(id, { at: Date.now(), models });
 }
 
@@ -51,6 +53,7 @@ export function disconnectProvider(id: CloudProviderId): void {
   delete next[id];
   saveKeys(next);
   lists.delete(id);
+  if(id==='openrouter')store.updateSettings({openRouterEnabled:false,openRouterAllowedModels:[]});
 }
 
 // ---------------------------------------------------------------- models
@@ -120,6 +123,7 @@ async function fetchModels(id: CloudProviderId, key: string): Promise<CloudModel
 async function modelsOf(id: CloudProviderId): Promise<CloudModel[]> {
   const key = loadKeys()[id];
   if (!key || store.getSettings().blockOutside) return [];
+  if (id==='openrouter' && !store.getSettings().openRouterEnabled) return [];
   const saved = lists.get(id);
   const refresh = async () => {
     try {
@@ -134,9 +138,34 @@ async function modelsOf(id: CloudProviderId): Promise<CloudModel[]> {
   return lists.get(id)?.models ?? [];
 }
 
-/** The models of every connected provider, newest first. Empty while outside connections are blocked. */
+function routerAllowed(model: InstalledModel, settings=store.getSettings()):boolean {
+  const id=model.name.slice('openrouter:'.length);
+  const freeVariant=id.endsWith(':free')||id==='openrouter/free';
+  const free=model.usageCost==='free'&&freeVariant;
+  return Boolean(settings.openRouterEnabled && settings.openRouterAllowedModels?.includes(model.name) &&
+    (free || (!freeVariant && settings.allowPaidModels===true && model.usageCost==='paid')));
+}
+function publicModels(models:CloudModel[]):InstalledModel[] {
+  return models.map(({maxOutput,thinking,prices,...model})=>model);
+}
+/** Separate read-only inventory for the model settings, including disabled models.
+ * Refresh only on the user's explicit action, even while inference is paused. */
+export async function openRouterCatalog(refresh=false):Promise<InstalledModel[]> {
+  const key=loadKeys().openrouter;
+  if(!key||store.getSettings().blockOutside)return [];
+  if(refresh){
+    const models=await fetchModels('openrouter',key);
+    if(loadKeys().openrouter!==key||store.getSettings().blockOutside)throw new Error('OpenRouter connection changed.');
+    lists.set('openrouter',{at:Date.now(),models});
+  }
+  return publicModels(lists.get('openrouter')?.models??[]);
+}
+/** Only individually allowed OpenRouter models appear in the picker and router. */
 export async function listCloudModels(): Promise<InstalledModel[]> {
-  return (await Promise.all(CLOUD_IDS.map(modelsOf))).flat().filter(model=>store.getSettings().allowPaidModels === true || model.cloud==='openrouter' && model.usageCost==='free').map(({ maxOutput, thinking, prices, ...model }) => model);
+  const models=(await Promise.all(CLOUD_IDS.map(modelsOf))).flat();
+  const settings=store.getSettings();
+  if(settings.blockOutside)return [];
+  return publicModels(models.filter(model=>model.cloud==='openrouter'?routerAllowed(model,settings):settings.allowPaidModels===true));
 }
 
 // ---------------------------------------------------------------- answers
@@ -415,10 +444,15 @@ export async function streamCloudChat(params: ChatParams): Promise<StreamTurnRes
   const id = params.model.slice(provider.length + 1);
   const key = loadKeys()[provider];
   if (!key) throw new Error(`Add your ${CLOUD[provider].company} key under Models, Cloud to use this model.`);
-  const freeOnly=store.getSettings().allowPaidModels!==true;
+  const initial=store.getSettings();
+  if(provider==='openrouter'&&!initial.openRouterEnabled)throw new Error('OpenRouter inference is disabled. Enable it in Models, OpenRouter.');
+  const freeOnly=initial.allowPaidModels!==true;
   if(freeOnly && provider!=='openrouter') throw new Error('Free-only mode: paid cloud providers are disabled.');
   const model = (await modelsOf(provider)).find((item) => item.name === params.model) ?? { name: params.model, sizeBytes: 0, modifiedAt: '' };
-  if(freeOnly && (model.usageCost!=='free' || !(id.endsWith(':free')||id==='openrouter/free'))) throw new Error('Free-only mode: choose a verified free OpenRouter model. Paid and unknown prices are blocked.');
+  const current=store.getSettings();
+  if(current.blockOutside||loadKeys()[provider]!==key)throw new Error('Provider connection is unavailable or changed.');
+  if(current.allowPaidModels!==true && (provider!=='openrouter'||model.usageCost!=='free'||!(id.endsWith(':free')||id==='openrouter/free')))throw new Error('Free-only mode: choose a verified free OpenRouter model. Paid and unknown prices are blocked.');
+  if(provider==='openrouter'&&!routerAllowed(model,current))throw new Error('OpenRouter model is not enabled or its price is unavailable. Review it in Models, OpenRouter.');
   try {
     return await { anthropic: streamClaude, openai: streamOpenai, google: streamCompatible, openrouter: streamCompatible }[provider](params, key, model, id);
   } catch (error) {

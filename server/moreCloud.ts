@@ -189,7 +189,7 @@ export async function streamCompatible(params: ChatParams, key: string, model: C
     ...(provider === 'google'
       ? { reasoning_effort: effort as OpenAI.ReasoningEffort }
       : // Only companies that promise not to keep what they are sent.
-        { reasoning: effort && { effort }, provider: { data_collection: 'deny', ...(params.settings.allowPaidModels!==true ? { max_price: { prompt:0, completion:0, image:0, request:0 }, allow_fallbacks:false } : {}) } }),
+        { reasoning: effort && { effort }, provider: { data_collection: 'deny', ...((params.settings.allowPaidModels!==true || model.usageCost==='free') ? { max_price: { prompt:0, completion:0, image:0, request:0 }, allow_fallbacks:false } : {}) } }),
   };
   const calls: PartialCall[] = [];
   const thoughts: Extra[] = [];

@@ -8,6 +8,7 @@ import { finishSignIn, startSignIn } from '../connector-login.js';
 import { closeConnector, findConnectors, forgetConnector, readTarget, saveConnectorKeys, testConnector } from '../connectors.js';
 import { downloadSkill, searchRegistry } from '../directory.js';
 import { clonePublicGithubRepo, detectCompanionApps, openCompanionApp, searchHfDatasets } from '../sources.js';
+import { authorizedGithubProjects, githubProjectAccess } from '../githubProjects.js';
 import { fetchPageText, searchWeb } from '../web.js';
 
 export const extensionsRoutes = express.Router();
@@ -450,14 +451,22 @@ router.post('/api/discover/companion-apps/open', async (req, res) => {
   }
 });
 
+router.post('/api/apps/github-projects', async (req,res) => {
+  const parsed = z.object({conversationId:z.string().min(1).max(160).optional()}).strict().safeParse(req.body);
+  if (!parsed.success) { res.status(400).json({error:'Invalid GitHub project request.'}); return; }
+  res.setHeader('Cache-Control','no-store');
+  res.json(await authorizedGithubProjects(parsed.data.conversationId));
+});
+
 router.post('/api/apps/git-clone', async (req, res) => {
-  const schema = z.object({ url: z.string().min(3).max(240) });
+  const schema = z.object({ url: z.string().min(3).max(240), conversationId:z.string().min(1).max(160).optional() });
   const parsed = schema.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: 'Public GitHub URL or owner/repo is required.' });
     return;
   }
   try {
+    if (!githubProjectAccess(parsed.data.conversationId)) { res.status(403).json({error:'Outside connections are blocked here.'}); return; }
     res.json(await clonePublicGithubRepo(parsed.data.url));
   } catch (err) {
     res.status(400).json({ error: err instanceof Error ? err.message : String(err) });
