@@ -65,7 +65,7 @@ export function PluginsPanel({
   const { plugins, setPlugins, mcpServers, setMcpServers, extras, setExtras, models } = library;
   const [tab, setTab] = useState<TabId>(firstTab);
   const [query, setQuery] = useState('');
-  const [pullSource,setPullSource]=useState(false);
+  const [pullSource,setPullSource]=useState<string|null>(null);
   const [editing, setEditing] = useState<Draft | null>(null);
   const [found, setFound] = useState<FoundSkill[] | null>(null);
   const [getting, setGetting] = useState('');
@@ -142,7 +142,7 @@ export function PluginsPanel({
 
   const matches = (...texts: string[]) => texts.join(' ').toLowerCase().includes(query.trim().toLowerCase());
   const open = (next: TabId) => {
-    setPullSource(false);
+    setPullSource(null);
     setTab(next);
     setEditing(null);
   };
@@ -180,7 +180,7 @@ export function PluginsPanel({
 
   return (
     <CatalogFrame className="cat-plugins" tabs={tabs} tab={tab} onTab={open} label="Plugins">
-      {pullSource ? <PluginSourcePull key={conversationId??'global'} conversationId={conversationId} run={runPlugin} onClose={()=>setPullSource(false)}/> : editing ? (
+      {pullSource!==null ? <PluginSourcePull initialLink={pullSource} key={(conversationId??'global')+':'+pullSource} conversationId={conversationId} run={runPlugin} onClose={()=>setPullSource(null)}/> : editing ? (
         <Editor
           key={editing.id ?? 'new'}
           title={editing.id ? `Change ${editing.name}` : tab === 'bots' ? 'New bot' : tab === 'skills' ? 'New skill' : 'New plugin'}
@@ -198,7 +198,7 @@ export function PluginsPanel({
         />
       ) : (
         <>
-          {(tab==='plugins'||tab==='store')&&<button type="button" className="btn" onClick={()=>setPullSource(true)}><Download/> Pull plugin from source</button>}
+          {(tab==='plugins'||tab==='store')&&<button type="button" className="btn" onClick={()=>setPullSource('')}><Download/> Pull plugin from source</button>}
           {searchable && (
             <Toolbar>
               <SearchField label="Search" placeholder={`Search ${tab}`} value={query} onChange={setQuery} />
@@ -223,9 +223,11 @@ export function PluginsPanel({
               </button>
             </Toolbar>
           )}
-          {tab === 'store' && <PluginStore library={library} installed={installed} run={runPlugin} onToast={onToast} />}
+          {tab === 'store' && <PluginStore onPullSource={setPullSource} conversationId={conversationId} library={library} installed={installed} run={runPlugin} onToast={onToast} />}
           {tab === 'plugins' && (
             <PluginsTab
+              onPullSource={setPullSource}
+              conversationId={conversationId}
               plugins={plugins}
               installed={installed}
               onDisk={onDisk}
@@ -239,6 +241,7 @@ export function PluginsPanel({
           )}
           {tab === 'skills' && (
             <SkillsTab
+              conversationId={conversationId}
               skills={extras.skills}
               matches={matches}
               getting={getting}
@@ -254,6 +257,7 @@ export function PluginsPanel({
           )}
           {tab === 'bots' && (
             <BotsTab
+              conversationId={conversationId}
               bots={extras.bots}
               matches={matches}
               building={buildingBot}
@@ -265,7 +269,7 @@ export function PluginsPanel({
               onDelete={(bot) => removeExtra('bots', bot)}
             />
           )}
-          {tab === 'connectors' && <Connectors servers={mcpServers} onServers={setMcpServers} onToast={onToast} />}
+          {tab === 'connectors' && <Connectors conversationId={conversationId} servers={mcpServers} onServers={setMcpServers} onToast={onToast} />}
         </>
       )}
     </CatalogFrame>

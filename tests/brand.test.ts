@@ -59,10 +59,10 @@ test('The startup mark no longer overlays the usable app', () => {
   assert.ok(read('src/live.css').includes('prefers-reduced-motion: reduce'));
 });
 
-test('Exact approved QLED masters and finite transparent app motion are retained',()=>{
-  assert.equal(hash(bytes('public/brand/u1-qled-master.png')),'ea2ba36684390ceed3c25039bbed703eec8c7496ef16197395c0b38ba7610101');
-  assert.equal(hash(bytes('public/brand/u1-qled-master.webp')),'b1e7ffe5b6537772d57006d8604eca44fe8e6b34052ea547f6a1696f88177e25');
-  const master=bytes('public/brand/u1-qled-master.png');
+test('Exact approved Aerospace masters and finite transparent app motion are retained',()=>{
+  assert.equal(hash(bytes('public/brand/u1-aerospace-master.png')),'6d868ff83354469ec573e3d4c41a610ed3637d53019f317e6d85c75847a99e27');
+  assert.equal(hash(bytes('public/brand/u1-aerospace-master.webp')),'75a08d1623b296b2b1b60c17866a431ce8a713d98bcbf456903438a5d14b9f26');
+  const master=bytes('public/brand/u1-aerospace-master.png');
   assert.equal(master.readUInt32BE(16),1774);assert.equal(master.readUInt32BE(20),887);assert.equal(master[25],6);
   const motion=bytes('public/brand/u1-welcome-motion.webp');
   assert.equal(motion.subarray(0,4).toString(),'RIFF');assert.equal(motion.subarray(8,12).toString(),'WEBP');

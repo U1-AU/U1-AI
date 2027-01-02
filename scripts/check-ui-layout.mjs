@@ -410,20 +410,20 @@ try {
   let trendRequests=0;
   modelPage.on('request',req=>{if(req.url().includes('/api/community/trends/'))trendRequests++;});
   await modelPage.getByRole('tab',{name:/^Find/}).click();
-  assert.equal(await modelPage.getByRole('button',{name:'Trending',exact:true}).getAttribute('aria-pressed'),'true');
-  await modelPage.getByText(/No public observation yet/).waitFor({state:'visible'});
+  assert.equal(await modelPage.getByRole('button',{name:'GitHub Community',exact:true}).getAttribute('aria-pressed'),'true');
+  await modelPage.getByText(/No public observation for this category/).waitFor({state:'visible'});
   assert.equal(trendRequests,0);
   await modelPage.getByRole('button',{name:'Connectors',exact:true}).click();
   assert.equal(await modelPage.getByRole('button',{name:'Connectors',exact:true}).getAttribute('aria-pressed'),'true');
   await modelPage.getByRole('button',{name:'Refresh trends',exact:true}).click();
   await modelPage.getByText(/Outside connections are blocked/).first().waitFor({state:'visible'});
   assert.equal(trendRequests,1,'Only the explicitly selected public refresh was requested');
-  for(const period of ['month','year','all-time']){
-    await modelPage.getByRole('button',{name:'Top downloaded · '+period,exact:true}).click();
-    await modelPage.getByText(/Download rankings for this period are unavailable/).waitFor({state:'visible'});
+  for(const period of ['Day','Week','Month','Year']){
+    await modelPage.getByRole('button',{name:period,exact:true}).click();
+    assert.equal(await modelPage.getByRole('button',{name:period,exact:true}).getAttribute('aria-pressed'),'true');
   }
-  assert.equal(trendRequests,1,'Download periods must not invent a ranking or send a request');
-  console.log('Community discovery defaults to Trending, honors offline, and labels unavailable download metrics');
+  assert.equal(trendRequests,1,'Time periods must not send a request until explicit refresh');
+  console.log('Community discovery defaults to GitHub Community, honors offline, and uses explicit time scopes');
 
 
   assert.deepEqual(errors, [], 'Unexpected runtime JavaScript errors');

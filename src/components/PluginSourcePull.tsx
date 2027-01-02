@@ -6,8 +6,8 @@ import { errorText } from './catalog/discover';
 import type { RunPlugin } from './InstalledPlugins';
 
 /** Explicit review and install of a public, pinned, text-only plugin. */
-export function PluginSourcePull({conversationId,run,onClose}:{conversationId?:string;run:RunPlugin;onClose:()=>void}) {
-  const [link,setLink]=useState('');
+export function PluginSourcePull({conversationId,run,onClose,initialLink=''}:{initialLink?:string;conversationId?:string;run:RunPlugin;onClose:()=>void}) {
+  const [link,setLink]=useState(initialLink);
   const [preview,setPreview]=useState<PluginSourcePreview>();
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState('');

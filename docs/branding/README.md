@@ -1,6 +1,6 @@
 # U1-AU · visual identity
 
-The approved single-wave QLED U1 mark is shared by U1 AI and U1-AU Business & IT. The app uses the **transparent** mark without a subtitle. Native install icons use the approved transparent square avatar; only iOS AppIcon is composited onto midnight to meet platform opacity requirements. Business banners keep their approved studio copy; product headers say U1 AI.
+The approved single-wave Aerospace U1 mark is shared by U1 AI and U1-AU Business & IT. The app uses the **transparent** mark without a subtitle. Native install icons use the approved transparent square avatar; only iOS AppIcon is composited onto midnight to meet platform opacity requirements. Business banners keep their approved studio copy; product headers say U1 AI.
 
 | Element | Value |
 |---|---|

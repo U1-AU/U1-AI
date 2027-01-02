@@ -465,8 +465,7 @@ function add(files: Map<string, Uint8Array>, from: string, name: string, parts?:
   for (let count = 2; !old && (id === 'data' || saved().some((item) => item.id === id)); count += 1) id = `${idFrom(name)}-${count}`;
   put(id, files, !reviewedSource);
   // New files were not read by the person, so hooks go off until they are switched on again.
-  const kept = old?.hooksFor && old.hooksFor === markOf(id) ? old.hooksFor : undefined;
-  save([...saved().filter((item) => item.id !== id), { id, from, parts, enabled: reviewedSource ? false : old?.enabled ?? true, reviewedSource, hooksFor: reviewedSource ? undefined : kept, installedAt: Date.now() }]);
+  save([...saved().filter((item) => item.id !== id), { id, from, parts, enabled: false, reviewedSource, hooksFor: undefined, installedAt: Date.now() }]);
   return installedPlugins().find((item) => item.id === id)!;
 }
 
@@ -483,11 +482,13 @@ export function installReviewedSkills(preview: Omit<PluginSourcePreview,'token'>
 }
 
 export async function installPlugin(link: string, name: string, parts?: string[]): Promise<InstalledPlugin> {
+  if(store.getSettings().blockOutside)throw new Error('Outside connections are blocked.');
   const place = readSkillLink(link);
   if (place.file) throw new Error('This link is to one file. Link to the folder of the plugin.');
   const folder = (place.folder ?? '').replace(/^\/+|\/+$/g, '');
   // Skills that are picked out of a larger repository keep their paths in it.
   const files = await download(link, parts ? '' : folder, parts);
+  if(store.getSettings().blockOutside)throw new Error('Outside connections are blocked.');
   if (!files.size) throw new Error('This folder is not in the repository.');
   return add(files, link, name, parts);
 }

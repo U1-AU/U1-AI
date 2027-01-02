@@ -20,6 +20,7 @@ function SkillMark({ group }: { group: SuperpowerGroup }) { const Icon = GROUPS[
 
 /** Skills: ways of working for one chat, kept here or downloaded from GitHub. */
 export function SkillsTab({
+  conversationId,
   skills,
   matches,
   getting,
@@ -32,6 +33,7 @@ export function SkillsTab({
   onDownload,
   onClearFound,
 }: {
+  conversationId?:string;
   skills: Skill[];
   matches: Matches;
   getting: string;
@@ -52,7 +54,7 @@ export function SkillsTab({
   const builtIn = SUPERPOWERS.filter((skill) => matches(skill.label, skill.shortDesc, GROUPS[skill.group].title));
   return (
     <>
-      <CommunityRadar initialKind="skills" />
+      <CommunityRadar conversationId={conversationId} initialKind="skills" />
       <Note>A skill is a way of working for one chat. Pick one here, or under Options in the message box.</Note>
       <Pills
         label="Where skills come from"

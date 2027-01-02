@@ -1,4 +1,4 @@
-"""Derive application sizes from the approved transparent QLED master and avatar.
+"""Derive application sizes from the approved transparent Aerospace master and avatar.
 
 Pillow is only needed to regenerate these checked-in artwork derivatives.
 Packaging uses the generated PNGs without needing an external image tool.
@@ -7,7 +7,7 @@ from pathlib import Path
 from PIL import Image
 root=Path(__file__).resolve().parents[1]
 brand=root/'public/brand'
-master=Image.open(brand/'u1-qled-master.png').convert('RGBA')
+master=Image.open(brand/'u1-aerospace-master.png').convert('RGBA')
 avatar=Image.open(root/'docs/branding/u1-au-avatar.png').convert('RGBA')
 for size in (16,32,64,128,256,512,1024):
     # Native install icon: approved transparent square composition.
@@ -32,7 +32,7 @@ for target in ('U1AICompanion','U1QuickLaunchWidget'):
     (root/f'mobile/ios/{target}/Assets.xcassets/U1Mark.imageset/u1-icon-128.png').write_bytes((brand/'u1-mark-128.png').read_bytes())
 
 # One finite, small, transparent welcome animation, derived from the exact 30fps source.
-animated=Image.open(brand/'u1-qled-master.webp')
+animated=Image.open(brand/'u1-aerospace-master.webp')
 frames=[]
 durations=[]
 for i in range(animated.n_frames):

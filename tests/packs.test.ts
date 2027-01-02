@@ -30,6 +30,8 @@ test('price files from different places are read, and unclear dates are refused'
 });
 
 test('practice money keeps to its limits', async (t) => {
+  // Hold the fixture within one local trading day, independent of CI wall clock.
+  t.mock.timers.enable({ apis: ['Date'], now: new Date(2027,0,2,12).getTime() });
   const { practiceOrder, pricesOf } = await import('../server/practice.js');
   const real = globalThis.fetch;
   let price = 100;
@@ -43,7 +45,7 @@ test('practice money keeps to its limits', async (t) => {
   await practiceOrder('BTC-USD', 'buy', 2000);
   await assert.rejects(practiceOrder('ETH', 'sell', 10));
   // The price falls so far that buying closes for the day. Selling stays open.
-  t.mock.timers.enable({ apis: ['Date'], now: Date.now() + 61_000 });
+  t.mock.timers.setTime(Date.now() + 61_000);
   price = 50;
   assert.equal((await pricesOf('BTC-USD')).at(-1)!.close, 50);
   await assert.rejects(practiceOrder('BTC-USD', 'buy', 10), /closed until tomorrow/);

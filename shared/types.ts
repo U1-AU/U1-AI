@@ -803,6 +803,8 @@ export interface InstalledModel {
   cloud?: CloudProviderId;
   /** Live catalog cost classification, not an availability guarantee. */
   usageCost?: 'free' | 'paid' | 'zero-listed' | 'unknown';
+  /** Model-declared license identifier from existing local inspection, if present. */
+  licence?: string;
   /** The effort levels it accepts, lowest first */
   efforts?: Effort[];
   /** It has a faster mode that costs more */

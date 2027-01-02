@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-/** Approved transparent QLED mark. All recurring header/assistant marks are static.
+/** Approved transparent Aerospace mark. All recurring header/assistant marks are static.
  * Only the welcome mark may play one compact local 30fps animation; it stops
  * immediately when the app is hidden, calm or reduced-motion, and never loops. */
 export function U1Logo({ size = 34, ready = true, animateWelcome = false }: { size?: number; ready?: boolean; animateWelcome?: boolean }) {

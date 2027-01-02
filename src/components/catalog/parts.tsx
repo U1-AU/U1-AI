@@ -8,6 +8,7 @@ import { useId, type ReactNode } from 'react';
 import { LoaderCircle, Search as SearchIcon, X, type LucideIcon } from 'lucide-react';
 import { Badge, Tabs } from '../../ui';
 import { BrandIcon } from '../BrandIcon';
+import { useReducedMotionPreference } from '../../lib/theme';
 import { catalogPublisher } from '../../../shared/catalogPublisher';
 import type { FitKind } from './discover';
 
@@ -31,12 +32,13 @@ export function CatalogFrame<T extends string>({
   label: string;
   children: ReactNode;
 }) {
+  const reduce=useReducedMotionPreference();
   return (
     <div className={['cat', className].filter(Boolean).join(' ')}>
       <div className="cat-bar">
         <Tabs value={tab} onChange={onTab} items={tabs} label={label} />
       </div>
-      <motion.div key={tab} className="cat-scroll custom-scroll" role="tabpanel" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}>
+      <motion.div key={tab} className="cat-scroll custom-scroll" role="tabpanel" initial={reduce?false:{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: reduce?0:0.28, ease: [0.16, 1, 0.3, 1] }}>
         {children}
       </motion.div>
     </div>
@@ -125,12 +127,13 @@ export function Pills<T extends string>({
   size?: 's';
 }) {
   const group = useId();
+  const reduce=useReducedMotionPreference();
   const on = (id: T) => (Array.isArray(value) ? value.includes(id) : value === id);
   return (
     <div className="cat-pills" role="group" aria-label={label} data-size={size}>
       {items.map((item) => (
         <button key={item.id} type="button" aria-pressed={on(item.id)} data-kind={item.kind} title={item.title} onClick={() => onChange(item.id)}>
-          {on(item.id) && !Array.isArray(value) && <motion.span layoutId={`pill-${group}`} className="cat-pill-glow" transition={SPRING} />}
+          {on(item.id) && !Array.isArray(value) && <motion.span layoutId={`pill-${group}`} className="cat-pill-glow" transition={reduce?{duration:0}:SPRING} />}
           {item.logo && <BrandIcon of={item.logo} size={14} />}
           <span>{item.label}</span>
         </button>
@@ -240,15 +243,16 @@ export function Card({
   /** Shown below everything when the card is opened */
   more?: ReactNode;
 }) {
+  const reduce=useReducedMotionPreference();
   const Tag = as === 'li' ? motion.li : motion.article;
   return (
     <Tag
       className={['cat-card', className].filter(Boolean).join(' ')}
       data-on={on === undefined ? undefined : on}
       data-selected={selected || undefined}
-      initial={{ opacity: 0, y: 10 }}
+      initial={reduce?false:{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ ...SPRING, delay: Math.min(index, 14) * 0.025 }}
+      transition={reduce?{duration:0}:{ ...SPRING, delay: Math.min(index, 14) * 0.025 }}
     >
       <header className="cat-card-head">
         {logo}

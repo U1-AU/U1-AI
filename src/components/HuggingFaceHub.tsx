@@ -1,3 +1,4 @@
+import { ModelOfferBadges } from './ModelOfferBadges';
 import { DeviceFitBadge } from './DeviceFitBadge';
 import { useState } from 'react';
 import type { DownloadJob, HuggingFaceFile } from '../../shared/types';
@@ -53,6 +54,7 @@ export function Files({
                   )}
                 </b>
                 <small>{[nameOf && formatBytes(file.sizeBytes), file.quant, compressionWords(file.quant), known(file) && !fits(file) && 'probably too large for this computer'].filter(Boolean).join(', ')}</small>
+                <ModelOfferBadges name={file.pullRef} downloadable />
                 <DeviceFitBadge name={file.pullRef} sizeBytes={file.sizeBytes} />
               </span>
               {job ? (
