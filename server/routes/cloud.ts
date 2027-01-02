@@ -1,7 +1,7 @@
 import express from 'express';
 import { z } from 'zod';
 import { CLOUD_IDS } from '../../shared/models.js';
-import { connectProvider, disconnectProvider, listProviders } from '../cloud.js';
+import { connectProvider, disconnectProvider, listProviders, openRouterCatalog } from '../cloud.js';
 import { startOpenRouterConnect, openRouterConnectStatus, cancelOpenRouterConnect } from '../openrouterConnect.js';
 
 export const cloudRoutes = express.Router();
@@ -11,6 +11,13 @@ const keySchema = z.object({ key: z.string().trim().regex(/^[\w.-]{20,400}$/, 'T
 
 cloudRoutes.get('/api/providers', (_req, res) => {
   res.json({ providers: listProviders() });
+});
+
+cloudRoutes.get('/api/providers/openrouter/catalog', async (_req,res)=>{
+  res.json({models:await openRouterCatalog()});
+});
+cloudRoutes.post('/api/providers/openrouter/catalog', async (_req,res)=>{
+  try{res.json({models:await openRouterCatalog(true)});}catch(error){res.status(400).json({error:(error as Error).message});}
 });
 
 cloudRoutes.post('/api/providers/openrouter/authorize', async (_req, res) => {

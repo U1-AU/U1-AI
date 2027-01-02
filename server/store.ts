@@ -65,6 +65,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
   commandSandbox: true,
   blockOutside: false,
   allowPaidModels: false,
+  openRouterEnabled: false,
+  openRouterAllowedModels: [],
   monthlyLimit: 0,
   dailyLimit: 0,
   accent: 'aurora',

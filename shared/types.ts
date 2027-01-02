@@ -521,6 +521,9 @@ export interface AppSettings {
   /** The most that cloud models may cost in a month, in US dollars. 0 is no limit */
   /** Paid or price-unknown model inference requires explicit opt-in. */
   allowPaidModels?: boolean;
+  /** Authorized OpenRouter credentials alone do not enable inference. */
+  openRouterEnabled?: boolean;
+  openRouterAllowedModels?: string[];
   monthlyLimit: number;
   accent: AccentTheme;
   theme: 'system' | 'light' | 'dark';

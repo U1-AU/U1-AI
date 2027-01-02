@@ -247,6 +247,8 @@ const settingsPatchSchema = z.object({
   commandSandbox: z.boolean().optional(),
   blockOutside: z.boolean().optional(),
   allowPaidModels: z.boolean().optional(),
+  openRouterEnabled: z.boolean().optional(),
+  openRouterAllowedModels: z.array(z.string().max(240).regex(/^openrouter:[A-Za-z0-9_./:-]+$/)).max(500).optional(),
   monthlyLimit: z.number().min(0).max(10_000).optional(),
   dailyLimit: z.number().min(0).max(10_000).optional(),
   accent: z.enum(['aurora', 'emerald', 'amber', 'violet']).optional(),

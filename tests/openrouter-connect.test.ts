@@ -56,6 +56,16 @@ test('OpenRouter authorization uses PKCE, a private loopback callback and never 
   assert.equal((await status()).status,'connected');
   assert.equal(listProviders().find(p=>p.id==='openrouter')?.keyEnding,key.slice(-4));
   assert.doesNotMatch(JSON.stringify(await status()),/synthetic-secret/);
+  assert.equal(store.getSettings().openRouterEnabled,false);
+  assert.deepEqual(store.getSettings().openRouterAllowedModels,[]);
+  const catalog=await real(base+'/api/providers/openrouter/catalog');
+  assert.equal(catalog.status,200);
+  assert.doesNotMatch(await catalog.text(),/synthetic-secret/);
+  store.updateSettings({blockOutside:true});
+  try{
+    const hidden=await real(base+'/api/providers/openrouter/catalog',{method:'POST'});
+    assert.deepEqual(await hidden.json(),{models:[]});
+  }finally{store.updateSettings({blockOutside:false});}
 });
 
 test('OpenRouter will not start authorization with outside connections blocked', async () => {
