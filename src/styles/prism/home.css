@@ -27,17 +27,60 @@
 .home[data-orbit='off'] .home-start { padding-top: clamp(64px, 16vh, 180px); }
 .home-sky { position: relative; width: min(820px, 100%); height: clamp(190px, 28vh, 280px); margin-bottom: -10px; }
 
-.greet, .home-start .greet { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; margin: 0; font-size: var(--text-hero); color: var(--text); text-align: center; }
-.greet-word { display: inline-block; white-space: pre; }
-.greet-word:last-child {
-  background: linear-gradient(100deg, var(--iris), var(--blue) 45%, var(--aqua) 90%);
-  background-size: 200% 100%;
-  -webkit-background-clip: text; background-clip: text; color: transparent;
-  animation: greetShine 9s var(--ease) infinite alternate;
+.greet, .home-start .greet {
+  display: flex; align-items: center; justify-content: center; flex-wrap: wrap;
+  gap: clamp(8px, 2vw, 18px); max-width: 100%; margin: 0;
+  font-size: var(--text-hero); color: var(--text); text-align: center;
 }
-@keyframes greetShine { from { background-position: 0% 50%; } to { background-position: 100% 50%; } }
-.greet-mark { display: inline-grid; margin-right: 16px; filter: drop-shadow(0 8px 26px color-mix(in srgb, var(--iris) 60%, transparent)); animation: markFloat 7s ease-in-out infinite; }
-@keyframes markFloat { 50% { transform: translateY(-4px) rotate(-3deg); } }
+.greet-copy {
+  min-width: 0; max-width: 100%; display: inline;
+  animation: greetArrival 480ms var(--ease-out) both;
+}
+.greet-word { display: inline; white-space: pre-wrap; }
+.greet-copy .greet-word[data-emphasis] {
+  background: linear-gradient(100deg, var(--iris), var(--blue) 55%, var(--aqua));
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  padding-bottom: 0.08em;
+}
+@keyframes greetArrival { from { opacity: 0; transform: translateY(9px); } to { opacity: 1; transform: translateY(0); } }
+/* The original U1 ribbon is unchanged. The small, self-contained frame is a
+   static glass surface with a finite transform/opacity sweep — no canvas or loop. */
+.greet-mark {
+  display: inline-grid; gap: 4px; place-items: center; flex: none;
+  margin: 0; filter: none; animation: none;
+}
+.greet-mark-frame {
+  position: relative; display: grid; place-items: center; overflow: hidden;
+  width: 60px; height: 60px; border-radius: 19px; isolation: isolate;
+  border: 1px solid color-mix(in srgb, var(--iris) 36%, var(--line));
+  background: radial-gradient(ellipse at 35% 18%, color-mix(in srgb, var(--iris) 21%, transparent), transparent 72%), var(--panel-raised);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--text) 13%, transparent), 0 6px 20px color-mix(in srgb, var(--iris) 16%, transparent);
+}
+.greet-mark-frame .u1-logo { position: relative; z-index: 1; animation: greetMarkLift 2.8s var(--ease) 2; }
+.greet-mark-sheen {
+  position: absolute; inset: 0; z-index: 0; pointer-events: none;
+  background: linear-gradient(110deg, transparent 24%, color-mix(in srgb, var(--aqua) 32%, transparent) 50%, transparent 74%);
+  transform: translateX(-110%); opacity: 0;
+  animation: greetMarkSweep 2.8s var(--ease) 2;
+}
+.greet-brand-label {
+  font: 650 9px/1 var(--font-ui); letter-spacing: .18em; color: var(--text-2);
+}
+@keyframes greetMarkLift { 0%, 100% { transform: translateY(0); } 45% { transform: translateY(-2px) rotate(-4deg); } }
+@keyframes greetMarkSweep { 0%, 18% { transform: translateX(-110%); opacity: 0; } 40%, 70% { opacity: .7; } 90%, 100% { transform: translateX(110%); opacity: 0; } }
+@media (max-width: 680px) {
+  .greet, .home-start .greet { font-size: clamp(28px, 6vw, 40px); gap: 10px; }
+  .greet-mark-frame { width: 48px; height: 48px; border-radius: 15px; }
+  .greet-mark-frame .u1-logo { width: 34px; height: 34px; }
+}
+:root[data-calm='true'] :is(.greet-copy,.greet-mark-frame .u1-logo,.greet-mark-sheen),
+:root[data-document-hidden='true'] :is(.greet-copy,.greet-mark-frame .u1-logo,.greet-mark-sheen),
+:root[data-reduced-motion='true'] :is(.greet-copy,.greet-mark-frame .u1-logo,.greet-mark-sheen) {
+  animation: none !important; transform: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.greet-copy,.greet-mark-frame .u1-logo,.greet-mark-sheen) { animation: none !important; transform: none; }
+}
 
 .home-pulse { display: inline-flex; align-items: center; gap: 9px; margin: -2px 0 8px; font-size: var(--text-m); color: var(--text-2); }
 .home-pulse i { position: relative; width: 8px; height: 8px; border-radius: 50%; background: var(--tone); box-shadow: 0 0 12px var(--tone); }
@@ -153,7 +196,7 @@
 }
 
 /* Light theme */
-:root[data-theme='light'] .greet-mark { filter: drop-shadow(0 8px 18px color-mix(in srgb, var(--iris) 35%, transparent)); }
+:root[data-theme='light'] .home .greet-mark { filter: none; }
 :root[data-theme='light'] .home-tools :is(button, label) { background: color-mix(in srgb, #fff 70%, transparent); }
 :root[data-theme='light'] .home-widget .ui-panel:hover { box-shadow: var(--glass-edge), 0 22px 40px -26px #161c3a4d; }
 :root[data-theme='light'] .home-model-logo { background: #fff; }

@@ -202,15 +202,21 @@ export function Home(p: HomeProps) {
             />
           </div>
         )}
-        <motion.h1 className="greet" initial={reduceMotion ? false : 'hidden'} animate="shown" variants={{ shown: { transition: { staggerChildren: 0.05 } } }}>
-          <span className="greet-mark" aria-hidden="true"><U1Logo size={42} /></span>
-          {welcome.text.split(' ').map((word, index) => (
-            <motion.span key={index} className="greet-word" variants={{ hidden: { opacity: 0, y: 16, filter: 'blur(12px)' }, shown: { opacity: 1, y: 0, filter: 'blur(0px)', transition: { duration: 0.6, ease: [0.16, 1, 0.3, 1] } } }}>
-              {word}{' '}
-            </motion.span>
-          ))}
-          {SeasonIcon && <SeasonIcon className="greet-season-icon" aria-hidden="true" data-occasion={welcome.occasion} size={24} strokeWidth={1.6} />}
-        </motion.h1>
+        <h1 className="greet">
+          <span className="greet-mark" aria-hidden="true">
+            <span className="greet-mark-frame">
+              <span className="greet-mark-sheen" />
+              <U1Logo size={42} />
+            </span>
+            <span className="greet-brand-label">U1 AI</span>
+          </span>
+          <span className="greet-copy">
+            {welcome.text.split(' ').map((word, index, all) => (
+              <span key={index} className="greet-word" data-emphasis={index===all.length-1||undefined}>{word}{index===all.length-1?'':' '}</span>
+            ))}
+            {SeasonIcon && <SeasonIcon className="greet-season-icon" aria-hidden="true" data-occasion={welcome.occasion} size={24} strokeWidth={1.6} />}
+          </span>
+        </h1>
         <motion.p className="home-pulse" initial={reduceMotion ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: reduceMotion ? 0 : 0.35 }} role="status">
           <i data-tone={needs ? 'ember' : live ? 'aqua' : 'iris'} aria-hidden="true" />
           {headline(waiting.length, working.length + activeTasks.length, downloads.length, failed)}
