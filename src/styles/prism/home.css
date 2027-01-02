@@ -139,7 +139,7 @@
 @media (max-width: 680px) {
   .home { padding: 0 14px 32px; }
   .home-deck { grid-template-columns: 1fr; }
-  .home-tools label { display: none; }
+  .home-tools label, .home-season-toggle span { display: none; }
 }
 
 /* Motion that respects the person */
@@ -157,3 +157,7 @@
 :root[data-theme='light'] .home-tools :is(button, label) { background: color-mix(in srgb, #fff 70%, transparent); }
 :root[data-theme='light'] .home-widget .ui-panel:hover { box-shadow: var(--glass-edge), 0 22px 40px -26px #161c3a4d; }
 :root[data-theme='light'] .home-model-logo { background: #fff; }
+
+/* A single static seasonal accent. No extra animation or full-screen effect. */
+.greet-season-icon { flex: none; margin-inline-start: 8px; align-self: center; color: var(--iris); opacity: 0.8; }
+.greet-season-icon[data-occasion='christmas'], .greet-season-icon[data-occasion='st-patrick'] { color: var(--aqua); }
