@@ -79,12 +79,26 @@ async function certificate(names: string[]) {
   let cert = '';
   try {
     const [keyFile, certFile] = [path.join(folder, 'key.pem'), path.join(folder, 'cert.pem')];
+    const configFile = path.join(folder, 'tls.cnf');
+    // Some platform OpenSSL/LibreSSL defaults add their own x509 extensions.
+    // Combining those defaults with -addext can produce duplicate extension IDs.
+    // Explicitly select one complete, standards-compliant leaf extension section.
+    fs.writeFileSync(configFile, `[req]
+distinguished_name = subject
+prompt = no
+x509_extensions = phone_tls
+[subject]
+CN = U1 AI
+[phone_tls]
+subjectAltName = ${alt}
+basicConstraints = critical,CA:FALSE
+keyUsage = critical,digitalSignature,keyEncipherment
+extendedKeyUsage = serverAuth
+`, { mode: 0o600 });
     await promisify(execFile)(
       fs.existsSync('/usr/bin/openssl') ? '/usr/bin/openssl' : 'openssl',
-      ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-sha256', '-days', '390', '-subj', '/CN=U1 AI',
-        '-addext', `subjectAltName=${alt}`, '-addext', 'basicConstraints=critical,CA:FALSE',
-        '-addext', 'keyUsage=critical,digitalSignature,keyEncipherment', '-addext', 'extendedKeyUsage=serverAuth',
-        '-keyout', keyFile, '-out', certFile],
+      ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-sha256', '-days', '390',
+        '-config', configFile, '-extensions', 'phone_tls', '-keyout', keyFile, '-out', certFile],
       { timeout: 30_000 },
     );
     key = fs.readFileSync(keyFile, 'utf8');
