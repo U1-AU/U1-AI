@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-set -euo pipefail
+set -Eeuo pipefail
+trap 'echo "Attachment failed at script line $LINENO" >&2' ERR
 request=.github/rolling-platform-assets.json
 repo="$GITHUB_REPOSITORY"
 tmp="$(mktemp -d)"
@@ -18,24 +19,45 @@ done
 git diff --quiet "$win_sha" "$mac_sha" -- src server shared electron public scripts package.json package-lock.json ':(exclude)scripts/check-ui-layout.mjs'
 git diff --quiet "$android_sha" "$mac_sha" -- mobile/android server/phone.ts shared/phone.ts src/components/PhoneSettings.tsx
 verify_run() {
-  local run="$1" sha="$2" name="$3"
-  gh run view "$run" --repo "$repo" --json event,headBranch,headSha,status,conclusion,workflowName |
-    jq -e --arg sha "$sha" --arg name "$name" '.event=="push" and .headBranch=="main" and .headSha==$sha and .workflowName==$name and .status=="completed" and .conclusion=="success"' >/dev/null
+  local kind="$1" run="$2" sha="$3" name="$4" workflow
+  workflow="$(field ".$kind.workflow")"
+  [[ "$workflow" =~ ^[0-9]+$ ]] || exit 1
+  echo "Checking $kind run $run (workflow $workflow)."
+  gh api "repos/$repo/actions/runs/$run" > "$tmp/$kind-run.json"
+  jq '{id,name,workflow_id,event,head_branch,head_sha,status,conclusion}' "$tmp/$kind-run.json"
+  jq -e --argjson run "$run" --argjson workflow "$workflow" --arg sha "$sha" --arg name "$name" \
+    '.id==$run and .workflow_id==$workflow and .event=="push" and .head_branch=="main" and .head_sha==$sha and .name==$name and .status=="completed" and .conclusion=="success"' "$tmp/$kind-run.json" >/dev/null
 }
-# Never attach platform files if the identified rolling Mac publish failed.
-gh run watch "$mac_run" --repo "$repo" --interval 15 --exit-status
-verify_run "$mac_run" "$mac_sha" "Package Standalone Mac App"
-verify_run "$win_run" "$win_sha" "Windows native package and smoke"
-verify_run "$android_run" "$android_sha" "Android native companion"
-gh release view latest --repo "$repo" --json body,isDraft,assets > "$tmp/release.json"
-jq -e --arg sha "$mac_sha" '.isDraft==false and (.body|contains("Built from commit `"+$sha+"`.")) and ([.assets[].name]|index("U1-Ai-macos-x64.dmg")!=null) and ([.assets[].name]|index("U1-Ai-macos-arm64.dmg")!=null)' "$tmp/release.json" >/dev/null
+verify_artifact() {
+  local kind="$1" run="$2" sha="$3" name="$4" artifact digest
+  artifact="$(field ".$kind.artifact")"; digest="$(field ".$kind.digest")"
+  [[ "$artifact" =~ ^[0-9]+$ && "$digest" =~ ^sha256:[0-9a-f]{64}$ ]] || exit 1
+  echo "Checking $kind artifact $artifact."
+  gh api "repos/$repo/actions/artifacts/$artifact" > "$tmp/$kind-artifact.json"
+  jq '{id,name,expired,digest,workflow_run}' "$tmp/$kind-artifact.json"
+  jq -e --argjson artifact "$artifact" --argjson run "$run" --arg sha "$sha" --arg name "$name" --arg digest "$digest" \
+    '.id==$artifact and .name==$name and .expired==false and .digest==$digest and .workflow_run.id==$run and .workflow_run.head_sha==$sha' "$tmp/$kind-artifact.json" >/dev/null
+}
+# All identified source runs must be completed successes.
+verify_run mac "$mac_run" "$mac_sha" "Package Standalone Mac App"
+verify_run windows "$win_run" "$win_sha" "Windows native package and smoke"
+verify_run android "$android_run" "$android_sha" "Android native companion"
+verify_artifact windows "$win_run" "$win_sha" "U1-AI-windows-x64-ci"
+verify_artifact android "$android_run" "$android_sha" "U1-AI-Android-companion-ci"
+echo "Checking the existing rolling Mac release and source note."
+gh api "repos/$repo/releases/tags/latest" > "$tmp/release.json"
+jq '{tag_name,draft,assets:[.assets[].name]}' "$tmp/release.json"
+jq -e --arg sha "$mac_sha" '.tag_name=="latest" and .draft==false and (.body|contains("Built from commit `"+$sha+"`.")) and ([.assets[].name]|index("U1-Ai-macos-x64.dmg")!=null) and ([.assets[].name]|index("U1-Ai-macos-arm64.dmg")!=null)' "$tmp/release.json" >/dev/null
 mkdir "$tmp/windows" "$tmp/android"
+echo "Downloading the named, verified run artifacts."
 gh run download "$win_run" --repo "$repo" --name U1-AI-windows-x64-ci --dir "$tmp/windows"
 gh run download "$android_run" --repo "$repo" --name U1-AI-Android-companion-ci --dir "$tmp/android"
+find "$tmp/windows" "$tmp/android" -maxdepth 2 -type f -printf '%P\n'
 verify_file() {
   local file="$1" manifest="$2" expected actual
-  [[ -f "$file" && ! -L "$file" && -f "$manifest" && ! -L "$manifest" ]] || exit 1
-  expected="$(awk 'NR==1 {print tolower($1)}' "$manifest")"
+  echo "Verifying checksum for $(basename "$file")."
+  [[ -f "$file" && ! -L "$file" && -f "$manifest" && ! -L "$manifest" ]] || { echo "Expected flat artifact files unavailable" >&2; exit 1; }
+  expected="$(awk 'NR==1 {print tolower($1)}' "$manifest" | sed 's/^\xef\xbb\xbf//')"
   [[ "$expected" =~ ^[0-9a-f]{64}$ ]] || exit 1
   actual="$(sha256sum "$file" | awk '{print $1}')"
   [[ "$expected" == "$actual" ]] || exit 1
@@ -55,8 +77,8 @@ cat >> "$tmp/notes.md" <<EOF
 
 <!-- rolling-platform-assets -->
 ### Additional verified development downloads
-- Windows x64: `U1-AI-windows-x64.zip` (unsigned portable app; native startup smoke passed; source `$win_sha`).
-- Android: `U1-AI-Android-companion-debug.apk` (debug-signed native companion, needs matching desktop and same Wi-Fi; physical pairing not verified; source `$android_sha`).
+- Windows x64: \`U1-AI-windows-x64.zip\` (unsigned portable app; native startup smoke passed; source \`$win_sha\`).
+- Android: \`U1-AI-Android-companion-debug.apk\` (debug-signed native companion, needs matching desktop and same Wi-Fi; physical pairing not verified; source \`$android_sha\`).
 - Both include SHA-256 checksum files. iPhone simulator work is not an installable IPA.
 EOF
 gh release edit latest --repo "$repo" --notes-file "$tmp/notes.md"
