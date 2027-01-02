@@ -5,7 +5,7 @@ import { moveBetween, radioKeys } from '../lib/focus';
 import { Toggle } from '../ui';
 import { Brain, Check, ChevronDown, Download, Search, SlidersHorizontal, Sparkles, Zap } from 'lucide-react';
 import type { CloudProviderId, Effort, InstalledModel } from '../../shared/types';
-import { CLOUD, CLOUD_IDS, runsOnline } from '../../shared/models';
+import { CLOUD, CLOUD_IDS, runsOnline, displayModelName } from '../../shared/models';
 import { noteFor } from '../../shared/modelNotes';
 import { tagsOfInstalled, tagWords } from '../../shared/modelTags';
 import { formatBytes } from '../lib/utils';
@@ -53,6 +53,7 @@ export function ModelPicker({
   onFast,
   onManage,
   onPull,
+  onClearApprovals,
 }: {
   models: InstalledModel[];
   active: string;
@@ -67,12 +68,14 @@ export function ModelPicker({
   onManage: () => void;
   /** Opens the versions to pull. Missing when the engine can't download */
   onPull?: () => void;
+  onClearApprovals?: () => void;
 }) {
   const [open, setOpen] = useState(false);
   const { anchor, style } = useMenuRoom(open);
   const [query, setQuery] = useState('');
   const [all, setAll] = useState<string[]>([]);
   const model = models.find((item) => item.name === active);
+  const selectedLabel = displayModelName(model ?? { name: active });
   const level = effortOf(model, effort);
   const levels = EFFORTS.filter(([id]) => model?.efforts?.includes(id));
   const close = () => {
@@ -85,7 +88,7 @@ export function ModelPicker({
   };
   const tagsOf = (item: InstalledModel) => (item.cloud ? [] : tagsOfInstalled(item));
   // Typing "uncensored" or "vision" finds every model with that tag.
-  const words = (item: InstalledModel) => `${item.label ?? ''} ${item.name}${tagWords(tagsOf(item))}`.toLowerCase();
+  const words = (item: InstalledModel) => `${displayModelName(item)} ${item.name}${tagWords(tagsOf(item))}`.toLowerCase();
   const found = models.filter((item) => words(item).includes(query.trim().toLowerCase()));
   const move = (event: React.KeyboardEvent<HTMLDivElement>) => {
     if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
@@ -97,12 +100,12 @@ export function ModelPicker({
         type="button"
         aria-expanded={open}
         disabled={disabled}
-        title={auto ? `Automatically selects the best model for each message. Active: ${model?.label ?? active}` : active}
+        title={auto ? `Recommends a model for each message and asks before switching. Active: ${selectedLabel}` : active}
         onClick={() => setOpen(!open)}
       >
         {fast && model?.fast && <Zap className="lit" aria-label="Fast" />}
-        {auto ? <Sparkles className="picker-auto" aria-hidden="true" /> : <BrandIcon of={[active, model?.family, model?.cloud]} size={16} fallback={<BrandLogo id={model?.cloud ?? active} name={model?.label ?? active} size={16} />} />}
-        <b>{auto ? 'Auto' : (model?.label ?? active)}</b>
+        {auto ? <Sparkles className="picker-auto" aria-hidden="true" /> : <BrandIcon of={[active, model?.label, model?.family, model?.cloud]} size={16} fallback={<BrandLogo id={model?.cloud ?? active} name={selectedLabel} size={16} />} />}
+        <b>{auto ? 'Auto' : (selectedLabel)}</b>
         {level && <small>{effortLabel(level)}</small>}
         <ChevronDown />
       </button>
@@ -133,7 +136,7 @@ export function ModelPicker({
                     </span>
                     <span className="ov-item-label">
                       Auto
-                      <small>Picks the best model for each message</small>
+                      <small>Recommends a model and asks before switching</small>
                     </span>
                     {auto && <Check className="ov-item-check" />}
                   </button>
@@ -153,7 +156,7 @@ export function ModelPicker({
                             {item.loaded && <i className="ov-loaded" title="In memory" />}
                           </span>
                           <span className="ov-item-label">
-                            <span className="ov-item-name">{item.label ?? item.name}</span>
+                            <span className="ov-item-name">{displayModelName(item)}</span>
                             <Tags tags={tagsOf(item).filter((tag) => tag.kind !== 'made' && tag.id !== 'online')} max={3} />
                           </span>
                           {place === 'local' && item.sizeBytes > 0 && <small className="ov-item-meta num">{formatBytes(item.sizeBytes)}</small>}
@@ -194,6 +197,7 @@ export function ModelPicker({
                 </div>
               )}
               <div className="ov-picker-foot">
+                {onClearApprovals && <button type="button" className="ov-item" onClick={pick(onClearApprovals)}><span className="ov-item-icon" aria-hidden="true"><SlidersHorizontal /></span><span className="ov-item-label">Clear model approvals</span></button>}
                 {onPull && (
                   <button type="button" className="ov-item" onClick={pick(onPull)}>
                     <span className="ov-item-icon" aria-hidden="true">

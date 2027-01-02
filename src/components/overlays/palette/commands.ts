@@ -1,3 +1,4 @@
+import { displayModelName } from '../../../../shared/models';
 import {
   Blocks,
   Bot,
@@ -185,7 +186,7 @@ export function buildCommands(a: PaletteActions, models: InstalledModel[]): Comm
       (model): Command => ({
         id: 'model ' + model.name,
         group: 'Models',
-        label: model.label ?? model.name,
+        label: displayModelName(model),
         words: `${model.name} use model`,
         meta: model.loaded ? 'In memory' : model.parameterSize,
         tone: model.loaded ? 'aqua' : undefined,

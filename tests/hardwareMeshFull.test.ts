@@ -109,6 +109,15 @@ test('collectHostHardwareTelemetry keeps other counters when uptime is denied', 
   assert.equal((await collectHostHardwareTelemetry({ skipGpu: true })).uptimeSec, 3600);
 });
 
+test('a denied LAN interface probe is unknown, without losing CPU, memory or disk readings', async (t) => {
+  t.mock.method(os, 'networkInterfaces', () => { throw Object.assign(new Error('Restricted'), { code: 'EPERM' }); });
+  const telemetry = await collectHostHardwareTelemetry({ skipGpu: true });
+  assert.equal(telemetry.lanAvailable, false);
+  assert.deepEqual(telemetry.lanInterfaces, []);
+  assert.equal(telemetry.memory.totalBytes, os.totalmem());
+  assert.ok(telemetry.cpu.cores > 0);
+});
+
 test('DeviceBridgeRegistry supports all 12 categories, JSON persistence, state updates, deletion, and SSRF-safe probing', async () => {
   const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'u1-hw-mesh-'));
   const stateFilePath = path.join(tempDir, 'hardware-bridges.json');

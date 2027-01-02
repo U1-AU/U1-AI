@@ -89,6 +89,7 @@ interface HostHardwareTelemetry {
     usedPct: number;
   };
   disk: DiskTelemetry | null;
+  lanAvailable?: boolean;
   lanInterfaces: LanInterfaceInfo[];
   gpu: {
     available: boolean;
@@ -747,7 +748,7 @@ export function HardwareMeshPanel() {
                 </div>
               ) : (
                 <div className="muted" style={{ fontSize: '12px', marginTop: '4px' }}>
-                  Loopback only (no active non-internal IPv4 LAN interface)
+                  {telemetry.lanAvailable === false ? 'Network interface information unavailable' : 'Loopback only (no active non-internal IPv4 LAN interface)'}
                 </div>
               )}
             </div>

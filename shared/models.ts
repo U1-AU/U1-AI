@@ -13,6 +13,11 @@ const CLOUD_NAME = new RegExp(`^(${CLOUD_IDS.join('|')}):(?=.)`);
 /** The model's own name, without the company that U1 puts in front. */
 export const bareModel = (model: string) => model.replace(CLOUD_NAME, '');
 
+/** A display-only label; keep the original name for routing and exact model lookup. */
+export function displayModelName(model: { name: string; label?: string }): string {
+  return model.label?.trim() || bareModel(model.name).replace(/^hf\.co\/[^/]+\//i, '') || model.name;
+}
+
 /** Cloud models are saved as "anthropic:claude-…" or "openai:gpt-…". Everything else runs on this computer. */
 export function cloudProviderOf(model: string): CloudProviderId | undefined {
   return model.match(CLOUD_NAME)?.[1] as CloudProviderId | undefined;

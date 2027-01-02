@@ -19,6 +19,8 @@ import { extractArtifactsFromMessages } from './lib/artifacts';
 import { cloudProviderOf } from '../shared/models';
 import { notify, setBadge } from './lib/notify';
 import { pickSmartModel } from './lib/smartRouter';
+import { ModelApprovals, type ModelApprovalScope } from './lib/modelApprovals';
+import { ModelApprovalCard } from './components/ModelApprovalCard';
 import { getSuperpower } from './lib/superpowers';
 import { applyStreamEvent } from './lib/streamEvents';
 import { applyTheme, useReducedMotionPreference } from './lib/theme';
@@ -73,6 +75,9 @@ import { useTelemetryPolling } from './lib/useTelemetryPolling';
 import { useAppShortcuts } from './lib/useAppShortcuts';
 import { useScreen } from './lib/useScreen';
 import { IN_APP, ON_MAC } from './lib/utils';
+
+type SendOptions = { retry?: boolean; image?: ImageRequest; research?: boolean; askModel?: string; approvedModel?: string; grantChat?: boolean; skipScreen?: boolean };
+interface PendingModelApproval { before: string; after: string; reason: string; text: string; attachments: AttachmentItem[]; options: SendOptions; project: string | null }
 
 interface Queued {
   key: string;
@@ -154,6 +159,12 @@ export default function App() {
     }
   });
 
+  const [pendingModels, setPendingModels] = useState<Record<string, PendingModelApproval>>({});
+  const [modelApprovals] = useState(() => {
+    try { return new ModelApprovals(window.localStorage); } catch { return new ModelApprovals(); }
+  });
+  const pendingKey = activeConvId ?? 'new';
+  const pendingModel = pendingModels[pendingKey];
   const dragDepthRef = useRef(0);
 
   const [alerts, setAlerts] = useState<AlertItem[]>([]);
@@ -193,7 +204,7 @@ export default function App() {
         // ignore storage errors
       }
       pushToast(
-        next ? 'Smart Auto-Router enabled (picks best model per prompt)' : 'Manual model pinning enabled',
+        next ? 'Auto model recommendations enabled (asks before switching)' : 'Manual model pinning enabled',
         'info',
       );
       return next;
@@ -422,6 +433,7 @@ export default function App() {
   const activeMode: AssistantMode =
     studioView === 'chat' ? 'chat' : activeConv?.mode === 'plan' ? 'plan' : 'agent';
   const activeWorkspace = activeConv?.workspacePath ?? settings?.workspacePath ?? null;
+  const approvalProject = activeConv?.projectId ? `project:${activeConv.projectId}` : activeWorkspace ? `workspace:${activeWorkspace}` : null;
 
   const artifacts = useMemo(() => {
     const extracted = activeConv ? extractArtifactsFromMessages(activeConv.messages) : [];
@@ -683,39 +695,48 @@ export default function App() {
   const handleSend = async (
     text: string,
     given: AttachmentItem[],
-    { retry = false, image, research: report, askModel }: { retry?: boolean; image?: ImageRequest; research?: boolean; askModel?: string } = {},
+    { retry = false, image, research: report, askModel, approvedModel, grantChat, skipScreen }: SendOptions = {},
   ) => {
+    if (pendingModel && !approvedModel) {
+      pushToast('Decide on the model change before sending another message.', 'info');
+      return;
+    }
     if(streaming) {
       // Goes out by itself when this answer is done.
       if (retry || askModel || !activeConvId) pushToast('Wait for this answer, or stop it first.', 'info');
       else setQueue((all) => [...all, { key: crypto.randomUUID(), chat: activeConvId, text, attachments: given, image, research: report }]);
       return;
     }
-    const chosen = askModel ?? activeModel;
-    const goesOut = !autoRouteEnabled && isOnline(chosen);
+    const chosen = approvedModel ?? askModel ?? activeModel;
+    const goesOut = isOnline(chosen);
     const sees = autoRouteEnabled ? models.some((model) => !isOnline(model.name) && model.capabilities?.includes('vision')) : models.find((model) => model.name === chosen)?.capabilities?.includes('vision');
-    let attachments = given;
-    if (screen.on && !retry && !image && !askModel) {
+    let attachments = goesOut && !settings?.screenToCloud ? given.filter((item) => !item.screen) : given;
+    if (screen.on && !skipScreen && !retry && !image && !askModel) {
       const picture = screen.take();
       if (goesOut && !settings?.screenToCloud) pushToast('Your screen was left out, because this model runs in the cloud. You can allow it in Settings, Permissions.', 'info');
       else if (!sees) pushToast('Your screen was left out, because no model that can see pictures is chosen.', 'info');
-      else if (picture) attachments = [...given, picture].slice(-8);
+      else if (picture) attachments = [...attachments, picture].slice(-8);
     }
     // Auto picks the model on this computer that fits the message.
-    let targetModel = askModel ?? activeModel;
-    if (!image && !askModel && autoRouteEnabled && chatModels.filter((model) => !model.cloud).length > 1) {
+    let targetModel = approvedModel ?? askModel ?? activeModel;
+    const approvedContext = { chat: activeConvId, project: approvalProject };
+    if (!approvedModel && !retry && !image && !askModel && autoRouteEnabled && chatModels.filter((model) => !isOnline(model.name)).length > 1) {
       const decision = pickSmartModel({
         prompt: text,
         attachments,
         mode: activeMode,
-        installed: chatModels.filter((model) => !model.cloud),
+        installed: chatModels.filter((model) => !isOnline(model.name)),
         currentModel: activeModel,
         modelStats,
         memoryBytes: telemetry?.ramTotalBytes,
         cpuSpeedLimit: telemetry?.thermal?.cpuSpeedLimit,
         powerSource: telemetry?.thermal?.powerSource,
       });
-      if (decision.model) {
+      if (decision.model && decision.model !== activeModel) {
+        if (!modelApprovals.allows(approvedContext, decision.model)) {
+          setPendingModels((old) => ({ ...old, [pendingKey]: { before: activeModel, after: decision.model, reason: decision.reason, text, attachments, options: { retry, image, research: report, askModel }, project: approvedContext.project } }));
+          return;
+        }
         targetModel = decision.model;
       }
     }
@@ -731,6 +752,7 @@ export default function App() {
       setActiveConvId(created.id);
       convId = created.id;
     }
+    if (grantChat) modelApprovals.grant('chat', { chat: convId, project: approvedContext.project }, targetModel);
 
     const tempUserId = `u-${Date.now()}`;
     const tempAsstId = `a-${Date.now()}`;
@@ -804,12 +826,33 @@ export default function App() {
     }
   };
 
+  const removePendingModel = () => setPendingModels((old) => { const next = { ...old }; delete next[pendingKey]; return next; });
+  const cancelModelApproval = () => {
+    if (!pendingModel) return;
+    removePendingModel();
+    window.dispatchEvent(new CustomEvent('u1:focus-composer', { detail: pendingModel.text }));
+    if (pendingModel.attachments.length) setIncomingAttachments(pendingModel.attachments);
+  };
+  const decideModelApproval = (scope: ModelApprovalScope) => {
+    if (!pendingModel) return;
+    const context = { chat: activeConvId, project: approvalProject };
+    if (pendingModel.before !== activeModel || pendingModel.project !== context.project || (scope !== 'keep' && !usableModels.some((model) => model.name === pendingModel.after && !isOnline(model.name)))) {
+      cancelModelApproval();
+      pushToast('The model or project changed. Review the message again.', 'info');
+      return;
+    }
+    const target = scope === 'keep' ? pendingModel.before : pendingModel.after;
+    if (scope === 'project') modelApprovals.grant(scope, context, target);
+    removePendingModel();
+    void handleSend(pendingModel.text, pendingModel.attachments, { ...pendingModel.options, approvedModel: target, grantChat: scope === 'chat', skipScreen: true });
+  };
+
   // A task that was made elsewhere is sent once its new conversation is the open one.
   const last = activeConv?.messages.at(-1);
   const waits = queue.filter((item) => item.chat === activeConvId);
   const [first] = waits;
   // After Stop, a failure or a question to the person, the next message waits until the person sends it.
-  const free = !streaming && !last?.streaming && !last?.interrupted && !last?.error && !last?.toolCalls?.some((call) => call.status === 'pending_approval');
+  const free = !pendingModel && !streaming && !last?.streaming && !last?.interrupted && !last?.error && !last?.toolCalls?.some((call) => call.status === 'pending_approval');
   const sendQueued = (item: Queued) => {
     setQueue((all) => all.filter((other) => other.key !== item.key));
     void handleSend(item.text, item.attachments, { image: item.image, research: item.research });
@@ -1090,6 +1133,7 @@ export default function App() {
           ))}
         </ul>
       )}
+      {pendingModel && <ModelApprovalCard before={pendingModel.before} after={pendingModel.after} reason={pendingModel.reason} prompt={pendingModel.text} project={project?.name ?? (activeWorkspace ? activeWorkspace.split(/[\\/]/).filter(Boolean).pop() : undefined)} onDecision={decideModelApproval} onCancel={cancelModelApproval} />}
       <Composer
         offline={Boolean(settings?.blockOutside)}
         key={activeConvId??'home'}
@@ -1132,7 +1176,8 @@ export default function App() {
             auto={autoRouteEnabled}
             effort={settings.effort}
             fast={settings.fastMode}
-            disabled={streaming}
+            disabled={streaming || Boolean(pendingModel)}
+            onClearApprovals={() => { modelApprovals.clear(); pushToast('Model approvals cleared. U1 will ask again.', 'info'); }}
             onSelect={(name) => void handleSelectModel(name)}
             onAuto={toggleAutoRoute}
             onEffort={(effort) => void applyUpdateSettings({ effort })}
@@ -1148,7 +1193,7 @@ export default function App() {
         }}
         onStop={handleStop}
         streaming={streaming}
-        disabled={!models.length || (!telemetry?.engineOnline && !cloudProviderOf(activeModel))}
+        disabled={Boolean(pendingModel) || !models.length || (!telemetry?.engineOnline && !cloudProviderOf(activeModel))}
         suggestion={suggestion}
         onDismissSuggestion={() => setSuggestionState(undefined)}
         options={{
@@ -1428,7 +1473,7 @@ export default function App() {
       <main data-view={page ? 'page' : homeOpen ? 'home' : studioView}>
         {buildNotice && <BuildNotice notice={buildNotice} ready={canReloadUI({
           turns: anyTurn, downloads: hasActiveDownloads, queued: queue.length > 0 || Boolean(nextSend),
-          approvals: resolvingIds.size > 0 || Boolean(lastMessage?.toolCalls?.some(call => call.status === 'pending_approval')), voice: voiceModalOpen || Boolean(speakingId),
+          approvals: Object.keys(pendingModels).length > 0 || resolvingIds.size > 0 || Boolean(lastMessage?.toolCalls?.some(call => call.status === 'pending_approval')), voice: voiceModalOpen || Boolean(speakingId),
           taskRunning: tasks.some(task => Boolean(task.running)), temporary, compacting,
         })} />}
         {studioView === 'chat' && !homeOpen && !page && (

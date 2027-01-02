@@ -923,3 +923,11 @@ main[data-view='chat'] { position: relative; }
 :root[data-theme='light'] .chat-plan li[data-state='done'] i::after { border-color: #fff; }
 :root[data-theme='light'] .chat-find { background: #ffffffeb; }
 :root[data-theme='light'] ::highlight(found-here) { color: #fff; }
+
+/* Scoped model-choice approval stays next to the message composer. */
+.model-route-approval { margin: 0 auto 10px; width: min(100%, 760px); }
+.model-route-choice, .model-route-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.model-route-choice > span { display: inline-flex; align-items: center; gap: 6px; overflow-wrap: anywhere; font-size: var(--text-s); color: var(--text); background: var(--ink); padding: 6px 9px; border: 1px solid var(--line); border-radius: var(--radius-s); }
+.model-route-choice > svg { width: 16px; color: var(--text-3); }
+.model-route-prompt { color: var(--text-2); font-size: var(--text-s); max-height: 5em; overflow: auto; overflow-wrap: anywhere; }
+.model-route-actions { margin-top: 6px; }

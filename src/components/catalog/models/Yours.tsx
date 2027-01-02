@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { GitCompare, HardDrive, RefreshCw, Search } from 'lucide-react';
 import type { AppSettings, InstalledModel, ModelUpdateInfo } from '../../../../shared/types';
+import { displayModelName } from '../../../../shared/models';
 import { supportsChat, tagById, tagsOfInstalled } from '../../../../shared/modelTags';
 import { api } from '../../../lib/api';
 import { formatBytes } from '../../../lib/utils';
@@ -50,7 +51,7 @@ export function Yours({
   const filtered = models.filter((model) => {
     const tags = tagsOfInstalled(model);
     const matches = category === 'all' || (category === 'chat' ? supportsChat(model) : category === 'embedding' ? !supportsChat(model) : tags.some((tag) => tag.id === category));
-    return matches && [model.name, ...tags.map((tag) => tag.label)].join(' ').toLowerCase().includes(query.trim().toLowerCase());
+    return matches && [model.name, displayModelName(model), ...tags.map((tag) => tag.label)].join(' ').toLowerCase().includes(query.trim().toLowerCase());
   });
   // Only the kinds that some model here has are worth a pill.
   const present = CATEGORIES.filter((id) => id === 'all' || models.some((model) => (id === 'chat' ? supportsChat(model) : id === 'embedding' ? !supportsChat(model) : tagsOfInstalled(model).some((tag) => tag.id === id))));

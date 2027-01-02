@@ -68,6 +68,8 @@ export interface HostHardwareTelemetry {
     usedPct: number;
   };
   disk: DiskTelemetry | null;
+  /** False when the host denied interface enumeration. */
+  lanAvailable: boolean;
   lanInterfaces: LanInterfaceInfo[];
   gpu: GpuTelemetry;
 }
@@ -223,9 +225,10 @@ export async function collectHostHardwareTelemetry(
     Number((loadRaw[2] ?? 0).toFixed(2)),
   ];
 
-  const interfaces = os.networkInterfaces();
+  let interfaces: ReturnType<typeof os.networkInterfaces> | null = null;
+  try { interfaces = os.networkInterfaces(); } catch { /* The host can deny this probe. */ }
   const lanInterfaces: LanInterfaceInfo[] = [];
-  for (const [name, list] of Object.entries(interfaces)) {
+  for (const [name, list] of Object.entries(interfaces ?? {})) {
     if (!list) continue;
     for (const iface of list) {
       const family = String(iface.family);
@@ -287,6 +290,7 @@ export async function collectHostHardwareTelemetry(
       usedPct,
     },
     disk,
+    lanAvailable: interfaces !== null,
     lanInterfaces,
     gpu,
   };
