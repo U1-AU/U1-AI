@@ -82,7 +82,7 @@ interface Props {
   telemetry: SystemTelemetry | null;
   cpuHistory: number[];
   speedSamples: SpeedSample[];
-  modelsTab?: 'cloud' | 'hub' | 'suggested';
+  modelsTab?: 'cloud' | 'openrouter' | 'hub' | 'suggested';
   pluginsTab?: 'store' | 'skills' | 'connectors';
   onOpenPacksSection:(tab:'skills'|'connectors')=>void;
   libraryTab: LibraryTab;
