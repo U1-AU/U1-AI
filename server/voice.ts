@@ -1,8 +1,9 @@
-import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { execFile } from 'node:child_process';
+import { isProfessionalVoice, normalizeVoiceRate, voiceLocaleLabel } from '../shared/voiceOptions.js';
+import type { VoiceStatus } from '../shared/types.js';
 
 const HOME = os.homedir();
 const WHISPER_DIR = path.join(HOME, '.local', 'share', 'whisper');
@@ -43,25 +44,23 @@ function findWhisperModel(): { path: string; name: string; sizeBytes: number } |
   return null;
 }
 
-export interface VoiceStatus {
-  available: boolean;
-  whisperPath: string | null;
-  ffmpegPath: string | null;
-  modelName: string | null;
-  modelSizeBytes: number;
-  engine: 'whisper-cli' | 'none';
-}
 
 export function getVoiceStatus(): VoiceStatus {
   const whisperPath = findBinary('whisper-cli');
   const ffmpegPath = findBinary('ffmpeg');
-  const model = findWhisperModel();
+  let model: ReturnType<typeof findWhisperModel> = null;
+  try { model=findWhisperModel(); } catch { /* Missing or inaccessible local model. */ }
+  const ttsEncoder = process.platform === 'darwin' && fs.existsSync('/usr/bin/say') ? (fs.existsSync('/usr/bin/afconvert') ? 'afconvert' : ffmpegPath ? 'ffmpeg' : 'none') : 'none';
   return {
     available: Boolean(whisperPath && ffmpegPath && model),
     whisperPath,
     ffmpegPath,
     modelName: model?.name ?? null,
     modelSizeBytes: model?.sizeBytes ?? 0,
+    missing: [...(!whisperPath ? ['whisper-cli'] : []), ...(!ffmpegPath ? ['ffmpeg'] : []), ...(!model ? ['Whisper model'] : [])],
+    ttsAvailable: ttsEncoder !== 'none',
+    ttsEngine: ttsEncoder !== 'none' ? 'macos-say' : 'none',
+    ttsEncoder,
     engine: whisperPath && ffmpegPath && model ? 'whisper-cli' : 'none',
   };
 }
@@ -91,7 +90,7 @@ export async function transcribeAudioBuffer(
   }
 
   const started = Date.now();
-  const id = crypto.randomBytes(6).toString('hex');
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'u1-voice-'));
   const ext = /mp4|m4a/i.test(mimeType)
     ? '.m4a'
     : /ogg/i.test(mimeType)
@@ -101,13 +100,13 @@ export async function transcribeAudioBuffer(
         : /mp3|mpeg/i.test(mimeType)
           ? '.mp3'
           : '.webm';
-  const inputPath = path.join(os.tmpdir(), `u1-voice-${id}-in${ext}`);
-  const wavPath = path.join(os.tmpdir(), `u1-voice-${id}-out.wav`);
+  const inputPath = path.join(directory, `input${ext}`);
+  const wavPath = path.join(directory, 'speech.wav');
   const modelPath = path.join(WHISPER_DIR, status.modelName);
   const lang = status.modelName.includes('.en.') ? 'en' : 'auto';
 
   try {
-    fs.writeFileSync(inputPath, audio);
+    fs.writeFileSync(inputPath, audio, {mode:0o600,flag:'wx'});
     await runExec(
       status.ffmpegPath,
       ['-y', '-i', inputPath, '-ar', '16000', '-ac', '1', '-c:a', 'pcm_s16le', wavPath],
@@ -125,76 +124,65 @@ export async function transcribeAudioBuffer(
       .trim();
     return { text, durationMs: Date.now() - started, model: status.modelName };
   } finally {
-    try { fs.unlinkSync(inputPath); } catch { /* ignore */ }
-    try { fs.unlinkSync(wavPath); } catch { /* ignore */ }
+    try { fs.rmSync(directory, {recursive:true,force:true}); } catch { /* ignore */ }
   }
 }
-
-const NOVELTY_VOICES = new Set([
-  'Albert', 'Bad News', 'Bahh', 'Bells', 'Boing', 'Bubbles', 'Cellos', 'Wobble',
-  'Good News', 'Jester', 'Junior', 'Organ', 'Superstar', 'Trinoids', 'Whisper', 'Zarvox',
-  'Deranged', 'Hysterical', 'Pipe Organ', 'Ralph', 'Fred', 'Kathy', 'Princess',
-]);
 
 const PREFERRED_VOICE_ORDER = ['Samantha', 'Karen', 'Daniel', 'Moira', 'Tessa', 'Rishi', 'Alex', 'Flo (English (US))'];
 
 export interface LocalVoiceOption {
   name: string;
   locale: string;
+  localeLabel: string;
+  provider: 'macos-say';
 }
 
-let cachedVoices: LocalVoiceOption[] | null = null;
+export function parseMacVoices(raw: string): LocalVoiceOption[] {
+  const seen = new Set<string>();
+  const items: LocalVoiceOption[] = [];
+  for (const line of raw.split('\n')) {
+    const m = line.match(/^(.+?)\s+([a-z]{2,3}(?:[_-][A-Za-z0-9]{2,8})+)\s+#/i);
+    if (!m) continue;
+    const name = m[1].trim(), locale = m[2];
+    if (!isProfessionalVoice(name) || seen.has(name)) continue;
+    seen.add(name);
+    items.push({name,locale,localeLabel:voiceLocaleLabel(locale),provider:'macos-say'});
+  }
+  return items.sort((a,b)=>{
+    const ia=PREFERRED_VOICE_ORDER.indexOf(a.name),ib=PREFERRED_VOICE_ORDER.indexOf(b.name);
+    if(ia>=0&&ib>=0)return ia-ib;
+    if(ia>=0)return -1;
+    if(ib>=0)return 1;
+    return a.localeLabel.localeCompare(b.localeLabel)||a.name.localeCompare(b.name);
+  });
+}
+let cachedVoices: {at:number;voices:LocalVoiceOption[]} | null = null;
 
-export async function listLocalVoices(): Promise<LocalVoiceOption[]> {
-  if (cachedVoices) return cachedVoices;
-  if (process.platform !== 'darwin' || !fs.existsSync('/usr/bin/say')) {
-    return [];
-  }
+export async function listLocalVoices(refresh = false): Promise<LocalVoiceOption[]> {
+  if (!refresh && cachedVoices && Date.now()-cachedVoices.at<120000) return cachedVoices.voices;
+  if (process.platform !== 'darwin' || !fs.existsSync('/usr/bin/say')) return [];
   try {
-    const raw = await runExec('/usr/bin/say', ['-v', '?'], 8000);
-    const seen = new Set<string>();
-    const items: LocalVoiceOption[] = [];
-    for (const line of raw.split('\n')) {
-      const m = line.match(/^(.+?)\s+(en_[A-Z]{2})\s+#/);
-      if (!m) continue;
-      const name = m[1].trim();
-      const locale = m[2];
-      if (NOVELTY_VOICES.has(name) || seen.has(name)) continue;
-      seen.add(name);
-      items.push({ name, locale });
-    }
-    items.sort((a, b) => {
-      const ia = PREFERRED_VOICE_ORDER.indexOf(a.name);
-      const ib = PREFERRED_VOICE_ORDER.indexOf(b.name);
-      if (ia !== -1 && ib !== -1) return ia - ib;
-      if (ia !== -1) return -1;
-      if (ib !== -1) return 1;
-      return a.name.localeCompare(b.name);
-    });
-    cachedVoices = items.slice(0, 18);
-    return cachedVoices;
-  } catch {
-    return [];
-  }
+    const voices = parseMacVoices(await runExec('/usr/bin/say', ['-v', '?'], 8000));
+    cachedVoices = {at:Date.now(),voices};
+    return voices;
+  } catch { return []; }
 }
 
 export async function synthesizeLocalSpeech(
   text: string,
   requestedVoice?: string,
+  requestedRate?: number,
 ): Promise<{ audio: Buffer; voice: string }> {
   if (process.platform !== 'darwin' || !fs.existsSync('/usr/bin/say')) {
     throw new Error('Offline TTS requires macOS /usr/bin/say.');
   }
   const ffmpegPath = findBinary('ffmpeg');
-  if (!ffmpegPath) {
-    throw new Error('ffmpeg is required to encode offline speech audio.');
-  }
+  const afconvert = fs.existsSync('/usr/bin/afconvert') ? '/usr/bin/afconvert' : null;
+  if (!ffmpegPath && !afconvert) throw new Error('No local WAV encoder is available on this Mac.');
   const voices = await listLocalVoices();
-  const allowed = new Set(voices.map((v) => v.name));
-  const voice =
-    requestedVoice && allowed.has(requestedVoice)
-      ? requestedVoice
-      : voices[0]?.name || 'Karen';
+  const voice = requestedVoice || voices[0]?.name;
+  if (!voice || !voices.some(item=>item.name===voice)) throw new Error('That installed local voice is unavailable. Refresh the voice list.');
+  const rate = String(normalizeVoiceRate(requestedRate));
 
   // Strip markdown syntax so spoken output sounds natural
   const cleanText = text
@@ -210,16 +198,30 @@ export async function synthesizeLocalSpeech(
     throw new Error('Nothing to speak.');
   }
 
-  const id = crypto.randomBytes(6).toString('hex');
-  const aiffPath = path.join(os.tmpdir(), `u1-tts-${id}.aiff`);
-  const wavPath = path.join(os.tmpdir(), `u1-tts-${id}.wav`);
+  // Private temporary directory. Text goes via a file, not command-line arguments
+  // (which other local processes might inspect). No recording or persistent cache.
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'u1-tts-'));
+  const textPath = path.join(directory, 'speech.txt');
+  const aiffPath = path.join(directory, 'speech.aiff');
+  const wavPath = path.join(directory, 'speech.wav');
   try {
-    await runExec('/usr/bin/say', ['-v', voice, '-r', '185', '-o', aiffPath, cleanText], 30_000);
-    await runExec(ffmpegPath, ['-y', '-i', aiffPath, '-ar', '22050', '-ac', '1', wavPath], 20_000);
+    fs.writeFileSync(textPath, cleanText, {mode:0o600,flag:'wx'});
+    await runExec('/usr/bin/say', ['-v', voice, '-r', rate, '-o', aiffPath, '-f', textPath], 30000);
+    if (afconvert) {
+      try { await runExec(afconvert, ['-f','WAVE','-d','LEI16@22050','-c','1',aiffPath,wavPath], 20000); }
+      catch (error) {
+        if (!ffmpegPath) throw error;
+        await runExec(ffmpegPath, ['-y','-i',aiffPath,'-ar','22050','-ac','1',wavPath], 20000);
+      }
+    } else if (ffmpegPath) {
+      await runExec(ffmpegPath, ['-y','-i',aiffPath,'-ar','22050','-ac','1',wavPath], 20000);
+    }
     const audio = fs.readFileSync(wavPath);
-    return { audio, voice };
+    if(audio.length<=44 || audio.toString('ascii',0,4)!=='RIFF' || audio.toString('ascii',8,12)!=='WAVE')throw new Error('Invalid WAV output');
+    return {audio,voice};
+  } catch {
+    throw new Error('Local speech could not be generated with this voice. Check the installed voices or choose another.');
   } finally {
-    try { fs.unlinkSync(aiffPath); } catch { /* ignore */ }
-    try { fs.unlinkSync(wavPath); } catch { /* ignore */ }
+    try { fs.rmSync(directory,{recursive:true,force:true}); } catch { /* ignore */ }
   }
 }

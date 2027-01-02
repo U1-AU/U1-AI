@@ -167,7 +167,7 @@ router.get('/api/voice/status', (_req, res) => {
 });
 
 router.get('/api/voice/voices', async (_req, res) => {
-  const voices = await listLocalVoices();
+  const voices = await listLocalVoices(true);
   res.json({ voices });
 });
 
@@ -175,6 +175,7 @@ router.post('/api/voice/speak', async (req, res) => {
   const schema = z.object({
     text: z.string().min(1).max(2500),
     voice: z.string().max(80).optional(),
+    rate: z.number().int().min(120).max(260).optional(),
   });
   const parsed = schema.safeParse(req.body);
   if (!parsed.success) {
@@ -182,9 +183,9 @@ router.post('/api/voice/speak', async (req, res) => {
     return;
   }
   try {
-    const out = await synthesizeLocalSpeech(parsed.data.text, parsed.data.voice);
+    const out = await synthesizeLocalSpeech(parsed.data.text, parsed.data.voice, parsed.data.rate);
     res.setHeader('Content-Type', 'audio/wav');
-    res.setHeader('X-U1-Voice', out.voice);
+    res.setHeader('X-U1-Voice', encodeURIComponent(out.voice));
     res.send(out.audio);
   } catch (err) {
     res.status(400).json({ error: err instanceof Error ? err.message : String(err) });

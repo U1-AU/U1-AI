@@ -34,6 +34,7 @@ import { useTurns } from './lib/useTurns';
 import { classifyTurnOutcome } from './lib/turnOutcome';
 import { useAlertHistory, type AlertRecord } from './lib/alertHistory';
 import { isSoundEnabled, setSoundEnabled, setSpeechActive, sounds } from './lib/sounds';
+import { playLocalSpeech, readVoicePreference, readVoiceRate } from './components/overlays/voice/voiceParts';
 import { Halo } from './components/Halo';
 import { ShieldCheck, X } from 'lucide-react';
 import { Sidebar } from './components/Sidebar';
@@ -232,26 +233,22 @@ export default function App() {
     document.documentElement.dataset.accent = data.settings.accent;
   }, [library.load, pushToast]);
 
+  const readAloud = useRef<AbortController>(undefined);
+  useEffect(()=>()=>readAloud.current?.abort(),[]);
   const speakMessage = useCallback(
     (msgId: string, rawText: string) => {
-      if (!('speechSynthesis' in window)) {
-        pushToast('Speech synthesis is unavailable in this browser.', 'info');
-        return;
-      }
-      if (speakingId === msgId) {
-        window.speechSynthesis.cancel();
-        setSpeakingId(null);
-        return;
-      }
-      window.speechSynthesis.cancel();
+      readAloud.current?.abort();
+      readAloud.current=undefined;
+      if (speakingId === msgId) { setSpeakingId(null); return; }
       const plain = cleanTextForSpeech(rawText);
-      if (!plain) return;
-      const utter = new SpeechSynthesisUtterance(plain.slice(0, 1800));
-      utter.rate = 1.02;
-      utter.onend = () => setSpeakingId(null);
-      utter.onerror = () => setSpeakingId(null);
+      if (!plain) { setSpeakingId(null); return; }
+      const controller=new AbortController();
+      readAloud.current=controller;
       setSpeakingId(msgId);
-      window.speechSynthesis.speak(utter);
+      void playLocalSpeech(plain.slice(0,1400),readVoicePreference(),readVoiceRate(),controller.signal,true)
+        .then(played=>{if(readAloud.current===controller&&!controller.signal.aborted&&!played)pushToast('No installed local voice could play this message. Open Voice to choose an available voice.', 'info');})
+        .catch(()=>{if(readAloud.current===controller&&!controller.signal.aborted)pushToast('Local playback is unavailable.', 'info');})
+        .finally(()=>{if(readAloud.current===controller){readAloud.current=undefined;setSpeakingId(null);}});
     },
     [speakingId, pushToast],
   );
@@ -1177,6 +1174,7 @@ export default function App() {
   const beginVoice = () => {
     if (streaming || pendingModel || voiceNeedsApproval) { pushToast('Finish the current turn or review its approval first.', 'info'); return; }
     voiceScope.current = activeConvId;
+    readAloud.current?.abort();readAloud.current=undefined;setSpeakingId(null);
     if (homeOpen) setActiveConvId(null);
     sounds.open();
     setVoiceModalOpen(true);

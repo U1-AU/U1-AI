@@ -273,7 +273,11 @@ export function SystemPanel({ hardware, telemetry, cpuHistory, speedSamples, mod
             </div>
             <div>
               <dt>Dictation</dt>
-              <dd>{voice?.available ? 'Ready, on this computer' : 'Needs whisper-cli, ffmpeg and a speech model'}</dd>
+              <dd>{voice?.available ? 'Ready, on this computer' : voice ? 'Missing: '+(voice.missing?.join(', ')||'local recogniser, converter and model') : 'Checking'}</dd>
+            </div>
+            <div>
+              <dt>Speech playback</dt>
+              <dd>{voice?.ttsAvailable ? 'Local macOS voice · '+voice.ttsEncoder : voice ? 'Local device voice if available' : 'Checking'}</dd>
             </div>
           </dl>
         </Card>
