@@ -2,7 +2,7 @@ import { parseRelativeReminder } from '../../shared/reminders';
 import { detectBotCreationIntent } from '../../shared/botIntent';
 import { canOfferSuggestion, suggestionKeyAction } from '../../shared/suggestionPolicy';
 import { useRef, useState, useEffect, type KeyboardEvent, type DragEvent, type ReactNode } from 'react';
-import { ImagePlus, Wand2 } from 'lucide-react';
+import { ImagePlus, Wand2, Phone } from 'lucide-react';
 import { ImageBar } from './Pictures';
 import { asksForImage } from '../../shared/images';
 import type { ImageMode } from '../lib/useImageMode';
@@ -400,10 +400,11 @@ export function Composer({
               )}
               {trailing}
               <MicButton listening={voice.listening} transcribing={voice.transcribing} onToggle={() => void voice.toggle()} />
+              {onOpenVoiceChat && <button type="button" className="chat-send" data-kind="talk" aria-label="Start voice call" title="Start voice call in this conversation" disabled={streaming || Boolean(text.trim()) || attachments.length > 0 || voice.listening || voice.transcribing} onClick={onOpenVoiceChat}><Phone aria-hidden="true" /></button>}
               <SendButtons
                 streaming={streaming}
                 canQueue={typed}
-                canTalk={Boolean(onOpenVoiceChat) && !text.trim() && !attachments.length}
+                canTalk={false}
                 canSend={!sendBlocked && typed}
                 onSend={handleSubmit}
                 onStop={onStop}

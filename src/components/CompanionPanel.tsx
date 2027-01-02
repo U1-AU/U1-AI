@@ -1,7 +1,7 @@
 import { BRIEFING_CATEGORIES, BRIEFING_LABELS, defaultBriefingSubscriptions, updateBriefingItem } from '../../shared/briefingPreferences';
 import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
-import { Bell, BookOpen, CalendarClock, Check, CircleAlert, ClipboardList, Inbox, MessageCircle, Plus, ShieldCheck } from 'lucide-react';
+import { Bell, BookOpen, CalendarClock, Check, CircleAlert, ClipboardList, Inbox, Plus, ShieldCheck } from 'lucide-react';
 import type { AppSettings, LocalTask } from '../../shared/types';
 import { reminderDraft } from '../../shared/reminders';
 import type { Library } from '../lib/useLibrary';
@@ -11,7 +11,6 @@ import { api } from '../lib/api';
 import { request } from '../lib/local';
 import { notificationsOn, setNotifications } from '../lib/notify';
 import { Badge, Panel, Stat, Toggle } from '../ui';
-import { U1Logo } from './U1Logo';
 
 interface ActionItem { id:string; scope:'global'; kind:'action'; title:string; owner:string; dueAt:number|null; status:'open'|'done'|'cancelled'; source?:string; notes?:string }
 const localDate = (time:number) => { const d=new Date(time); return new Date(time-d.getTimezoneOffset()*60_000).toISOString().slice(0,16); };
@@ -19,13 +18,13 @@ const dueLabel = (at:number) => new Date(at).toLocaleString([], {month:'short',d
 const endpoint = '/api/ops-suite/personal/items';
 
 /** Brings real saved local records, reminders and approvals into one personal workspace. */
-export function CompanionPanel({settings,library,inbox,tasks,onRefreshTasks,onOpenTask,onOpenInbox,onManageTasks,onSettings,onAsk,onToast}: {
+export function CompanionPanel({settings,library,inbox,tasks,onRefreshTasks,onOpenTask,onOpenInbox,onManageTasks,onSettings,onToast}: {
  settings:AppSettings; library:Library; inbox:ReturnType<typeof useInbox>; tasks:LocalTask[];
  onRefreshTasks:()=>Promise<void>; onOpenTask:(task:LocalTask)=>void; onOpenInbox:()=>void; onManageTasks:()=>void; onSettings:(patch:Partial<AppSettings>)=>Promise<void>;
- onAsk:(prompt:string)=>void; onToast:(message:string,kind?:'info'|'success'|'error')=>void;
+ onToast:(message:string,kind?:'info'|'success'|'error')=>void;
 }) {
  const [reminder,setReminder]=useState(''); const [when,setWhen]=useState(()=>localDate(Date.now()+3600000));
- const [repeat,setRepeat]=useState<LocalTask['repeat']>('once'); const [memory,setMemory]=useState(''); const [action,setAction]=useState(''); const [question,setQuestion]=useState('');
+ const [repeat,setRepeat]=useState<LocalTask['repeat']>('once'); const [memory,setMemory]=useState(''); const [action,setAction]=useState('');
  const [actions,setActions]=useState<ActionItem[]|null>(null); const [error,setError]=useState(''); const [busy,setBusy]=useState(false);
  const [notifying,setNotifying]=useState(notificationsOn);
  const [githubConnected,setGithubConnected]=useState<boolean>();const [githubToken,setGithubToken]=useState('');
@@ -35,12 +34,10 @@ export function CompanionPanel({settings,library,inbox,tasks,onRefreshTasks,onOp
  const run=async(fn:()=>Promise<void>)=>{setBusy(true);try{await fn()}catch(err){onToast(err instanceof Error?err.message:'Could not save', 'error')}finally{setBusy(false)}};
  const upcoming=tasks.filter(t=>t.kind==='reminder'&&t.enabled).sort((a,b)=>a.nextRun-b.nextRun);
  const subscriptions=settings.briefingSubscriptions??defaultBriefingSubscriptions();
- const next=upcoming[0]; const data=inbox.inbox; const hour=new Date().getHours();
+ const next=upcoming[0]; const data=inbox.inbox;
  return <div className="companion custom-scroll">
   <motion.section className="companion-hero ui-panel" initial={{opacity:0,y:10}} animate={{opacity:1,y:0}}>
-   <span className="companion-avatar" data-working={Boolean(data?.running.length)||undefined}><U1Logo size={46} /></span>
-   <div><Badge tone="aqua" dot>Local workspace</Badge><h2 className="display">Good {hour<12?'morning':hour<18?'afternoon':'evening'}</h2><p>Your personal AI companion. Keep track of what matters, what’s running, and what needs your attention.</p></div>
-   <form className="companion-input" onSubmit={e=>{e.preventDefault();if(question.trim()){onAsk(question.trim());setQuestion('')}}}><input aria-label="Ask U1 Companion" placeholder="What can I take off your plate?" value={question} onChange={e=>setQuestion(e.target.value)}/><button type="submit" className="btn primary" disabled={!question.trim()}><MessageCircle/> Ask U1</button></form>
+   <div><Badge tone="aqua" dot>Local workspace</Badge><h2 className="display">Personal activity</h2><p>Your reminders, personal actions, memory and daily briefing.</p></div>
   </motion.section>
   <div className="companion-stats"><Stat label="Needs approval" value={data?data.needs.length:'—'} tone={data?.needs.length?'ember':'neutral'}/><Stat label="Working now" value={data?data.running.length:'—'} tone={data?.running.length?'aqua':'neutral'}/><Stat label="Reminders" value={upcoming.length}/><Stat label="Open actions" value={actions?.length??'—'}/></div>
   <div className="companion-grid">

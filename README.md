@@ -44,7 +44,7 @@
   <tr>
     <td width="50%" valign="top">
       <h3>💬 Smart chat and code, on your terms</h3>
-      Talk naturally in Chat or Code. U1 recommends a compatible model for the task and asks before switching, with scoped approval options.
+      Talk naturally in Chat or Code. Start a voice call from the phone icon in the conversation composer; it uses the same conversation, project, model and approval rules. U1 recommends a compatible model for the task and asks before switching, with scoped approval options. Voice input requires a local Whisper CLI, ffmpeg and a model in <code>~/.local/share/whisper</code>; when unavailable, the call offers typed input instead. Reminders, memory, briefing and notifications remain under More → Personal activity.
     </td>
     <td width="50%" valign="top">
       <h3>🧠 Portable Brains</h3>
