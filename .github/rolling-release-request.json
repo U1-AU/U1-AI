@@ -1,0 +1,6 @@
+{
+  "request": "update existing rolling development release",
+  "requested_at": "2027-01-02T08:01:35Z",
+  "reason": "Current verified U1 AI desktop release with native pairing and consent-based cleanup",
+  "scope": "existing latest Mac DMG/ZIP assets only"
+}

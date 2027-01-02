@@ -8,6 +8,9 @@ on:
         required: false
         default: "latest"
   push:
+    branches: [main]
+    paths:
+      - ".github/rolling-release-request.json"
     tags:
       - "v*"
 
