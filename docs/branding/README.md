@@ -1,6 +1,6 @@
-# U1-AU · visual identity
+# U1 Technologies · visual identity
 
-The approved single-wave Aerospace U1 mark is shared by U1 AI and U1-AU Business & IT. The app uses the **transparent** mark without a subtitle. Native install icons use the approved transparent square avatar; only iOS AppIcon is composited onto midnight to meet platform opacity requirements. Business banners keep their approved studio copy; product headers say U1 AI.
+The approved single-wave Aerospace U1 mark is shared by U1 AI and U1 Technologies. The app uses the **transparent** mark without a subtitle. Native install icons use the approved transparent square avatar; only iOS AppIcon is composited onto midnight to meet platform opacity requirements. Business banners keep their approved studio copy; product headers say U1 AI.
 
 | Element | Value |
 |---|---|
@@ -21,11 +21,11 @@ Prefer static PNG where reduced-motion or account capabilities require it. Only 
 
 Regenerate checked-in derivatives with `python3 scripts/prepare-qled-brand.py` (Pillow required only when regenerating), then `node --import tsx build-logo.ts && python3 build-brand-assets.py --menu electron && python3 build-icon.py`. Package builds use static assets without needing Pillow. Verify the exact approved community artwork with `python3 scripts/build-community-brand.py`.
 
-**GitHub profile name:** U1-AU Business & IT
+**GitHub profile name:** U1 Technologies
 
-**GitHub bio:** Australian IT & AI studio | Local-first AI, software engineering and automation. Built for what's next.
+**GitHub bio:** Australian AI, software & automation studio.
 
-**Discord server description:** U1-AU Business & IT | Australian software, local-first AI and automation studio. Project releases, build evidence, research and private collaboration.
+**Discord server description:** U1 Technologies | Australian AI, software & automation studio. Project releases, build evidence, research and private collaboration.
 
 **Project description:** U1 AI — local-first assistant, coding workspace, models, specialist agents and automation. Free by default; online connections are opt-in.
 
