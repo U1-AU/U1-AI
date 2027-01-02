@@ -17,5 +17,6 @@
     "workflow": 477565560,
     "artifact": 18455207097,
     "digest": "sha256:d48250cc4d96e0af359aa669daa2ae11fb8db03c2e1a99e943f96dbef6362aa6"
-  }
+  },
+  "retry": "Windows hash-only CRLF checksum manifest regression"
 }
