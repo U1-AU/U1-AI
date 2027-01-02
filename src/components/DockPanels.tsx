@@ -197,6 +197,8 @@ export function DockPanels({
       {tab === 'analytics' && <Analytics on={settings.analytics} onSwitch={(on) => void onUpdateSettings({ analytics: on })} models={library.models} onToast={onToast} />}
       {tab === 'system' && (
         <SettingsPanel
+          connections={library.mcpServers}
+          onOpenConnections={() => onOpenPacksSection('connectors')}
           settings={settings}
           sound={sound}
           onSound={onSound}

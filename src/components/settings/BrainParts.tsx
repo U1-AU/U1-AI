@@ -23,6 +23,11 @@ export interface BrainProfileView {
   checksum: string;
 }
 
+/** Stored selection is not proof that its current revision has been applied. */
+export function isBrainApplied(brain: BrainProfileView | null | undefined, activeId: string | undefined, settings: {systemPrompt: string; temperature: number}): boolean {
+  return Boolean(brain && brain.id === activeId && brain.systemInstructions === settings.systemPrompt && brain.temperature === settings.temperature);
+}
+
 export interface BrainLearningView {
   totalRecordedTurns: number;
   modelsTracked: number;
@@ -52,7 +57,7 @@ export function ModelChip({ model, role }: { model: string; role: string }) {
 }
 
 /** The brain in use, large, with what it has learned so far. */
-export function BrainHero({ brain, fallbackModel, learning }: { brain: BrainProfileView | null; fallbackModel: string; learning?: BrainLearningView }) {
+export function BrainHero({ brain, fallbackModel, learning, applied = false }: { brain: BrainProfileView | null; fallbackModel: string; learning?: BrainLearningView; applied?: boolean }) {
   return (
     <div className="st-brain-hero">
       <div className="st-brain-now">
@@ -62,20 +67,20 @@ export function BrainHero({ brain, fallbackModel, learning }: { brain: BrainProf
         <div>
           <div className="st-brain-title">
             <h3 className="display">{brain?.name ?? 'Everyday and coding'}</h3>
-            <Badge tone="aqua" dot>
-              In use
+            <Badge tone={applied ? "aqua" : "neutral"} dot>
+              {applied ? "In use" : brain ? "Review and apply" : "Not yet loaded"}
             </Badge>
           </div>
-          <p>{brain?.description ?? 'Moves between chatting and coding on its own.'}</p>
+          <p>{brain?.description ?? 'An everyday instruction profile.'}</p>
           <div className="st-models">
-            <ModelChip role="Chats with" model={brain?.chatbotModel ?? fallbackModel} />
-            <ModelChip role="Codes with" model={brain?.codingModel ?? 'qwen2.5-coder:14b'} />
+            <ModelChip role="Default chat model" model={fallbackModel} />
+            <ModelChip role="Coding suggestion" model={brain?.codingModel ?? 'qwen2.5-coder:14b'} />
           </div>
           <small className="st-brain-synced">Last synced {formatTimestamp(brain?.syncedAt)}</small>
         </div>
       </div>
-      <div className="st-brain-stats" aria-label="What it has learned">
-        <Stat label="Replies learned from" value={learning?.totalRecordedTurns ?? 0} tone="iris" />
+      <div className="st-brain-stats" aria-label="Recorded model feedback">
+        <Stat label="Replies observed" value={learning?.totalRecordedTurns ?? 0} tone="iris" />
         <Stat label="Models compared" value={learning?.modelsTracked ?? 0} />
         <Stat label="Best for chat" value={<span className="st-stat-word">{learning?.topChatbotModel ?? 'Still learning'}</span>} />
         <Stat label="Best for coding" value={<span className="st-stat-word">{learning?.topCodingModel ?? 'Still learning'}</span>} />
@@ -96,8 +101,8 @@ export function BrainCard({ brain, active, busy, onUse, onExport, onDelete, useW
       </div>
       <p>{brain.description || 'A brain you made.'}</p>
       <div className="st-models">
-        <ModelChip role="Chat" model={brain.chatbotModel} />
-        <ModelChip role="Code" model={brain.codingModel} />
+        <ModelChip role="Chat suggestion" model={brain.chatbotModel} />
+        <ModelChip role="Code suggestion" model={brain.codingModel} />
       </div>
       <div className="st-brain-actions">
         <button type="button" className={active ? 'btn quiet' : 'btn primary'} disabled={busy || active} onClick={onUse}>
@@ -141,10 +146,10 @@ export function BrainMaker({ draft, onDraft, onSubmit, busy, making }: { draft: 
       <Field label="Description">
         <input type="text" maxLength={600} placeholder="What this brain is tuned for" value={draft.description} onChange={set('description')} />
       </Field>
-      <Field label="Model for chatting">
+      <Field label="Suggested model for chatting">
         <input required type="text" maxLength={120} placeholder="gemma3:12b" value={draft.chatbotModel} onChange={set('chatbotModel')} />
       </Field>
-      <Field label="Model for coding">
+      <Field label="Suggested model for coding">
         <input required type="text" maxLength={120} placeholder="qwen2.5-coder:14b" value={draft.codingModel} onChange={set('codingModel')} />
       </Field>
       <div className="st-span">
