@@ -4,6 +4,7 @@ plugins {
 android {
     namespace 'au.u1ai.companion'
     compileSdk 35
+    buildToolsVersion "35.0.0"
     defaultConfig {
         applicationId 'au.u1ai.companion'
         minSdk 26

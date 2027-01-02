@@ -29,8 +29,8 @@ jobs:
           gradle-version: '8.13'
           cache-read-only: true
       - run: bash mobile/android/tests/check.sh
-      - name: Install Android compilation SDK
-        run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+      - name: Install pinned Android compilation SDK
+        run: bash mobile/android/tests/install-ci-sdk.sh "$RUNNER_TEMP/u1-android-sdk"
       - name: Compile and lint the native app
         working-directory: mobile/android
         run: gradle --no-daemon lintDebug assembleDebug
