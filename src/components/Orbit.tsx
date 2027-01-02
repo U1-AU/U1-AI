@@ -27,7 +27,7 @@ const LIFT = 16;
 const SPEED = [0.1, 0.055, 0.035];
 
 /** Every model as a body around U1. It comes closer when it is in memory, and sends light to the middle while it works. */
-export function Orbit({ bodies, onPick }: { bodies: Body[]; onPick: (body: Body) => void }) {
+export function Orbit({ bodies, onPick, animationMs }: { bodies: Body[]; onPick: (body: Body) => void; animationMs?: number }) {
   const stage = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const labels = useRef(new Map<string, HTMLButtonElement>());
@@ -42,6 +42,8 @@ export function Orbit({ bodies, onPick }: { bodies: Body[]; onPick: (body: Body)
     const draw = surface.getContext('2d');
     if (!draw) return;
     let mode: VisualMode = 'hidden';
+    let resting = false;
+    let elapsed = 0;
     const placed = new Map<string, { reach: number; size: number }>();
     let width = 0;
     let height = 0;
@@ -110,7 +112,7 @@ export function Orbit({ bodies, onPick }: { bodies: Body[]; onPick: (body: Body)
         const now = placed.get(body.id) ?? { reach: 0.6, size: 0 };
         // A download arrives from outside, and reaches its place when it is complete.
         const goal = body.percent === undefined ? REACH[body.ring] : REACH[2] + 0.03 - (REACH[2] + 0.03 - REACH[1]) * (body.percent / 100);
-        const ease = mode === 'static' ? 1 : 0.06;
+        const ease = mode === 'static' || resting ? 1 : 0.06;
         now.reach += (goal - now.reach) * ease;
         now.size += (5 + body.size * 13 - now.size) * ease;
         placed.set(body.id, now);
@@ -166,7 +168,7 @@ export function Orbit({ bodies, onPick }: { bodies: Body[]; onPick: (body: Body)
         }
         const label = labels.current.get(body.id);
         if (label) {
-          const half = (widths.get(body.id) ?? 0) / 2;
+          const half = (widths.get(body.id) ?? label.offsetWidth) / 2;
           label.style.transform = `translate(${Math.max(half, Math.min(width - half, x))}px, ${y}px) translate(-50%, ${-radius - 6}px)`;
           label.style.paddingTop = `${radius * 2 + 10}px`;
         }
@@ -185,10 +187,17 @@ export function Orbit({ bodies, onPick }: { bodies: Body[]; onPick: (body: Body)
         const covered = taken.some((other) => Math.abs(other.x - x) < other.half + half - 8 && Math.abs(other.y - low) < 36);
         if (!covered) taken.push({ x, y: low, half });
         label.style.opacity = covered ? '0' : String(0.55 + near * 0.45);
+        label.toggleAttribute('data-overlap', covered);
       }
     }
     const tick = (now: number) => {
-      if (mode !== 'animated') return;
+      if (mode !== 'animated' || resting) return;
+      if (animationMs !== undefined && (elapsed >= animationMs || document.documentElement.dataset.calm === 'true')) {
+        resting = true;
+        box.dataset.orbitState = 'resting';
+        render();
+        return;
+      }
       // Slower on battery, and while a model on this computer needs the processor.
       const wait = document.documentElement.dataset.calm === 'true' ? 80 : 1000 / 40;
       if (now - last >= wait - 1) {
@@ -196,13 +205,14 @@ export function Orbit({ bodies, onPick }: { bodies: Body[]; onPick: (body: Body)
         // It nearly stops under the pointer, so that a body can be pressed.
         pace += ((hover ? 0.06 : 1) - pace) * 0.12;
         time += passed * pace;
+        elapsed += now - last;
         last = now;
         render();
       }
       frame = requestAnimationFrame(tick);
     };
     const renderStatic = () => {
-      if (mode === 'static') render();
+      if (mode === 'static' || (mode === 'animated' && resting)) render();
     };
     const refreshColours = () => {
       coloursAt = -1e9;
@@ -213,8 +223,15 @@ export function Orbit({ bodies, onPick }: { bodies: Body[]; onPick: (body: Body)
       mode = next;
       cancelAnimationFrame(frame);
       last = performance.now();
+      box.dataset.orbitState = next;
       if (mode === 'static') { time = 0; renderStatic(); }
-      else if (mode === 'animated') frame = requestAnimationFrame(tick);
+      else if (mode === 'animated') {
+        if (resting || (animationMs !== undefined && document.documentElement.dataset.calm === 'true')) {
+          resting = true;
+          box.dataset.orbitState = 'resting';
+          renderStatic();
+        } else frame = requestAnimationFrame(tick);
+      }
     });
     const enter = () => (hover = true);
     const leave = () => (hover = false);
@@ -236,7 +253,7 @@ export function Orbit({ bodies, onPick }: { bodies: Body[]; onPick: (body: Body)
       window.removeEventListener(APPEARANCE_EVENT, refreshColours);
       redraw.current = () => {};
     };
-  }, []);
+  }, [animationMs]);
 
   return (
     <div className="orbit" ref={stage}>
@@ -251,6 +268,7 @@ export function Orbit({ bodies, onPick }: { bodies: Body[]; onPick: (body: Body)
           }}
           data-working={body.working}
           title={`${body.label}, ${body.detail}`}
+          aria-label={`${body.label}, ${body.detail}`}
           style={{ '--tone': body.color } as CSSProperties}
           onClick={() => onPick(body)}
         >

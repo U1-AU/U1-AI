@@ -35,7 +35,7 @@ import { classifyTurnOutcome } from './lib/turnOutcome';
 import { useAlertHistory, type AlertRecord } from './lib/alertHistory';
 import { isSoundEnabled, setSoundEnabled, setSpeechActive, sounds } from './lib/sounds';
 import { playLocalSpeech, readVoicePreference, readVoiceRate } from './components/overlays/voice/voiceParts';
-import { Halo } from './components/Halo';
+import { NewChatOrbit } from './components/NewChatOrbit';
 import { ShieldCheck, X } from 'lucide-react';
 import { Sidebar } from './components/Sidebar';
 import { ShortcutsSheet } from './components/ShortcutsSheet';
@@ -59,7 +59,7 @@ import { useImageMode } from './lib/useImageMode';
 import { useStickToBottom } from './lib/useStickToBottom';
 import { Transcript, type TranscriptActions } from './components/Transcript';
 import { Composer } from './components/Composer';
-import { Home } from './components/Home';
+import { Home, bodiesOf } from './components/Home';
 import { chooseResume, isProjectConversation, readPreference, writePreference } from './lib/homePolicy';
 import { useTasks } from './lib/useTasks';
 import { Page, SidePanel } from './components/Page';
@@ -1702,9 +1702,11 @@ export default function App() {
               transition={{ duration: reduceMotion ? 0 : 0.18, ease: 'easeOut' }}
               className="flex min-h-0 flex-1 flex-col overflow-hidden"
             >
-        <div className={empty?'welcome':'thread'}>
+        <div className={empty?'chat-welcome':'thread'}>
           {empty ? <div className="intro">
-            <Halo/>
+            <NewChatOrbit bodies={bodiesOf({ ...library, models: usableModels, downloads: [] }, Object.values(turns), telemetry)}
+              onUseModel={(name) => { void handleSelectModel(name); window.dispatchEvent(new Event('u1:focus-composer')); }}
+              onModels={openModels} />
             <h1>What can I help with?</h1>
             {telemetry && !cloudProviderOf(activeModel)&&(!telemetry.engineOnline||!models.length)&&
               <button className="setup" onClick={()=>setSetupOpen(true)}>

@@ -414,7 +414,7 @@ html, body, #root { font-family: var(--font-ui); letter-spacing: -0.003em; }
 .home-tools button, .home-tools label { border-radius: 16px !important; }
 
 /* Empty chat */
-.welcome .intro h1 { font-family: var(--font-display); font-size: clamp(30px, 3.8vw, 44px); font-weight: 560; letter-spacing: -0.03em; }
+.chat-welcome .intro h1 { font-family: var(--font-display); font-size: clamp(30px, 3.8vw, 44px); font-weight: 560; letter-spacing: -0.03em; }
 
 /* ---------- Message box */
 .composer-ring { border-radius: var(--radius-xl); background: var(--line-strong); }
@@ -947,3 +947,22 @@ dialog.palette [role='option'][aria-selected='true'] > svg { color: var(--live-2
   .pc-picks li:hover { transform: none; }
 }
 .acct-item span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Consistent, short-lived feedback for core navigation and permission controls. */
+:is(.sb-item,.sb-modes button,.permission-button):focus-visible {
+  outline: 2px solid var(--accent-a);
+  outline-offset: 2px;
+}
+:is(.sb-item,.sb-modes button,.permission-button):active:not(:disabled) {
+  transform: scale(.98);
+}
+:is(.sb-item,.sb-modes button,.permission-button) {
+  transition: background-color 160ms var(--ease), color 160ms var(--ease), transform 120ms var(--ease), box-shadow 180ms var(--ease);
+}
+:root:is([data-reduced-motion='true'],[data-calm='true'],[data-document-hidden='true']) :is(.sb-item,.sb-modes button,.permission-button) {
+  transition: none !important;
+  transform: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.sb-item,.sb-modes button,.permission-button) { transition: none !important; transform: none !important; }
+}

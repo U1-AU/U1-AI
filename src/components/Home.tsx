@@ -17,8 +17,8 @@ import type { Library } from '../lib/useLibrary';
 import { formatBytes, formatRelativeTime } from '../lib/utils';
 import { useReducedMotionPreference } from '../lib/theme';
 import { homeGreeting } from '../lib/seasonalGreeting';
-import { Halo } from './Halo';
-import { Orbit, type Body } from './Orbit';
+import type { Body } from './Orbit';
+import { NewChatOrbit } from './NewChatOrbit';
 import { Elapsed, ProgressBar } from './ProgressBar';
 
 const COMPANIES = { ...CLOUD, ollama: { name: 'Ollama online', color: '#78baff' } };
@@ -27,7 +27,7 @@ const MAX_LOCAL = window.innerWidth < 800 ? 5 : 9;
 
 const companyOf = (model: InstalledModel): keyof typeof COMPANIES | undefined => model.cloud ?? (model.remote || runsOnline(model.name) ? 'ollama' : undefined);
 
-function bodiesOf(library: Library, turns: TurnInfo[], telemetry: SystemTelemetry | null): Body[] {
+export function bodiesOf(library: Library, turns: TurnInfo[], telemetry: SystemTelemetry | null): Body[] {
   const working = new Set(turns.filter((turn) => turn.state === 'running').map((turn) => turn.model));
   const loaded = new Set(telemetry?.runningModels.map((model) => model.name));
   const size = (bytes: number) => Math.min(1, Math.sqrt(bytes / 30e9));
@@ -189,19 +189,7 @@ export function Home(p: HomeProps) {
       </div>
 
       <div className="home-start">
-        {orbit && bodies.length > 0 && (
-          <div className="home-sky" aria-hidden={false}>
-            <Halo mood={working.length || activeTasks.length ? 'thinking' : 'idle'} />
-            <Orbit
-              bodies={bodies}
-              onPick={(body) => {
-                if (body.percent !== undefined) p.onModels();
-                else if (body.id.startsWith('company:')) p.onModels('cloud');
-                else p.onUseModel(body.id);
-              }}
-            />
-          </div>
-        )}
+        {orbit && <NewChatOrbit bodies={bodies} onUseModel={p.onUseModel} onModels={p.onModels} />}
         <h1 className="greet">
           <span className="greet-mark" aria-hidden="true">
             <span className="greet-mark-frame">
