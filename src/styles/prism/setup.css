@@ -960,3 +960,16 @@
     transition: none !important;
   }
 }
+/* The first-run starter is an ordinary, fully cancellable background download. */
+.welcome-starter-panel {
+  display: grid; gap: 11px; padding: 16px; border-radius: 18px;
+  background: var(--glass); box-shadow: inset 0 0 0 1.5px var(--live-2);
+}
+.welcome-starter-title { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.welcome-starter-title > div { display: grid; gap: 4px; min-width: 0; }
+.welcome-starter-title b { color: var(--text); font-size: 16px; overflow-wrap:anywhere; }
+.welcome-starter-title small,.welcome-starter-panel p { color:var(--text-2); font-size:13px; line-height:1.5; }
+.welcome-starter-status { color:var(--text); font-size:13px; font-weight:600; overflow-wrap:anywhere; }
+.welcome-starter-actions { display:flex; flex-wrap:wrap; gap:8px; }
+.welcome-starter-actions .btn { min-height:36px; }
+.welcome-starter-panel .bar { width:100%; }
