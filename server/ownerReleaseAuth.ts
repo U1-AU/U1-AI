@@ -6,8 +6,9 @@ import { SecretFile } from './secrets.js';
 import { installedRelease } from './releaseCheck.js';
 import { emergencyStop } from './trustCenter.js';
 
-const credentialFile = path.join(DATA_DIR,'owner-release-credential.json');
-const credential = new SecretFile<{token?:string}>(credentialFile);
+const CREDENTIAL_NAME='owner-release-credential.json';
+const credentialFile=path.join(DATA_DIR,CREDENTIAL_NAME);
+let credential=new SecretFile<{token?:string}>(credentialFile);
 const TOKEN = /^github_pat_[A-Za-z0-9_]{20,500}$/;
 const API = 'https://api.github.com';
 const REPO_PATH = '/repos/U1-AU/U1-AI';
@@ -15,8 +16,32 @@ const CDN = new Set(['release-assets.githubusercontent.com','objects.githubuserc
 const accessError = 'GitHub could not verify this release. Check the owner’s repository-only Contents: Read token and repository access.';
 const allowed = () => !store.getSettings().blockOutside && !emergencyStop.isEngaged();
 
+/** Only a regular, uniquely linked credential file in the real private directory may be read or discarded. */
+function ownerCredentialEntry(directory:string){
+ const file=path.join(directory,CREDENTIAL_NAME);
+ let entry:fs.BigIntStats;
+ try{entry=fs.lstatSync(file,{bigint:true});}
+ catch(error){if((error as NodeJS.ErrnoException).code==='ENOENT')return undefined;throw new Error('Owner credential file is unavailable.');}
+ const root=fs.lstatSync(directory);
+ if(!root.isDirectory()||root.isSymbolicLink()||fs.realpathSync(directory)!==directory||
+  !entry.isFile()||entry.nlink!==1n||fs.realpathSync(file)!==file||
+  (process.getuid&&entry.uid!==BigInt(process.getuid())))throw new Error('Unsafe owner credential file. It has been preserved.');
+ return entry;
+}
+
+/** Explicit removal is different from replacement: corrupted or locked encrypted data need not be decrypted.
+ * No shared Keychain item, unrelated file or directory is touched. */
+export function discardOwnerCredentialAt(directory:string):void{
+ const before=ownerCredentialEntry(directory);
+ if(!before)return;
+ const again=ownerCredentialEntry(directory);
+ if(!again||again.dev!==before.dev||again.ino!==before.ino||again.nlink!==1n)throw new Error('Owner credential file changed. It has been preserved.');
+ try{fs.unlinkSync(path.join(directory,CREDENTIAL_NAME));}
+ catch{throw new Error('Could not remove the owner credential file.');}
+}
+
 export function ownerReleaseToken():string|undefined {
- if(!fs.existsSync(credentialFile))return undefined;
+ if(!ownerCredentialEntry(DATA_DIR))return undefined;
  // Presence of an unreadable credential must NOT silently fall back to anonymous GitHub access.
  if(!secureStorageAvailable()||!credential.isLocked)throw new Error('Saved owner release access is unavailable. Unlock the installed Mac credential store or remove the owner token.');
  const token=credential.read().token;
@@ -34,14 +59,16 @@ function secureStorageAvailable(){
 export function saveOwnerReleaseToken(token:string){
  if(!TOKEN.test(token))throw new Error('Use a dedicated fine-grained GitHub personal access token with Contents: Read for U1-AU/U1-AI only.');
  if(!secureStorageAvailable())throw new Error('The installed Mac’s private Keychain-backed credential store must be available.');
+ ownerCredentialEntry(DATA_DIR);
  credential.write({token});
  if(!credential.isLocked)throw new Error('Encrypted owner credential storage could not be verified.');
  return ownerReleaseStatus();
 }
 export function disconnectOwnerReleaseToken(){
- if(!secureStorageAvailable())throw new Error('Unlock the installed Mac credential store to remove the token.');
- credential.write({});
- fs.unlinkSync(credentialFile);
+ if(!secureStorageAvailable())throw new Error('The installed Mac’s private credential folder must be available to remove the token.');
+ discardOwnerCredentialAt(DATA_DIR);
+ // Clear cached decrypted data and encryption key without deleting the shared Keychain item.
+ credential=new SecretFile<{token?:string}>(credentialFile);
  return ownerReleaseStatus();
 }
 

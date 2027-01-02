@@ -81,7 +81,7 @@ test('private release metadata, forward comparison and signed redirect retain st
 });
 
 test('unavailable persisted credential fails closed instead of falling back anonymously',async()=>{
- const {ownerReleaseStatus,ownerReleaseToken}=await import('../server/ownerReleaseAuth.js');
+ const {ownerReleaseStatus,ownerReleaseToken,discardOwnerCredentialAt}=await import('../server/ownerReleaseAuth.js');
  const {DATA_DIR}=await import('../server/store.js');
  const fs=await import('node:fs'),path=await import('node:path');
  const file=path.join(DATA_DIR,'owner-release-credential.json');
@@ -90,6 +90,58 @@ test('unavailable persisted credential fails closed instead of falling back anon
  try{
   assert.deepEqual(ownerReleaseStatus(),{configured:true,available:false});
   assert.throws(()=>ownerReleaseToken(),/unavailable|unlocked/);
- }finally{fs.unlinkSync(file);}
+  discardOwnerCredentialAt(DATA_DIR);
+  assert.equal(fs.existsSync(file),false);
+ }finally{if(fs.existsSync(file))fs.unlinkSync(file);}
  assert.deepEqual(ownerReleaseStatus(),{configured:false,available:true});
+});
+
+test('explicit discard removes only unreadable owner credential without decrypting it',async()=>{
+ const {discardOwnerCredentialAt}=await import('../server/ownerReleaseAuth.js');
+ const fs=await import('node:fs'),os=await import('node:os'),path=await import('node:path');
+ const root=fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(),'u1-owner-discard-')));
+ const target=path.join(root,'owner-release-credential.json'),other=path.join(root,'other-credential.json');
+ try{
+  fs.writeFileSync(target,'{malformed encrypted owner file synthetic}',{mode:0o600});
+  fs.writeFileSync(other,'unrelated synthetic fixture',{mode:0o600});
+  const {SecretFile}=await import('../server/secrets.js');
+  assert.throws(()=>new SecretFile<{token:string}>(target).write({token:'synthetic-not-persisted'}),/preserved/);
+  discardOwnerCredentialAt(root);
+  assert.equal(fs.existsSync(target),false);
+  assert.equal(fs.readFileSync(other,'utf8'),'unrelated synthetic fixture');
+  discardOwnerCredentialAt(root); // idempotent
+ }finally{fs.rmSync(root,{recursive:true,force:true});}
+});
+test('owner credential discard rejects symlink, dangling symlink, hardlink and directory without touching targets',async()=>{
+ const {discardOwnerCredentialAt}=await import('../server/ownerReleaseAuth.js');
+ const fs=await import('node:fs'),os=await import('node:os'),path=await import('node:path');
+ const root=fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(),'u1-owner-discard-')));
+ const target=path.join(root,'owner-release-credential.json'),other=path.join(root,'other-credential.json');
+ try{
+  fs.writeFileSync(other,'unrelated synthetic fixture',{mode:0o600});
+  fs.symlinkSync(other,target);assert.throws(()=>discardOwnerCredentialAt(root),/Unsafe|unsafe/);assert.equal(fs.lstatSync(target).isSymbolicLink(),true);fs.unlinkSync(target);
+  fs.symlinkSync(path.join(root,'missing'),target);assert.throws(()=>discardOwnerCredentialAt(root),/Unsafe|unsafe/);fs.unlinkSync(target);
+  fs.linkSync(other,target);assert.throws(()=>discardOwnerCredentialAt(root),/Unsafe|unsafe/);assert.equal(fs.lstatSync(other).nlink,2);fs.unlinkSync(target);
+  fs.mkdirSync(target);assert.throws(()=>discardOwnerCredentialAt(root),/Unsafe|unsafe/);
+  assert.equal(fs.readFileSync(other,'utf8'),'unrelated synthetic fixture');
+ }finally{fs.rmSync(root,{recursive:true,force:true});}
+});
+
+test('owner-token removal requires explicit confirmation and rejects non-Mac storage without echoing input',async()=>{
+ const express=(await import('express')).default;
+ const {upkeepRoutes}=await import('../server/routes/upkeep.js');
+ const app=express();app.use(express.json());app.use(upkeepRoutes);
+ const server=app.listen(0,'127.0.0.1');
+ await new Promise<void>(resolve=>server.once('listening',resolve));
+ try{
+  const address=server.address();assert.ok(address&&typeof address!=='string');
+  const url='http://127.0.0.1:'+address.port+'/api/upkeep/owner-release-access';
+  const synthetic='synthetic-not-token';
+  const rejected=await fetch(url,{method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify({confirmed:false,token:synthetic})});
+  assert.equal(rejected.status,400);assert.doesNotMatch(await rejected.text(),new RegExp(synthetic));
+  if(process.platform!=='darwin'){
+   const unavailable=await fetch(url,{method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify({confirmed:true})});
+   assert.equal(unavailable.status,409);assert.match(await unavailable.text(),/private credential folder/);
+  }
+ }finally{await new Promise<void>(resolve=>server.close(()=>resolve()));}
 });

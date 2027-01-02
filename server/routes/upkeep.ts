@@ -16,7 +16,9 @@ upkeepRoutes.put('/api/upkeep/owner-release-access',(req,res)=>{
  try{res.setHeader('Cache-Control','no-store').json(saveOwnerReleaseToken(parsed.data.token.trim()));}
  catch(error){res.status(409).json({error:error instanceof Error?error.message:'Could not save owner access.'});}
 });
-upkeepRoutes.delete('/api/upkeep/owner-release-access',(_req,res)=>{
+upkeepRoutes.delete('/api/upkeep/owner-release-access',(req,res)=>{
+ const confirmed=z.object({confirmed:z.literal(true)}).strict().safeParse(req.body);
+ if(!confirmed.success){res.status(400).json({error:'Confirm removal of the saved owner token.'});return;}
  try{res.setHeader('Cache-Control','no-store').json(disconnectOwnerReleaseToken());}
  catch(error){res.status(409).json({error:error instanceof Error?error.message:'Could not remove owner access.'});}
 });
