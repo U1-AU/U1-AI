@@ -1,6 +1,7 @@
 import type { Skill } from '../../shared/types';
+import { DOMAIN_SKILLS } from '../../shared/domainSkills';
 
-export type SuperpowerId =
+export type SuperpowerId = (typeof DOMAIN_SKILLS)[number]['id']
   | 'brainstorm'
   | 'plan'
   | 'build'
@@ -42,6 +43,7 @@ export interface SuperpowerDef {
 }
 
 export const SUPERPOWERS: SuperpowerDef[] = [
+  ...DOMAIN_SKILLS.map(({id,label,group,shortDesc,instruction})=>({id,label,group,shortDesc,instruction,badgeClass:'border-sky-400/40 bg-sky-500/15 text-sky-200',iconBgClass:'bg-sky-500/15 text-sky-300'})),
   {
     id: 'skill-architect',
     label: 'Project Skill Scout & Creator',

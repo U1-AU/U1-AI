@@ -2,7 +2,7 @@ import type { BotDomain } from './botDomains.js';
 import type { BriefingSubscriptions } from './briefingPreferences.js';
 import type { PulledFrom } from './pulls.js';
 import type { Computer } from './recommended.js';
-export type WorkloadProfile = 'custom' | 'quiet' | 'balanced' | 'focused';
+export type WorkloadProfile = 'adaptive' | 'custom' | 'quiet' | 'balanced' | 'focused';
 export type EngineProvider = 'ollama' | 'local_api';
 
 export type AssistantMode = 'chat' | 'agent' | 'plan';
@@ -519,6 +519,8 @@ export interface AppSettings {
   /** Refuse every connection to another computer */
   blockOutside: boolean;
   /** The most that cloud models may cost in a month, in US dollars. 0 is no limit */
+  /** Paid or price-unknown model inference requires explicit opt-in. */
+  allowPaidModels?: boolean;
   monthlyLimit: number;
   accent: AccentTheme;
   theme: 'system' | 'light' | 'dark';

@@ -136,12 +136,13 @@ async function modelsOf(id: CloudProviderId): Promise<CloudModel[]> {
 
 /** The models of every connected provider, newest first. Empty while outside connections are blocked. */
 export async function listCloudModels(): Promise<InstalledModel[]> {
-  return (await Promise.all(CLOUD_IDS.map(modelsOf))).flat().map(({ maxOutput, thinking, prices, ...model }) => model);
+  return (await Promise.all(CLOUD_IDS.map(modelsOf))).flat().filter(model=>store.getSettings().allowPaidModels === true || model.cloud==='openrouter' && model.usageCost==='free').map(({ maxOutput, thinking, prices, ...model }) => model);
 }
 
 // ---------------------------------------------------------------- answers
 
 /** For requests that are not a chat, such as pictures. Undefined without a key. */
+export const googleImageKey = (): string | undefined => loadKeys().google;
 export function openaiClient(): OpenAI | undefined {
   const key = loadKeys().openai;
   return key ? openai(key) : undefined;
@@ -414,7 +415,10 @@ export async function streamCloudChat(params: ChatParams): Promise<StreamTurnRes
   const id = params.model.slice(provider.length + 1);
   const key = loadKeys()[provider];
   if (!key) throw new Error(`Add your ${CLOUD[provider].company} key under Models, Cloud to use this model.`);
+  const freeOnly=store.getSettings().allowPaidModels!==true;
+  if(freeOnly && provider!=='openrouter') throw new Error('Free-only mode: paid cloud providers are disabled.');
   const model = (await modelsOf(provider)).find((item) => item.name === params.model) ?? { name: params.model, sizeBytes: 0, modifiedAt: '' };
+  if(freeOnly && (model.usageCost!=='free' || !(id.endsWith(':free')||id==='openrouter/free'))) throw new Error('Free-only mode: choose a verified free OpenRouter model. Paid and unknown prices are blocked.');
   try {
     return await { anthropic: streamClaude, openai: streamOpenai, google: streamCompatible, openrouter: streamCompatible }[provider](params, key, model, id);
   } catch (error) {

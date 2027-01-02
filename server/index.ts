@@ -59,6 +59,7 @@ import express from 'express';
 import { store } from './store.js';
 import { getHardwareProfile } from './system.js';
 import { ensureFirstBenchmark } from './firstBenchmark.js';
+import { startLaunchHealth } from './launchHealth.js';
 import { runAutoUpdatePass } from './updates.js';
 import { runDiscoveryScan } from './evolution.js';
 import {
@@ -215,6 +216,7 @@ app.locals.server = app.listen(PORT, HOST, (error) => {
     process.exit(1);
   }
   saveDoorKey();
+  startLaunchHealth();
   if (process.platform === 'win32' && process.env.U1_OPEN_BROWSER === '1') {
     launchBrowser(process.execPath, [path.join(store.getProjectRoot(), 'u1.mjs'), 'open'], { env: { ...process.env, U1_PORT: String(PORT) } }, (error) => {
       if (error) console.warn('Could not open a browser. Run node u1.mjs open from the project folder.');

@@ -220,6 +220,7 @@ const from = (by: string, folder: string, list: Array<[file: string, name: strin
 
 /** Skills that others share under an open licence. Their text comes from GitHub when the person asks for it. */
 export const ONLINE_SKILLS: OnlineSkill[] = [
+  {name:'UI/UX Pro Max',about:'Review open-source UI and UX design instructions. External scripts and dependencies are not installed by this text import.',by:'Next Level Builder',link:'https://github.com/nextlevelbuilder/ui-ux-pro-max-skill/blob/main/.claude/skills/ui-ux-pro-max/SKILL.md'},
   ...from('Anthropic', 'anthropics/skills/blob/main/skills', [
     ['frontend-design', 'Distinctive design', 'Designs pages that don’t look like every other AI page.'],
     ['canvas-design', 'Posters and art', 'Works out a visual idea first, then makes a poster or picture from it.'],

@@ -13,13 +13,14 @@ import type {
 
 import { addSpending, assertWithinLimit, modelTransportLeavesComputer } from './limits.js';
 import { resultForModel } from './outside.js';
+import { BLOCKED_MESSAGE, recordConnection } from './connections.js';
 import { costOf } from '../shared/prices.js';
 import { contextFor } from './contextSize.js';
 import { cloudProviderOf, localEfforts, MISSING_MODEL, runsOnline } from '../shared/models.js';
 import { redactForCloud } from './cloudGuard.js';
 import { streamCloudChat } from './cloud.js';
 import { patientPost } from './patient.js';
-import { getHardwareProfile } from './system.js';
+import { deviceLoad, getHardwareProfile } from './system.js';
 import { needsThought } from './thinking.js';
 
 export interface ProviderToolSpec {
@@ -314,6 +315,9 @@ function contextIn(info: Record<string, unknown> = {}): number | undefined {
   return typeof value === 'number' && value > 0 ? value : undefined;
 }
 
+// The inventory already checks Ollama's remote_host metadata; retain it for the request guard
+// without adding an expensive model discovery call to each message.
+const remoteModelsByEngine=new Map<string,Set<string>>();
 export async function listInstalledModels(settings: AppSettings): Promise<InstalledModel[]> {
   if (settings.provider === 'ollama') {
     const base = normalizeUrl(settings.ollamaUrl);
@@ -340,6 +344,8 @@ export async function listInstalledModels(settings: AppSettings): Promise<Instal
         };
       }>;
     };
+    remoteModelsByEngine.set(base,new Set((tags.models??[]).filter(m=>m.remote_host).map(m=>m.name)));
+    if(remoteModelsByEngine.size>16)remoteModelsByEngine.delete(remoteModelsByEngine.keys().next().value!);
     const runningMap = new Map<
       string,
       { sizeVram?: number; contextLength?: number; expiresAt?: string }
@@ -688,7 +694,7 @@ async function countedCloudChat(params: ChatParams): Promise<StreamTurnResult> {
 }
 
 export async function streamProviderChat(params: ChatParams): Promise<StreamTurnResult> {
-  const effective = effectiveWorkload(params.settings, params.model);
+  const effective = effectiveWorkload(params.settings, params.model,deviceLoad());
   const quietLocal = effective.workloadProfile === 'quiet' && effective.provider === 'ollama' && !runsOnline(params.model);
   const started = Date.now();
   const monotonicStart = performance.now();
@@ -699,6 +705,17 @@ export async function streamProviderChat(params: ChatParams): Promise<StreamTurn
     onToken: delta => { note(delta); original.onToken(delta); },
     onThinking: delta => { note(delta); original.onThinking(delta); },
   };
+  // The server's saved preference, not a caller's transient settings, governs spending.
+  const { store } = await import('./store.js');
+  const allowPaidModels=store.getSettings().allowPaidModels===true;
+  params={...params,settings:{...params.settings,allowPaidModels}};
+  const remoteAlias=params.settings.provider==='ollama'&&remoteModelsByEngine.get(normalizeUrl(params.settings.ollamaUrl))?.has(params.model);
+  if(params.settings.blockOutside && !cloudProviderOf(params.model) && (runsOnline(params.model)||remoteAlias)) {
+    recordConnection({host:'ollama.com',purpose:'Cloud model '+params.model,method:'POST',result:'blocked'});
+    throw new Error(BLOCKED_MESSAGE);
+  }
+  if(!allowPaidModels && !cloudProviderOf(params.model) && (remoteAlias || modelTransportLeavesComputer(params.model,params.settings) || (params.settings.provider==='local_api' && new URL(params.settings.localApiUrl).port==='20128'))) throw new Error('Free-only mode: unknown-price remote or gateway inference is disabled. Choose a local model or verified free OpenRouter model.');
+
   if (cloudProviderOf(params.model)) assertWithinLimit(params.model);
   // Secret filter: a model that runs online never receives keys, tokens or passwords from the chat.
   if (modelTransportLeavesComputer(params.model, params.settings)) {

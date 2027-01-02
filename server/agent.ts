@@ -1,3 +1,5 @@
+import { selectDomainSkills } from '../shared/domainSkills.js';
+import { deviceLoad } from './system.js';
 import { projectPrivacy } from './projectPrivacy.js';
 import { connectorScopeDigest, connectorTarget, connectorScopeMatches } from './approvalScope.js';
 import { effectiveWorkload } from '../shared/workload.js';
@@ -331,7 +333,10 @@ function buildSystemPrompt(
         ].join('\n')
       : '';
   // A long skill may take two fifths of what the model can see.
-  const superpowerBlock = superpowerPrompt?.trim() ? `\n\n${clipForModel(superpowerPrompt.trim(), (settings.contextLimit || 8192) * 1.6)}` : '';
+  const disciplines=superpowerPrompt?.trim()?[]:selectDomainSkills(userQuery);
+  const disciplineInstructions=disciplines.length?disciplines.map(s=>`[U1 built-in • ${s.label}] ${s.instruction}`).join('\n'):'';
+  const skillText=superpowerPrompt?.trim()||disciplineInstructions;
+  const superpowerBlock = skillText ? `\n\n${clipForModel(skillText, (settings.contextLimit || 8192) * 1.6)}` : '';
   const pluginNotes = conv.pluginNotes ? `\n\n=== FROM PLUGINS ===\n${clipForModel(conv.pluginNotes, (settings.contextLimit || 8192) * 0.8)}` : '';
   // A fifth of the context at most, at about four characters a token.
   const guides = conv.workspacePath
@@ -920,7 +925,7 @@ export async function runAssistantTurn(params: {
     if (!unattended && store.getConversation(conversation.id) !== conversation) throw new Error('This chat was removed or replaced.');
   };
   assertCurrent();
-  const effective = effectiveWorkload(params.settings, conversation.model);
+  const effective = effectiveWorkload(params.settings, conversation.model,deviceLoad());
   const settings: AppSettings = {
     ...effective,
     contextLimit: (await contextFor(effective, conversation.model)) as AppSettings['contextLimit'],

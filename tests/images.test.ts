@@ -26,7 +26,7 @@ await once(app, 'listening');
 const root = mkdtempSync(join(tmpdir(), 'u1-images-'));
 process.env.AETHER_DATA_DIR = root;
 process.env.U1_IMAGE_PORT = String((app.address() as AddressInfo).port);
-writeFileSync(join(root, 'keys.json'), JSON.stringify({ openai: 'sk-test' }));
+writeFileSync(join(root, 'keys.json'), JSON.stringify({ openai: 'sk-test', google:'synthetic-google-key' }));
 test.after(() => {
   app.close();
   rmSync(root, { recursive: true, force: true });
@@ -51,7 +51,10 @@ async function make(content: string, image: ImageRequest, attachments?: ChatMess
 const base: ImageRequest = { maker: 'local', shape: 'wide', quality: 'auto' };
 
 test('an app on this computer makes a picture, and changes it', async () => {
-  assert.deepEqual((await imageMakers()).map((maker) => maker.id), ['local', 'openai:gpt-image-2.6-flare', 'openai:gpt-image-2.6-sunburst']);
+  assert.deepEqual((await imageMakers()).map(m=>m.id),['local']);
+  assert.match((await make('A fox',{...base,maker:'google:gemini-nano-banana-3'})).message.error!,/Free-only mode/);
+  store.updateSettings({allowPaidModels:true});
+  assert.deepEqual((await imageMakers()).map((maker) => maker.id), ['local', 'openai:gpt-image-2.6-flare', 'openai:gpt-image-2.6-sunburst', 'google:gemini-nano-banana-3']);
   const first = await make('A red fox', base);
   assert.equal(first.message.error, undefined);
   assert.deepEqual(asked.at(-1), { path: '/sdapi/v1/txt2img', body: { prompt: 'A red fox', width: 1216, height: 832 } });
@@ -78,7 +81,7 @@ test('something that is not a picture is never saved, and names cannot leave the
   assert.equal(listImages().length, before);
   assert.equal(readImage('../../keys'), undefined);
   assert.doesNotThrow(() => deleteImage('../keys'));
-  assert.ok((await imageMakers()).length === 3);
+  assert.ok((await imageMakers()).length === 4);
 });
 
 test('OpenAI shows a rough version first, and U1 says what the picture cost', async (t) => {
@@ -123,4 +126,23 @@ test('OpenAI shows a rough version first, and U1 says what the picture cost', as
 test('U1 offers a picture only when a message asks for one', () => {
   for (const text of ['Draw a picture of a cat', 'please make a logo for my café', 'Can you generate an image of rain?']) assert.ok(asksForImage(text), text);
   for (const text of ['Write a component that shows an image', 'Make an image gallery page', 'What is in this picture?', 'Create a Docker image', 'Draw a conclusion']) assert.ok(!asksForImage(text), text);
+});
+
+test('Nano Banana is explicitly selected, uses Google key and returns a valid local image with estimated cost', async t=>{
+  const real=globalThis.fetch;
+  let sent:any;
+  globalThis.fetch=(async(input:any,init:any)=>{
+    sent={url:String(input),body:JSON.parse(init.body),headers:init.headers};
+    return Response.json({candidates:[{content:{parts:[{thought:true,inlineData:{mimeType:'image/png',data:PNG.toString('base64')}},{inlineData:{mimeType:'image/png',data:PNG.toString('base64')}}]}}],usageMetadata:{promptTokenCount:100,candidatesTokenCount:1120,thoughtsTokenCount:10,candidatesTokensDetails:[{modality:'IMAGE',tokenCount:1120}]}});
+  }) as typeof fetch;
+  t.after(()=>{globalThis.fetch=real});
+  const result=await make('A new picture',{maker:'google:gemini-nano-banana-3',quality:'auto',shape:'square'});
+  assert.equal(result.message.error,undefined);
+  assert.equal(sent.url,'https://generativelanguage.googleapis.com/v1beta/models/gemini-nano-banana-3:generateContent');
+  assert.equal(sent.headers['x-goog-api-key'],'synthetic-google-key');
+  assert.equal(sent.body.generationConfig.imageConfig.imageSize,'1K');
+  const image=result.message.images?.[0];
+  assert.ok(image);
+  assert.deepEqual(readImage(image!.id)?.data,PNG);
+  assert.ok(Math.abs(image!.cost!-(100*1.5+1120*30+10*7.5)/1e6)<1e-9);
 });

@@ -233,10 +233,16 @@ export function parseThermalSnapshot(thermRaw: string, battRaw: string): NonNull
   };
 }
 
-function getThermalSnapshot(): NonNullable<SystemTelemetry['thermal']> {
+export function getThermalSnapshot(): NonNullable<SystemTelemetry['thermal']> {
   return process.platform === 'darwin'
     ? parseThermalSnapshot(lastAnswer('pmset', '-g', 'therm'), lastAnswer('pmset', '-g', 'batt'))
     : parseThermalSnapshot('', '');
+}
+
+/** Cheap live inputs for the automatic optimiser; no extra shell commands while answering. */
+export function deviceLoad(): import('../shared/workload.js').DeviceLoad {
+  const thermal=getThermalSnapshot();
+  return {totalMemoryBytes:os.totalmem(),freeMemoryBytes:os.freemem(),cores:os.availableParallelism(),powerSource:thermal.powerSource,cpuSpeedLimit:thermal.cpuSpeedLimit};
 }
 
 export function buildTelemetrySnapshot(engineInfo: {

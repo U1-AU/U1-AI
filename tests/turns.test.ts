@@ -87,7 +87,7 @@ test('Answers, approvals and history survive real use', { timeout: 60000 }, asyn
   writeFileSync(
     join(root, 'state.json'),
     JSON.stringify({
-      settings: { ollamaUrl: engineUrl, defaultModel: 'example' },
+      settings: { ollamaUrl: engineUrl, defaultModel: 'example', workloadProfile: 'custom', maxParallelTurns: 2 },
       conversations: [
         {
           id: 'crashed',

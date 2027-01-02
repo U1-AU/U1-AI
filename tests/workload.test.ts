@@ -55,3 +55,17 @@ test('changing profile does not stop running turns and queues the next chat', as
   await new Promise(resolve => setImmediate(resolve));
   assert.equal(manager.size, 0);
 });
+
+test('automatic optimisation uses measured device load without changing model permissions, limits or chosen quality',()=>{
+  const automatic={...saved,workloadProfile:'adaptive' as const};
+  const weak={totalMemoryBytes:8*1024**3,freeMemoryBytes:2*1024**3,cores:4,powerSource:'Battery' as const,cpuSpeedLimit:80};
+  const strong={totalMemoryBytes:64*1024**3,freeMemoryBytes:32*1024**3,cores:16,powerSource:'AC' as const,cpuSpeedLimit:100};
+  assert.equal(workloadParallelLimit(automatic,weak),1);
+  assert.equal(workloadParallelLimit(automatic,strong),4);
+  assert.equal(workloadParallelLimit({...automatic,maxParallelTurns:1},strong),1);
+  assert.equal(workloadProfile('adaptive'),'adaptive');
+  const effective=effectiveWorkload(automatic,'qwen3.5:4b',weak);
+  assert.deepEqual([effective.contextLimit,effective.enableThinking,effective.selfCritiqueEnabled,effective.blockOutside,effective.dailyLimit], [saved.contextLimit,saved.enableThinking,saved.selfCritiqueEnabled,saved.blockOutside,saved.dailyLimit]);
+  assert.equal(effective.maxParallelTurns,1);
+  assert.equal(workloadParallelLimit({...automatic,workloadProfile:'custom'},weak),4);
+});

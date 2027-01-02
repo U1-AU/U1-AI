@@ -84,7 +84,8 @@ interface Props {
   cpuHistory: number[];
   speedSamples: SpeedSample[];
   modelsTab?: 'cloud' | 'hub' | 'suggested';
-  pluginsTab?: 'store';
+  pluginsTab?: 'store' | 'skills' | 'connectors';
+  onOpenPacksSection:(tab:'skills'|'connectors')=>void;
   libraryTab: LibraryTab;
   onLibraryTab: (tab: LibraryTab) => void;
   studySource?: StudySource;
@@ -133,6 +134,7 @@ export function DockPanels({
   speedSamples,
   modelsTab,
   pluginsTab,
+  onOpenPacksSection,
   libraryTab,
   onLibraryTab,
   studySource,
@@ -184,6 +186,7 @@ export function DockPanels({
           onSelectModel={onSelectModel}
           onCompare={onCompare}
           onUpdate={onUpdateSettings}
+          onOpenPacksSection={onOpenPacksSection}
           onToast={onToast}
         />
       )}

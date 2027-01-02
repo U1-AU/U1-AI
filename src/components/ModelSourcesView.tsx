@@ -222,15 +222,16 @@ function LocalServers({ settings, onUseServer, onToast }: { settings: AppSetting
         action={omni?.online ? <Live>Online, {omni.modelCount ?? 0} models</Live> : <Badge>Not running here</Badge>}
       >
         <p className="cat-panel-text">
-          Connect free and paid providers once in OmniRoute’s own dashboard at <code>http://localhost:20128</code>. U1 then talks to <code>{OMNIROUTE}</code> and picks a model by itself, with a fallback when one fails.
+          Optional gateway. Configure providers in its own dashboard; U1 cannot certify the prices or fallback rules behind it. Free-only mode disables this gateway. U1 respects your selected model and approval settings.
         </p>
         <div className="cat-form-actions">
           <button
             type="button"
             className="btn primary"
+            disabled={!settings.allowPaidModels || !omni?.online}
             onClick={() =>
-              void onUseServer({ provider: 'local_api', localApiUrl: OMNIROUTE, defaultModel: 'auto', autoSwitchModels: true }).then(() =>
-                onToast(`U1 now uses OmniRoute at ${OMNIROUTE}, choosing the model by itself`, 'success'),
+              void onUseServer({ provider: 'local_api', localApiUrl: OMNIROUTE }).then(() =>
+                onToast(`U1 now uses OmniRoute. Choose an available model explicitly.`, 'success'),
               )
             }
           >

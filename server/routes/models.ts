@@ -1,4 +1,5 @@
 import express from 'express';
+import { runsOnline } from '../../shared/models.js';
 import { z } from 'zod';
 import type { ModelTrial } from '../../shared/types.js';
 import { turns } from '../answers.js';
@@ -48,7 +49,7 @@ router.get('/api/models', async (_req, res) => {
   const cloud = await listCloudModels();
   try {
     const models = await listInstalledModels(settings);
-    res.json({ models: [...models, ...cloud], online: true });
+    res.json({ models: [...models.filter(model=>settings.allowPaidModels===true||(!model.remote&&!runsOnline(model.name))), ...cloud], online: true });
   } catch (err) {
     res.json({
       models: cloud,

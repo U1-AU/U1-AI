@@ -11,7 +11,7 @@ import { sure } from './Sure';
 /** The controls in the message box while the next message becomes a picture. */
 export function ImageBar({ mode, onAddKey }: { mode: ImageMode; onAddKey: () => void }) {
   const { makers, choice, from } = mode;
-  const online = choice.maker.startsWith('openai:');
+  const online = Boolean(choice.maker && choice.maker!=='local');
   return (
     <div className="image-bar">
       {from ? (
@@ -53,7 +53,7 @@ export function ImageBar({ mode, onAddKey }: { mode: ImageMode; onAddKey: () => 
             {!choice.maker && <option value="" disabled>Choose an optional paid maker</option>}
             {makers.map((item) => (
               <option key={item.id} value={item.id}>
-                {item.name}{item.id.startsWith('openai:') ? ' (paid)' : ' (local)'}
+                {item.name}{item.id !== 'local' ? ' (paid)' : ' (local)'}
               </option>
             ))}
           </select>
@@ -64,7 +64,7 @@ export function ImageBar({ mode, onAddKey }: { mode: ImageMode; onAddKey: () => 
               </option>
             ))}
           </select>
-          {online && (
+          {online && choice.maker.startsWith('openai:') && (
             <select aria-label="Quality" value={choice.quality} onChange={(event) => mode.choose({ quality: event.target.value as ImageQuality })}>
               {IMAGE_QUALITIES.map(([id, label]) => (
                 <option key={id} value={id}>

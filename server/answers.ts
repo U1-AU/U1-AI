@@ -1,3 +1,4 @@
+import { deviceLoad } from './system.js';
 import { workloadParallelLimit } from '../shared/workload.js';
 import crypto from 'node:crypto';
 import { type Response } from 'express';
@@ -17,7 +18,7 @@ import { runAssistantTurn } from './agent.js';
 import { TurnManager } from './turns.js';
 
 
-export const turns = new TurnManager(() => workloadParallelLimit(store.getSettings()));
+export const turns = new TurnManager(() => workloadParallelLimit(store.getSettings(),deviceLoad()));
 
 export function setupSse(res: Response): (event: StreamEvent) => void {
   res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');

@@ -110,7 +110,7 @@ const chatStreamSchema = z.object({
   /** Answer with a picture */
   image: z
     .object({
-      maker: z.string().regex(/^(local|openai:gpt-image-[\w.-]{1,60})$/),
+      maker: z.string().regex(/^(local|openai:gpt-image-[\w.-]{1,60}|google:gemini-nano-banana-3)$/),
       shape: z.enum(['auto', 'square', 'wide', 'tall']),
       quality: z.enum(['auto', 'low', 'medium', 'high', 'xhigh', 'max']),
       from: z.string().uuid().optional(),

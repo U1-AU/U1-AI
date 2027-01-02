@@ -215,8 +215,10 @@ export function CloudModels({
   blocked,
   onRefresh,
   limits,
-  onLimits,
+  onLimits, allowPaid, onPaidChange,
 }: {
+  allowPaid:boolean;
+  onPaidChange:(enabled:boolean)=>Promise<void>;
   models: InstalledModel[];
   blocked: boolean;
   onRefresh: () => Promise<void>;
@@ -224,6 +226,8 @@ export function CloudModels({
   onLimits: ComponentProps<typeof Limits>['onSave'];
 }) {
   const [providers, setProviders] = useState<CloudProvider[]>([]);
+  const [confirmPaid,setConfirmPaid]=useState(false);
+  const [policyError,setPolicyError]=useState('');
   useEffect(() => {
     void api.getProviders().then(setProviders, () => {});
   }, []);
@@ -236,6 +240,13 @@ export function CloudModels({
           subscription doesn’t include API usage. Your key stays stored locally on this computer.
         </p>
       </div>
+      <Panel title="Model spending" action={<Badge tone={allowPaid?'ember':'aqua'}>{allowPaid?'Paid enabled':'Free only'}</Badge>}>
+        <p className="cat-panel-text">Local and verified free OpenRouter models are the default. Connecting a key does not authorize paid inference. A personal subscription is not the same as API credits.</p>
+        {!allowPaid && confirmPaid && <Note alert>Paid requests can bill your API account. Enable this only if you accept those charges. This is not required to use U1.</Note>}
+        <button className="btn" type="button" onClick={async()=>{try{setPolicyError('');if(!allowPaid&&!confirmPaid){setConfirmPaid(true);return;}await onPaidChange(!allowPaid);setConfirmPaid(false);}catch(e){setPolicyError(errorText(e));}}}>{allowPaid?'Return to free-only mode':confirmPaid?'Confirm paid model access':'Enable optional paid models'}</button>
+        {confirmPaid&&!allowPaid&&<button type="button" className="btn quiet" onClick={()=>setConfirmPaid(false)}>Cancel</button>}
+        {policyError&&<Note alert>{policyError}</Note>}
+      </Panel>
       <div className="cat-providers">
         {providers.map((provider, index) => (
           <Provider
