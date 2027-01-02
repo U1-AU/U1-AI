@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-reduced-motion: reduce)" srcset="docs/branding/u1-ai-banner.png">
-    <img src="docs/branding/u1-ai-banner.gif" width="100%" alt="U1-AU Business &amp; IT — U1 AI">
+    <img src="docs/branding/u1-ai-banner.gif" width="100%" alt="U1 Technologies — U1 AI">
   </picture>
 </p>
 <p align="center"><a href="docs/branding/u1-ai-banner.png">Static banner</a> · <a href="docs/branding/README.md">Brand identity</a></p>
@@ -174,6 +174,6 @@ Found a bug or have a feature idea? [Open an issue](https://github.com/U1-AU/U1-
 
 ---
 
-## U1-AU Business & IT
+## U1 Technologies
 
 U1 AI is an independent Australian software project. The midnight navy, silver and electric-cyan identity is shared across project updates and business communications. See the [brand assets and usage guide](docs/branding/README.md).
