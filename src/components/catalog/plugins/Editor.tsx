@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { ArrowLeft, ExternalLink } from 'lucide-react';
 import { displayModelName } from '../../../../shared/models';
 import type { BotDomain } from '../../../../shared/botDomains';
-import { BOT_JOB_TITLES, botProfileCategory } from '../../../../shared/botIdentity';
+import { BOT_JOB_TITLES, botProfileCategory, botProfileBio } from '../../../../shared/botIdentity';
 import { Panel } from '../../../ui';
 
 export interface Draft {
@@ -14,6 +14,7 @@ export interface Draft {
   hue?: number;
   category?: BotDomain;
   jobTitle?: string;
+  bio?: string;
   artworkSeed?: string;
   /** Something to know about a downloaded skill, and where it came from */
   note?: string;
@@ -69,6 +70,10 @@ export function Editor({
           {models && <label>
             Job title
             <input className="cat-field" required maxLength={80} value={value.jobTitle ?? BOT_JOB_TITLES[botProfileCategory(value)]} onChange={event=>setValue({...value,jobTitle:event.target.value})} />
+          </label>}
+          {models && <label>
+            Profile bio
+            <textarea aria-label="Profile bio" className="cat-field" rows={3} maxLength={280} value={value.bio ?? botProfileBio(value)} onChange={event=>setValue({...value,bio:event.target.value})} />
           </label>}
           <label>
             What it does

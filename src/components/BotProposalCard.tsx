@@ -1,8 +1,10 @@
 import { useRef, useState } from 'react';
-import { Bot, Check, Globe, ShieldCheck, X } from 'lucide-react';
+import { Bot, Check, Globe, ShieldCheck, X, ChartNoAxesCombined, Wallet, HeartPulse, FlaskConical, Code2, Telescope, Palette, CalendarClock } from 'lucide-react';
 import { BOT_DOMAINS } from '../../shared/botDomains';
+import { BotProfileArt } from './catalog/plugins/BotProfileArt';
 import type { ChatMessage } from '../../shared/types';
 
+const icons={trading:ChartNoAxesCombined,finance:Wallet,health:HeartPulse,science:FlaskConical,coding:Code2,research:Telescope,creative:Palette,productivity:CalendarClock,general:Bot} as const;
 type Proposal = NonNullable<ChatMessage['botProposal']>;
 export function BotProposalCard({proposal,busy,onDecide,onOpenBots}:{proposal:Proposal;busy:boolean;onDecide?:(decision:'create'|'dismiss',research?:boolean)=>Promise<void>;onOpenBots?:()=>void}) {
  const [working,setWorking]=useState(false), [error,setError]=useState('');
@@ -15,7 +17,8 @@ export function BotProposalCard({proposal,busy,onDecide,onOpenBots}:{proposal:Pr
    finally{locked.current=false;setWorking(false);}
  }
  return <section className="bot-proposal-card" aria-label="Bot proposal" aria-busy={working}>
-   <header><Bot aria-hidden="true"/><div><strong>{profile.label} bot</strong><small>{proposal.status==='created'?'Created · not running':proposal.status==='dismissed'?'Dismissed · no bot created':'Proposed · awaiting approval'}</small></div></header>
+   <header>{proposal.profile?<span className="bot-proposal-avatar"><BotProfileArt bot={{id:proposal.botId??proposal.profile.artworkSeed,...proposal.profile}} Icon={icons[proposal.domain]??Bot}/></span>:<Bot aria-hidden="true"/>}<div><strong>{proposal.profile?.name??`${profile.label} bot`}</strong>{proposal.profile&&<small>{proposal.profile.jobTitle}</small>}<small>{proposal.status==='created'?'Created · not running':proposal.status==='dismissed'?'Dismissed · no bot created':'Proposed · awaiting approval'}</small></div></header>
+   {proposal.profile&&<p className="bot-proposal-bio">{proposal.profile.bio}</p>}
    <p className="bot-proposal-goal">{proposal.goal}</p>
    {proposal.status==='pending' && <>
      <p>{profile.approach}</p><p className="bot-proposal-permission"><ShieldCheck aria-hidden="true"/>{profile.permission}. Model: {proposal.model}. Approval creates a profile only — no schedule, connector or background work starts.</p>
