@@ -2,31 +2,19 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import type { KnowledgeDoc } from '../shared/types.js';
-import { DATA_DIR } from './store.js';
+import { DATA_DIR, store } from './store.js';
+import { excerptKey, knowledgeChunks, type KnowledgeExcerpt, type KnowledgeHit } from './knowledgeRetrieval.js';
+import { guardedOutboundFetch } from './outboundFetch.js';
 
-interface SqliteStatement {
-  run: (...params: unknown[]) => unknown;
-  all: (...params: unknown[]) => Array<Record<string, unknown>>;
-}
-
-interface SqliteDb {
-  exec: (sql: string) => void;
-  prepare: (sql: string) => SqliteStatement;
-}
-
-export interface SemanticRagHit {
-  title: string;
-  snippet: string;
-  score: number;
-  mode: 'semantic' | 'hybrid' | 'keyword';
-}
-
+interface SqliteStatement { run: (...params: unknown[]) => unknown; all: (...params: unknown[]) => Array<Record<string, unknown>> }
+interface SqliteDb { exec: (sql: string) => void; prepare: (sql: string) => SqliteStatement }
+export interface SemanticRagHit extends KnowledgeHit { mode: 'semantic' | 'hybrid' | 'keyword' }
 const EMBED_MODEL = 'nomic-embed-text';
-const CHUNK_SIZE = 720;
-const CHUNK_OVERLAP = 120;
-
+const INDEX_SAMPLE = 40;
+const QUERY_TIMEOUT = 1500;
 let db: SqliteDb | null = null;
 let initDone = false;
+const runningIndex = new Map<string, symbol>();
 
 function getVecDb(): SqliteDb | null {
   if (initDone) return db;
@@ -37,200 +25,145 @@ function getVecDb(): SqliteDb | null {
     const mod = require('node:sqlite') as { DatabaseSync?: new (file: string) => SqliteDb };
     if (!mod.DatabaseSync) return null;
     const conn = new mod.DatabaseSync(path.join(DATA_DIR, 'vectors.sqlite'));
-    conn.exec(`
-      CREATE TABLE IF NOT EXISTS doc_chunks (
-        chunk_id TEXT PRIMARY KEY,
-        doc_id TEXT NOT NULL,
-        title TEXT NOT NULL,
-        text TEXT NOT NULL,
-        embedding_json TEXT NOT NULL,
-        updated_at INTEGER NOT NULL
-      );
-      CREATE INDEX IF NOT EXISTS idx_doc_chunks_doc ON doc_chunks(doc_id);
-    `);
+    conn.exec(`CREATE TABLE IF NOT EXISTS doc_chunks (
+      chunk_id TEXT PRIMARY KEY, doc_id TEXT NOT NULL, title TEXT NOT NULL, text TEXT NOT NULL,
+      embedding_json TEXT NOT NULL, updated_at INTEGER NOT NULL
+    ); CREATE INDEX IF NOT EXISTS idx_doc_chunks_doc ON doc_chunks(doc_id);`);
     db = conn;
     return db;
-  } catch {
-    db = null;
-    return null;
-  }
+  } catch { db = null; return null; }
 }
 
-function splitChunks(content: string): string[] {
-  const clean = content.replace(/\r\n/g, '\n').trim();
-  if (!clean) return [];
-  const chunks: string[] = [];
-  let start = 0;
-  while (start < clean.length && chunks.length < 40) {
-    const end = Math.min(clean.length, start + CHUNK_SIZE);
-    chunks.push(clean.slice(start, end).trim());
-    if (end >= clean.length) break;
-    start = Math.max(start + 1, end - CHUNK_OVERLAP);
-  }
-  return chunks.filter((c) => c.length > 20);
+function vector(value: unknown): number[] | undefined {
+  return Array.isArray(value) && value.length > 0 && value.length <= 8192 && value.every(v => typeof v === 'number' && Number.isFinite(v)) && value.some(v => v !== 0) ? value : undefined;
 }
-
 function cosineSimilarity(a: number[], b: number[]): number {
-  const len = Math.min(a.length, b.length);
-  if (len === 0) return 0;
-  let dot = 0;
-  let na = 0;
-  let nb = 0;
-  for (let i = 0; i < len; i += 1) {
-    dot += a[i] * b[i];
-    na += a[i] * a[i];
-    nb += b[i] * b[i];
-  }
-  const denom = Math.sqrt(na) * Math.sqrt(nb);
-  return denom > 0 ? dot / denom : 0;
+  if (a.length !== b.length) return 0;
+  let dot = 0, na = 0, nb = 0;
+  for (let i = 0; i < a.length; i++) { dot += a[i] * b[i]; na += a[i] * a[i]; nb += b[i] * b[i]; }
+  const denom = Math.sqrt(na * nb);
+  const sim = denom > 0 ? dot / denom : 0;
+  return Number.isFinite(sim) ? sim : 0;
 }
 
-export async function embedText(ollamaUrl: string, text: string): Promise<number[] | null> {
-  const base = ollamaUrl.replace(/\/+$/, '');
-  const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 12_000);
+/** Local knowledge never uses a remote embedding server. The transport also validates the
+ * actual loopback connection and rejects redirects before any document or query can leave. */
+function embeddingEndpoint(ollamaUrl: string): URL | undefined {
   try {
-    const res = await fetch(`${base}/api/embeddings`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+    const url = new URL(ollamaUrl);
+    if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.search || url.hash
+      || !['localhost', '127.0.0.1', '[::1]'].includes(url.hostname.toLowerCase())) return undefined;
+    url.pathname = `${url.pathname.replace(/\/+$/, '')}/api/embeddings`;
+    return url;
+  } catch { return undefined; }
+}
+export async function embedText(ollamaUrl: string, text: string, timeoutMs = 12_000): Promise<number[] | null> {
+  const endpoint = embeddingEndpoint(ollamaUrl);
+  if (!endpoint) return null;
+  try {
+    const res = await guardedOutboundFetch(endpoint.toString(), {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, redirect: 'error',
       body: JSON.stringify({ model: EMBED_MODEL, prompt: text.slice(0, 2000), keep_alive: '2m' }),
-      signal: ctrl.signal,
-    });
+      signal: AbortSignal.timeout(timeoutMs),
+    }, true);
     if (!res.ok) return null;
-    const data = (await res.json()) as { embedding?: number[] };
-    return Array.isArray(data.embedding) && data.embedding.length > 0 ? data.embedding : null;
-  } catch {
-    return null;
-  } finally {
-    clearTimeout(timer);
+    return vector((await res.json() as { embedding?: unknown }).embedding) ?? null;
+  } catch { return null; }
+}
+
+const documents = () => store.getKnowledgeDocs();
+const stillCurrent = (doc: KnowledgeDoc) => documents().some(d => d.id === doc.id && d.title === doc.title && d.content === doc.content && d.createdAt === doc.createdAt);
+function currentExcerpts(): Map<string, KnowledgeExcerpt> {
+  return new Map(documents().flatMap(doc => knowledgeChunks(doc).map(chunk => [excerptKey(chunk), chunk] as const)));
+}
+function currentRows(conn: SqliteDb, excerpts = currentExcerpts()): Array<{ excerpt: KnowledgeExcerpt; embedding: number[] }> {
+  const rows: Array<{ excerpt: KnowledgeExcerpt; embedding: number[] }> = [];
+  for (const row of conn.prepare('SELECT chunk_id, doc_id, title, text, embedding_json FROM doc_chunks').all()) {
+    const excerpt = excerpts.get(String(row.chunk_id));
+    if (!excerpt || excerpt.docId !== row.doc_id || excerpt.title !== row.title || excerpt.snippet !== row.text) continue;
+    try {
+      const embedding = vector(JSON.parse(String(row.embedding_json)));
+      if (embedding) rows.push({ excerpt, embedding });
+    } catch { /* Ignore malformed or stale cache rows; the local source document remains authoritative. */ }
   }
+  return rows;
 }
 
 export async function indexKnowledgeDocVectors(ollamaUrl: string, doc: KnowledgeDoc): Promise<number> {
+  if (!embeddingEndpoint(ollamaUrl) || !stillCurrent(doc)) return 0;
   const conn = getVecDb();
   if (!conn) return 0;
-  const chunks = splitChunks(doc.content || '');
-  if (chunks.length === 0) return 0;
-
-  conn.prepare('DELETE FROM doc_chunks WHERE doc_id = ?').run(doc.id);
-  const ins = conn.prepare(
-    'INSERT OR REPLACE INTO doc_chunks (chunk_id, doc_id, title, text, embedding_json, updated_at) VALUES (?, ?, ?, ?, ?, ?)',
-  );
-  let stored = 0;
-  for (let i = 0; i < chunks.length; i += 1) {
-    const vec = await embedText(ollamaUrl, `${doc.title}\n\n${chunks[i]}`);
-    if (!vec) continue;
-    ins.run(`${doc.id}#${i}`, doc.id, doc.title, chunks[i], JSON.stringify(vec), Date.now());
-    stored += 1;
-  }
-  return stored;
+  const chunks = knowledgeChunks(doc);
+  if (!chunks.length) return 0;
+  // Bounded optional semantic index samples the entire document; keyword search always reads all of it.
+  const sample = chunks.length <= INDEX_SAMPLE ? chunks : Array.from({ length: INDEX_SAMPLE }, (_, i) => chunks[Math.round(i * (chunks.length - 1) / (INDEX_SAMPLE - 1))]);
+  const token = Symbol();
+  runningIndex.set(doc.id, token);
+  const active = () => runningIndex.get(doc.id) === token && stillCurrent(doc);
+  const ins = conn.prepare('INSERT OR REPLACE INTO doc_chunks (chunk_id, doc_id, title, text, embedding_json, updated_at) VALUES (?, ?, ?, ?, ?, ?)');
+  let count = 0;
+  try {
+    for (const chunk of sample) {
+      if (!active()) break;
+      const embedding = await embedText(ollamaUrl, `${doc.title}\n\n${chunk.snippet}`);
+      // A concurrent removal, replacement or reindex invalidates work already in flight.
+      if (!active() || !embedding) break;
+      ins.run(excerptKey(chunk), doc.id, doc.title, chunk.snippet, JSON.stringify(embedding), Date.now());
+      count++;
+    }
+    return active() ? count : 0;
+  } finally { if (runningIndex.get(doc.id) === token) runningIndex.delete(doc.id); }
 }
 
 export function deleteKnowledgeDocVectors(docId: string): void {
+  runningIndex.delete(docId);
   const conn = getVecDb();
   if (!conn) return;
-  try {
-    conn.prepare('DELETE FROM doc_chunks WHERE doc_id = ?').run(docId);
-  } catch {
-    // ignore
-  }
+  try { conn.prepare('DELETE FROM doc_chunks WHERE doc_id = ?').run(docId); } catch { /* Source deletion remains authoritative. */ }
 }
 
 export function getVectorIndexStats(): { available: boolean; chunks: number; docs: number; model: string } {
   const conn = getVecDb();
   if (!conn) return { available: false, chunks: 0, docs: 0, model: EMBED_MODEL };
   try {
-    const row = conn.prepare('SELECT COUNT(*) AS chunks, COUNT(DISTINCT doc_id) AS docs FROM doc_chunks').all()[0] ?? {};
-    return {
-      available: true,
-      chunks: Number(row.chunks ?? 0),
-      docs: Number(row.docs ?? 0),
-      model: EMBED_MODEL,
-    };
-  } catch {
-    return { available: false, chunks: 0, docs: 0, model: EMBED_MODEL };
-  }
+    const rows = currentRows(conn);
+    return { available: true, chunks: rows.length, docs: new Set(rows.map(r => r.excerpt.docId)).size, model: EMBED_MODEL };
+  } catch { return { available: false, chunks: 0, docs: 0, model: EMBED_MODEL }; }
 }
 
-export async function hybridRagSearch(params: {
-  ollamaUrl: string;
-  query: string;
-  keywordHits: Array<{ title: string; snippet: string; score: number }>;
-  maxResults?: number;
-}): Promise<SemanticRagHit[]> {
-  const { ollamaUrl, query, keywordHits, maxResults = 4 } = params;
+export async function hybridRagSearch(params: { ollamaUrl: string; query: string; keywordHits: KnowledgeHit[]; maxResults?: number }): Promise<SemanticRagHit[]> {
+  const { ollamaUrl, query, keywordHits } = params;
+  const maxResults = Math.max(0, Math.min(24, Math.floor(params.maxResults ?? 4)));
+  if (!maxResults) return [];
+  const validKeywords = (excerpts: Map<string, KnowledgeExcerpt>) => keywordHits.filter(hit => {
+    const current = excerpts.get(excerptKey(hit));
+    return current?.snippet === hit.snippet && current?.title === hit.title && current?.createdAt === hit.createdAt;
+  });
+  const keywordOnly = () => validKeywords(currentExcerpts()).slice(0, maxResults).map(h => ({ ...h, mode: 'keyword' as const }));
   const conn = getVecDb();
-  if (!conn || !query.trim()) {
-    return keywordHits.slice(0, maxResults).map((h) => ({ ...h, mode: 'keyword' as const }));
-  }
-
-  const rows = conn.prepare('SELECT doc_id, title, text, embedding_json FROM doc_chunks').all();
-  if (rows.length === 0) {
-    return keywordHits.slice(0, maxResults).map((h) => ({ ...h, mode: 'keyword' as const }));
-  }
-
-  const qVec = await embedText(ollamaUrl, query);
-  if (!qVec) {
-    return keywordHits.slice(0, maxResults).map((h) => ({ ...h, mode: 'keyword' as const }));
-  }
-
-  const scored: Array<{ title: string; snippet: string; sim: number }> = [];
-  for (const r of rows) {
-    try {
-      const vec = JSON.parse(String(r.embedding_json ?? '[]')) as number[];
-      const sim = cosineSimilarity(qVec, vec);
-      if (sim > 0.25) {
-        scored.push({
-          title: String(r.title ?? 'Doc'),
-          snippet: String(r.text ?? '').slice(0, 720),
-          sim,
-        });
-      }
-    } catch {
-      // skip malformed embedding
-    }
-  }
-  scored.sort((a, b) => b.sim - a.sim);
-
-  // Reciprocal Rank Fusion between semantic vector ranks & keyword ranks
-  const fused = new Map<string, { title: string; snippet: string; rrf: number; hasSem: boolean; hasKw: boolean }>();
-  const keyOf = (title: string, snippet: string) => `${title}::${snippet.slice(0, 80)}`;
-
-  scored.slice(0, 12).forEach((s, idx) => {
-    const k = keyOf(s.title, s.snippet);
-    fused.set(k, {
-      title: s.title,
-      snippet: s.snippet,
-      rrf: 1 / (60 + idx + 1),
-      hasSem: true,
-      hasKw: false,
-    });
+  if (!conn || !query.trim() || !embeddingEndpoint(ollamaUrl)) return keywordOnly();
+  try { if (!currentRows(conn).length) return keywordOnly(); } catch { return keywordOnly(); }
+  // Normal chat should not wait indefinitely for an optional embedding engine.
+  const qVec = await embedText(ollamaUrl, query, QUERY_TIMEOUT);
+  if (!qVec) return keywordOnly();
+  const excerpts = currentExcerpts();
+  let rows: ReturnType<typeof currentRows>;
+  try { rows = currentRows(conn, excerpts); } catch { return keywordOnly(); }
+  const semantic = rows
+    .map(row => ({ ...row.excerpt, sim: cosineSimilarity(qVec, row.embedding) }))
+    .filter(row => row.sim > 0.25).sort((a,b) => b.sim - a.sim);
+  const fused = new Map<string, { excerpt: KnowledgeExcerpt; rrf: number; semantic: boolean; keyword: boolean }>();
+  semantic.slice(0, 12).forEach((row, i) => { const { sim: _sim, ...excerpt } = row; fused.set(excerptKey(excerpt), { excerpt, rrf: 1 / (60 + i + 1), semantic: true, keyword: false }); });
+  validKeywords(excerpts).slice(0, 12).forEach((hit, i) => {
+    const key = excerptKey(hit), old = fused.get(key);
+    if (old) { old.rrf += 1 / (60 + i + 1); old.keyword = true; }
+    else { const { score: _score, ...excerpt } = hit; fused.set(key, { excerpt, rrf: 1 / (60 + i + 1), semantic: false, keyword: true }); }
   });
-
-  keywordHits.slice(0, 12).forEach((h, idx) => {
-    const k = keyOf(h.title, h.snippet);
-    const existing = fused.get(k);
-    if (existing) {
-      existing.rrf += 1 / (60 + idx + 1);
-      existing.hasKw = true;
-    } else {
-      fused.set(k, {
-        title: h.title,
-        snippet: h.snippet,
-        rrf: 1 / (60 + idx + 1),
-        hasSem: false,
-        hasKw: true,
-      });
-    }
-  });
-
-  return Array.from(fused.values())
-    .sort((a, b) => b.rrf - a.rrf)
-    .slice(0, maxResults)
-    .map((x) => ({
-      title: x.title,
-      snippet: x.snippet,
-      score: Number(x.rrf.toFixed(4)),
-      mode: x.hasSem && x.hasKw ? 'hybrid' : x.hasSem ? 'semantic' : 'keyword',
-    }));
+  const hits: SemanticRagHit[] = [];
+  for (const row of [...fused.values()].sort((a,b) => b.rrf - a.rrf)) {
+    if (hits.some(h => h.docId === row.excerpt.docId && Math.min(h.endOffset,row.excerpt.endOffset) - Math.max(h.startOffset,row.excerpt.startOffset) > 0)) continue;
+    hits.push({ ...row.excerpt, score: Number(row.rrf.toFixed(4)), mode: row.semantic && row.keyword ? 'hybrid' : row.semantic ? 'semantic' : 'keyword' });
+    if (hits.length >= maxResults) break;
+  }
+  return hits;
 }
