@@ -23,6 +23,7 @@ import {
   OctagonX,
   ShieldCheck,
   SquarePen,
+  Sparkles,
 } from 'lucide-react';
 import { modelName, timeLeft, turnProgress } from '../../shared/progress';
 import type { AppSettings, Conversation, DownloadJob, Project, TurnInfo } from '../../shared/types';
@@ -76,6 +77,7 @@ const MORE_KEY = 'u1:sidebar-more';
 const narrowScreen = () => window.innerWidth < 800;
 
 const NAV = [
+  ['companion', 'Companion', Sparkles],
   ['models', 'Models', Box],
   ['plugins', 'Plugins', Puzzle],
 ] as const;

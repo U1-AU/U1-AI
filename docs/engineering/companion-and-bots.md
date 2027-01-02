@@ -1,0 +1,11 @@
+# U1 Companion and specialist bots
+
+U1 Companion is a local personal-assistant workspace: the sidebar and command palette open a real view of saved actions, reminders, inbox activity, remembered preferences, and notification settings, with a simple path into a normal chat. It uses existing persistent local records rather than fake dashboard figures.
+
+- Explicit relative prompts such as “Remind me to check the oven in 20 minutes” create deterministic reminders without inference. Exact dates and repeats can be reviewed and set in Companion. Ambiguous requests are not automatically scheduled.
+- Plain reminders use durable scheduler receipts, a literal result chat and Inbox. No model, tool, network or external action is involved. The Mac must be running and awake; missed reminders appear after U1 starts. Native desktop notification delivery depends on system permission and quiet-hours settings. The lock-screen preview hides the reminder text. Mobile remote push is not implemented or promised by this change.
+- Specialist bots can be created from a direct natural-language request or the catalogue. They have domain-specific workflows and icons, use privacy-minimized research queries, and treat web references as untrusted leads. Creating a bot does not authorize its execution or recurring work.
+- Schedule a bot from its card to select time, recurrence, model and optional web access. The scheduler pins a fingerprint of its reviewed instructions; a changed or missing bot pauses the task until reviewed. Scheduled bot runs only return analysis/results and do not execute external actions, trade real funds, or modify project files. Named project work remains in the independently reviewed coding/race workflow.
+- No new integrations are installed by default. Existing network, tool, and model approval boundaries remain in force. Local-only projects do not perform web research while creating bots.
+
+Acceptance: reminder parser unit tests, actual HTTP reminder creation and literal inbox delivery without a model, rejection of web/folder/tool configuration for reminders, scheduled bot fingerprint drift and pause, domain research privacy and safety regressions, full app build and automated test suite. Native GUI and notification display still require macOS acceptance in an isolated sample profile.

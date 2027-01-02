@@ -5,6 +5,7 @@ import type {
     ArtifactItem,
     Bot,
     Conversation,
+    LocalTask,
     SpeedSample,
     SystemTelemetry,
   MadeImage } from '../../shared/types';
@@ -21,6 +22,7 @@ const loadAnalytics = () => import('./Analytics');
 const loadAssistantSettings = () => import('./AssistantSettings');
 const loadCanvasPanel = () => import('./CanvasPanel');
 const loadInboxPanel = () => import('./InboxPanel');
+const loadCompanionPanel = () => import('./CompanionPanel');
 const loadLibraryPanel = () => import('./LibraryPanel');
 const loadMissionControlPanel = () => import('./MissionControlPanel');
 const loadModelsPanel = () => import('./ModelsPanel');
@@ -32,6 +34,7 @@ const loadUpkeep = () => import('./Upkeep');
 const Analytics = lazy(() => loadAnalytics().then((m) => ({ default: m.Analytics })));
 const AssistantSettings = lazy(() => loadAssistantSettings().then((m) => ({ default: m.AssistantSettings })));
 const CanvasPanel = lazy(() => loadCanvasPanel().then((m) => ({ default: m.CanvasPanel })));
+const CompanionPanel = lazy(() => loadCompanionPanel().then(m => ({ default: m.CompanionPanel })));
 const LazyInboxPanel = lazy(() => loadInboxPanel().then((m) => ({ default: m.InboxPanel })));
 const LibraryPanel = lazy(() => loadLibraryPanel().then((m) => ({ default: m.LibraryPanel })));
 const MissionControlPanel = lazy(() => loadMissionControlPanel().then((m) => ({ default: m.MissionControlPanel })));
@@ -48,7 +51,7 @@ function warmDockPanels() {
   warmed = true;
   const loaders = [
     loadSettingsPanel, loadAssistantSettings, loadUpkeep, loadSystemPanel, loadModelsPanel, loadLibraryPanel,
-    loadPluginsPanel, loadCanvasPanel, loadInboxPanel, loadMissionControlPanel, loadAnalytics,
+    loadPluginsPanel, loadCanvasPanel, loadInboxPanel, loadCompanionPanel, loadMissionControlPanel, loadAnalytics,
   ];
   const next = () => {
     const load = loaders.shift();
@@ -64,6 +67,11 @@ function warmDockPanels() {
 
 interface Props {
   inbox: ComponentProps<typeof InboxPanel>;
+  tasks: LocalTask[];
+  onRefreshTasks: () => Promise<void>;
+  onOpenTask: (task: LocalTask) => void;
+  onOpenInbox: () => void;
+  onCompanionAsk: (prompt: string) => void;
   tab: DockTab;
   settings: AppSettings;
   library: Library;
@@ -96,6 +104,7 @@ interface Props {
   onCompare: () => void;
   onUseSkill: (id: string) => void;
   onStartBot: (bot: Bot) => Promise<void>;
+  onScheduleBot: (bot: Bot) => void;
   sound: boolean;
   onSound: () => void;
   onToast: (message: string, kind?: 'info' | 'success' | 'error') => void;
@@ -104,6 +113,11 @@ interface Props {
 /** The tools beside the chat: canvas, files, models, apps and system settings. */
 export function DockPanels({
   inbox,
+  tasks,
+  onRefreshTasks,
+  onOpenTask,
+  onOpenInbox,
+  onCompanionAsk,
   tab,
   settings,
   library,
@@ -134,6 +148,7 @@ export function DockPanels({
   onCompare,
   onUseSkill,
   onStartBot,
+  onScheduleBot,
   sound,
   onSound,
   onToast,
@@ -152,6 +167,7 @@ export function DockPanels({
         />
       )}
       {tab === 'inbox' && <LazyInboxPanel {...inbox} />}
+      {tab === 'companion' && <CompanionPanel settings={settings} library={library} inbox={inbox.state} tasks={tasks} onRefreshTasks={onRefreshTasks} onOpenTask={onOpenTask} onOpenInbox={onOpenInbox} onManageTasks={inbox.onTasks} onSettings={onUpdateSettings} onAsk={onCompanionAsk} onToast={onToast} />}
       {tab === 'mission' && <MissionControlPanel onToast={onToast} />}
       {tab === 'models' && (
         <ModelsPanel
@@ -171,7 +187,7 @@ export function DockPanels({
         <LibraryPanel tab={libraryTab} onTab={onLibraryTab} source={studySource} onSourceUsed={onStudySourceUsed} blocked={settings.blockOutside} onOpen={onOpenArtifact} onWrite={onWrite} onMakePicture={onMakePicture} onOpenFolder={onOpenFolder} onToast={onToast} />
       )}
       {tab === 'plugins' && (
-        <PluginsPanel key={pluginsTab} firstTab={pluginsTab} library={library} onSettings={onSettings} onUseSkill={onUseSkill} onStartBot={onStartBot} onToast={onToast} />
+        <PluginsPanel key={pluginsTab} firstTab={pluginsTab} library={library} onSettings={onSettings} onUseSkill={onUseSkill} onStartBot={onStartBot} onScheduleBot={onScheduleBot} onToast={onToast} />
       )}
       {tab === 'analytics' && <Analytics on={settings.analytics} onSwitch={(on) => void onUpdateSettings({ analytics: on })} models={library.models} onToast={onToast} />}
       {tab === 'system' && (

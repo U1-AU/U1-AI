@@ -64,6 +64,48 @@ test('Local studio workspace and history', { timeout: 60000 }, async (t) => {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
     });
+  await t.test('plain reminders need no model, network or tools and deliver a literal inbox result', async () => {
+    const reminder = { kind: 'reminder', name: 'Drink water', prompt: 'Drink water now.', model: 'unavailable-model', repeat: 'once', nextRun: Date.now() + 60000, enabled: true };
+    assert.equal((await request('studio/tasks', { ...reminder, web: true })).status, 400);
+    const createdResponse = await request('studio/tasks', reminder);
+    assert.equal(createdResponse.status, 201);
+    const created = await createdResponse.json();
+    assert.equal(created.model, 'reminder (no model)');
+    assert.equal((await request('studio/tasks/' + created.id + '/run', {})).status, 200);
+    const list = await (await fetch(base + '/api/studio/tasks')).json();
+    const done = list.find((item: { id: string }) => item.id === created.id);
+    assert.ok(done.finishedAt && done.resultId && !done.error);
+    const chat = await (await fetch(base + '/api/conversations/' + done.resultId)).json();
+    assert.equal(chat.messages.at(-1).content, 'Drink water now.');
+    const inbox = await (await fetch(base + '/api/inbox')).json();
+    assert.ok(inbox.results.some((item: { taskId: string }) => item.taskId === created.id));
+    const history = await (await fetch(base + '/api/studio/tasks/' + created.id + '/history')).json();
+    assert.equal(history[0].status, 'succeeded');
+    assert.equal(history[0].model, 'reminder (no model)');
+    assert.equal((await request('studio/tasks/' + created.id + '/delete', {})).status, 200);
+  });
+  await t.test('scheduled bots are pinned to reviewed instructions and refuse changed bots before inference', async () => {
+    const definition = {name:'Fixture research bot',description:'Research',instructions:'Compare public evidence.',model:'unavailable-model',hue:200};
+    const made = await request('library/bots',definition,'PUT');
+    assert.equal(made.status,200);
+    const { bots } = await made.json();
+    const bot = bots.find((item: { name: string }) => item.name === definition.name);
+    const task = {botId:bot.id,name:'Research update',prompt:'Read-only update',model:definition.model,repeat:'once',nextRun:Date.now()+60000,enabled:true};
+    assert.equal((await request('studio/tasks', {...task,botId:'missing'})).status,400);
+    assert.equal((await request('studio/tasks', {...task,folder:root})).status,400);
+    const createdResponse = await request('studio/tasks', task);
+    assert.equal(createdResponse.status,201);
+    const created=await createdResponse.json();
+    assert.equal((await request('library/bots/'+bot.id,{...definition,instructions:'Changed scope'},'PUT')).status,200);
+    assert.equal((await request('studio/tasks/'+created.id+'/run',{})).status,200);
+    let saved:any;
+    for(let i=0;i<20;i++) { const rows=await (await fetch(base+'/api/studio/tasks')).json(); saved=rows.find((item: {id:string})=>item.id===created.id); if(saved?.finishedAt&&!saved.running)break; await new Promise(r=>setTimeout(r,25)); }
+    assert.match(saved.error, /instructions changed|Review this scheduled bot/i);
+    assert.equal(saved.resultId,undefined);
+    assert.equal(saved.enabled,false);
+    assert.equal((await request('studio/tasks/'+created.id+'/delete',{})).status,200);
+    await request('library/bots/'+bot.id,{},'DELETE');
+  });
   await t.test('project settings and new conversations survive API round trip', async () => {
     assert.equal((await request('settings', { projects: [{ ...project, name: ' ' }] }, 'PATCH')).status, 400);
     const saved = await request('settings', { projects: [project] }, 'PATCH');

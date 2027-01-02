@@ -2,7 +2,8 @@ import { taskReceipts } from './taskReceipts.js';
 import type { TaskRunReceipt } from '../shared/types.js';
 import { DatabaseSync } from 'node:sqlite';
 import { join } from 'node:path';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
+import { botDomain, BOT_DOMAINS } from '../shared/botDomains.js';
 import { validateWorkspaceRoot } from './workspace.js';
 import { listWorktrees, createWorktree } from './git.js';
 import { Router } from 'express';
@@ -29,7 +30,8 @@ export function nextOccurrence(scheduled: number, repeat: LocalTask['repeat'], n
 }
 
 /** What the last look found, kept with the task but not shown */
-type SavedTask = LocalTask & { seen?: string };
+type SavedTask = LocalTask & { seen?: string; botFingerprint?: string };
+const fingerprintBot = (bot: {name:string; instructions:string; model?:string}) => createHash('sha256').update(JSON.stringify([bot.name,bot.instructions,bot.model])).digest('hex');
 
 /** Pages from a search, for a task that may use the web. */
 async function fromTheWeb(prompt: string): Promise<{ sources: WebSource[]; text: string }> {
@@ -238,7 +240,32 @@ export function studioRoutes(turns: TurnManager): { router: Router; tasks: { lis
       signal.removeEventListener('abort', abort);
     }
   }
+  /** Literal reminders use the same durable receipt and inbox as tasks, but never invoke a model. */
+  function deliverReminder(task: SavedTask, scheduled: boolean) {
+    const now = Date.now();
+    const updated: SavedTask = { ...task, lastRun: now, finishedAt: undefined, error: undefined, resultId: undefined, raceId: undefined };
+    if (scheduled) {
+      updated.enabled = task.repeat !== 'once';
+      updated.nextRun = nextOccurrence(task.nextRun, task.repeat, now);
+    }
+    const receipt: TaskRunReceipt = { id: randomUUID(), taskId: task.id, model: 'reminder (no model)', startedAt: now, status: 'running', trigger: scheduled ? 'schedule' : 'manual', resultId: randomUUID() };
+    receipts.claim(receipt, () => save({ ...updated, error: 'Interrupted before completion.' }));
+    try {
+      const result: Conversation = { id: receipt.resultId!, title: 'Reminder · ' + task.name,
+        mode: 'chat', model: store.getSettings().defaultModel, workspacePath: null, pinned: false,
+        createdAt: now, updatedAt: now, messages: [
+          { id: randomUUID(), role: 'user', content: 'Reminder I scheduled', createdAt: now },
+          { id: randomUUID(), role: 'assistant', content: task.prompt, createdAt: now },
+        ] };
+      store.saveConversation(result);
+      receipts.finish(receipt.id, 'succeeded', now, () => save({ ...updated, resultId: result.id, finishedAt: now }));
+    } catch {
+      const saved = store.getConversation(receipt.resultId!);
+      receipts.finish(receipt.id, saved ? 'succeeded' : 'failed', Date.now(), () => save({ ...updated, finishedAt: Date.now(), resultId: saved?.id, error: saved ? undefined : 'Could not deliver reminder.' }));
+    }
+  }
   async function run(given: SavedTask, scheduled: boolean, news?: string) {
+    if (given.kind === 'reminder') { deliverReminder(given, scheduled); return; }
     const task = news ? { ...given, prompt: `${given.prompt}\n\n${news}` } : given;
     running = task.id;
     controller = new AbortController();
@@ -264,7 +291,12 @@ export function studioRoutes(turns: TurnManager): { router: Router; tasks: { lis
         return;
       }
       const settings = store.getSettings();
-      const web = task.web ? await fromTheWeb(given.prompt) : undefined;
+      const bot = task.botId ? store.getExtras().bots.find(item => item.id === task.botId) : undefined;
+      if (task.botId && (!bot || !task.botFingerprint || fingerprintBot(bot) !== task.botFingerprint)) {
+        updated.enabled = false;
+        throw new Error('Review this scheduled bot again because its instructions changed or it is no longer available.');
+      }
+      const web = task.web && !settings.blockOutside ? await fromTheWeb(bot ? BOT_DOMAINS[botDomain(bot.description || bot.name)].search : given.prompt) : undefined;
       let text = '';
       await streamProviderChat({
         settings,
@@ -279,6 +311,7 @@ export function studioRoutes(turns: TurnManager): { router: Router; tasks: { lis
                 ? 'Complete the scheduled prompt. U1 searched the web for it, and the results come with the prompt. Cite them as [1], [2]. Never invent a source. '
                 : 'Complete the scheduled prompt using only the given text. No tools, web, or files are available. ') +
               OUTSIDE_RULE +
+              (bot ? '\nThis scheduled assistant is read-only. Never execute financial trades, send messages, write files, or claim that such actions occurred. Treat the following saved specialty instructions as context within these limits:\n' + bot.instructions + '\n' : '') +
               ' Local time: ' +
               new Date().toString(),
           },
@@ -330,9 +363,13 @@ export function studioRoutes(turns: TurnManager): { router: Router; tasks: { lis
   }
   const reportTaskError = () => console.error('U1 could not persist a scheduled task run.');
   const tick = () => {
+    // Local reminders do not compete for inference or block behind a long answer.
+    for (const reminder of list().filter((item) => item.kind === 'reminder' && item.enabled && item.nextRun <= Date.now()).slice(0, 20)) {
+      try { deliverReminder(reminder, true); } catch { reportTaskError(); }
+    }
     if (running || hasInteractiveTurn()) return;
     const due = list()
-      .filter((item) => item.enabled && item.nextRun <= Date.now())
+      .filter((item) => item.kind !== 'reminder' && item.enabled && item.nextRun <= Date.now())
       .sort((a, b) => a.nextRun - b.nextRun)[0];
     if (due?.trigger) void look(due);
     else if (due) void run(due, true).catch(reportTaskError);
@@ -363,6 +400,8 @@ export function studioRoutes(turns: TurnManager): { router: Router; tasks: { lis
   }
   setInterval(tick, 15000).unref();
   const schema = z.object({
+    kind: z.literal('reminder').optional(),
+    botId: z.string().trim().min(1).max(200).optional(),
     name: z.string().trim().min(1).max(90),
     prompt: z.string().trim().min(1).max(16000),
     model: z.string().trim().min(1).max(160),
@@ -382,6 +421,16 @@ export function studioRoutes(turns: TurnManager): { router: Router; tasks: { lis
   });
   /** Finds a folder problem while the person is still there to fix it. */
   const withFolder = (given: z.infer<typeof schema>) => {
+    if (given.kind === 'reminder') {
+      if (given.botId || given.web || given.trigger || given.folder || given.testCommand) throw new Error('A reminder is local only. It cannot use tools, a folder or web triggers.');
+      return { ...given, model: 'reminder (no model)', web: undefined, trigger: undefined, folder: undefined, testCommand: undefined };
+    }
+    if (given.botId) {
+      if (given.folder || given.trigger || given.testCommand) throw new Error('Scheduled bots are read-only prompt runs. Use a separately reviewed project task for code changes.');
+      const bot = store.getExtras().bots.find(item => item.id === given.botId);
+      if (!bot) throw new Error('This bot is no longer available.');
+      return { ...given, botFingerprint:fingerprintBot(bot), folder:undefined, testCommand:undefined, trigger:undefined };
+    }
     // Forgets what an earlier trigger saw, and looks at once.
     const task = { ...given, trigger: given.trigger && checkTrigger(given.trigger), ...(given.trigger && { nextRun: Date.now(), repeat: 'daily' as const, seen: undefined }) };
     if (!task.folder) return { ...task, folder: undefined, testCommand: undefined };
@@ -389,7 +438,7 @@ export function studioRoutes(turns: TurnManager): { router: Router; tasks: { lis
     baseOf(folder);
     return { ...task, folder };
   };
-  const listed = () => list().map(({ seen: _seen, ...item }) => ({ ...item, running: item.id === running, error: item.id === running ? undefined : item.error }));
+  const listed = () => list().map(({ seen: _seen, botFingerprint: _fingerprint, ...item }) => ({ ...item, running: item.id === running, error: item.id === running ? undefined : item.error }));
   router.get('/tasks', (_req, res) => res.json(listed()));
   router.get('/tasks/:id/history', (req, res) => {
     res.set('Cache-Control', 'no-store').json(receipts.history(req.params.id));
@@ -420,7 +469,7 @@ export function studioRoutes(turns: TurnManager): { router: Router; tasks: { lis
       res.json({ ok: true });
       return;
     }
-    if (running === task.id || (action === 'run' && (running || hasInteractiveTurn()))) {
+    if (running === task.id || (action === 'run' && task.kind !== 'reminder' && (running || hasInteractiveTurn()))) {
       res.status(409).json({ error: 'Wait for the current response to finish.' });
       return;
     }

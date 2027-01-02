@@ -45,6 +45,7 @@ export interface AppModalsProps {
   temporary: boolean;
   tasksOpen: boolean;
   reviewTaskId?: string;
+  initialTaskBot?: import('../../shared/types').Bot;
   askingStronger: boolean;
   paletteOpen: boolean;
   compareModalOpen: boolean;
@@ -127,6 +128,7 @@ export function AppModals(props: AppModalsProps) {
             model={activeModel}
             onClose={props.onCloseTasks}
             reviewId={props.reviewTaskId}
+            initialBot={props.initialTaskBot}
             folders={settings?.recentWorkspaces ?? []}
             onResult={props.onOpenTask}
           />
