@@ -4,6 +4,11 @@ import path from 'node:path';
 
 const SANDBOX_EXEC = '/usr/bin/sandbox-exec';
 
+/** Windows currently has no equivalent U1 isolation boundary; fail closed. */
+export function assertCommandPlatform(platform:NodeJS.Platform=process.platform):void {
+  if(platform==='win32')throw new Error('Windows command execution is disabled until U1 has a verified Windows sandbox.');
+}
+
 /** macOS cannot start a sandbox inside another one. This is set for commands that already run in one. */
 export const INSIDE_SANDBOX = 'U1_SANDBOXED';
 

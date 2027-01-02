@@ -5,7 +5,7 @@ import { spawn } from 'node:child_process';
 import { createTwoFilesPatch } from 'diff';
 import type { BrowseDirResponse, WorkspaceNode } from '../shared/types.js';
 import { recordCheckpoint } from './checkpoints.js';
-import { INSIDE_SANDBOX, sandboxAvailable, seatbeltProfile, shellInvocation } from './sandbox.js';
+import { assertCommandPlatform, INSIDE_SANDBOX, sandboxAvailable, seatbeltProfile, shellInvocation } from './sandbox.js';
 
 const HOME_DIR = os.homedir();
 
@@ -577,6 +577,7 @@ export function executeCommand(
     writable?: string[];
   } = {},
 ): Promise<{ output: string; stdout: string; stderr: string; exitCode: number; durationMs: number; timedOut: boolean }> {
+  assertCommandPlatform();
   const realRoot = fs.realpathSync(workspaceRoot);
   const start = Date.now();
   const maxOutput = 100_000;
