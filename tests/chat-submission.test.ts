@@ -125,3 +125,13 @@ test('a stopped old preparation cannot interfere with a new prompt for the same 
   assert.deepEqual(store.getConversation(f.id)?.messages.map(m => m.content), ['Fresh prompt', 'Fixture answer.']);
   assert.equal(f.modelCalls(), 1);
 });
+
+test('a picture request without a free maker returns setup help without calling a chat model', async (t) => {
+  const f = await fixture(t);
+  f.release.open();
+  const response = await f.send('Generate a picture of a red fox');
+  await response.text();
+  assert.equal(response.status, 200);
+  assert.match(store.getConversation(f.id)?.messages.at(-1)?.content ?? '', /free local/i);
+  assert.equal(f.modelCalls(), 0);
+});

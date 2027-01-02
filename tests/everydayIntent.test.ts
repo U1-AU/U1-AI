@@ -24,14 +24,14 @@ test('questions about pictures, and coding jobs, are not picture requests', () =
   ]) assert.equal(wantsPicture(t), false, t);
 });
 
-test('a maker on this computer is preferred, then the quick cloud model', () => {
+test('automatic picture routing uses free local generation, never a paid fallback', () => {
   const local = { id: 'local', name: 'Draw Things', about: '' };
   const flare = { id: 'openai:gpt-image-2.6-flare', name: 'Flare', about: '' };
   const sun = { id: 'openai:gpt-image-2.6-sunburst', name: 'Sunburst', about: '' };
   assert.equal(pickPictureMaker([sun, flare, local])?.maker, 'local');
-  assert.equal(pickPictureMaker([sun, flare])?.maker, 'openai:gpt-image-2.6-flare');
+  assert.equal(pickPictureMaker([sun, flare]), undefined);
   assert.equal(pickPictureMaker([]), undefined);
-  assert.match(NO_PICTURE_MAKER, /OpenAI key/);
+  assert.match(NO_PICTURE_MAKER, /free local/i);
 });
 
 test('the chat route answers picture requests with a picture', async () => {

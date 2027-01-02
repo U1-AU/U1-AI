@@ -815,7 +815,8 @@ main[data-view='chat'] .thread > .custom-scroll > div {
 .chat-starters button:hover svg { color: var(--iris); transform: scale(1.1); }
 
 /* ---------- Chat header: glass that the conversation slides under */
-main[data-view='chat'] { position: relative; }
+/* Never let focus restoration scroll the frame under the native title strip. */
+main[data-view='chat'] { position: relative; overflow: clip; }
 .chat-head {
   position: absolute;
   inset: 0 0 auto;

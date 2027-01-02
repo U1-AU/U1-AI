@@ -225,6 +225,23 @@ export const api = {
     return providersFrom(await fetch('/api/providers'));
   },
 
+  async startOpenRouterAuthorization(): Promise<{id:string;url:string}> {
+    const res = await fetch('/api/providers/openrouter/authorize',{method:'POST'});
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Authorization could not start.');
+    return data;
+  },
+
+  async openRouterAuthorizationStatus(id:string): Promise<'pending'|'connecting'|'connected'|'failed'|'cancelled'> {
+    const res = await fetch('/api/providers/openrouter/authorize/'+encodeURIComponent(id));
+    if (!res.ok) throw new Error('Authorization status is unavailable.');
+    return (await res.json()).status;
+  },
+
+  async cancelOpenRouterAuthorization(id:string): Promise<void> {
+    await fetch('/api/providers/openrouter/authorize/'+encodeURIComponent(id),{method:'DELETE'});
+  },
+
   async setProviderKey(id: CloudProviderId, key: string): Promise<CloudProvider[]> {
     return providersFrom(
       await fetch(`/api/providers/${id}/key`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ key }) }),

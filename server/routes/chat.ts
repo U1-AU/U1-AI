@@ -242,10 +242,10 @@ async function prepareChat(
     if (picked) image = picked;
     else pictureNote = NO_PICTURE_MAKER;
   }
-  const research = !createBot && parsed.data.research && !image ? true : undefined;
+  const research = !createBot && !pictureNote && parsed.data.research && !image ? true : undefined;
 
   let autoSwitchDecision: ReturnType<typeof decideAutoSwitch> | undefined;
-  if (!createBot && settings.autoSwitchModels !== false && !askedModel && !image && !parsed.data.retry) {
+  if (!createBot && !pictureNote && settings.autoSwitchModels !== false && !askedModel && !image && !parsed.data.retry) {
     const availableModels = await Promise.race([
       listInstalledModels(settings).catch(() => []),
       new Promise<Array<{ name: string }>>((resolve) => setTimeout(() => resolve([]), 1200)),
@@ -340,6 +340,17 @@ async function prepareChat(
       conversation.updatedAt = Date.now();
       if (isCurrent()) store.saveConversation(conversation);
       emit({ type: 'done', message: assistantMessage, conversation, createdBot });
+      return;
+    }
+    if (pictureNote) {
+      if (!isCurrent()) return;
+      assistantMessage.streaming = false;
+      assistantMessage.statusNote = undefined;
+      if (signal.aborted) assistantMessage.interrupted = 'stopped';
+      else assistantMessage.content = pictureNote;
+      conversation.updatedAt = Date.now();
+      store.saveConversation(conversation);
+      emit({ type: 'done', message: assistantMessage, conversation });
       return;
     }
     await answer(conversation, assistantMessage, emit, signal, {

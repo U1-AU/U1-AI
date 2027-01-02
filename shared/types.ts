@@ -783,6 +783,8 @@ export interface InstalledModel {
   label?: string;
   /** Set when the model runs on another company's computers */
   cloud?: CloudProviderId;
+  /** Live catalog cost classification, not an availability guarantee. */
+  usageCost?: 'free' | 'paid' | 'zero-listed' | 'unknown';
   /** The effort levels it accepts, lowest first */
   efforts?: Effort[];
   /** It has a faster mode that costs more */

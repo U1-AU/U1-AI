@@ -36,7 +36,9 @@ export function useImageMode(): ImageMode {
   const [from, setFrom] = useState<MadeImage>();
   const [makers, setMakers] = useState<ImageMaker[]>();
   const [saved, setSaved] = useState(savedChoice);
-  const maker = makers?.some((item) => item.id === saved.maker) ? saved.maker : (makers?.[0]?.id ?? '');
+  // Never preselect a paid maker merely because no free engine is running.
+  const [selectedMaker, setSelectedMaker] = useState('');
+  const maker = makers?.some((item) => item.id === selectedMaker) ? selectedMaker : (makers?.find(item => item.id === 'local')?.id ?? '');
   const choice = { ...saved, maker };
 
   const look = useCallback(() => {
@@ -56,6 +58,7 @@ export function useImageMode(): ImageMode {
     look,
     start: (picture) => {
       setFrom(picture);
+      setSelectedMaker('');
       setOn(true);
       window.dispatchEvent(new CustomEvent('u1:focus-composer'));
     },
@@ -64,6 +67,7 @@ export function useImageMode(): ImageMode {
       setFrom(undefined);
     },
     choose: (patch) => {
+      if (patch.maker !== undefined) setSelectedMaker(patch.maker);
       const next = { ...choice, ...patch };
       setSaved(next);
       localStorage.setItem(SAVED, JSON.stringify(next));

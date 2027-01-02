@@ -2,6 +2,7 @@ import express from 'express';
 import { z } from 'zod';
 import { CLOUD_IDS } from '../../shared/models.js';
 import { connectProvider, disconnectProvider, listProviders } from '../cloud.js';
+import { startOpenRouterConnect, openRouterConnectStatus, cancelOpenRouterConnect } from '../openrouterConnect.js';
 
 export const cloudRoutes = express.Router();
 
@@ -12,6 +13,18 @@ cloudRoutes.get('/api/providers', (_req, res) => {
   res.json({ providers: listProviders() });
 });
 
+cloudRoutes.post('/api/providers/openrouter/authorize', async (_req, res) => {
+  try { res.json(await startOpenRouterConnect()); }
+  catch (error) { res.status(400).json({error:(error as Error).message}); }
+});
+cloudRoutes.get('/api/providers/openrouter/authorize/:id', (req,res) => {
+  res.json({status:openRouterConnectStatus(req.params.id)});
+});
+cloudRoutes.delete('/api/providers/openrouter/authorize/:id', (req,res) => {
+  if (openRouterConnectStatus(req.params.id) !== 'cancelled') cancelOpenRouterConnect();
+  res.json({ok:true});
+});
+
 cloudRoutes.post('/api/providers/:id/key', async (req, res) => {
   const id = providerId.safeParse(req.params.id);
   const body = keySchema.safeParse(req.body);
@@ -20,6 +33,7 @@ cloudRoutes.post('/api/providers/:id/key', async (req, res) => {
     return;
   }
   try {
+    if (id.data === 'openrouter') cancelOpenRouterConnect();
     await connectProvider(id.data, body.data.key);
     res.json({ providers: listProviders() });
   } catch (error) {
@@ -33,6 +47,7 @@ cloudRoutes.delete('/api/providers/:id/key', (req, res) => {
     res.status(400).json({ error: 'Unknown provider' });
     return;
   }
+  if (id.data === 'openrouter') cancelOpenRouterConnect();
   disconnectProvider(id.data);
   res.json({ providers: listProviders() });
 });
