@@ -247,6 +247,24 @@ export function Upkeep({
         <ProgressBar label="Checking update status" />
       </Card>
     );
+  if (report.release) {
+    const { installed, latest, arch, digest } = report.release;
+    return (
+      <Card title="Mac updates" icon={RefreshCw}>
+        <Note>Installed {installed.slice(0, 7)} · {arch === 'arm64' ? 'Apple silicon' : 'Intel'}</Note>
+        {latest && <Note role="status">{latest === installed ? 'Your build matches the latest release.' : `GitHub lists a different build (${latest.slice(0, 7)}). Review the release before replacing your app.`}</Note>}
+        {blocked && <Note tone="ember">Outside connections are blocked. Update checks are paused.</Note>}
+        {error && <Note tone="bad" role="alert">{error}</Note>}
+        <button type="button" className="btn" disabled={Boolean(busy) || blocked} onClick={() => void act({ action: 'look' })}>
+          {busy ? 'Checking…' : 'Check now'}
+        </button>
+        {!blocked && <a className="btn quiet" href="https://github.com/U1-AU/U1-AI/releases/latest" target="_blank" rel="noreferrer">Review Mac downloads</a>}
+        {digest && <details><summary>Checksum for U1-Ai-macos-{arch}.zip</summary><code style={{ overflowWrap: 'anywhere' }}>{digest}</code></details>}
+        <Switch label="Check GitHub when online" hint="Check for a published Mac build. You choose when to install it."
+          checked={autoUpdateFromGithub} disabled={blocked && !autoUpdateFromGithub} onChange={(on) => onAutoUpdateFromGithub?.(on)} />
+      </Card>
+    );
+  }
   if (!report.source)
     return (
       <Card title="Status" icon={RefreshCw}>

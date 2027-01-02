@@ -185,6 +185,13 @@ export class GithubAutoUpdater {
         );
         const busy = this.deps.hasActiveTurns();
 
+        if (report.release) {
+          return this.publish(this.buildBaselineSnapshot(
+            newsCount ? 'update_available' : 'up_to_date', trigger,
+            latestNews[0] ?? 'Your Mac build matches the latest published release.',
+            { lastCheckedAt: checkedAt, newsCount, latestNews, hasSensitiveChanges: false },
+          ));
+        }
         if (!report.source && report.problem) {
           return this.publish(
             this.buildBaselineSnapshot('idle', trigger, report.problem, {

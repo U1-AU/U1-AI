@@ -1,3 +1,5 @@
+import { emergencyStop } from './trustCenter.js';
+import { HALTED_MESSAGE } from './emergencyHalt.js';
 import { execFile } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -256,7 +258,9 @@ export function createPhone({ turns, inbox, port, dist }: { turns: TurnManager; 
       res.status(409).json({ error: 'This message belongs to an earlier phone pairing.' });
       return;
     }
+    if (emergencyStop.isEngaged()) return void res.status(423).json({ error: HALTED_MESSAGE });
     let id = body.data.chat;
+    if (id && turns.has(id)) return void res.status(409).json({ error: 'Wait for this reply to finish, then retry.' });
     if (id && !store.getConversation(id)) {
       res.status(404).json({ error: 'This chat no longer exists.' });
       return;

@@ -195,10 +195,11 @@ router.post('/api/chat/stream', async (req: Request, res: Response) => {
   }
 
   const { askModel: askedModel } = parsed.data;
+  const createBot = !askedModel && !parsed.data.image && !parsed.data.retry && detectBotCreationIntent(parsed.data.content).isBotRequest;
   let image = parsed.data.image;
   // "Make me a website for ..." with no project folder gets its own new folder, so the coding agent can build it.
   let websiteNote: string | undefined;
-  if (!conv.workspacePath && !askedModel && !parsed.data.image && !parsed.data.retry && parsed.data.content && wantsWebsite(parsed.data.content) && !wantsPicture(parsed.data.content)) {
+  if (!createBot && !conv.workspacePath && !askedModel && !parsed.data.image && !parsed.data.retry && parsed.data.content && wantsWebsite(parsed.data.content) && !wantsPicture(parsed.data.content)) {
     try {
       const dir = path.join(os.homedir(), 'Documents', 'U1 Projects', websiteFolderName(parsed.data.content));
       fs.mkdirSync(dir, { recursive: true });
@@ -212,15 +213,15 @@ router.post('/api/chat/stream', async (req: Request, res: Response) => {
   }
   // "Make me a photo of ..." typed in the chat box answers with a picture, as in ChatGPT and Claude.
   let pictureNote: string | undefined;
-  if (!image && !askedModel && !parsed.data.retry && parsed.data.content && wantsPicture(parsed.data.content, Boolean(parsed.data.attachments?.some((a) => a.kind === 'image')))) {
+  if (!createBot && !image && !askedModel && !parsed.data.retry && parsed.data.content && wantsPicture(parsed.data.content, Boolean(parsed.data.attachments?.some((a) => a.kind === 'image')))) {
     const picked = pickPictureMaker(await imageMakers().catch(() => []));
     if (picked) image = picked;
     else pictureNote = NO_PICTURE_MAKER;
   }
-  const research = parsed.data.research && !image ? true : undefined;
+  const research = !createBot && parsed.data.research && !image ? true : undefined;
 
   let autoSwitchDecision: ReturnType<typeof decideAutoSwitch> | undefined;
-  if (settings.autoSwitchModels !== false && !askedModel && !image && !parsed.data.retry) {
+  if (!createBot && settings.autoSwitchModels !== false && !askedModel && !image && !parsed.data.retry) {
     const availableModels = await Promise.race([
       listInstalledModels(settings).catch(() => []),
       new Promise<Array<{ name: string }>>((resolve) => setTimeout(() => resolve([]), 1200)),
@@ -241,19 +242,6 @@ router.post('/api/chat/stream', async (req: Request, res: Response) => {
     conv.model = autoSwitchDecision.toModel;
   }
 
-  let builtBotResult: Awaited<ReturnType<typeof buildCustomBotFromPrompt>> | undefined;
-  if (!askedModel && !image && !parsed.data.retry) {
-    const botIntent = detectBotCreationIntent(parsed.data.content);
-    if (botIntent.isBotRequest) {
-      builtBotResult = await buildCustomBotFromPrompt({
-        prompt: parsed.data.content,
-        blockOutside: Boolean(settings.blockOutside || settings.projects?.find((project) => project.id === conv.projectId)?.localOnly || parsed.data.webResearch === false),
-        preferredModel: conv.model,
-      });
-      store.saveExtra('bots', builtBotResult.bot);
-    }
-  }
-
   let assistantMessage: ChatMessage;
   if (parsed.data.retry && last) {
     const earlier = last.versions ?? [versionOf(last)];
@@ -269,7 +257,6 @@ router.post('/api/chat/stream', async (req: Request, res: Response) => {
       askedModel,
     };
     const statusParts: string[] = [];
-    if (builtBotResult) statusParts.push(builtBotResult.summary);
     if (pictureNote) statusParts.push(pictureNote);
     if (websiteNote) statusParts.push(websiteNote);
     if (autoSwitchDecision && (autoSwitchDecision.modeSwitched || autoSwitchDecision.modelSwitched)) {
@@ -280,7 +267,6 @@ router.post('/api/chat/stream', async (req: Request, res: Response) => {
       image,
       research,
       askedModel,
-      ...(builtBotResult?.sources.length ? { sources: builtBotResult.sources } : {}),
       ...(autoSwitchDecision && (autoSwitchDecision.modeSwitched || autoSwitchDecision.modelSwitched)
         ? { autoSwitch: autoSwitchDecision }
         : {}),
@@ -295,10 +281,36 @@ router.post('/api/chat/stream', async (req: Request, res: Response) => {
 
   const conversation = conv;
   turns.start(conversation.id, image?.maker ?? assistantMessage.askedModel ?? conversation.model, async (emit, signal) => {
+    // Create once, inside the cancellable turn. Never send the private goal to a second model or search.
+    if (createBot) {
+      let createdBot;
+      try {
+        signal.throwIfAborted();
+        const built = await buildCustomBotFromPrompt({
+          prompt: parsed.data.content,
+          blockOutside: Boolean(store.getSettings().blockOutside || isLocalOnly(conversation) || parsed.data.webResearch === false),
+          preferredModel: conversation.model,
+        });
+        signal.throwIfAborted();
+        if (!store.getConversation(conversation.id)) return;
+        store.saveExtra('bots', built.bot);
+        createdBot = built.bot;
+        assistantMessage.content = built.summary + '\n\nOpen **Bots** to chat with it or review its schedule.';
+        if (built.sources.length) assistantMessage.sources = built.sources;
+      } catch (error) {
+        if (signal.aborted) assistantMessage.interrupted = 'stopped';
+        else assistantMessage.error = error instanceof Error ? error.message : 'Could not create the bot.';
+      }
+      assistantMessage.streaming = false;
+      conversation.updatedAt = Date.now();
+      if (store.getConversation(conversation.id)) store.saveConversation(conversation);
+      emit({ type: 'done', message: assistantMessage, conversation, createdBot });
+      return;
+    }
     await answer(conversation, assistantMessage, emit, signal, {
       titleUpdated,
       superpowerPrompt: websiteNote ? [parsed.data.superpowerPrompt, WEBSITE_BRIEF].filter(Boolean).join('\n\n') : parsed.data.superpowerPrompt,
-      webResearch: parsed.data.webResearch ?? (builtBotResult ? !settings.blockOutside : settings.webResearchEnabled),
+      webResearch: parsed.data.webResearch ?? settings.webResearchEnabled,
       selfCritique: parsed.data.selfCritique ?? settings.selfCritiqueEnabled,
     });
     if (assistantMessage.versions) {

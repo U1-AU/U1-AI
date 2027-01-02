@@ -109,7 +109,10 @@ export function useLibrary(
 
   // Poll server-managed background downloads (fast while active, zero overhead when idle)
   useEffect(() => {
-    return every(syncDownloads, hasActiveDownloads ? 750 : 8000);
+    if (!hasActiveDownloads) return every(syncDownloads, 8000);
+    // Keep active downloads observable when the desktop window is in the background.
+    const timer = window.setInterval(() => void syncDownloads(), 750);
+    return () => window.clearInterval(timer);
   }, [hasActiveDownloads, syncDownloads]);
 
   return {

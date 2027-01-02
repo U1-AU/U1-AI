@@ -457,12 +457,13 @@ export async function pullOllamaModel(
   const reader = res.body.getReader();
   const decoder = new TextDecoder();
   let buf = '';
+  let success = false;
   while (true) {
     const { value, done } = await reader.read();
-    if (done) break;
-    buf += decoder.decode(value, { stream: true });
+    signal.throwIfAborted();
+    buf += decoder.decode(value, { stream: !done });
     const lines = buf.split('\n');
-    buf = lines.pop() ?? '';
+    buf = done ? '' : lines.pop() ?? '';
     for (const line of lines) {
       if (!line.trim()) continue;
       const parsed = JSON.parse(line) as {
@@ -475,6 +476,7 @@ export async function pullOllamaModel(
         onProgress({ status: 'error', error: parsed.error });
         throw new Error(parsed.error);
       }
+      success = parsed.status === 'success';
       const percent =
         parsed.total && parsed.total > 0 && typeof parsed.completed === 'number'
           ? Math.min(100, Math.round((parsed.completed / parsed.total) * 100))
@@ -486,7 +488,9 @@ export async function pullOllamaModel(
         percent,
       });
     }
+    if (done) break;
   }
+  if (!success) throw new Error('Download ended before Ollama confirmed success. Retry to continue.');
 }
 
 export async function showOllamaModel(

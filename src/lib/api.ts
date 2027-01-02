@@ -677,7 +677,9 @@ export const api = {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ id }),
     });
-    return res.json();
+    const data = await res.json();
+    if (!res.ok || !Array.isArray(data.downloads)) throw new Error(data.error || 'Could not update downloads.');
+    return data;
   },
 
   async dismissDownload(id: string): Promise<{ ok: boolean; downloads: DownloadJob[] }> {
@@ -686,7 +688,9 @@ export const api = {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ id }),
     });
-    return res.json();
+    const data = await res.json();
+    if (!res.ok || !Array.isArray(data.downloads)) throw new Error(data.error || 'Could not update downloads.');
+    return data;
   },
 
   async pullModel(

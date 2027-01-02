@@ -77,6 +77,7 @@ class DownloadManager {
   }
 
   start(settings: AppSettings, rawModel: string, quant?: string): DownloadJob {
+    if (settings.blockOutside) throw new Error('Outside connections are blocked. Allow them to download models.');
     if (settings.provider !== 'ollama') {
       throw new Error('Model pulling is only available with the Ollama engine.');
     }

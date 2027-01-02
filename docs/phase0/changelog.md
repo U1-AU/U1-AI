@@ -10,7 +10,7 @@
 ## 2026-12-31 — Mega Swarm Wave 15: Secret Filter for Cloud Models and a One-Step Mac Installer
 
 - **Secret filter on (U1-0121, U1-0135):** every request to a model that runs online now passes through `server/cloudGuard.ts`, which replaces API keys, tokens, private keys, card numbers, webhook URLs and passwords in connection strings with `[REDACTED:...]` in messages and tool arguments. Models on this computer still see the text as written. Tests: `tests/cloudGuard.test.ts`.
-- **Mac installer without a developer account:** `Install U1 AI.command` now runs `scripts/install-release-app.sh`, which downloads the newest release build for this Mac, checks it against the release SHA-256, installs it into `/Applications`, clears the download quarantine so macOS opens it without the Open Anyway step, and puts a U1 Ai launcher on the Desktop. Building from source stays available in `scripts/install-on-mac-desktop.sh`. Tests: `tests/installer.test.ts`.
+- **Mac installer without a developer account:** `Install U1 AI.command` now runs `scripts/install-release-app.sh`, which downloads the newest release build for this Mac, checks it against the release SHA-256, installs it into `/Applications`, verifies the staged app and retains the previous app for rollback, and puts a U1 Ai launcher on the Desktop. Building from source stays available in `scripts/install-on-mac-desktop.sh`. Tests: `tests/installer.test.ts`.
 
 ## 2026-12-31 — Mega Swarm Wave 14: P0 Acceptance Tests, Secret Files and a Mac Launch Check
 

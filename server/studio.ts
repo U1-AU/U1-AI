@@ -1,3 +1,4 @@
+import { emergencyStop } from './trustCenter.js';
 import { taskReceipts } from './taskReceipts.js';
 import type { TaskRunReceipt } from '../shared/types.js';
 import { DatabaseSync } from 'node:sqlite';
@@ -266,6 +267,7 @@ export function studioRoutes(turns: TurnManager): { router: Router; tasks: { lis
   }
   async function run(given: SavedTask, scheduled: boolean, news?: string) {
     if (given.kind === 'reminder') { deliverReminder(given, scheduled); return; }
+    if (emergencyStop.isEngaged()) return;
     const task = news ? { ...given, prompt: `${given.prompt}\n\n${news}` } : given;
     running = task.id;
     controller = new AbortController();
@@ -367,7 +369,7 @@ export function studioRoutes(turns: TurnManager): { router: Router; tasks: { lis
     for (const reminder of list().filter((item) => item.kind === 'reminder' && item.enabled && item.nextRun <= Date.now()).slice(0, 20)) {
       try { deliverReminder(reminder, true); } catch { reportTaskError(); }
     }
-    if (running || hasInteractiveTurn()) return;
+    if (emergencyStop.isEngaged() || running || hasInteractiveTurn()) return;
     const due = list()
       .filter((item) => item.kind !== 'reminder' && item.enabled && item.nextRun <= Date.now())
       .sort((a, b) => a.nextRun - b.nextRun)[0];
@@ -386,7 +388,7 @@ export function studioRoutes(turns: TurnManager): { router: Router; tasks: { lis
       const { seen, news } = await lookAt(trigger, task.seen);
       const now = list().find((item) => item.id === task.id);
       // It may have been changed, paused or deleted in the meantime.
-      if (!now?.enabled || JSON.stringify(now.trigger) !== JSON.stringify(trigger)) return;
+      if (emergencyStop.isEngaged() || !now?.enabled || JSON.stringify(now.trigger) !== JSON.stringify(trigger)) return;
       if (news && (running || hasInteractiveTurn())) return;
       const next = { ...now, seen, error: now.error?.startsWith('It could not look') ? undefined : now.error };
       if (news) await run(next, true, news);

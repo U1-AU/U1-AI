@@ -589,7 +589,7 @@ export function Phone() {
   const send = async (event: FormEvent) => {
     event.preventDefault();
     const words = text.trim();
-    if (!words || sending || flushing) return;
+    if (!words || sending || flushingRef.current || (online && (shown?.working || waiting.length > 0))) return;
     if (!pairingId) {
       setError('Connect to your computer before sending or queuing a message.');
       return;

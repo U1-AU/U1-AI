@@ -3,7 +3,7 @@ set -euo pipefail
 
 # Double-clickable installer for U1 AI on a Mac.
 # Downloads the newest app from GitHub Releases, verifies it, installs it into /Applications,
-# lets it open without the Open Anyway step, and puts a launcher on the Desktop.
+# preserves macOS security checks and puts a launcher on the Desktop.
 # To build from source instead, run scripts/install-on-mac-desktop.sh.
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd -P)"

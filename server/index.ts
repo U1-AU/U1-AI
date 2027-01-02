@@ -1,3 +1,4 @@
+import { execFile as launchBrowser } from 'node:child_process';
 import { turns } from './answers.js';
 import { cloudRoutes } from './routes/cloud.js';
 import { botsRoutes } from './routes/bots.js';
@@ -119,6 +120,8 @@ installEmergencyHalt(emergencyStop, {
   stopTurns: () => turns.stopAll(),
   stopJobs: () => { for (const job of runningJobs()) job.controller.abort(); },
   stopCommands: stopAllCommands,
+  stopDownloads: () => { for (const job of downloadManager.list()) downloadManager.cancel(job.id); },
+  stopTasks: () => { studio.tasks.stop(); },
 }, (report) => console.warn(`Emergency stop engaged: ${report.reason}${report.failures.length ? ` (failed: ${report.failures.join('; ')})` : ''}`));
 app.use(emergencyGate(emergencyStop));
 const studio = studioRoutes(turns);
@@ -211,6 +214,11 @@ app.locals.server = app.listen(PORT, HOST, (error) => {
     process.exit(1);
   }
   saveDoorKey();
+  if (process.platform === 'win32' && process.env.U1_OPEN_BROWSER === '1') {
+    launchBrowser(process.execPath, [path.join(store.getProjectRoot(), 'u1.mjs'), 'open'], { env: { ...process.env, U1_PORT: String(PORT) } }, (error) => {
+      if (error) console.warn('Could not open a browser. Run node u1.mjs open from the project folder.');
+    });
+  }
   void phone.start();
   const hw = getHardwareProfile();
   console.log(`\nU1 AI is running. The app opens it by itself. For a browser, run: node u1.mjs open`);

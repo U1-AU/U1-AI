@@ -80,7 +80,9 @@ async function main() {
     return;
   }
   if (command === 'open') {
-    execFileSync(process.platform === 'darwin' ? 'open' : 'xdg-open', [`http://127.0.0.1:${port}/?key=${key()}`]);
+    const url = `http://127.0.0.1:${port}/?key=${encodeURIComponent(key())}`;
+    if (process.platform === 'win32') execFileSync('rundll32.exe', ['url.dll,FileProtocolHandler', url]);
+    else execFileSync(process.platform === 'darwin' ? 'open' : 'xdg-open', [url]);
     return;
   }
   if (command === 'list') {

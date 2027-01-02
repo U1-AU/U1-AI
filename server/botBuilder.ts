@@ -160,8 +160,8 @@ export async function buildCustomBotFromPrompt(opts: {
   };
 
   const summary = researched
-    ? `Researched ${sources.length} web sources and built "${bot.name}". Saved to Bots for review and chat; no background work started.`
-    : `Built custom bot "${bot.name}" (offline mode — ready to research online when connected). Saved to Bots for review; no background work started.`;
+    ? `Researched ${sources.length} web sources and built "${bot.name}". Saved to Bots for review and chat. No background work started.`
+    : `Built "${bot.name}" without web sources. Saved to Bots for review. No background work started.`;
 
   return {
     bot,
