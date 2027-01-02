@@ -906,6 +906,8 @@ export async function runAssistantTurn(params: {
   titleUpdated?: string;
   superpowerPrompt?: string;
   webResearch?: boolean;
+  /** Resuming a reviewed tool step must not repeat the automatic initial search. */
+  continuation?: boolean;
   selfCritique?: boolean;
   /** Works alone in a separate copy: file changes need no approval, and nothing else is available */
   unattended?: boolean;
@@ -953,7 +955,7 @@ export async function runAssistantTurn(params: {
   const lastUserMsg = [...conversation.messages]
     .reverse()
     .find((m) => m.role === 'user');
-  const query = lastUserMsg && researchQueryForTurn({content:lastUserMsg.content,enabled:webResearch,globalEnabled:settings.webResearchEnabled,blocked:settings.blockOutside,localOnly:localOnly||currentPrivacy.localOnly,askBeforeRead:settings.askBeforeRead,planning,unattended,workspace:Boolean(conversation.workspacePath||conversation.projectId),attached:Boolean(lastUserMsg.attachments?.length)});
+  const query = !params.continuation && lastUserMsg && researchQueryForTurn({content:lastUserMsg.content,enabled:webResearch,globalEnabled:settings.webResearchEnabled,blocked:settings.blockOutside,localOnly:localOnly||currentPrivacy.localOnly,askBeforeRead:settings.askBeforeRead,planning,unattended,workspace:Boolean(conversation.workspacePath||conversation.projectId),attached:Boolean(lastUserMsg.attachments?.length)});
   let webUnavailable = false;
   if (query) {
     emit({ type: 'status', label: 'Searching the web for live sources…' });
