@@ -10,6 +10,7 @@ import { locateMacDmg, stageVerifiedDmg, verifyStagedDmg, type MacDmgAsset, type
 import { listStageReceipts, markStageUnavailable, stageRecordAvailable, writeStageReceipt, type ReleaseHealth, type ReleaseStageRecord } from '../releaseStageRecords.js';
 import { emergencyStop } from '../trustCenter.js';
 import { publishUpdateHealth } from '../launchHealth.js';
+import { preflightNativeRelease, type NativeEligibility } from '../nativeReleasePreflight.js';
 
 const run=promisify(execFile);
 const allowed=()=>!store.getSettings().blockOutside&&!emergencyStop.isEngaged();
@@ -44,6 +45,7 @@ type Dependencies={
  verify:(folder:string,stage:StagedMacUpdate)=>Promise<void>;
  quarantine:(file:string)=>Promise<void>;
  reveal:(file:string)=>Promise<void>;
+ preflight:(folder:string,stage:StagedMacUpdate,allowed:()=>boolean)=>Promise<NativeEligibility>;
  health:()=>Promise<{state:Exclude<ReleaseHealth,'pending'>}>;
 };
 const defaults:Dependencies={
@@ -56,6 +58,7 @@ const defaults:Dependencies={
  verify:verifyStagedDmg,
  quarantine:checkQuarantine,
  reveal:async(file)=>{await run('/usr/bin/open',['-R',file],{timeout:5000});},
+ preflight:(folder,stage,permitted)=>preflightNativeRelease(folder,stage,undefined,permitted),
  health:publishUpdateHealth,
 };
 
@@ -118,6 +121,27 @@ export function createReleaseDownloadRoutes(overrides:Partial<Dependencies>={}){
   }catch(error){lastError=error instanceof Error?error.message:'The verified update cannot be revealed.';}
   finally{busy=false;}
   sendStatus(res,lastError?409:200);
+ });
+ // Explicit read-only inspection, never installation or app replacement.
+ router.post('/api/upkeep/mac-release/preflight',async(req,res)=>{
+  const choice=z.object({id:z.string().uuid(),confirmed:z.literal(true)}).strict().safeParse(req.body);
+  if(!choice.success){res.status(400).json({error:'Confirm the prepared Mac update first.'});return;}
+  if(!d.allowed()){res.status(409).json({error:'Outside connections are blocked. macOS signature assessment may contact Apple.'});return;}
+  if(busy){res.status(409).json({error:'Another update operation is running.'});return;}
+  busy=true;lastError='';
+  let eligible:NativeEligibility|undefined;
+  try{
+   d.installed();
+   const folder=d.root(),stage=records().records.find(r=>r.id===choice.data.id&&r.state==='verified');
+   if(!stage)throw new Error('This prepared update is not available.');
+   try{await d.verify(folder,stage);await d.quarantine(stage.file);}
+   catch{markStageUnavailable(folder,stage);throw new Error('The prepared installer moved, changed or lost its security metadata. Prepare a new verified download.');}
+   // Ad-hoc signature failure is not byte corruption. Keep the verified download.
+   eligible=await d.preflight(folder,stage,d.allowed);
+  }catch(error){lastError=error instanceof Error?error.message:'Native inspection failed.';}
+  finally{busy=false;}
+  if(eligible){res.setHeader('Cache-Control','no-store').json({eligible,...status()});}
+  else sendStatus(res,409);
  });
  return router;
 }
