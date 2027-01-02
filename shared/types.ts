@@ -76,6 +76,10 @@ export interface VoiceStatus {
   modelName: string | null;
   modelSizeBytes: number;
   engine: 'whisper-cli' | 'none';
+  missing: string[];
+  ttsAvailable: boolean;
+  ttsEngine: 'macos-say' | 'none';
+  ttsEncoder: 'afconvert' | 'ffmpeg' | 'none';
 }
 
 export type ToolCallStatus =

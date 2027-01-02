@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ArrowUp, ChevronDown, Keyboard, Mic, MicOff, PhoneOff, Volume2, VolumeX } from 'lucide-react';
+import { ArrowUp, Keyboard, Mic, MicOff, PhoneOff, Play, Square, Volume2, VolumeX } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { sounds } from '../lib/sounds';
 import { nextSentences, SpeechDetector } from '../lib/speech';
 import { reducedMotion } from '../lib/theme';
 import { keepFocusIn, useReturnFocus } from '../lib/focus';
 import { BrandIcon } from './BrandIcon';
-import { LABELS, loudness, MOODS, speak, toBase64, type Phase, type Voice } from './overlays/voice/voiceParts';
+import { LABELS, loudness, MOODS, speak, toBase64, browserChoices, readVoicePreference, readVoiceRate, saveVoicePreference, playLocalSpeech, playBrowserVoice, PREVIEW_TEXT, type Phase, type Voice, type VoiceChoice } from './overlays/voice/voiceParts';
+import { VOICE_RATE_MIN, VOICE_RATE_MAX, voiceLocaleLabel } from '../../shared/voiceOptions';
+import type { VoiceStatus } from '../../shared/types';
 
 /** A spoken conversation: it hears when you stop, answers sentence by sentence, and stops when you talk over it. */
 export function VoiceChat({
@@ -38,13 +40,24 @@ export function VoiceChat({
   const [heard, setHeard] = useState('');
   const [muted, setMuted] = useState(false);
   const [voices, setVoices] = useState<Voice[]>([]);
-  const [voice, setVoice] = useState(() => localStorage.getItem('u1-voice') ?? '');
+  const [voice, setVoice] = useState(readVoicePreference);
+  const [rate,setRate] = useState(readVoiceRate);
+  const [status,setStatus]=useState<VoiceStatus|null>(null);
+  const [deviceVoices,setDeviceVoices]=useState<VoiceChoice[]>(browserChoices);
+  const [voiceProblem,setVoiceProblem]=useState('');
+  const [previewing,setPreviewing]=useState(false);
+  const preview=useRef<AbortController>(undefined);
+  const browserPlayback=useRef<AbortController>(undefined);
+  const options:VoiceChoice[]=[...(status?.ttsAvailable===false?[]:voices.map(item=>({id:'mac:'+item.name,name:item.name,locale:item.locale,label:item.localeLabel??voiceLocaleLabel(item.locale),provider:'macOS' as const}))),...deviceVoices];
+  const selected=options.find(item=>item.id===voice);
+  const effectiveVoice=selected?voice:options[0]?.id??'';
+
   const level = useRef(0);
   const first = useRef(opening);
 
   // The audio callbacks run outside React, so they read the latest values from here.
-  const now = useRef({ phase: 'starting' as Phase, muted, voice, streaming, onSend, onStop });
-  Object.assign(now.current, { muted, voice, streaming, onSend, onStop });
+  const now = useRef({ phase: 'starting' as Phase, muted, voice:effectiveVoice, rate, streaming, onSend, onStop });
+  Object.assign(now.current, { muted, voice:effectiveVoice, rate, streaming, onSend, onStop });
   const setPhase = useCallback((next: Phase) => {
     now.current.phase = next;
     setPhaseState(next);
@@ -128,6 +141,7 @@ export function VoiceChat({
   const hush = useCallback(() => {
     speech.current.player?.pause();
     speech.current = { active: false, before: undefined, spoken: 0, queue: [], playing: false, player: undefined };
+    browserPlayback.current?.abort();browserPlayback.current=undefined;
     window.speechSynthesis?.cancel();
     if (now.current.streaming) now.current.onStop();
   }, []);
@@ -142,16 +156,12 @@ export function VoiceChat({
       if (mine !== speech.current) return;
       setPhase('speaking');
       if (typeof audio === 'string') {
-        // No Mac voice here, so use the browser's.
         level.current = 0.4;
-        await new Promise<void>((done) => {
-          const localVoice = window.speechSynthesis?.getVoices().find(item => item.localService && item.lang.startsWith(navigator.language.split('-')[0]));
-          if (!localVoice || typeof SpeechSynthesisUtterance === 'undefined') { done(); return; }
-          const utterance = new SpeechSynthesisUtterance(audio);
-          utterance.onend = utterance.onerror = () => done();
-          utterance.voice = localVoice;
-          window.speechSynthesis.speak(utterance);
-        });
+        const controller=new AbortController();browserPlayback.current=controller;
+        const played=await playBrowserVoice(audio,now.current.voice,now.current.rate,controller.signal);
+        if(browserPlayback.current===controller)browserPlayback.current=undefined;
+        if(!played&&mine===speech.current)setVoiceProblem('No installed local playback voice could speak this response. The text is still available in the conversation.');
+        else if(played&&mine===speech.current&&now.current.voice.startsWith('mac:'))setVoiceProblem('Mac voice playback was unavailable; used an installed local device voice.');
         continue;
       }
       const url = URL.createObjectURL(audio);
@@ -188,7 +198,7 @@ export function VoiceChat({
     if (!now.current.muted) {
       const { say, to } = nextSentences(response, mine.spoken, finished);
       mine.spoken = to;
-      for (const sentence of say) mine.queue.push(speak(sentence, now.current.voice));
+      for (const sentence of say) mine.queue.push(speak(sentence, now.current.voice, now.current.rate));
       if (say.length) void play();
     }
     if (!finished) return;
@@ -218,8 +228,9 @@ export function VoiceChat({
     void (async () => {
       const status = await fetch('/api/voice/status').then((res) => res.json(), () => ({}));
       if (closed) return;
+      setStatus(status);
       if (!status.available) {
-        setProblem('Install the speech recogniser once to talk with U1. In Terminal, run: brew install whisper-cpp ffmpeg. Then put a Whisper model in ~/.local/share/whisper.');
+        setProblem('Microphone input needs free local Whisper, FFmpeg and a downloaded Whisper model. Type instead while using the local playback voice. Setup instructions are below.');
         return setPhase('failed');
       }
       try {
@@ -274,10 +285,16 @@ export function VoiceChat({
       if (first.current) tell(first.current);
       else listen();
     })();
+    const refreshBrowser=()=>setDeviceVoices(browserChoices());
+    window.speechSynthesis?.addEventListener('voiceschanged',refreshBrowser);
+    refreshBrowser();
     void fetch('/api/voice/voices').then((res) => res.json()).then((data) => !closed && setVoices(data.voices ?? []), () => {});
     return () => {
       closed = true;
       clearInterval(timer);
+      window.speechSynthesis?.removeEventListener('voiceschanged',refreshBrowser);
+      preview.current?.abort();preview.current=undefined;
+      browserPlayback.current?.abort();browserPlayback.current=undefined;
       now.current.phase = 'paused';
       transcription.current?.abort();
       micPaused.current = false;
@@ -353,7 +370,7 @@ export function VoiceChat({
   }, [typing]);
   const sendTyped = () => {
     const text = draft.trim();
-    if (!text || phase === 'thinking' || phase === 'writing') return;
+    if (!text || preview.current || phase === 'thinking' || phase === 'writing') return;
     if (phase === 'speaking') hush();
     if (recorder.current?.state === 'recording') {
       // What the microphone was taking down is not wanted now.
@@ -364,6 +381,26 @@ export function VoiceChat({
     tell(text);
   };
   const mood = MOODS[phase];
+  const canPreview=['ready','failed','paused','listening'].includes(phase)&&!streaming&&!muted&&options.length>0;
+  const runPreview=async()=>{
+    if(preview.current){preview.current.abort();return;}
+    if(!canPreview)return;
+    const controller=new AbortController();preview.current=controller;setPreviewing(true);setVoiceProblem('');
+    const resume=phase==='listening'&&Boolean(microphone.current);
+    if(resume){
+      micPaused.current=true;microphone.current?.getAudioTracks().forEach(track=>{track.enabled=false;});
+      setPhase('paused');if(recorder.current?.state==='recording')recorder.current.stop();
+    }
+    try{
+      const played=await playLocalSpeech(PREVIEW_TEXT,effectiveVoice,rate,controller.signal,true);
+      if(!controller.signal.aborted&&!played)setVoiceProblem('The selected installed voice could not play a preview. Choose another local voice.');
+    }catch{if(!controller.signal.aborted)setVoiceProblem('Local preview was unavailable.');}
+    finally{
+      if(preview.current===controller){preview.current=undefined;setPreviewing(false);
+        if(resume&&microphone.current?.active){micPaused.current=false;microphone.current.getAudioTracks().forEach(track=>{track.enabled=true;});listen();}
+      }
+    }
+  };
 
   return createPortal(
     <div ref={screen} tabIndex={-1} onKeyDown={(event) => keepFocusIn(event, screen.current)} className="ov-surface vc" role="dialog" aria-modal="true" aria-label="Voice conversation" data-phase={phase} data-mood={mood}>
@@ -382,28 +419,20 @@ export function VoiceChat({
           <Keyboard aria-hidden="true" />
           Type instead
         </button>
-        {voices.length > 0 && (
-          <span className="vc-pick">
-            <select
-              aria-label="Voice"
-              value={voice}
-              onChange={(event) => {
-                setVoice(event.target.value);
-                localStorage.setItem('u1-voice', event.target.value);
-              }}
-            >
-              <option value="">Standard voice</option>
-              {voices.map((item) => (
-                <option key={item.name} value={item.name}>
-                  {item.name}
-                </option>
-              ))}
-            </select>
-            <ChevronDown aria-hidden="true" />
-          </span>
-        )}
       </header>
 
+      <section className="vc-voice-settings" aria-label="Voice settings">
+        <label>Local playback voice<select aria-label="Voice" value={effectiveVoice} disabled={!options.length||previewing||phase==='speaking'} onChange={event=>{setVoice(event.target.value);saveVoicePreference(event.target.value,rate);setVoiceProblem('');}}>
+          {!options.length&&<option value="">No installed local playback voice</option>}
+          {options.filter(item=>item.provider==='macOS').length>0&&<optgroup label="macOS installed voices">{options.filter(item=>item.provider==='macOS').map(item=><option key={item.id} value={item.id}>{item.name} — {item.label}</option>)}</optgroup>}
+          {options.filter(item=>item.provider==='Device voice').length>0&&<optgroup label="Local device voices">{options.filter(item=>item.provider==='Device voice').map(item=><option key={item.id} value={item.id}>{item.name} — {item.label}</option>)}</optgroup>}
+        </select></label>
+        <label>Speaking speed <span className="vc-rate">{rate} words/min target</span><input type="range" aria-label="Speaking speed" min={VOICE_RATE_MIN} max={VOICE_RATE_MAX} step={5} value={rate} disabled={previewing||phase==='speaking'||!options.length} onChange={event=>{const next=Number(event.target.value);setRate(next);saveVoicePreference(effectiveVoice,next);}} /></label>
+        <button type="button" className="vc-pill" disabled={!previewing&&!canPreview} onClick={()=>void runPreview()}>{previewing?<Square/>:<Play/>}{previewing?'Stop preview':'Preview voice'}</button>
+        <small>{voice&&!selected&&options.length?'Saved voice unavailable; using the first available local voice. ':''}{options.length?'Installed system voices only. Speed is supported; pitch and style are not available on every engine.':'No installed local voice is available; text remains available.'}</small>
+        {voiceProblem&&<p role="status" className="vc-problem">{voiceProblem}</p>}
+      </section>
+      {status&&!status.available&&<details className="vc-setup"><summary>Free local microphone setup</summary><p>Missing: {status.missing?.join(', ')||'local speech recogniser, converter or model'}. Playback is independent from microphone input.</p><p>On Mac, install Whisper CPP and FFmpeg from Homebrew (if Homebrew is already set up), and a Whisper model from its official project in <code>~/.local/share/whisper</code>. No installation or microphone upload happens automatically.</p><p><a href="https://github.com/ggml-org/whisper.cpp" target="_blank" rel="noreferrer">Whisper CPP project</a> · <a href="https://brew.sh/" target="_blank" rel="noreferrer">Homebrew instructions</a>. Reopen Voice after setup.</p></details>}
       <div className="vc-stage">
         <div className="vc-wave" aria-hidden="true">{Array.from({length: 15}, (_, i) => <i key={i} style={{height: `${12 + (1 - Math.abs(i - 7) / 8) * 36}px`}} />)}</div>
       </div>
@@ -443,7 +472,7 @@ export function VoiceChat({
             }}
           >
             <input ref={field} aria-label="Type to U1" placeholder={noMic ? 'Type what you want to say' : 'Or type instead'} value={draft} maxLength={8000} onChange={(event) => setDraft(event.target.value)} />
-            <button type="submit" className="vc-send" aria-label="Send" title="Send" disabled={!draft.trim() || phase === 'thinking' || phase === 'writing'}>
+            <button type="submit" className="vc-send" aria-label="Send" title="Send" disabled={!draft.trim() || previewing || phase === 'thinking' || phase === 'writing'}>
               <ArrowUp />
             </button>
           </motion.form>
@@ -451,7 +480,7 @@ export function VoiceChat({
       </AnimatePresence>
 
       <footer className="vc-controls">
-        <button type="button" className="vc-round" aria-pressed={phase === 'paused'} disabled={phase === 'failed' || phase === 'starting' || phase === 'ready'} onClick={pause} title={phase === 'paused' ? 'Continue' : 'Pause'}>
+        <button type="button" className="vc-round" aria-pressed={phase === 'paused'} disabled={previewing || phase === 'failed' || phase === 'starting' || phase === 'ready'} onClick={pause} title={phase === 'paused' ? 'Continue' : 'Pause'}>
           {phase === 'paused' ? <MicOff /> : <Mic />}
           <span>{phase === 'paused' ? 'Continue' : 'Pause'}</span>
         </button>
@@ -462,9 +491,12 @@ export function VoiceChat({
           type="button"
           className="vc-round"
           aria-pressed={muted}
+          disabled={previewing}
           title={muted ? 'Voice off' : 'Voice on'}
           onClick={() => {
             speech.current.player?.pause();
+            browserPlayback.current?.abort();browserPlayback.current=undefined;
+            window.speechSynthesis?.cancel();
             speech.current.queue = [];
             setMuted(!muted);
           }}
