@@ -932,3 +932,16 @@ main[data-view='chat'] { position: relative; overflow: clip; }
 .model-route-choice > svg { width: 16px; color: var(--text-3); }
 .model-route-prompt { color: var(--text-2); font-size: var(--text-s); max-height: 5em; overflow: auto; overflow-wrap: anywhere; }
 .model-route-actions { margin-top: 6px; }
+
+/* GitHub-only composer list; preserve the existing slash and file menus. */
+.github-project-picker .chat-suggest-text > small { white-space: normal; overflow-wrap: anywhere; }
+.github-project-picker .github-project-options { display: grid; gap: 2px; }
+.github-project-picker .github-project-options > button {
+  display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 6px 10px;
+  border-radius: 10px; text-align: left; color: var(--text); width: 100%;
+}
+.github-project-picker .github-project-options > button:is(:hover,:focus-visible) { background: var(--hover); }
+.github-project-picker .github-project-options > button[aria-selected='true'] {
+  background: color-mix(in srgb,var(--iris) 12%,transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb,var(--iris) 28%,transparent);
+}

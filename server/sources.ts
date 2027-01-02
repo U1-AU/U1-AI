@@ -540,13 +540,30 @@ export async function clonePublicGithubRepo(
   const { url, owner, repo } = normalizeGithubCloneUrl(rawUrl);
   const baseDir = path.join(os.homedir(), 'Documents', 'U1 Projects');
   fs.mkdirSync(baseDir, { recursive: true });
-  const targetDir = path.join(baseDir, repo);
+  if (fs.lstatSync(baseDir).isSymbolicLink()) throw new Error('Choose a normal U1 Projects folder.');
+  const ownerDir = path.join(baseDir, owner.toLowerCase());
+  fs.mkdirSync(ownerDir, { recursive: true });
+  if (fs.lstatSync(ownerDir).isSymbolicLink() || path.dirname(fs.realpathSync(ownerDir)) !== fs.realpathSync(baseDir)) throw new Error('Unsafe project folder.');
+  const targetDir = path.join(ownerDir, repo.toLowerCase());
+  // Public downloads must never use inherited credentials, credential helpers, Git URL rewrites or alternate protocols.
+  const env = {
+    PATH: process.env.PATH,
+    GIT_CONFIG_NOSYSTEM: '1',
+    GIT_CONFIG_GLOBAL: '/dev/null',
+    GIT_TERMINAL_PROMPT: '0',
+    GIT_ASKPASS: '/usr/bin/false',
+    GIT_ALLOW_PROTOCOL: 'https',
+  };
+  const git = (args: string[]) => execFileAsync('git', ['-c','credential.helper=','-c','http.followRedirects=false', ...args], {timeout:90_000,env});
   if (fs.existsSync(targetDir)) {
+    if (fs.lstatSync(targetDir).isSymbolicLink() || !fs.existsSync(path.join(targetDir,'.git')) || !fs.lstatSync(path.join(targetDir,'.git')).isDirectory()) throw new Error('The target already exists but is not a normal checkout.');
+    const origin = await git(['-C', targetDir, 'config', '--local', '--get', 'remote.origin.url']);
+    const existing = normalizeGithubCloneUrl(origin.stdout.trim());
+    if (existing.owner.toLowerCase() !== owner.toLowerCase() || existing.repo.toLowerCase() !== repo.toLowerCase()) throw new Error('Existing folder belongs to a different repository.');
     return { path: targetDir, repo: `${owner}/${repo}`, alreadyExists: true };
   }
-  await execFileAsync('git', ['clone', '--depth', '1', '--single-branch', url, targetDir], {
-    timeout: 90 * 1000,
-    env: { ...process.env, GIT_TERMINAL_PROMPT: '0' },
-  });
+  // No credentials are shipped to Git. The user may attach a private checkout they already own.
+  try { await git(['clone','--depth','1','--single-branch','--',url,targetDir]); }
+  catch { throw new Error('Public download failed. For private repositories, choose an existing local checkout instead.'); }
   return { path: targetDir, repo: `${owner}/${repo}`, alreadyExists: false };
 }
