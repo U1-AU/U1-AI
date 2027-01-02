@@ -30,8 +30,30 @@ export function pickBrowserVoice(selection:string): SpeechSynthesisVoice | undef
   const locale=typeof navigator==='undefined'?'en':navigator.language;
   return voices.find(item=>item.lang.toLowerCase()===locale.toLowerCase())??voices.find(item=>item.lang.startsWith(locale.split('-')[0]))??voices[0];
 }
-export function playBrowserVoice(text:string, selection:string, rate:number, signal?:AbortSignal):Promise<boolean> {
-  const voice=pickBrowserVoice(selection);
+// A bounded playback watchdog must allow the selected rate and longer replies.
+export function playbackBudgetMs(text:string,rate:number,duration=0):number {
+  const words=Math.max(text.trim().split(/\s+/).length,Math.ceil(text.length/4));
+  const estimate=words/normalizeVoiceRate(rate)*60000;
+  return Math.min(900000,Math.max(30000,estimate*2+15000,Number.isFinite(duration)?duration*1000+15000:0));
+}
+async function waitForBrowserVoice(selection:string,signal?:AbortSignal):Promise<SpeechSynthesisVoice|undefined> {
+  if(signal?.aborted||typeof window==='undefined'||!window.speechSynthesis)return undefined;
+  const available=pickBrowserVoice(selection);
+  if(available||localBrowserVoices().length)return available;
+  const synth=window.speechSynthesis;
+  return new Promise(resolve=>{
+    let finished=false;
+    const done=(voice?:SpeechSynthesisVoice)=>{if(finished)return;finished=true;clearTimeout(timeout);synth.removeEventListener('voiceschanged',changed);signal?.removeEventListener('abort',abort);resolve(voice);};
+    const changed=()=>{const voice=pickBrowserVoice(selection);if(voice||localBrowserVoices().length)done(voice);};
+    const abort=()=>done();
+    const timeout=setTimeout(()=>done(pickBrowserVoice(selection)),2500);
+    synth.addEventListener('voiceschanged',changed);
+    signal?.addEventListener('abort',abort,{once:true});
+    if(signal?.aborted)abort();else changed();
+  });
+}
+export async function playBrowserVoice(text:string, selection:string, rate:number, signal?:AbortSignal):Promise<boolean> {
+  const voice=await waitForBrowserVoice(selection,signal);
   if(!voice||typeof SpeechSynthesisUtterance==='undefined'||signal?.aborted)return Promise.resolve(false);
   return new Promise(resolve=>{
     const utterance=new SpeechSynthesisUtterance(text);
@@ -39,7 +61,7 @@ export function playBrowserVoice(text:string, selection:string, rate:number, sig
     let finished=false;
     const done=(ok:boolean)=>{if(finished)return;finished=true;signal?.removeEventListener('abort',abort);clearTimeout(timeout);resolve(ok);};
     const abort=()=>{window.speechSynthesis.cancel();done(false);};
-    const timeout=setTimeout(abort,90000);
+    const timeout=setTimeout(abort,playbackBudgetMs(text,rate));
     signal?.addEventListener('abort',abort,{once:true});
     utterance.onend=()=>done(true);utterance.onerror=()=>done(false);
     try{window.speechSynthesis.speak(utterance);}catch{done(false);}
@@ -112,9 +134,14 @@ export async function playLocalSpeech(text:string, voice:string, rate:number, si
   const url=URL.createObjectURL(result), player=new Audio(url);
   try{return await new Promise<boolean>(resolve=>{
     let finished=false;
-    const done=(ok:boolean)=>{if(finished)return;finished=true;signal?.removeEventListener('abort',abort);clearTimeout(timeout);resolve(ok);};
+    const done=(ok:boolean)=>{if(finished)return;finished=true;signal?.removeEventListener('abort',abort);clearTimeout(timeout);player.onloadedmetadata=null;resolve(ok);};
     const abort=()=>{player.pause();done(false);};
-    const timeout=setTimeout(abort,90000);
+    const started=Date.now();
+    let timeout=setTimeout(abort,playbackBudgetMs(text,rate));
+    player.onloadedmetadata=()=>{
+      clearTimeout(timeout);
+      timeout=setTimeout(abort,Math.max(1,playbackBudgetMs(text,rate,player.duration)-(Date.now()-started)));
+    };
     signal?.addEventListener('abort',abort,{once:true});
     player.onended=()=>done(true);player.onerror=()=>done(false);player.onpause=()=>done(false);
     player.play().catch(()=>done(false));

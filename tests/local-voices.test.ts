@@ -43,3 +43,39 @@ test('native Mac speech uses verified installed voice, configured rate and a rea
  assert.ok(out.audio.length>1000);
  await assert.rejects(synthesizeLocalSpeech('Synthetic only.','not-an-installed-voice',185),/unavailable/);
 });
+
+test('playback allows a 150-second reply at 120 words per minute and honors real audio duration', async()=>{
+ const {playbackBudgetMs}=await import('../src/components/overlays/voice/voiceParts.js');
+ assert.ok(playbackBudgetMs('word '.repeat(300),120)>150000);
+ assert.ok(playbackBudgetMs('Short text',185,150)>150000);
+ assert.ok(playbackBudgetMs('word '.repeat(100000),120)<=900000);
+});
+
+test('browser read-aloud waits for asynchronously loaded local voices, never remote voices, and cancels pending discovery',async()=>{
+ const {playBrowserVoice}=await import('../src/components/overlays/voice/voiceParts.js');
+ const oldWindow=Object.getOwnPropertyDescriptor(globalThis,'window'),oldUtterance=Object.getOwnPropertyDescriptor(globalThis,'SpeechSynthesisUtterance');
+ const local={name:'Samantha',voiceURI:'local',lang:'en-US',localService:true};
+ const remote={name:'Remote',voiceURI:'remote',lang:'en-US',localService:false};
+ let voices:unknown[]=[],spoken:unknown[]=[];
+ class Synth extends EventTarget {
+   getVoices(){return voices;}
+   speak(utterance:{voice:unknown,onend:()=>void}){spoken.push(utterance.voice);utterance.onend();}
+   cancel(){}
+ }
+ const synth=new Synth();
+ Object.defineProperty(globalThis,'window',{configurable:true,value:{speechSynthesis:synth}});
+ Object.defineProperty(globalThis,'SpeechSynthesisUtterance',{configurable:true,value:class {}});
+ try {
+   const result=playBrowserVoice('Synthetic local speech','browser:local',120);
+   voices=[remote];synth.dispatchEvent(new Event('voiceschanged'));
+   voices=[remote,local];synth.dispatchEvent(new Event('voiceschanged'));
+   assert.equal(await result,true);assert.deepEqual(spoken,[local]);
+   voices=[];const controller=new AbortController();
+   const cancelled=playBrowserVoice('Never spoken','browser:local',120,controller.signal);
+   controller.abort();voices=[local];synth.dispatchEvent(new Event('voiceschanged'));
+   assert.equal(await cancelled,false);assert.deepEqual(spoken,[local]);
+ }finally{
+   if(oldWindow)Object.defineProperty(globalThis,'window',oldWindow);else Reflect.deleteProperty(globalThis,'window');
+   if(oldUtterance)Object.defineProperty(globalThis,'SpeechSynthesisUtterance',oldUtterance);else Reflect.deleteProperty(globalThis,'SpeechSynthesisUtterance');
+ }
+});
