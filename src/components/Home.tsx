@@ -1,6 +1,6 @@
 import { motion } from 'framer-motion';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Activity, AlertCircle, ArrowRight, Boxes, CalendarClock, Check, CodeXml, Cpu, Download, Gauge, LayoutGrid, MessageSquare, PanelLeft, Sparkles } from 'lucide-react';
+import { Activity, AlertCircle, ArrowRight, Boxes, CalendarClock, Check, Clover, CodeXml, Cpu, Download, Flower2, Gauge, LayoutGrid, MessageSquare, PanelLeft, PartyPopper, Snowflake, Sparkles } from 'lucide-react';
 import { Badge, Empty, Panel, Ring, Sparkline, Stat } from '../ui';
 import { BrandIcon } from './BrandIcon';
 import { U1Logo } from './U1Logo';
@@ -16,6 +16,7 @@ import { choosePriority, headline, homeChatActivity, isFailedTask, readPreferenc
 import type { Library } from '../lib/useLibrary';
 import { formatBytes, formatRelativeTime } from '../lib/utils';
 import { useReducedMotionPreference } from '../lib/theme';
+import { homeGreeting } from '../lib/seasonalGreeting';
 import { Halo } from './Halo';
 import { Orbit, type Body } from './Orbit';
 import { Elapsed, ProgressBar } from './ProgressBar';
@@ -95,11 +96,7 @@ function readHidden(): Set<WidgetId> {
   }
 }
 
-/** A greeting for the time of day on this computer. */
-function greeting(now = new Date()) {
-  const hour = now.getHours();
-  return hour < 5 ? 'Working late' : hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
-}
+const SEASON_ICONS = {christmas:Snowflake,'new-year':PartyPopper,easter:Flower2,'st-patrick':Clover} as const;
 
 /** The first screen: a message box first, then live widgets for what runs, what waits and how this computer is doing. */
 export function Home(p: HomeProps) {
@@ -108,6 +105,17 @@ export function Home(p: HomeProps) {
   const [report, setReport] = useState<AnalyticsReport>();
   const [spent, setSpent] = useState<Spending>();
   const [orbit, setOrbit] = useState(() => readPreference('orbit') !== 'off');
+  const [seasonal,setSeasonal] = useState(() => readPreference('seasonal-greetings') !== 'off');
+  const [now,setNow] = useState(()=>new Date());
+  useEffect(()=>{
+    const refresh=()=>setNow(new Date());
+    const timer=window.setInterval(refresh,30_000);
+    window.addEventListener('focus',refresh);
+    document.addEventListener('visibilitychange',refresh);
+    return()=>{window.clearInterval(timer);window.removeEventListener('focus',refresh);document.removeEventListener('visibilitychange',refresh);};
+  },[]);
+  const welcome=homeGreeting(now,seasonal);
+  const SeasonIcon=welcome.occasion ? SEASON_ICONS[welcome.occasion] : undefined;
   const [compact, setCompact] = useState(() => readPreference('density') === 'compact');
   const [hidden, setHidden] = useState<Set<WidgetId>>(readHidden);
   const [editing, setEditing] = useState(false);
@@ -176,6 +184,7 @@ export function Home(p: HomeProps) {
         </button>
         <button type="button" aria-pressed={orbit} onClick={() => { setOrbit(!orbit); writePreference('orbit', orbit ? 'off' : 'on'); }}>Model orbit</button>
         <button type="button" aria-pressed={compact} onClick={() => { setCompact(!compact); writePreference('density', compact ? 'spacious' : 'compact'); }}>Compact</button>
+        <button type="button" className="home-season-toggle" aria-pressed={seasonal} aria-label="Seasonal greetings" title="Show greetings for Christmas, New Year, Easter and St Patrick’s Day" onClick={()=>{setSeasonal(!seasonal);writePreference('seasonal-greetings',seasonal?'off':'on');}}><Sparkles aria-hidden="true"/><span>Seasons</span></button>
         <label><input type="checkbox" checked={p.resumeOnLaunch} onChange={(event) => p.onResumeOnLaunchChange(event.target.checked)} /> Resume project on launch</label>
       </div>
 
@@ -195,11 +204,12 @@ export function Home(p: HomeProps) {
         )}
         <motion.h1 className="greet" initial={reduceMotion ? false : 'hidden'} animate="shown" variants={{ shown: { transition: { staggerChildren: 0.05 } } }}>
           <span className="greet-mark" aria-hidden="true"><U1Logo size={42} /></span>
-          {greeting().split(' ').map((word, index) => (
+          {welcome.text.split(' ').map((word, index) => (
             <motion.span key={index} className="greet-word" variants={{ hidden: { opacity: 0, y: 16, filter: 'blur(12px)' }, shown: { opacity: 1, y: 0, filter: 'blur(0px)', transition: { duration: 0.6, ease: [0.16, 1, 0.3, 1] } } }}>
               {word}{' '}
             </motion.span>
           ))}
+          {SeasonIcon && <SeasonIcon className="greet-season-icon" aria-hidden="true" data-occasion={welcome.occasion} size={24} strokeWidth={1.6} />}
         </motion.h1>
         <motion.p className="home-pulse" initial={reduceMotion ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: reduceMotion ? 0 : 0.35 }} role="status">
           <i data-tone={needs ? 'ember' : live ? 'aqua' : 'iris'} aria-hidden="true" />
