@@ -1,0 +1,1168 @@
+{
+  "asOf": "2027-01-02",
+  "basis": "Curated 250 verified distinct SKILL.md paths, ordered by their source repository star counts at snapshot. Not individual skill usage, compatibility, licensing or safety certification.",
+  "packs": [
+    {
+      "repo": "mattpocock/skills",
+      "label": "Matt Pocock skills",
+      "stars": 365233,
+      "license": "MIT",
+      "ref": "558baad362af1352fb24c7998d758ba15ed8d581",
+      "skills": [
+        {
+          "name": "pr",
+          "path": "skills/engineering/pr/SKILL.md"
+        },
+        {
+          "name": "tdd",
+          "path": "skills/engineering/tdd/SKILL.md"
+        },
+        {
+          "name": "retro",
+          "path": "skills/engineering/retro/SKILL.md"
+        },
+        {
+          "name": "triage",
+          "path": "skills/engineering/triage/SKILL.md"
+        },
+        {
+          "name": "wizard",
+          "path": "skills/engineering/wizard/SKILL.md"
+        },
+        {
+          "name": "teach",
+          "path": "skills/productivity/teach/SKILL.md"
+        },
+        {
+          "name": "to-spec",
+          "path": "skills/engineering/to-spec/SKILL.md"
+        },
+        {
+          "name": "ask-matt",
+          "path": "skills/engineering/ask-matt/SKILL.md"
+        },
+        {
+          "name": "research",
+          "path": "skills/engineering/research/SKILL.md"
+        },
+        {
+          "name": "handoff",
+          "path": "skills/productivity/handoff/SKILL.md"
+        },
+        {
+          "name": "implement",
+          "path": "skills/engineering/implement/SKILL.md"
+        },
+        {
+          "name": "prototype",
+          "path": "skills/engineering/prototype/SKILL.md"
+        },
+        {
+          "name": "wayfinder",
+          "path": "skills/engineering/wayfinder/SKILL.md"
+        },
+        {
+          "name": "grill-me",
+          "path": "skills/productivity/grill-me/SKILL.md"
+        },
+        {
+          "name": "grilling",
+          "path": "skills/productivity/grilling/SKILL.md"
+        },
+        {
+          "name": "to-tickets",
+          "path": "skills/engineering/to-tickets/SKILL.md"
+        },
+        {
+          "name": "wait-what",
+          "path": "skills/productivity/wait-what/SKILL.md"
+        },
+        {
+          "name": "code-review",
+          "path": "skills/engineering/code-review/SKILL.md"
+        },
+        {
+          "name": "scaffold-exercises",
+          "path": "skills/misc/scaffold-exercises/SKILL.md"
+        },
+        {
+          "name": "migrate-to-shoehorn",
+          "path": "skills/misc/migrate-to-shoehorn/SKILL.md"
+        },
+        {
+          "name": "implement-spec",
+          "path": "skills/engineering/implement-spec/SKILL.md"
+        },
+        {
+          "name": "codebase-design",
+          "path": "skills/engineering/codebase-design/SKILL.md"
+        },
+        {
+          "name": "diagnosing-bugs",
+          "path": "skills/engineering/diagnosing-bugs/SKILL.md"
+        },
+        {
+          "name": "domain-modeling",
+          "path": "skills/engineering/domain-modeling/SKILL.md"
+        },
+        {
+          "name": "grill-with-docs",
+          "path": "skills/engineering/grill-with-docs/SKILL.md"
+        },
+        {
+          "name": "to-questionnaire",
+          "path": "skills/productivity/to-questionnaire/SKILL.md"
+        },
+        {
+          "name": "git-guardrails-claude-code",
+          "path": "skills/misc/git-guardrails-claude-code/SKILL.md"
+        },
+        {
+          "name": "writing-for-agents",
+          "path": "skills/productivity/writing-for-agents/SKILL.md"
+        },
+        {
+          "name": "setup-matt-pocock-skills",
+          "path": "skills/engineering/setup-matt-pocock-skills/SKILL.md"
+        },
+        {
+          "name": "improve-codebase-architecture",
+          "path": "skills/engineering/improve-codebase-architecture/SKILL.md"
+        }
+      ]
+    },
+    {
+      "repo": "obra/superpowers",
+      "label": "Superpowers",
+      "stars": 347102,
+      "license": "MIT",
+      "ref": "522986dabe61efd8bee711a6ffe30df679cf6195",
+      "skills": [
+        {
+          "name": "brainstorming",
+          "path": "skills/brainstorming/SKILL.md"
+        },
+        {
+          "name": "writing-plans",
+          "path": "skills/writing-plans/SKILL.md"
+        },
+        {
+          "name": "writing-skills",
+          "path": "skills/writing-skills/SKILL.md"
+        },
+        {
+          "name": "executing-plans",
+          "path": "skills/executing-plans/SKILL.md"
+        },
+        {
+          "name": "using-superpowers",
+          "path": "skills/using-superpowers/SKILL.md"
+        },
+        {
+          "name": "using-git-worktrees",
+          "path": "skills/using-git-worktrees/SKILL.md"
+        },
+        {
+          "name": "systematic-debugging",
+          "path": "skills/systematic-debugging/SKILL.md"
+        },
+        {
+          "name": "receiving-code-review",
+          "path": "skills/receiving-code-review/SKILL.md"
+        },
+        {
+          "name": "diagnosing-superpowers",
+          "path": "skills/diagnosing-superpowers/SKILL.md"
+        },
+        {
+          "name": "requesting-code-review",
+          "path": "skills/requesting-code-review/SKILL.md"
+        },
+        {
+          "name": "test-driven-development",
+          "path": "skills/test-driven-development/SKILL.md"
+        },
+        {
+          "name": "dispatching-parallel-agents",
+          "path": "skills/dispatching-parallel-agents/SKILL.md"
+        },
+        {
+          "name": "subagent-driven-development",
+          "path": "skills/subagent-driven-development/SKILL.md"
+        },
+        {
+          "name": "finishing-a-development-branch",
+          "path": "skills/finishing-a-development-branch/SKILL.md"
+        },
+        {
+          "name": "verification-before-completion",
+          "path": "skills/verification-before-completion/SKILL.md"
+        }
+      ]
+    },
+    {
+      "repo": "DietrichGebert/ponytail",
+      "label": "Ponytail",
+      "stars": 224037,
+      "license": "MIT",
+      "ref": "c01848810e995f356b91dfcf5d1d24fa8c5dda67",
+      "skills": [
+        {
+          "name": "ponytail",
+          "path": "skills/ponytail/SKILL.md"
+        },
+        {
+          "name": "ponytail-debt",
+          "path": "skills/ponytail-debt/SKILL.md"
+        },
+        {
+          "name": "ponytail-gain",
+          "path": "skills/ponytail-gain/SKILL.md"
+        },
+        {
+          "name": "ponytail-help",
+          "path": "skills/ponytail-help/SKILL.md"
+        },
+        {
+          "name": "ponytail-audit",
+          "path": "skills/ponytail-audit/SKILL.md"
+        },
+        {
+          "name": "ponytail-review",
+          "path": "skills/ponytail-review/SKILL.md"
+        },
+        {
+          "name": "ponytail-task-to-pr",
+          "path": "skills/ponytail-task-to-pr/SKILL.md"
+        }
+      ]
+    },
+    {
+      "repo": "anthropics/skills",
+      "label": "Anthropic official skills",
+      "stars": 214356,
+      "license": "See source license",
+      "ref": "719bc4d770751e89b8937629f83a2f87bcdef070",
+      "skills": [
+        {
+          "name": "pdf",
+          "path": "skills/pdf/SKILL.md"
+        },
+        {
+          "name": "docx",
+          "path": "skills/docx/SKILL.md"
+        },
+        {
+          "name": "pptx",
+          "path": "skills/pptx/SKILL.md"
+        },
+        {
+          "name": "xlsx",
+          "path": "skills/xlsx/SKILL.md"
+        },
+        {
+          "name": "mcp-builder",
+          "path": "skills/mcp-builder/SKILL.md"
+        },
+        {
+          "name": "academy-guide",
+          "path": "skills/academy-guide/SKILL.md"
+        },
+        {
+          "name": "canvas-design",
+          "path": "skills/canvas-design/SKILL.md"
+        },
+        {
+          "name": "skill-creator",
+          "path": "skills/skill-creator/SKILL.md"
+        },
+        {
+          "name": "theme-factory",
+          "path": "skills/theme-factory/SKILL.md"
+        },
+        {
+          "name": "internal-comms",
+          "path": "skills/internal-comms/SKILL.md"
+        },
+        {
+          "name": "webapp-testing",
+          "path": "skills/webapp-testing/SKILL.md"
+        },
+        {
+          "name": "algorithmic-art",
+          "path": "skills/algorithmic-art/SKILL.md"
+        },
+        {
+          "name": "doc-coauthoring",
+          "path": "skills/doc-coauthoring/SKILL.md"
+        },
+        {
+          "name": "frontend-design",
+          "path": "skills/frontend-design/SKILL.md"
+        },
+        {
+          "name": "brand-guidelines",
+          "path": "skills/brand-guidelines/SKILL.md"
+        },
+        {
+          "name": "discernment-nudge",
+          "path": "skills/discernment-nudge/SKILL.md"
+        },
+        {
+          "name": "slack-gif-creator",
+          "path": "skills/slack-gif-creator/SKILL.md"
+        },
+        {
+          "name": "web-artifacts-builder",
+          "path": "skills/web-artifacts-builder/SKILL.md"
+        },
+        {
+          "name": "template",
+          "path": "template/SKILL.md"
+        }
+      ]
+    },
+    {
+      "repo": "nextlevelbuilder/ui-ux-pro-max-skill",
+      "label": "UI/UX Pro Max",
+      "stars": 178133,
+      "license": "MIT",
+      "ref": "4904191fb2b6a56c90d6b8cd10c50462a578dd29",
+      "skills": [
+        {
+          "name": "brand",
+          "path": ".claude/skills/brand/SKILL.md"
+        },
+        {
+          "name": "design",
+          "path": ".claude/skills/design/SKILL.md"
+        },
+        {
+          "name": "slides",
+          "path": ".claude/skills/slides/SKILL.md"
+        },
+        {
+          "name": "ui-styling",
+          "path": ".claude/skills/ui-styling/SKILL.md"
+        },
+        {
+          "name": "banner-design",
+          "path": ".claude/skills/banner-design/SKILL.md"
+        },
+        {
+          "name": "design-system",
+          "path": ".claude/skills/design-system/SKILL.md"
+        },
+        {
+          "name": "ui-ux-pro-max",
+          "path": ".claude/skills/ui-ux-pro-max/SKILL.md"
+        }
+      ]
+    },
+    {
+      "repo": "Leonxlnx/taste-skill",
+      "label": "Taste Skill",
+      "stars": 136383,
+      "license": "MIT",
+      "ref": "033b4aa63209158a6a8dd90c8a20bc2e782efbca",
+      "skills": [
+        {
+          "name": "taste-skill",
+          "path": "skills/taste-skill/SKILL.md"
+        },
+        {
+          "name": "taste-copywriting",
+          "path": "skills/taste-copywriting/SKILL.md"
+        },
+        {
+          "name": "type",
+          "path": "skills/taste-skill/subskills/type/SKILL.md"
+        },
+        {
+          "name": "index",
+          "path": "skills/taste-skill/subskills/index/SKILL.md"
+        },
+        {
+          "name": "print",
+          "path": "skills/taste-skill/subskills/print/SKILL.md"
+        },
+        {
+          "name": "space",
+          "path": "skills/taste-skill/subskills/space/SKILL.md"
+        },
+        {
+          "name": "mascot",
+          "path": "skills/taste-skill/subskills/mascot/SKILL.md"
+        },
+        {
+          "name": "signal",
+          "path": "skills/taste-skill/subskills/signal/SKILL.md"
+        },
+        {
+          "name": "objects",
+          "path": "skills/taste-skill/subskills/objects/SKILL.md"
+        },
+        {
+          "name": "character",
+          "path": "skills/taste-skill/subskills/character/SKILL.md"
+        },
+        {
+          "name": "workspace",
+          "path": "skills/taste-skill/subskills/workspace/SKILL.md"
+        },
+        {
+          "name": "brand-mark",
+          "path": "skills/taste-skill/subskills/brand-mark/SKILL.md"
+        },
+        {
+          "name": "illustrate",
+          "path": "skills/taste-skill/subskills/illustrate/SKILL.md"
+        },
+        {
+          "name": "operations",
+          "path": "skills/taste-skill/subskills/operations/SKILL.md"
+        },
+        {
+          "name": "data-picture",
+          "path": "skills/taste-skill/subskills/data-picture/SKILL.md"
+        },
+        {
+          "name": "photographic",
+          "path": "skills/taste-skill/subskills/photographic/SKILL.md"
+        },
+        {
+          "name": "image-direction",
+          "path": "skills/taste-skill/subskills/image-direction/SKILL.md"
+        }
+      ]
+    },
+    {
+      "repo": "pbakaus/impeccable",
+      "label": "Impeccable",
+      "stars": 135213,
+      "license": "Apache-2.0",
+      "ref": "a4c486206b5f17c7aab885bc314046352c62877a",
+      "skills": [
+        {
+          "name": "impeccable",
+          "path": ".claude/skills/impeccable/SKILL.md"
+        }
+      ]
+    },
+    {
+      "repo": "Panniantong/Agent-Reach",
+      "label": "Agent Reach",
+      "stars": 132344,
+      "license": "MIT",
+      "ref": "6b0b283ef90c6078ba1e49d84bfd8b1b24b05722",
+      "skills": [
+        {
+          "name": "skill",
+          "path": "agent_reach/skill/SKILL.md"
+        }
+      ]
+    },
+    {
+      "repo": "JuliusBrussee/caveman",
+      "label": "Caveman",
+      "stars": 129939,
+      "license": "Apache-2.0",
+      "ref": "95227c7c981aa64e97c2398cb3d704e2612fe4b7",
+      "skills": [
+        {
+          "name": "caveman",
+          "path": "skills/caveman/SKILL.md"
+        },
+        {
+          "name": "cavecrew",
+          "path": "skills/cavecrew/SKILL.md"
+        },
+        {
+          "name": "megacave",
+          "path": "skills/megacave/SKILL.md"
+        },
+        {
+          "name": "migration",
+          "path": "skills/migration/SKILL.md"
+        },
+        {
+          "name": "ultracave",
+          "path": "skills/ultracave/SKILL.md"
+        },
+        {
+          "name": "lean-build",
+          "path": "skills/lean-build/SKILL.md"
+        },
+        {
+          "name": "caveman-help",
+          "path": "skills/caveman-help/SKILL.md"
+        },
+        {
+          "name": "caveman-learn",
+          "path": "skills/caveman-learn/SKILL.md"
+        },
+        {
+          "name": "caveman-setup",
+          "path": "skills/caveman-setup/SKILL.md"
+        },
+        {
+          "name": "caveman-stats",
+          "path": "skills/caveman-stats/SKILL.md"
+        },
+        {
+          "name": "safe-refactor",
+          "path": "skills/safe-refactor/SKILL.md"
+        },
+        {
+          "name": "caveman-commit",
+          "path": "skills/caveman-commit/SKILL.md"
+        },
+        {
+          "name": "caveman-manage",
+          "path": "skills/caveman-manage/SKILL.md"
+        },
+        {
+          "name": "caveman-review",
+          "path": "skills/caveman-review/SKILL.md"
+        },
+        {
+          "name": "surgical-patch",
+          "path": "skills/surgical-patch/SKILL.md"
+        },
+        {
+          "name": "caveman-explore",
+          "path": "skills/caveman-explore/SKILL.md"
+        },
+        {
+          "name": "verify-and-stop",
+          "path": "skills/verify-and-stop/SKILL.md"
+        },
+        {
+          "name": "caveman-compress",
+          "path": "skills/caveman-compress/SKILL.md"
+        },
+        {
+          "name": "caveman-discover",
+          "path": "skills/caveman-discover/SKILL.md"
+        },
+        {
+          "name": "caveman-optimize",
+          "path": "skills/caveman-optimize/SKILL.md"
+        },
+        {
+          "name": "investigate-first",
+          "path": "skills/investigate-first/SKILL.md"
+        },
+        {
+          "name": "caveman-evidence-review",
+          "path": "skills/caveman-evidence-review/SKILL.md"
+        }
+      ]
+    },
+    {
+      "repo": "career-ops-hq/career-ops",
+      "label": "Career Ops",
+      "stars": 92319,
+      "license": "MIT",
+      "ref": "01e15a5ff541e98a174e38e6726ff422caa3cba6",
+      "skills": [
+        {
+          "name": "career-ops",
+          "path": ".agents/skills/career-ops/SKILL.md"
+        }
+      ]
+    },
+    {
+      "repo": "anthropics/claude-plugins-official",
+      "label": "Claude Code official plugins",
+      "stars": 51113,
+      "license": "Apache-2.0",
+      "ref": "c9308d8f85c0dd11919e9c9620743e5246980241",
+      "skills": [
+        {
+          "name": "solo",
+          "path": "plugins/math-proof/skills/solo/SKILL.md"
+        },
+        {
+          "name": "faq",
+          "path": "plugins/champion-kit/skills/faq/SKILL.md"
+        },
+        {
+          "name": "receipts",
+          "path": "plugins/receipts/skills/receipts/SKILL.md"
+        },
+        {
+          "name": "climb",
+          "path": "plugins/champion-kit/skills/climb/SKILL.md"
+        },
+        {
+          "name": "maturity",
+          "path": "plugins/champion-kit/skills/maturity/SKILL.md"
+        },
+        {
+          "name": "patterns",
+          "path": "plugins/champion-kit/skills/patterns/SKILL.md"
+        },
+        {
+          "name": "routines",
+          "path": "plugins/champion-kit/skills/routines/SKILL.md"
+        },
+        {
+          "name": "m5-onboard",
+          "path": "plugins/cwc-makers/skills/m5-onboard/SKILL.md"
+        },
+        {
+          "name": "writing-rules",
+          "path": "plugins/hookify/skills/writing-rules/SKILL.md"
+        },
+        {
+          "name": "playground",
+          "path": "plugins/playground/skills/playground/SKILL.md"
+        },
+        {
+          "name": "hackathon",
+          "path": "plugins/champion-kit/skills/hackathon/SKILL.md"
+        },
+        {
+          "name": "hosted",
+          "path": "plugins/claude-security/skills/hosted/SKILL.md"
+        },
+        {
+          "name": "access",
+          "path": "external_plugins/discord/skills/access/SKILL.md"
+        },
+        {
+          "name": "office-hours",
+          "path": "plugins/champion-kit/skills/office-hours/SKILL.md"
+        },
+        {
+          "name": "ci-review",
+          "path": "plugins/claude-security/skills/ci-review/SKILL.md"
+        },
+        {
+          "name": "build-mcpb",
+          "path": "plugins/mcp-server-dev/skills/build-mcpb/SKILL.md"
+        },
+        {
+          "name": "configure",
+          "path": "external_plugins/discord/skills/configure/SKILL.md"
+        },
+        {
+          "name": "cardputer-buddy",
+          "path": "plugins/cwc-makers/skills/cardputer-buddy/SKILL.md"
+        },
+        {
+          "name": "mcp-integration",
+          "path": "plugins/plugin-dev/skills/mcp-integration/SKILL.md"
+        },
+        {
+          "name": "plugin-settings",
+          "path": "plugins/plugin-dev/skills/plugin-settings/SKILL.md"
+        },
+        {
+          "name": "install-cli",
+          "path": "plugins/claude-security/skills/install-cli/SKILL.md"
+        },
+        {
+          "name": "math-olympiad",
+          "path": "plugins/math-olympiad/skills/math-olympiad/SKILL.md"
+        },
+        {
+          "name": "hook-development",
+          "path": "plugins/plugin-dev/skills/hook-development/SKILL.md"
+        },
+        {
+          "name": "plugin-structure",
+          "path": "plugins/plugin-dev/skills/plugin-structure/SKILL.md"
+        },
+        {
+          "name": "skill-creator",
+          "path": "plugins/skill-creator/skills/skill-creator/SKILL.md"
+        },
+        {
+          "name": "threat-model",
+          "path": "plugins/claude-security/skills/threat-model/SKILL.md"
+        },
+        {
+          "name": "build-mcp-app",
+          "path": "plugins/mcp-server-dev/skills/build-mcp-app/SKILL.md"
+        },
+        {
+          "name": "agent-development",
+          "path": "plugins/plugin-dev/skills/agent-development/SKILL.md"
+        },
+        {
+          "name": "skill-development",
+          "path": "plugins/plugin-dev/skills/skill-development/SKILL.md"
+        },
+        {
+          "name": "session-report",
+          "path": "plugins/session-report/skills/session-report/SKILL.md"
+        },
+        {
+          "name": "command-development",
+          "path": "plugins/plugin-dev/skills/command-development/SKILL.md"
+        },
+        {
+          "name": "claude-security",
+          "path": "plugins/claude-security/skills/claude-security/SKILL.md"
+        },
+        {
+          "name": "frontend-design",
+          "path": "plugins/frontend-design/skills/frontend-design/SKILL.md"
+        },
+        {
+          "name": "build-mcp-server",
+          "path": "plugins/mcp-server-dev/skills/build-mcp-server/SKILL.md"
+        },
+        {
+          "name": "project-artifact",
+          "path": "plugins/project-artifact/skills/project-artifact/SKILL.md"
+        },
+        {
+          "name": "onboarding",
+          "path": "plugins/claude-for-manufacturing/skills/onboarding/SKILL.md"
+        },
+        {
+          "name": "ncr-writeup",
+          "path": "plugins/claude-for-manufacturing/skills/ncr-writeup/SKILL.md"
+        },
+        {
+          "name": "quote-build",
+          "path": "plugins/claude-for-manufacturing/skills/quote-build/SKILL.md"
+        },
+        {
+          "name": "rfq-to-quote",
+          "path": "plugins/claude-for-manufacturing/skills/rfq-to-quote/SKILL.md"
+        },
+        {
+          "name": "claude-md-improver",
+          "path": "plugins/claude-md-management/skills/claude-md-improver/SKILL.md"
+        },
+        {
+          "name": "attack-surface-analysis",
+          "path": "plugins/claude-security/skills/attack-surface-analysis/SKILL.md"
+        },
+        {
+          "name": "root-cause-capa",
+          "path": "plugins/claude-for-manufacturing/skills/root-cause-capa/SKILL.md"
+        },
+        {
+          "name": "custom-connector",
+          "path": "plugins/claude-for-manufacturing/skills/custom-connector/SKILL.md"
+        },
+        {
+          "name": "data-consolidate",
+          "path": "plugins/claude-for-manufacturing/skills/data-consolidate/SKILL.md"
+        }
+      ]
+    },
+    {
+      "repo": "wshobson/agents",
+      "label": "Agent workflows",
+      "stars": 44346,
+      "license": "MIT",
+      "ref": "6bd882757248cbe78282d8625b61fec169bf3045",
+      "skills": [
+        {
+          "name": "scan",
+          "path": "plugins/ship-mate/skills/scan/SKILL.md"
+        },
+        {
+          "name": "superself",
+          "path": "plugins/superself/skills/superself/SKILL.md"
+        },
+        {
+          "name": "hermes-tweet",
+          "path": "plugins/hermes-tweet/skills/hermes-tweet/SKILL.md"
+        },
+        {
+          "name": "vision-sft",
+          "path": "plugins/llm-finetuning/skills/vision-sft/SKILL.md"
+        },
+        {
+          "name": "track-management",
+          "path": "plugins/conductor/skills/track-management/SKILL.md"
+        },
+        {
+          "name": "workflow-patterns",
+          "path": "plugins/conductor/skills/workflow-patterns/SKILL.md"
+        },
+        {
+          "name": "shot-sheet-qc",
+          "path": "plugins/motion-design/skills/shot-sheet-qc/SKILL.md"
+        },
+        {
+          "name": "mobile-ios-design",
+          "path": "plugins/ui-design/skills/mobile-ios-design/SKILL.md"
+        },
+        {
+          "name": "responsive-design",
+          "path": "plugins/ui-design/skills/responsive-design/SKILL.md"
+        },
+        {
+          "name": "web3-testing",
+          "path": "plugins/blockchain-web3/skills/web3-testing/SKILL.md"
+        },
+        {
+          "name": "hads",
+          "path": "plugins/documentation-standards/skills/hads/SKILL.md"
+        },
+        {
+          "name": "interaction-design",
+          "path": "plugins/ui-design/skills/interaction-design/SKILL.md"
+        },
+        {
+          "name": "nft-standards",
+          "path": "plugins/blockchain-web3/skills/nft-standards/SKILL.md"
+        },
+        {
+          "name": "protect-mcp-setup",
+          "path": "plugins/protect-mcp/skills/protect-mcp-setup/SKILL.md"
+        },
+        {
+          "name": "react-native-design",
+          "path": "plugins/ui-design/skills/react-native-design/SKILL.md"
+        },
+        {
+          "name": "parallel-debugging",
+          "path": "plugins/agent-teams/skills/parallel-debugging/SKILL.md"
+        },
+        {
+          "name": "web-component-design",
+          "path": "plugins/ui-design/skills/web-component-design/SKILL.md"
+        },
+        {
+          "name": "file-conversion",
+          "path": "plugins/file-conversion/skills/file-conversion/SKILL.md"
+        },
+        {
+          "name": "dataset-curation",
+          "path": "plugins/llm-finetuning/skills/dataset-curation/SKILL.md"
+        },
+        {
+          "name": "quantized-export",
+          "path": "plugins/llm-finetuning/skills/quantized-export/SKILL.md"
+        },
+        {
+          "name": "mobile-android-design",
+          "path": "plugins/ui-design/skills/mobile-android-design/SKILL.md"
+        },
+        {
+          "name": "design-system-patterns",
+          "path": "plugins/ui-design/skills/design-system-patterns/SKILL.md"
+        },
+        {
+          "name": "fastapi-templates",
+          "path": "plugins/api-scaffolding/skills/fastapi-templates/SKILL.md"
+        },
+        {
+          "name": "avoid-ai-writing",
+          "path": "plugins/avoid-ai-writing/skills/avoid-ai-writing/SKILL.md"
+        },
+        {
+          "name": "before-you-build",
+          "path": "plugins/before-you-build/skills/before-you-build/SKILL.md"
+        },
+        {
+          "name": "solidity-security",
+          "path": "plugins/blockchain-web3/skills/solidity-security/SKILL.md"
+        },
+        {
+          "name": "eval-harness-first",
+          "path": "plugins/llm-finetuning/skills/eval-harness-first/SKILL.md"
+        },
+        {
+          "name": "grpo-rlvr-training",
+          "path": "plugins/llm-finetuning/skills/grpo-rlvr-training/SKILL.md"
+        },
+        {
+          "name": "lora-qlora-recipes",
+          "path": "plugins/llm-finetuning/skills/lora-qlora-recipes/SKILL.md"
+        },
+        {
+          "name": "pci-compliance",
+          "path": "plugins/payment-processing/skills/pci-compliance/SKILL.md"
+        }
+      ]
+    },
+    {
+      "repo": "github/awesome-copilot",
+      "label": "GitHub Copilot skills",
+      "stars": 42623,
+      "license": "MIT",
+      "ref": "a76e5d427864407dd014a49602153da65083da3e",
+      "skills": [
+        {
+          "name": "prd",
+          "path": "skills/prd/SKILL.md"
+        },
+        {
+          "name": "vcpkg",
+          "path": "skills/vcpkg/SKILL.md"
+        },
+        {
+          "name": "aspire",
+          "path": "skills/aspire/SKILL.md"
+        },
+        {
+          "name": "codeql",
+          "path": "skills/codeql/SKILL.md"
+        },
+        {
+          "name": "drawio",
+          "path": "skills/drawio/SKILL.md"
+        },
+        {
+          "name": "napkin",
+          "path": "skills/napkin/SKILL.md"
+        },
+        {
+          "name": "ponder",
+          "path": "skills/ponder/SKILL.md"
+        },
+        {
+          "name": "ef-core",
+          "path": "skills/ef-core/SKILL.md"
+        },
+        {
+          "name": "em-dash",
+          "path": "skills/em-dash/SKILL.md"
+        },
+        {
+          "name": "eyeball",
+          "path": "skills/eyeball/SKILL.md"
+        },
+        {
+          "name": "gitmoji",
+          "path": "skills/gitmoji/SKILL.md"
+        },
+        {
+          "name": "mcp-cli",
+          "path": "skills/mcp-cli/SKILL.md"
+        },
+        {
+          "name": "roundup",
+          "path": "skills/roundup/SKILL.md"
+        },
+        {
+          "name": "swiftui",
+          "path": "skills/swiftui/SKILL.md"
+        },
+        {
+          "name": "tugboat",
+          "path": "skills/tugboat/SKILL.md"
+        },
+        {
+          "name": "ai-ready",
+          "path": "skills/ai-ready/SKILL.md"
+        },
+        {
+          "name": "diagnose",
+          "path": "skills/diagnose/SKILL.md"
+        },
+        {
+          "name": "receipts",
+          "path": "skills/receipts/SKILL.md"
+        },
+        {
+          "name": "refactor",
+          "path": "skills/refactor/SKILL.md"
+        }
+      ]
+    },
+    {
+      "repo": "openai/skills",
+      "label": "OpenAI Codex skills",
+      "stars": 30957,
+      "license": "See source license",
+      "ref": "49f948faa9258a0c61caceaf225e179651397431",
+      "skills": [
+        {
+          "name": "pdf",
+          "path": "skills/.curated/pdf/SKILL.md"
+        },
+        {
+          "name": "yeet",
+          "path": "skills/.curated/yeet/SKILL.md"
+        },
+        {
+          "name": "figma",
+          "path": "skills/.curated/figma/SKILL.md"
+        },
+        {
+          "name": "linear",
+          "path": "skills/.curated/linear/SKILL.md"
+        },
+        {
+          "name": "sentry",
+          "path": "skills/.curated/sentry/SKILL.md"
+        },
+        {
+          "name": "speech",
+          "path": "skills/.curated/speech/SKILL.md"
+        },
+        {
+          "name": "imagegen",
+          "path": "skills/.system/imagegen/SKILL.md"
+        },
+        {
+          "name": "figma-use",
+          "path": "skills/.curated/figma-use/SKILL.md"
+        },
+        {
+          "name": "gh-fix-ci",
+          "path": "skills/.curated/gh-fix-ci/SKILL.md"
+        },
+        {
+          "name": "hatch-pet",
+          "path": "skills/.curated/hatch-pet/SKILL.md"
+        },
+        {
+          "name": "winui-app",
+          "path": "skills/.curated/winui-app/SKILL.md"
+        },
+        {
+          "name": "playwright",
+          "path": "skills/.curated/playwright/SKILL.md"
+        },
+        {
+          "name": "screenshot",
+          "path": "skills/.curated/screenshot/SKILL.md"
+        },
+        {
+          "name": "transcribe",
+          "path": "skills/.curated/transcribe/SKILL.md"
+        },
+        {
+          "name": "openai-docs",
+          "path": "skills/.system/openai-docs/SKILL.md"
+        },
+        {
+          "name": "aspnet-core",
+          "path": "skills/.curated/aspnet-core/SKILL.md"
+        },
+        {
+          "name": "cli-creator",
+          "path": "skills/.curated/cli-creator/SKILL.md"
+        },
+        {
+          "name": "define-goal",
+          "path": "skills/.curated/define-goal/SKILL.md"
+        },
+        {
+          "name": "chatgpt-apps",
+          "path": "skills/.curated/chatgpt-apps/SKILL.md"
+        },
+        {
+          "name": "skill-creator",
+          "path": "skills/.system/skill-creator/SKILL.md"
+        },
+        {
+          "name": "render-deploy",
+          "path": "skills/.curated/render-deploy/SKILL.md"
+        },
+        {
+          "name": "vercel-deploy",
+          "path": "skills/.curated/vercel-deploy/SKILL.md"
+        },
+        {
+          "name": "plugin-creator",
+          "path": "skills/.system/plugin-creator/SKILL.md"
+        },
+        {
+          "name": "netlify-deploy",
+          "path": "skills/.curated/netlify-deploy/SKILL.md"
+        },
+        {
+          "name": "skill-installer",
+          "path": "skills/.system/skill-installer/SKILL.md"
+        },
+        {
+          "name": "jupyter-notebook",
+          "path": "skills/.curated/jupyter-notebook/SKILL.md"
+        },
+        {
+          "name": "migrate-to-codex",
+          "path": "skills/.curated/migrate-to-codex/SKILL.md"
+        },
+        {
+          "name": "cloudflare-deploy",
+          "path": "skills/.curated/cloudflare-deploy/SKILL.md"
+        },
+        {
+          "name": "gh-address-comments",
+          "path": "skills/.curated/gh-address-comments/SKILL.md"
+        },
+        {
+          "name": "figma-create-new-file",
+          "path": "skills/.curated/figma-create-new-file/SKILL.md"
+        }
+      ]
+    },
+    {
+      "repo": "openai/plugins",
+      "label": "OpenAI Codex plugins",
+      "stars": 13845,
+      "license": "See source license",
+      "ref": "e9ae26d8afef9899c8e7cf6b3d50b1755d337cf3",
+      "skills": [
+        {
+          "name": "sofa",
+          "path": "plugins/sofa/skills/sofa/SKILL.md"
+        },
+        {
+          "name": "rtms",
+          "path": "plugins/zoom/skills/rtms/SKILL.md"
+        }
+      ]
+    },
+    {
+      "repo": "huggingface/skills",
+      "label": "Hugging Face skills",
+      "stars": 11607,
+      "license": "Apache-2.0",
+      "ref": "a59341a672191f53d63157755606af3c3c3b2194",
+      "skills": [
+        {
+          "name": "hf-cli",
+          "path": "skills/hf-cli/SKILL.md"
+        },
+        {
+          "name": "hf-mem",
+          "path": "skills/hf-mem/SKILL.md"
+        }
+      ]
+    },
+    {
+      "repo": "supabase/agent-skills",
+      "label": "Supabase",
+      "stars": 3335,
+      "license": "MIT",
+      "ref": "c9be0e931b7930f7d02126d04774d904c381e7d7",
+      "skills": [
+        {
+          "name": "supabase",
+          "path": "skills/supabase/SKILL.md"
+        },
+        {
+          "name": "supabase-postgres-best-practices",
+          "path": "skills/supabase-postgres-best-practices/SKILL.md"
+        }
+      ]
+    },
+    {
+      "repo": "alextnetto/res",
+      "label": "RES · authorized product research",
+      "stars": 356,
+      "license": "MIT",
+      "ref": "1d05d9c4a9f96d3cd94e9fa49609f98d7e4b4563",
+      "skills": [
+        {
+          "name": "reverse-engineering-saas",
+          "path": "skills/reverse-engineering-saas/SKILL.md"
+        }
+      ]
+    }
+  ]
+}

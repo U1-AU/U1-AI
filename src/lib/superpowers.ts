@@ -1,7 +1,8 @@
 import type { Skill } from '../../shared/types';
 import { DOMAIN_SKILLS } from '../../shared/domainSkills';
+import { NATIVE_SKILL_PACKS } from '../../shared/nativeSkillPacks';
 
-export type SuperpowerId = (typeof DOMAIN_SKILLS)[number]['id']
+export type SuperpowerId = (typeof DOMAIN_SKILLS)[number]['id'] | (typeof NATIVE_SKILL_PACKS)[number]['id']
   | 'brainstorm'
   | 'plan'
   | 'build'
@@ -43,6 +44,7 @@ export interface SuperpowerDef {
 }
 
 export const SUPERPOWERS: SuperpowerDef[] = [
+  ...NATIVE_SKILL_PACKS.map(({id,label,group,shortDesc,instruction})=>({id,label,group,shortDesc,instruction,badgeClass:'border-cyan-400/40 bg-cyan-500/15 text-cyan-200',iconBgClass:'bg-cyan-500/15 text-cyan-300'})),
   ...DOMAIN_SKILLS.map(({id,label,group,shortDesc,instruction})=>({id,label,group,shortDesc,instruction,badgeClass:'border-sky-400/40 bg-sky-500/15 text-sky-200',iconBgClass:'bg-sky-500/15 text-sky-300'})),
   {
     id: 'skill-architect',

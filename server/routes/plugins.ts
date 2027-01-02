@@ -10,6 +10,7 @@ import { validateWorkspaceRoot } from '../workspace.js';
 import { forPerson } from '../plugins.js';
 import { addConnector } from './extensions.js';
 import { sandboxAvailable } from '../sandbox.js';
+import { recentSkillPacks } from '../skillRadar.js';
 
 /** Plugins with all their files, the skills of a project, commands that need no question, and the search service. */
 export const pluginRoutes = express.Router();
@@ -96,6 +97,8 @@ router.post('/api/plugins/:id/connectors', (req, res) => {
 });
 
 /** Skills and commands that a project, or the person, keeps for Claude Code and Codex. Those of plugins are in the library. */
+router.get('/api/skills/trends',async(_req,res)=>{try{res.json(await recentSkillPacks());}catch(error){fail(res,error,502);}});
+
 router.get('/api/skills', (req, res) => {
   try {
     const root = typeof req.query.root === 'string' && req.query.root ? validateWorkspaceRoot(req.query.root) : null;

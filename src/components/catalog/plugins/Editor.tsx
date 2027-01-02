@@ -18,6 +18,7 @@ export interface Draft {
   /** Something to know about a downloaded skill, and where it came from */
   note?: string;
   link?: string;
+  from?:{link:string;pack?:string};
 }
 
 export const EMPTY: Draft = { name: '', description: '', instructions: '' };

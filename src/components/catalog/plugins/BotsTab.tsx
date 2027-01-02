@@ -9,7 +9,18 @@ import { CatalogInstructions } from './CatalogInstructions';
 import { LucidEvaluation } from './LucidEvaluation';
 
 const DOMAIN_ICONS = { trading: ChartNoAxesCombined, finance: Wallet, health: HeartPulse, science: FlaskConical, coding: Code2, research: Telescope, creative: Palette, productivity: CalendarClock, general: BotIcon } as const;
-const TEMPLATES: { domain: BotDomain; text: string }[] = [
+const TEMPLATES: { domain: BotDomain; text: string; title?:string }[] = [
+  {domain:'science',title:'Neuroscience analyst',text:'Build a neuroscience research assistant that compares human and animal evidence and sources; no diagnosis'},
+  {domain:'research',title:'Data science analyst',text:'Build a data science agent that checks dataset quality, validates analyses and reports reproducible statistics'},
+  {domain:'research',title:'Forensic analyst',text:'Build a forensic evidence agent for authorized records, provenance and chain of custody'},
+  {domain:'research',title:'Legal researcher',text:'Build a legal research agent that identifies jurisdiction and verifies official legislation and cases; information only'},
+  {domain:'research',title:'Historian',text:'Build a history research agent that distinguishes primary sources, chronology and disputed interpretation'},
+  {domain:'coding',title:'Repository engineer',text:'Build a repository engineering agent that reviews GitHub projects and proposes small tested fixes'},
+  {domain:'coding',title:'Supabase specialist',text:'Build a Supabase database agent that reviews schema, RLS, migrations and query performance in a test environment'},
+  {domain:'coding',title:'Security reviewer',text:'Build a defensive security reviewer for my authorized code, with reproducible evidence and minimal tested patches'},
+  {domain:'creative',title:'Design director',text:'Build a design agent that reviews real rendered interfaces, visual hierarchy and accessibility'},
+  {domain:'productivity',title:'Career operations',text:'Build a career operations agent that researches job listings and drafts truthful applications for review'},
+  {domain:'research',title:'Trend Radar',text:'Build a trend radar researcher that tracks measured technology and skill popularity from dated public sources'},
   { domain: 'research', text: 'Research a topic using primary sources and compare findings' },
   { domain: 'coding', text: 'Review my repository, find bugs and propose tested fixes' },
   { domain: 'science', text: 'Review scientific literature and evaluate reproducibility' },
@@ -59,7 +70,7 @@ export function BotsTab({
   return (
     <>
       {tradingBot && <Section title={tradingBot.name} note="This manual evaluation review belongs to the selected trading bot only."><LucidEvaluation key={tradingBot.id} /><button type="button" className="btn" onClick={() => setTradingBotId(undefined)}>Close trading review</button></Section>}
-      <Section title="Build a bot" note="Say what it should do. U1 creates a specialist profile and, when permitted, searches for general domain references without sharing your original goal. Creating a bot does not start background work or grant permissions. You can also type “build a bot to …” in any chat.">
+      <Section title="Build an AI agent or bot" note="Say what it should do. U1 creates a specialist profile and, when permitted, searches for general domain references without sharing your original goal. Creating a bot does not start background work or grant permissions. You can also type “build a bot to …” in any chat.">
         <SearchField
           label="Describe any bot you want U1 AI to build"
           placeholder="Build a bot to…"
@@ -73,7 +84,7 @@ export function BotsTab({
           </button>
         </SearchField>
         <div className="cat-card-actions" aria-label="Bot starter ideas">
-          {TEMPLATES.map(({domain, text}) => { const Icon = DOMAIN_ICONS[domain]; return <button key={text} type="button" className="btn quiet" disabled={building} onClick={() => setGoal(text)}><Icon size={16} /> {BOT_DOMAINS[domain].label}</button>; })}
+          {TEMPLATES.map(({domain, text,title}) => { const Icon = DOMAIN_ICONS[domain]; return <button key={text} type="button" className="btn quiet" disabled={building} onClick={() => setGoal(text)}><Icon size={16} /> {title||BOT_DOMAINS[domain].label}</button>; })}
         </div>
       </Section>
       {bots.length === 0 ? (
