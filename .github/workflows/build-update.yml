@@ -1,5 +1,4 @@
-# Capture synthetic-profile build evidence inside GitHub Actions only.
-# Never attach screenshots to Discord notifications.
+# Capture synthetic-profile evidence. Post it only to the dedicated private project channel on main.
 name: Capture Build Evidence
 
 on:
@@ -41,3 +40,29 @@ jobs:
           path: ${{ runner.temp }}/pictures
           retention-days: 1
           if-no-files-found: error
+
+  post-private-report:
+    needs: pictures
+    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && !cancelled() }}
+    permissions:
+      contents: read
+      actions: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/build-update
+      - uses: actions/download-artifact@v8
+        continue-on-error: true
+        with:
+          name: pictures
+          path: pictures
+      - name: Test report privacy and format
+        run: node --test .github/build-update/post.test.mjs
+      - name: Deliver private build report
+        env:
+          PROJECT_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK_PROJECT }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node .github/build-update/post.mjs
