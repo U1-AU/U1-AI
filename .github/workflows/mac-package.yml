@@ -33,11 +33,16 @@ jobs:
           node-version: 22
           cache: npm
 
-      - name: Install dependencies and build production app
+      - name: Verify exact release checkout before packaging
         run: |
+          set -euo pipefail
           npm ci --no-audit --no-fund
           npm run typecheck
           npm run build
+          npm test
+          npm audit --audit-level=high
+          npx playwright-core install chromium
+          node scripts/check-ui-layout.mjs
 
       - name: Prepare shared production app payload and icon
         run: |

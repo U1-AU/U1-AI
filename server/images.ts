@@ -246,6 +246,6 @@ export async function answerWithImage(params: {
   recordRequest(request.maker, { ...use, ms: Date.now() - started });
   recordAnswer(request.maker, true);
   conversation.updatedAt = Date.now();
-  if (store.getConversation(conversation.id)) store.saveConversation(conversation);
+  if (store.getConversation(conversation.id) === conversation) store.saveConversation(conversation);
   emit({ type: 'done', message, conversation });
 }

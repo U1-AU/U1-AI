@@ -46,7 +46,7 @@ import { ecosystemAdaptersRoutes } from './routes/ecosystemAdapters.js';
 import { appOptimizerRoutes } from './routes/appOptimizer.js';
 import { codingAssistantRoutes } from './routes/codingAssistant.js';
 import { brainProfilesRoutes } from './routes/brainProfiles.js';
-import { createAutoUpdateRoutes, createDefaultGithubAutoUpdater } from './githubAutoUpdate.js';
+import { createAutoUpdateRoutes, createDefaultGithubAutoUpdater, shouldStartGithubMonitor } from './githubAutoUpdate.js';
 import { cardRoutes } from './cards.js';
 import { backupRoutes } from './backup.js';
 import { practiceRoutes } from './practice.js';
@@ -242,7 +242,7 @@ app.locals.server = app.listen(PORT, HOST, (error) => {
   setInterval(autoUpdate, 15 * 60 * 1000).unref();
 
   // Live online GitHub update monitor (disabled in isolated test sandboxes)
-  if (!process.env.AETHER_DATA_DIR && process.env.NODE_ENV !== 'test') {
+  if (shouldStartGithubMonitor()) {
     githubAutoUpdater.start();
   }
 

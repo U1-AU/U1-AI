@@ -19,17 +19,19 @@ export function installedRelease(root: string, arch: string = process.arch): Rel
 // The rolling tag can stay on the same commit while GitHub replaces its assets.
 // Compare the build provenance from mac-package.yml, never the tag or version string.
 export async function checkRelease(local: Release, request: typeof fetch = fetch): Promise<Release> {
-  const response = await request('https://api.github.com/repos/U1-AU/U1-AI/releases/latest', {
+  const response = await request('https://api.github.com/repos/U1-AU/U1-AI/releases/tags/latest', {
     headers: { Accept: 'application/vnd.github+json' }, redirect: 'error', signal: AbortSignal.timeout(12000),
   });
   if (!response.ok) throw new Error(`GitHub release check failed (HTTP ${response.status}).`);
   const data = await response.json() as {
-    body?: string; draft?: boolean; prerelease?: boolean; assets?: { name: string; digest?: string; state?: string }[];
+    tag_name?: string; body?: string; draft?: boolean; prerelease?: boolean; assets?: { name: string; digest?: string; state?: string }[];
   };
-  const latest = typeof data.body === 'string' && /^Built from commit `([a-f0-9]{40})`\.$/m.exec(data.body)?.[1];
+  // A rolling tag is not necessarily what GitHub marks Latest, and ambiguous provenance is not a valid update.
+  const provenance = typeof data.body === 'string' ? [...data.body.matchAll(/^Built from commit `([a-f0-9]{40})`\.$/gm)] : [];
+  const latest = provenance.length === 1 ? provenance[0][1] : undefined;
   const name = `U1-Ai-macos-${local.arch}.zip`;
   const asset = Array.isArray(data.assets) && data.assets.find(item => item?.name === name && item.state === 'uploaded');
-  if (!latest || data.draft || data.prerelease || !asset || !/^sha256:[0-9a-f]{64}$/.test(asset.digest ?? '')) {
+  if (data.tag_name !== 'latest' || !latest || data.draft || data.prerelease || !asset || !/^sha256:[0-9a-f]{64}$/.test(asset.digest ?? '')) {
     throw new Error('GitHub has no complete Mac release for this processor. Try again later.');
   }
   return { ...local, latest, digest: asset.digest };

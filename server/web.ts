@@ -1,5 +1,6 @@
 import dns from 'node:dns/promises';
 import net from 'node:net';
+import { guardedOutboundFetch } from './outboundFetch.js';
 import { isPrivateAddress } from './addresses.js';
 import { searchWithService } from './searchService.js';
 import type { WebSource } from '../shared/types.js';
@@ -309,7 +310,7 @@ export async function fetchPageText(
   redirects = 5,
 ): Promise<{ url: string; title: string; text: string; truncated: boolean }> {
   const safeUrl = await assertSafePublicUrl(rawUrl);
-  const res = await fetch(safeUrl.toString(), {
+  const res = await guardedOutboundFetch(safeUrl.toString(), {
     headers: {
       'User-Agent': USER_AGENT,
       Accept: 'text/html,application/xhtml+xml,text/plain,application/json;q=0.9',
@@ -321,17 +322,20 @@ export async function fetchPageText(
   if (res.status >= 300 && res.status < 400) {
     const loc = res.headers.get('location');
     if (loc) {
+      void res.body?.cancel().catch(() => {});
       if (!redirects) throw new Error('This page keeps sending visitors on to another address.');
       return fetchPageText(new URL(loc, safeUrl).toString(), maxChars, redirects - 1);
     }
   }
 
   if (!res.ok) {
+    void res.body?.cancel().catch(() => {});
     throw new Error(`HTTP ${res.status} fetching ${safeUrl.hostname}`);
   }
 
   const contentType = (res.headers.get('content-type') || '').toLowerCase();
   if (!/text|json|xml|javascript/.test(contentType) && contentType !== '') {
+    void res.body?.cancel().catch(() => {});
     throw new Error(`Unsupported content type: ${contentType}`);
   }
 

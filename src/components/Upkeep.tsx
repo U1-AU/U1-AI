@@ -258,7 +258,7 @@ export function Upkeep({
         <button type="button" className="btn" disabled={Boolean(busy) || blocked} onClick={() => void act({ action: 'look' })}>
           {busy ? 'Checking…' : 'Check now'}
         </button>
-        {!blocked && <a className="btn quiet" href="https://github.com/U1-AU/U1-AI/releases/latest" target="_blank" rel="noreferrer">Review Mac downloads</a>}
+        {!blocked && <a className="btn quiet" href="https://github.com/U1-AU/U1-AI/releases/tag/latest" target="_blank" rel="noreferrer">Review Mac downloads</a>}
         {digest && <details><summary>Checksum for U1-Ai-macos-{arch}.zip</summary><code style={{ overflowWrap: 'anywhere' }}>{digest}</code></details>}
         <Switch label="Check GitHub when online" hint="Check for a published Mac build. You choose when to install it."
           checked={autoUpdateFromGithub} disabled={blocked && !autoUpdateFromGithub} onChange={(on) => onAutoUpdateFromGithub?.(on)} />
@@ -389,7 +389,7 @@ export function Upkeep({
       <Card title="Automatic updates" icon={GitBranch}>
         <Switch
           label="Daily update and security check"
-          hint="Looks for updates and security problems, then prepares and tests fixes. Code and security changes wait for your review."
+          hint="Looks for updates and security problems. Downloaded candidate code is tested only after you choose to prepare it."
           checked={daily}
           onChange={onDaily}
         />

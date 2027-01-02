@@ -113,6 +113,11 @@ export function InboxPanel({
   };
   return (
     <div className="inbox custom-scroll">
+      {inbox.briefing && <section className="inbox-section" data-section="briefing">
+        <Head icon={CalendarClock}>Daily briefing · {inbox.briefing.day}</Head>
+        <p className="companion-note">Scheduled for 11 am Melbourne time · saved locally</p>
+        <ul>{inbox.briefing.sections.map(section=><li className="inbox-card" key={section.title}><div className="inbox-card-main"><span className="inbox-card-text"><b>{section.title}</b><small>{section.body}</small></span></div></li>)}</ul>
+      </section>}
       {running.length > 0 && (
         <section className="inbox-section" data-section="running">
           <Head

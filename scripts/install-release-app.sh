@@ -11,7 +11,7 @@ if [[ "$(uname -s)" != "Darwin" ]]; then
 fi
 
 REPO="U1-AU/U1-AI"
-TAG="${U1_RELEASE_TAG:-}"
+TAG="${U1_RELEASE_TAG:-latest}"
 case "$(uname -m)" in
   arm64) ARCH=arm64 ;;
   x86_64) ARCH=x64 ;;
@@ -22,12 +22,8 @@ APP_NAME="U1 Ai.app"
 DEST_DIR="${U1_INSTALL_DIR:-/Applications}"
 DEST="$DEST_DIR/$APP_NAME"
 DESKTOP_LINK="$HOME/Desktop/U1 Ai"
-if [[ -n "$TAG" ]]; then
-  BASE="https://github.com/${REPO}/releases/download/${TAG}"
-else
-  # GitHub sends this to the files of the release marked Latest.
-  BASE="https://github.com/${REPO}/releases/latest/download"
-fi
+# Use the named rolling tag (or the requested tag), not GitHub's separate Latest designation.
+BASE="https://github.com/${REPO}/releases/download/${TAG}"
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 

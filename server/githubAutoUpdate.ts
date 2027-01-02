@@ -333,6 +333,12 @@ export function createAutoUpdateRoutes(updater: GithubAutoUpdater): express.Rout
   return router;
 }
 
+/** The normal desktop sets AETHER_DATA_DIR too. Only explicitly identified installed profiles
+ * may poll when an override is present; fixtures and custom data folders remain offline. */
+export function shouldStartGithubMonitor(env: NodeJS.ProcessEnv = process.env): boolean {
+  return env.NODE_ENV !== 'test' && (!env.AETHER_DATA_DIR || env.U1_NATIVE_PROFILE === 'installed');
+}
+
 export function createDefaultGithubAutoUpdater(hasActiveTurns: () => boolean): GithubAutoUpdater {
   return new GithubAutoUpdater({
     getSettings: () => store.getSettings(),

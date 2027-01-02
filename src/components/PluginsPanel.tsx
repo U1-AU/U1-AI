@@ -42,6 +42,8 @@ async function post(path: string, body: unknown) {
 /** Plugins, skills, bots and connectors, as one store. */
 export function PluginsPanel({
   library,
+  conversationId,
+  allowWebResearch,
   firstTab = 'plugins',
   onSettings,
   onUseSkill,
@@ -50,6 +52,8 @@ export function PluginsPanel({
   onToast,
 }: {
   library: Library;
+  conversationId?: string;
+  allowWebResearch?: boolean;
   firstTab?: TabId;
   onSettings: (settings: AppSettings) => void;
   onUseSkill: (id: string) => void;
@@ -105,7 +109,8 @@ export function PluginsPanel({
     if (discoveringSkills) return false;
     setDiscoveringSkills(true);
     try {
-      const data = await post('/api/skills/discover-and-create', { focus: focus.trim() || undefined });
+      const web = Boolean(allowWebResearch && await sure('Use public references?', 'Search', 'Only a general specialty query is shared. Cancel creates the skill without web research.'));
+      const data = await post('/api/skills/discover-and-create', { focus: focus.trim() || undefined, conversationId, web });
       if (data.extras) setExtras(data.extras);
       onToast(data.summary || 'Made skills for this project.', 'success');
       return true;
@@ -120,7 +125,8 @@ export function PluginsPanel({
     if (!goal || buildingBot) return false;
     setBuildingBot(true);
     try {
-      const data = await post('/api/bots/build-from-prompt', { prompt: goal });
+      const web = Boolean(allowWebResearch && await sure('Use public references?', 'Search', 'Only a general specialty query is shared. Cancel creates the bot without web research.'));
+      const data = await post('/api/bots/build-from-prompt', { prompt: goal, conversationId, web });
       if (data.extras) setExtras(data.extras);
       onToast(data.summary || `Built ${data.bot?.name ?? 'the bot'}`, 'success');
       return true;

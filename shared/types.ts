@@ -1,3 +1,5 @@
+import type { BotDomain } from './botDomains.js';
+import type { BriefingSubscriptions } from './briefingPreferences.js';
 import type { PulledFrom } from './pulls.js';
 import type { Computer } from './recommended.js';
 export type WorkloadProfile = 'custom' | 'quiet' | 'balanced' | 'focused';
@@ -262,6 +264,11 @@ export interface Skill {
 
 /** An assistant with its own instructions, and its own model if it has one */
 export interface Bot extends Skill {
+  /** Presentation only: no change to permissions or execution policy. */
+  category?: BotDomain;
+  jobTitle?: string;
+  /** Local procedural artwork seed, not an external image or SVG payload. */
+  artworkSeed?: string;
   model?: string;
   /** Its colour, in degrees */
   hue: number;
@@ -527,8 +534,9 @@ export interface AppSettings {
   webResearchEnabled: boolean;
   selfCritiqueEnabled: boolean;
   autoDiscoveryEnabled: boolean;
-  /** Says once a morning what finished and what waits */
+  /** Generates a local daily briefing at 11 am Australia/Melbourne. */
   morningSummary: boolean;
+  briefingSubscriptions?: BriefingSubscriptions;
   /** The most to spend on cloud models in a day, in US dollars. 0 means no limit. */
   dailyLimit: number;
   /** Listen for "Hey U1" */
@@ -618,7 +626,15 @@ export interface InboxItem {
   taskId?: string;
 }
 
+export interface DailyBriefing {
+  id: string;
+  day: string;
+  at: number;
+  sections: Array<{ title: string; body: string }>;
+}
+
 export interface Inbox {
+  briefing?: DailyBriefing;
   needs: InboxItem[];
   results: InboxItem[];
   running: Array<{ id: string; title: string; chatId?: string }>;

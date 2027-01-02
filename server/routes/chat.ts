@@ -6,6 +6,7 @@ import path from 'node:path';
 import express, { type Request, type Response } from 'express';
 import { z } from 'zod';
 import type {
+    AppSettings,
     AttachmentItem,
     ChatMessage,
     Conversation,
@@ -29,6 +30,7 @@ import { NO_PICTURE_MAKER, pickPictureMaker, wantsPicture, WEBSITE_BRIEF, wantsW
 import { imageMakers } from '../images.js';
 import { buildCustomBotFromPrompt, detectBotCreationIntent } from '../botBuilder.js';
 import { listInstalledModels } from '../providers.js';
+import type { TurnReservation } from '../turns.js';
 
 export const chatRoutes = express.Router();
 const router = chatRoutes;
@@ -139,16 +141,13 @@ router.post('/api/chat/stream', async (req: Request, res: Response) => {
   }
 
   const settings = store.getSettings();
-  let conv = parsed.data.conversationId
-    ? store.getConversation(parsed.data.conversationId)
-    : undefined;
+  const conversationId = parsed.data.conversationId || crypto.randomUUID();
+  const conv = store.getConversation(conversationId);
 
-  if (conv && turns.has(conv.id)) {
+  if (turns.has(conversationId)) {
     res.status(409).json({ error: 'This chat is still answering. Stop it or wait for it to finish.' });
     return;
   }
-  const now = Date.now();
-  let titleUpdated: string | undefined;
   let requestedFolder: string | null | undefined;
   try {
     requestedFolder = parsed.data.workspacePath
@@ -167,11 +166,34 @@ router.post('/api/chat/stream', async (req: Request, res: Response) => {
     return;
   }
 
+  const reservation = turns.reserve(conversationId, parsed.data.image?.maker ?? parsed.data.askModel ?? parsed.data.model ?? conv?.model ?? settings.defaultModel);
+  try {
+    await prepareChat(res, parsed, conv, settings, conversationId, requestedFolder, reservation);
+  } finally {
+    reservation.release();
+  }
+});
+
+async function prepareChat(
+  res: Response,
+  parsed: { data: z.infer<typeof chatStreamSchema> },
+  conv: Conversation | undefined,
+  settings: AppSettings,
+  conversationId: string,
+  requestedFolder: string | null | undefined,
+  reservation: TurnReservation,
+): Promise<void> {
+  const original = conv;
+  const originalUpdatedAt = original?.updatedAt;
+  const originalProjectId = original?.projectId;
+  const last = conv?.messages.at(-1);
+  const now = Date.now();
+  let titleUpdated: string | undefined;
   if (!conv) {
     const wsPath = requestedFolder === undefined ? settings.workspacePath : requestedFolder;
     titleUpdated = makeTitleFromPrompt(parsed.data.content || 'Attachment');
     conv = {
-      id: parsed.data.conversationId || crypto.randomUUID(),
+      id: conversationId,
       title: titleUpdated,
       pinned: false,
       model: parsed.data.model || settings.defaultModel,
@@ -182,6 +204,8 @@ router.post('/api/chat/stream', async (req: Request, res: Response) => {
       updatedAt: now,
     };
   } else {
+    // Keep preparation changes off the live chat until the lease is committed.
+    conv = { ...conv, messages: [...conv.messages] };
     if (parsed.data.model) conv.model = parsed.data.model;
     if (parsed.data.mode) conv.mode = parsed.data.mode;
     if (requestedFolder !== undefined && requestedFolder !== conv.workspacePath) {
@@ -242,6 +266,14 @@ router.post('/api/chat/stream', async (req: Request, res: Response) => {
     conv.model = autoSwitchDecision.toModel;
   }
 
+  // Stop/Delete can release this preparation while discovery awaits. A stale request
+  // must not persist its draft or replace a newer conversation with the same id.
+  const current = store.getConversation(conversationId);
+  if (reservation.signal.aborted || current !== original || current?.updatedAt !== originalUpdatedAt || current?.projectId !== originalProjectId) {
+    res.status(409).json({ error: reservation.signal.aborted ? 'This chat was stopped before answering.' : 'This chat changed while preparing. Try again.' });
+    return;
+  }
+
   let assistantMessage: ChatMessage;
   if (parsed.data.retry && last) {
     const earlier = last.versions ?? [versionOf(last)];
@@ -280,7 +312,10 @@ router.post('/api/chat/stream', async (req: Request, res: Response) => {
   store.saveConversation(conv);
 
   const conversation = conv;
-  turns.start(conversation.id, image?.maker ?? assistantMessage.askedModel ?? conversation.model, async (emit, signal) => {
+  reservation.start(image?.maker ?? assistantMessage.askedModel ?? conversation.model, async (emit, signal) => {
+    const isCurrent = () => store.getConversation(conversation.id) === conversation;
+    const deliver = emit;
+    emit = event => { if (isCurrent()) deliver(event); };
     // Create once, inside the cancellable turn. Never send the private goal to a second model or search.
     if (createBot) {
       let createdBot;
@@ -292,7 +327,7 @@ router.post('/api/chat/stream', async (req: Request, res: Response) => {
           preferredModel: conversation.model,
         });
         signal.throwIfAborted();
-        if (!store.getConversation(conversation.id)) return;
+        if (!isCurrent()) return;
         store.saveExtra('bots', built.bot);
         createdBot = built.bot;
         assistantMessage.content = built.summary + '\n\nOpen **Bots** to chat with it or review its schedule.';
@@ -303,7 +338,7 @@ router.post('/api/chat/stream', async (req: Request, res: Response) => {
       }
       assistantMessage.streaming = false;
       conversation.updatedAt = Date.now();
-      if (store.getConversation(conversation.id)) store.saveConversation(conversation);
+      if (isCurrent()) store.saveConversation(conversation);
       emit({ type: 'done', message: assistantMessage, conversation, createdBot });
       return;
     }
@@ -315,12 +350,12 @@ router.post('/api/chat/stream', async (req: Request, res: Response) => {
     });
     if (assistantMessage.versions) {
       assistantMessage.versions = [...assistantMessage.versions, versionOf(assistantMessage)];
-      if (store.getConversation(conversation.id)) store.saveConversation(conversation);
+      if (isCurrent()) store.saveConversation(conversation);
       emit({ type: 'snapshot', conversation });
     }
-  });
+  }, { type: 'snapshot', conversation });
   await streamTurn(res, conversation.id, { type: 'snapshot', conversation });
-});
+}
 
 function versionOf(message: ChatMessage): MessageVersion {
   const { content, thinking, thinkingDurationMs, sources, metrics, error, interrupted, image, images } = message;
@@ -360,6 +395,7 @@ async function applyDecisions(
   const applied: ToolCallRecord[] = [];
   let failed = false;
   for (const decision of decisions) {
+    if (signal?.aborted || store.getConversation(conv.id) !== conv) break;
     const pending = store.getPendingApproval(decision.id);
     if (!pending || pending.conversationId !== conv.id) continue;
     if (decision.approved && (failed || signal?.aborted)) continue;
@@ -388,7 +424,7 @@ async function applyDecisions(
       // Saved first, so a restart in the middle shows it as interrupted.
       store.saveConversation(conv);
       record = await executeToolRecord(pending, conv.workspacePath ?? '', settingsFor(conv), signal);
-      if (decision.always && successfulApproval(record, signal?.aborted)) {
+      if (decision.always && store.getConversation(conv.id) === conv && successfulApproval(record, signal?.aborted)) {
         if (canRememberConnector(pending) && !outsideReason(conv, pending.name, pending.args)) allowTool(pending);
         if (pending.name === 'run_command' && pending.canAlways && pending.command && conv.workspacePath && approvalWorkspaceMatches(pending, store.getConversation(conv.id)?.workspacePath) && mayAlwaysRun(pending.command, pending.network === true, settingsFor(conv))) {
           allowCommand(conv.workspacePath, pending.command);
@@ -411,6 +447,7 @@ async function applyDecisions(
       durationMs: record.durationMs,
     });
     conv.updatedAt = Date.now();
+    if (store.getConversation(conv.id) !== conv) break;
     store.saveConversation(conv);
   }
   return applied;
@@ -484,7 +521,11 @@ async function handleDecisions(
   }
 
   turns.start(conv.id, conv.model, async (emit, signal) => {
+    const deliver = emit;
+    const isCurrent = () => store.getConversation(conv.id) === conv;
+    emit = event => { if (isCurrent()) deliver(event); };
     await applyDecisions(conv, decisions, emit, signal);
+    if (!isCurrent()) return;
     if (signal.aborted || !continueTurn || stillPending()) {
       emit({ type: 'snapshot', conversation: conv });
       return;

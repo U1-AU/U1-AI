@@ -1,3 +1,4 @@
+import { projectPrivacy } from './projectPrivacy.js';
 import { connectorScopeDigest, connectorTarget, connectorScopeMatches } from './approvalScope.js';
 import { effectiveWorkload } from '../shared/workload.js';
 import { assessCommandRisk } from './risk.js';
@@ -914,13 +915,20 @@ export async function runAssistantTurn(params: {
     unattended = false,
     localOnly = false,
   } = params;
+  const assertCurrent = () => {
+    signal.throwIfAborted();
+    if (!unattended && store.getConversation(conversation.id) !== conversation) throw new Error('This chat was removed or replaced.');
+  };
+  assertCurrent();
   const effective = effectiveWorkload(params.settings, conversation.model);
   const settings: AppSettings = {
     ...effective,
     contextLimit: (await contextFor(effective, conversation.model)) as AppSettings['contextLimit'],
   };
+  assertCurrent();
   const planning=conversation.mode==='plan';
-  const isolated=settings.projects?.find(p=>p.id===conversation.projectId)?.isolated;
+  const currentPrivacy=projectPrivacy(conversation.projectId,settings.projects);
+  const isolated=localOnly || currentPrivacy.isolated;
   const inFolder = (planning||conversation.mode==='agent') && Boolean(conversation.workspacePath);
 
   emit({
@@ -935,7 +943,7 @@ export async function runAssistantTurn(params: {
   const lastUserMsg = [...conversation.messages]
     .reverse()
     .find((m) => m.role === 'user');
-  if (!planning && webResearch && lastUserMsg && lastUserMsg.content.trim().length >= 4) {
+  if (!planning && !localOnly && !currentPrivacy.localOnly && !settings.blockOutside && webResearch && lastUserMsg && lastUserMsg.content.trim().length >= 4) {
     emit({ type: 'status', label: 'Searching the web for live sources…' });
     try {
       const res = await searchWeb(lastUserMsg.content.slice(0, 220), 5);
@@ -952,6 +960,7 @@ export async function runAssistantTurn(params: {
     }
   }
 
+  assertCurrent();
   // Hybrid Semantic Vector (nomic-embed-text) + Keyword RAG retrieval
   let hybridRagHits: SemanticRagHit[] = [];
   if (!isolated && lastUserMsg?.content && store.getKnowledgeDocs().length > 0) {
@@ -967,9 +976,11 @@ export async function runAssistantTurn(params: {
     }
   }
 
+  assertCurrent();
   // Connectors work in chats too, not only with a folder. A fifth of the context is theirs.
   const connectors =
     planning || unattended || localOnly ? { specs: [], notes: [] } : await connectorTools((settings.contextLimit || 8192) * 0.8);
+  assertCurrent();
   for (const label of connectors.notes) emit({ type: 'status', label });
   const hands = planning || unattended ? undefined : handsFor(settings, conversation.model, { localOnly });
   for (const label of hands?.notes ?? []) emit({ type: 'status', label });
@@ -988,9 +999,11 @@ export async function runAssistantTurn(params: {
   if (fresh) {
     if (own.length === 1 && hasHooks('SessionStart')) {
       const said = await runHooks('SessionStart', { conversation, settings, value: 'startup', input: { source: 'startup', model: conversation.model }, signal, onStart: tellPlugin });
+      assertCurrent();
       conversation.pluginNotes = said.notes.join('\n\n') || undefined;
     }
     const said = await runHooks('UserPromptSubmit', { conversation, settings, input: { prompt: lastUserMsg?.content ?? '' }, signal, onStart: tellPlugin });
+    assertCurrent();
     if (said.stop) throw new Error(said.stop);
     promptNotes = said.notes.join('\n\n');
   }
@@ -1040,6 +1053,7 @@ export async function runAssistantTurn(params: {
 
   /** The model says that it is finished. The goal of the chat, or a plugin, may see that differently. */
   async function reasonToGoOn(): Promise<string | undefined> {
+    assertCurrent();
     const goal = conversation.goal;
     if (goal?.state === 'open' && inFolder && !planning && activeTools) {
       goal.tries += 1;
@@ -1095,6 +1109,7 @@ export async function runAssistantTurn(params: {
         emit({ type: 'thinking_done', durationMs: assistantMessage.thinkingDurationMs });
       },
     });
+    assertCurrent();
     if (first.cost !== undefined) totalCost = (totalCost ?? 0) + first.cost;
     if (first.promptTokens) totalPromptTokens += first.promptTokens;
     if (first.completionTokens) { totalCompletionTokens += first.completionTokens; speedBases.add(first.evalDurationMs ? first.speedBasis ?? 'unknown' : 'unknown'); }
@@ -1126,6 +1141,7 @@ export async function runAssistantTurn(params: {
         onThinking: () => {},
         onThinkingDone: () => {},
       });
+      assertCurrent();
       if (second.cost !== undefined) totalCost = (totalCost ?? 0) + second.cost;
       if (second.promptTokens) totalPromptTokens += second.promptTokens;
       if (second.completionTokens) { totalCompletionTokens += second.completionTokens; speedBases.add(second.evalDurationMs ? second.speedBasis ?? 'unknown' : 'unknown'); }
@@ -1134,7 +1150,7 @@ export async function runAssistantTurn(params: {
     }
     emit({ type: 'status', label: '' });
   } else for (let step = 0; step < maxSteps; step += 1) {
-    if (signal.aborted) break;
+    assertCurrent();
     if (step === 0 && webSources.length > 0) {
       emit({ type: 'status', label: `Synthesizing from ${webSources.length} live sources…` });
     }
@@ -1162,6 +1178,7 @@ export async function runAssistantTurn(params: {
       },
     });
 
+    assertCurrent();
     if (result.toolsUnsupported) {
       activeTools = undefined;
       if (inFolder) {
@@ -1229,6 +1246,7 @@ export async function runAssistantTurn(params: {
     assistantMessage.toolCalls = assistantMessage.toolCalls ?? [];
 
     for (const call of result.toolCalls) {
+      assertCurrent();
       if(!activeTools?.some(spec=>spec.function.name===call.name)){
         stepResultsForModel.push(`Tool unavailable in this mode. Use one of: ${activeTools?.map((tool) => tool.function.name).join(', ')}.`);
         continue;
@@ -1255,6 +1273,7 @@ export async function runAssistantTurn(params: {
       if (!unattended && record.status !== 'failed' && hasHooks('PreToolUse')) {
         const tool = toolForHook(record, conversation.workspacePath);
         const said = await runHooks('PreToolUse', { conversation, settings, value: tool.tool_name, input: tool, signal, onStart: tellPlugin });
+        assertCurrent();
         if (said.stop) Object.assign(record, { status: 'failed', requiresApproval: false, error: said.stop });
         else if (said.ask) Object.assign(record, { status: 'pending_approval', requiresApproval: true, canAlways: undefined, riskReasons: [...(record.riskReasons ?? []), said.ask] });
         if (said.notes.length) baseMessages.push({ role: 'user', content: said.notes.join('\n\n') });
@@ -1314,10 +1333,11 @@ export async function runAssistantTurn(params: {
       }
     }
 
+    assertCurrent();
     if (pausedForApproval) {
       // Save partial state so approvals survive refresh/restart
       conversation.updatedAt = Date.now();
-      store.saveConversation(conversation);
+      if (store.getConversation(conversation.id) === conversation) store.saveConversation(conversation);
       break;
     }
 
@@ -1355,7 +1375,7 @@ export async function runAssistantTurn(params: {
     });
   }
 
-  if (signal.aborted) throw new Error('Stopped');
+  assertCurrent();
 
   const basis = speedBases.size === 1 ? [...speedBases][0] : 'unknown';
   const tokPerSec =
@@ -1391,7 +1411,7 @@ export async function runAssistantTurn(params: {
   recordAnswer(conversation.model, true);
 
   conversation.updatedAt = Date.now();
-  if (!unattended) store.saveConversation(conversation);
+  if (!unattended && store.getConversation(conversation.id) === conversation) store.saveConversation(conversation);
 
   emit({
     type: 'done',

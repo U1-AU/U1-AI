@@ -37,7 +37,7 @@ test('Local studio workspace and history', { timeout: 60000 }, async (t) => {
       { id: 'third', role: 'user', content: 'Later' },
     ],
   };
-  writeFileSync(join(root, 'state.json'), JSON.stringify({ conversations: [conversation] }));
+  writeFileSync(join(root, 'state.json'), JSON.stringify({ settings: { projects: [project] }, conversations: [conversation] }));
   const child = spawn(process.execPath, ['--import', 'tsx', 'server/index.ts'], {
     env: { ...process.env, PORT: String(addr.port), HOME: join(root, 'home'), AETHER_DATA_DIR: root },
     stdio: ['ignore', 'pipe', 'inherit'],
@@ -106,6 +106,58 @@ test('Local studio workspace and history', { timeout: 60000 }, async (t) => {
     assert.equal((await request('studio/tasks/'+created.id+'/delete',{})).status,200);
     await request('library/bots/'+bot.id,{},'DELETE');
   });
+  await t.test('catalogue bot research defaults off and project skill scanning requires attached workspace', async () => {
+    const response = await request('bots/build-from-prompt', { prompt: 'Research public software practices', conversationId: randomUUID(), web: true });
+    assert.equal(response.status, 404, 'unknown chat cannot establish web consent');
+    const skill = await request('skills/discover-and-create', { focus: 'private focus', workspacePath: root });
+    assert.equal(skill.status, 400, 'arbitrary path must not become a project inspection');
+    const offline = await request('bots/build-from-prompt', { prompt: 'Research public software practices' });
+    assert.equal(offline.status, 201);
+    assert.equal((await offline.json()).researched, false);
+    const privateProject = { ...project, id: randomUUID(), name: 'Private fixture', localOnly: true };
+    assert.equal((await request('settings', { projects: [project, privateProject], webResearchEnabled: true }, 'PATCH')).status,200);
+    const chatResponse = await request('conversations', { projectId: privateProject.id, workspacePath: null });
+    const chat = await chatResponse.json();
+    const refusedWeb = await request('bots/build-from-prompt', { prompt: 'Research public software practices', conversationId: chat.id, web: true });
+    assert.equal(refusedWeb.status, 201);
+    assert.equal((await refusedWeb.json()).researched, false, 'a local-only project cannot opt into web research');
+    assert.equal((await request('conversations/'+chat.id,{},'DELETE')).status,200);
+    assert.equal((await request('settings', { projects: [project], webResearchEnabled: false }, 'PATCH')).status,200);
+
+  });
+  await t.test('GitHub briefing credential stays local, is never echoed, and disconnects without enabling network',async()=>{
+    const initial=await request('briefing/github-credential',undefined,'GET');
+    assert.equal(initial.status,200);
+    const fake='github_pat_'+randomUUID().replaceAll('-','');
+    const save=await request('briefing/github-credential',{token:fake},'PUT');
+    assert.equal(save.status,200);
+    assert.equal((await save.json()).configured,true);
+    const status=await request('briefing/github-credential',undefined,'GET');
+    const text=await status.text();
+    assert.ok(!text.includes(fake));assert.equal(JSON.parse(text).configured,true);
+    assert.equal((await request('briefing/github-credential',{},'DELETE')).status,200);
+    assert.equal((await (await request('briefing/github-credential',undefined,'GET')).json()).configured,false);
+  });
+  await t.test('generated bot identity persists and validates editable values',async()=>{
+    const built=await (await request('bots/build-from-prompt',{prompt:'Create a bot to analyze crypto markets'})).json();
+    const bot=built.bot;
+    assert.equal(bot.category,'trading');
+    assert.match(bot.artworkSeed,/^[a-f0-9]{12}$/);
+    assert.match(bot.jobTitle,/Market/);
+    for(const invalid of [{category:'anything'},{artworkSeed:'<svg onload=alert(1)>'},{jobTitle:'x'.repeat(81)}]){
+      assert.equal((await request('library/bots/'+bot.id,{...bot,...invalid},'PUT')).status,400);
+    }
+    const changed=await request('library/bots/'+bot.id,{name:'My market scout',description:bot.description,instructions:bot.instructions,model:'explicit-model',hue:bot.hue,jobTitle:'My analyst'},'PUT');
+    assert.equal(changed.status,200);
+    const saved=(await changed.json()).bots.find((b:any)=>b.id===bot.id);
+    assert.equal(saved.name,'My market scout');
+    assert.equal(saved.jobTitle,'My analyst');
+    assert.equal(saved.model,'explicit-model');
+    assert.equal(saved.category,'trading');
+    assert.equal(saved.artworkSeed,bot.artworkSeed);
+    assert.match(saved.instructions,/Mandatory Trading & Risk Guardrails/);
+    await request('library/bots/'+bot.id,{},'DELETE');
+  });
   await t.test('project settings and new conversations survive API round trip', async () => {
     assert.equal((await request('settings', { projects: [{ ...project, name: ' ' }] }, 'PATCH')).status, 400);
     const saved = await request('settings', { projects: [project] }, 'PATCH');
@@ -131,6 +183,11 @@ test('Local studio workspace and history', { timeout: 60000 }, async (t) => {
     assert.equal((await request('workspace/edit', edit)).status, 409);
     const attached = await request('workspace/attach', { path: root });
     assert.equal(attached.status, 200);
+    const detachedChat = await request('conversations', { title: 'New detached chat', workspacePath: null });
+    assert.equal((await detachedChat.json()).workspacePath, null, 'explicit null cannot inherit the attached workspace');
+    const inheritedChat = await request('conversations', { title: 'Inherited chat' });
+    assert.equal((await inheritedChat.json()).workspacePath, root, 'omitting workspace preserves the existing default');
+
     assert.equal((await request('workspace/edit', { ...edit, approved: false })).status, 400);
     assert.equal((await request('workspace/edit', { ...edit, path: '../package.json' })).status, 400);
     assert.equal((await request('workspace/edit', edit)).status, 200);

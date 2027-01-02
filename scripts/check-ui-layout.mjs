@@ -31,7 +31,7 @@ try {
     await new Promise(resolve => setTimeout(resolve, 250));
   }
   assert.ok(healthy, 'Local test server did not start');
-  const response = await fetch(`${base}/api/settings`, { method: 'PATCH', headers, body: JSON.stringify({ setupDone: true, dailyChecks: false, blockOutside: true, reduceMotion: true, theme: 'dark' }) });
+  const response = await fetch(`${base}/api/settings`, { method: 'PATCH', headers, body: JSON.stringify({ setupDone: true, dailyChecks: false, morningSummary: true, blockOutside: true, reduceMotion: true, theme: 'dark' }) });
   assert.ok(response.ok, 'Could not prepare isolated profile');
   console.log('Isolated fixture ready');
   browser = await chromium.launch({ headless: true, ...(process.env.U1_BROWSER_EXECUTABLE ? { executablePath: process.env.U1_BROWSER_EXECUTABLE, args: ['--no-sandbox', '--disable-dev-shm-usage', '--no-zygote', '--in-process-gpu', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] } : {}) });
@@ -60,7 +60,7 @@ try {
     await page.getByRole('button', { name: label, exact: true }).first().click();
     const panel = page.locator(`.page[data-page="${tab}"]`);
     await panel.waitFor({ state: 'visible' });
-    const title = await panel.locator('header').boundingBox();
+    const title = await panel.locator(':scope > header').boundingBox();
     assert.ok(title.y >= 44, `${label}: heading under native window controls`);
     await panel.getByRole('button', {name: /^Close /}).click();
     await panel.waitFor({ state: 'hidden' });
@@ -78,6 +78,15 @@ try {
   await composer.press('Enter');
   await page.getByText(/Saved to Bots/).first().waitFor({state:'visible', timeout: 20000});
   console.log('Offline bot saved via chat');
+  const addToBriefing=page.getByRole('button',{name:'Add to briefing',exact:true});
+  await addToBriefing.first().waitFor({state:'visible'});
+  const beforePrefs=await (await fetch(`${base}/api/state`,{headers})).json();
+  assert.equal(beforePrefs.settings.briefingSubscriptions?.botIds?.length??0,0,'New bot is not subscribed automatically');
+  await addToBriefing.first().click();
+  await page.getByText('Added to daily briefing.',{exact:true}).first().waitFor({state:'visible'});
+  const afterPrefs=await (await fetch(`${base}/api/state`,{headers})).json();
+  assert.equal(afterPrefs.settings.briefingSubscriptions.botIds.length,1,'Briefing consent is persisted');
+  console.log('New bot briefing offer requires consent and persists it');
   await composer.fill('Remind me to check the test in 20 minutes');
   await composer.press('Enter');
   await page.getByText(/Reminder scheduled for/).first().waitFor({state:'visible', timeout:10000});
@@ -85,6 +94,27 @@ try {
   await page.setViewportSize({ width: 660, height: 720 });
   await page.getByRole('button', { name: 'Open sidebar', exact: true }).first().click();
   await assertBrand('Mac narrow');
+  const drawer = page.getByRole('dialog', { name: 'Sidebar' });
+  await drawer.waitFor({ state: 'visible' });
+  assert.equal(await drawer.getAttribute('aria-modal'), 'true', 'Narrow sidebar is a modal drawer');
+  assert.ok(await page.evaluate(() => !document.querySelector('.ov-notices') || getComputedStyle(document.querySelector('.ov-notices')).visibility === 'hidden'), 'Transient notices must not overlay the modal drawer');
+  assert.ok(await page.locator('.studio > main').evaluate(el => el.inert), 'Obscured workspace is inert');
+  assert.ok(await drawer.evaluate(el => el.contains(document.activeElement)), 'Drawer takes keyboard focus');
+  // Long keyboard traversal must wrap, rather than entering the obscured workspace.
+  for (const key of ['Tab', 'Shift+Tab']) {
+    for (let step = 0; step < 16; step++) {
+      await page.keyboard.press(key);
+      assert.ok(await drawer.evaluate(el => el.contains(document.activeElement)), `Focus escaped drawer on ${key}`);
+    }
+  }
+  await page.keyboard.press('Escape');
+  await drawer.waitFor({ state: 'hidden' });
+  const opener = page.getByRole('button', { name: 'Open sidebar', exact: true }).first();
+  await opener.waitFor({ state: 'visible' });
+  await page.waitForFunction(() => document.activeElement?.getAttribute('aria-label') === 'Open sidebar');
+  assert.equal(await page.locator('.studio > main').evaluate(el => el.inert), false, 'Workspace is interactive again');
+  await opener.click();
+  await assertBrand('Mac narrow reopened');
   await page.getByRole('button', { name: 'Collapse sidebar', exact: true }).click();
   await page.locator('.rail.sb').waitFor({ state: 'hidden' });
   // A fast browser can detach the motion rail before React has committed the
@@ -116,6 +146,8 @@ try {
   assert.ok(light.ok);
   await page.reload();
   await page.locator('html[data-theme="light"]').waitFor({state:'attached'});
+  // Theme can be restored from local storage before app hydration; wait for the actual composer.
+  await page.getByRole('textbox',{name:'Message U1 AI'}).waitFor({state:'visible'});
   await page.getByRole('button',{name:'Open sidebar', exact:true}).first().click();
   await assertBrand('Mac light, narrow');
   // Web/phone users shouldn't lose 44px to native-only space.
@@ -126,6 +158,22 @@ try {
   await webBrand.waitFor({ state:'visible' });
   const w = await webBrand.boundingBox();
   assert.ok(w && w.y < 44, 'Browser unexpectedly reserves native titlebar space');
+  const webComposer=web.getByRole('textbox',{name:'Message U1 AI'});
+  await webComposer.fill('Create a trading bot that researches Lucid funded evaluation rules');
+  await webComposer.press('Enter');
+  await web.getByText(/Saved to Bots/).first().waitFor({state:'visible',timeout:20000});
+  await web.getByRole('button',{name:'Plugins',exact:true}).first().click();
+  await web.getByRole('tab',{name:/Bots/}).click();
+  const risk=web.getByRole('button',{name:'Lucid risk review',exact:true});
+  await risk.waitFor({state:'visible'});
+  assert.ok(await web.locator('.cat-bot-mark svg').count()>0, 'Locally generated bot profile artwork renders');
+  assert.equal(await web.locator('.lucid-review').count(),0,'Lucid controls should not appear outside the selected trading bot');
+  await risk.click();
+  const review=web.locator('.lucid-review');
+  await review.locator('summary').click();
+  await review.getByRole('button',{name:'Review risk (no order)'}).click();
+  await review.getByText('Hold — check account',{exact:true}).waitFor({state:'visible'});
+  console.log('Trading bot Lucid review stays scoped and holds on missing account data');
   assert.deepEqual(errors, [], 'Unexpected runtime JavaScript errors');
   console.log('PASS: rendered Mac expanded, compact, narrow, light, browser, Companion, Models, Plugins, Inbox, offline bot and reminder chat');
 } finally {

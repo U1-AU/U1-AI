@@ -79,7 +79,7 @@ const SENSITIVE_DIR_NAMES = new Set(['.ssh', '.gnupg', '.aws', '.kube', '.docker
 export function isSensitiveFile(filePath: string): boolean {
   const base = path.basename(filePath);
   if (SENSITIVE_FILE_PATTERNS.some((re) => re.test(base))) return true;
-  return filePath.split(/[\\/]/).slice(0, -1).some((part) => SENSITIVE_DIR_NAMES.has(part.toLowerCase()));
+  return filePath.split(/[\\/]/).some((part) => SENSITIVE_DIR_NAMES.has(part.toLowerCase()));
 }
 
 export function isInside(parentDir: string, candidate: string): boolean {
@@ -198,40 +198,54 @@ export function resolveSafePath(
     throw new Error(`Path escapes attached workspace: ${relPath}`);
   }
 
+  const assertAllowedRelative = (relative: string) => {
+    const parts = relative.toLowerCase().split(/[\\/]/);
+    if (!opts.allowSensitive && relative && (isSensitiveFile(relative) || parts.some((part) => SENSITIVE_DIR_NAMES.has(part)))) {
+      throw new Error(`Access blocked for sensitive file: ${relative}`);
+    }
+    if (parts.includes('.git')) throw new Error('Access blocked inside .git directory.');
+  };
   const normalizedRel = path.relative(realRoot, target);
-  if (!opts.allowSensitive && normalizedRel && isSensitiveFile(normalizedRel)) {
-    throw new Error(`Access blocked for sensitive file: ${normalizedRel}`);
-  }
-  if (normalizedRel.toLowerCase().split(path.sep).includes('.git')) {
-    throw new Error('Access blocked inside .git directory.');
-  }
+  assertAllowedRelative(normalizedRel);
 
-  if (fs.existsSync(target)) {
-    const realTarget = fs.realpathSync(target);
-    if (!isInside(realRoot, realTarget)) {
-      throw new Error(`Symlink target escapes workspace: ${relPath}`);
-    }
-    return { absPath: realTarget, relPath: path.relative(realRoot, realTarget) };
-  }
-
-  if (!opts.allowMissing) {
-    throw new Error(`File or directory not found: ${normalizedRel || relPath}`);
-  }
-
-  // Verify nearest existing ancestor does not symlink outside workspace
-  let cursor = path.dirname(target);
-  while (!fs.existsSync(cursor)) {
-    const next = path.dirname(cursor);
-    if (next === cursor) break;
-    cursor = next;
-  }
-  if (fs.existsSync(cursor)) {
-    const realAncestor = fs.realpathSync(cursor);
-    if (!isInside(realRoot, realAncestor)) {
-      throw new Error(`Parent symlink escapes workspace: ${relPath}`);
+  // Resolve the target, or its deepest existing ancestor for a new file. Use
+  // lstat rather than existsSync so a dangling symlink is not treated as an
+  // ordinary missing file (a subsequent write would follow that link).
+  let cursor = target;
+  for (;;) {
+    try {
+      fs.lstatSync(cursor);
+      break;
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+      if (!opts.allowMissing) throw new Error(`File or directory not found: ${normalizedRel || relPath}`);
+      const parent = path.dirname(cursor);
+      if (parent === cursor) throw error;
+      cursor = parent;
     }
   }
-  return { absPath: target, relPath: normalizedRel };
+
+  let realAncestor: string;
+  try {
+    realAncestor = fs.realpathSync(cursor);
+  } catch {
+    throw new Error(`Unresolvable symlink or path: ${relPath}`);
+  }
+  if (!isInside(realRoot, realAncestor)) throw new Error(`Symlink target escapes workspace: ${relPath}`);
+  const resolved = path.join(realAncestor, path.relative(cursor, target));
+  if (!isInside(realRoot, resolved)) throw new Error(`Resolved path escapes workspace: ${relPath}`);
+
+  // The lexical name and the canonical destination must pass the same checks.
+  // An alias like README.md -> .env or docs -> .git cannot grant access.
+  const canonicalRel = path.relative(realRoot, resolved);
+  assertAllowedRelative(canonicalRel);
+  // A regular file with multiple hard links can alias bytes outside this tree
+  // (or a sensitive sibling) without changing its canonical pathname.
+  if (cursor === target) {
+    const stats = fs.statSync(resolved);
+    if (stats.isFile() && stats.nlink > 1) throw new Error('Access blocked for multiply linked file.');
+  }
+  return { absPath: resolved, relPath: canonicalRel };
 }
 
 export function listWorkspaceTree(
@@ -267,7 +281,7 @@ export function listWorkspaceTree(
       if (ent.isSymbolicLink()) continue;
       const abs = path.join(dir, ent.name);
       const rel = path.relative(realRoot, abs);
-      if (ent.isFile() && isSensitiveFile(ent.name)) continue;
+      if (isSensitiveFile(rel)) continue;
       count += 1;
       if (ent.isDirectory()) {
         nodes.push({
@@ -418,6 +432,7 @@ export function searchWorkspaceFiles(workspaceRoot: string, query: string, maxMa
     for (const entry of entries) {
       if (IGNORED_DIRS.has(entry.name) || entry.isSymbolicLink()) continue;
       const abs = path.join(queue[next], entry.name);
+      if (isSensitiveFile(path.relative(realRoot, abs))) continue;
       if (entry.isDirectory()) {
         queue.push(abs);
         continue;
@@ -428,7 +443,9 @@ export function searchWorkspaceFiles(workspaceRoot: string, query: string, maxMa
       if (cut) break;
       let text: string;
       try {
-        if (fs.statSync(abs).size > SEARCH_BYTES) {
+        const stats = fs.statSync(abs);
+        if (stats.nlink > 1) continue;
+        if (stats.size > SEARCH_BYTES) {
           large += 1;
           continue;
         }

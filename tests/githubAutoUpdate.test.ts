@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import express from 'express';
 import type { UpkeepReport } from '../shared/types.js';
 import { createAutoUpdateRoutes, GithubAutoUpdater } from '../server/githubAutoUpdate.js';
+import * as update from '../server/githubAutoUpdate.js';
 
 function emptyReport(overrides: Partial<UpkeepReport> = {}): UpkeepReport {
   return {
@@ -128,4 +129,15 @@ test('createAutoUpdateRoutes serves status JSON, check-now trigger, and live SSE
   assert.equal(updated.lastTrigger, 'online_reconnect');
 
   controller.abort();
+});
+
+
+test('packaged desktop checks releases only for its installed profile, not a smoke/test profile', () => {
+  const gate = (update as typeof update & { shouldStartGithubMonitor?: (env: NodeJS.ProcessEnv) => boolean }).shouldStartGithubMonitor;
+  assert.equal(typeof gate, 'function');
+  assert.equal(gate!({}), true, 'source/default profile');
+  assert.equal(gate!({ AETHER_DATA_DIR: '/fixture' }), false, 'arbitrary override');
+  assert.equal(gate!({ AETHER_DATA_DIR: '/fixture', U1_NATIVE_PROFILE: 'isolated' }), false, 'explicit Mac fixture');
+  assert.equal(gate!({ AETHER_DATA_DIR: '/installed', U1_NATIVE_PROFILE: 'installed' }), true, 'packaged Mac app');
+  assert.equal(gate!({ NODE_ENV: 'test', AETHER_DATA_DIR: '/installed', U1_NATIVE_PROFILE: 'installed' }), false, 'test override');
 });

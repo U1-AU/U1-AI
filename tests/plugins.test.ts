@@ -219,6 +219,15 @@ test('The app installs a plugin, uses it, and works toward a goal', { timeout: 6
   assert.equal(added.plugin.hooksOn, false);
   assert.deepEqual(added.extras.skills.map((skill: any) => skill.name).sort(), ['demo:ship', 'demo:tidy']);
   assert.ok(added.extras.bots.some((bot: any) => bot.plugin && bot.name === 'Checker'));
+  const pluginBot = added.extras.bots.find((bot: any) => bot.plugin && bot.name === 'Checker');
+  const pluginChat = await api('conversations', 'POST', { botId: pluginBot.id, title: 'Checker chat', workspacePath: null });
+  assert.ok(pluginChat.status >= 200 && pluginChat.status < 300, 'installed plugin agent must open a real chat');
+  assert.equal(pluginChat.data.botId, pluginBot.id);
+  assert.equal((await api('conversations', 'POST', { botId: 'plugin/not-installed:checker' })).status, 404);
+  await api(`plugins/${id}`, 'PATCH', { enabled: false });
+  assert.equal((await api('conversations', 'POST', { botId: pluginBot.id })).status, 404, 'disabled plugin cannot start a bot chat');
+  await api(`plugins/${id}`, 'PATCH', { enabled: true });
+
   assert.ok(fs.existsSync(path.join(`${root}-plugins`, id, 'notes.md')));
   const skill = added.extras.skills.find((item: any) => item.name === 'demo:tidy');
   assert.notEqual((await api(`extensions/skills/${encodeURIComponent(skill.id)}`, 'DELETE')).status, 200, 'A part of a plugin can’t be deleted alone');

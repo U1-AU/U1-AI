@@ -1,3 +1,4 @@
+import { BRIEFING_CATEGORIES, BRIEFING_LABELS, defaultBriefingSubscriptions, updateBriefingItem } from '../../shared/briefingPreferences';
 import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Bell, BookOpen, CalendarClock, Check, CircleAlert, ClipboardList, Inbox, MessageCircle, Plus, ShieldCheck } from 'lucide-react';
@@ -27,10 +28,13 @@ export function CompanionPanel({settings,library,inbox,tasks,onRefreshTasks,onOp
  const [repeat,setRepeat]=useState<LocalTask['repeat']>('once'); const [memory,setMemory]=useState(''); const [action,setAction]=useState(''); const [question,setQuestion]=useState('');
  const [actions,setActions]=useState<ActionItem[]|null>(null); const [error,setError]=useState(''); const [busy,setBusy]=useState(false);
  const [notifying,setNotifying]=useState(notificationsOn);
+ const [githubConnected,setGithubConnected]=useState<boolean>();const [githubToken,setGithubToken]=useState('');
+ useEffect(()=>{let live=true;request<{configured:boolean}>('/api/briefing/github-credential').then(result=>{if(live)setGithubConnected(result.configured)},()=>{if(live)setGithubConnected(undefined)});return()=>{live=false}},[]);
  const refresh = async()=>{ const result=await request<{items:ActionItem[]}>(`${endpoint}?scope=global&kind=action&status=open`); setActions(result.items); setError(''); };
  useEffect(()=>{ let live=true; request<{items:ActionItem[]}>(`${endpoint}?scope=global&kind=action&status=open`).then(res=>{if(live)setActions(res.items)},()=>{if(live)setError('Could not read your action list. Try again.')}); return()=>{live=false} },[]);
  const run=async(fn:()=>Promise<void>)=>{setBusy(true);try{await fn()}catch(err){onToast(err instanceof Error?err.message:'Could not save', 'error')}finally{setBusy(false)}};
  const upcoming=tasks.filter(t=>t.kind==='reminder'&&t.enabled).sort((a,b)=>a.nextRun-b.nextRun);
+ const subscriptions=settings.briefingSubscriptions??defaultBriefingSubscriptions();
  const next=upcoming[0]; const data=inbox.inbox; const hour=new Date().getHours();
  return <div className="companion custom-scroll">
   <motion.section className="companion-hero ui-panel" initial={{opacity:0,y:10}} animate={{opacity:1,y:0}}>
@@ -65,9 +69,18 @@ export function CompanionPanel({settings,library,inbox,tasks,onRefreshTasks,onOp
    </Panel>
    <Panel title="Notifications & activity" icon={Bell} action={<Badge tone={notifying?'aqua':'neutral'}>{notifying?'Enabled':'Off or unavailable'}</Badge>}>
     <Toggle label="Desktop notifications" checked={notifying} onChange={on=>void run(async()=>{const granted=await setNotifications(on);setNotifying(granted);if(on&&!granted)onToast('Notification permission is not granted. Check system settings.','info')})} hint="System permission and quiet-hour settings apply. Reminder previews hide their text."/>
-    <Toggle label="Morning summary" checked={Boolean(settings.morningSummary)} onChange={on=>void run(()=>onSettings({morningSummary:on}))} hint="A local summary of completed work and waiting approvals when U1 opens."/>
+    <Toggle label="Daily briefing" checked={Boolean(settings.morningSummary)} onChange={on=>void run(()=>onSettings({morningSummary:on}))} hint="At 11 am Australia/Melbourne. U1 must be running; if closed, the same-day briefing is generated on reopening. No internet or model needed."/>
+    {settings.morningSummary&&<div className="companion-note"><b>Briefing subscriptions</b>
+      {BRIEFING_CATEGORIES.map(category=><Toggle key={category} label={BRIEFING_LABELS[category]} checked={subscriptions.categories.includes(category)} onChange={on=>void run(()=>onSettings({briefingSubscriptions:{...subscriptions,categories:on?[...new Set([...subscriptions.categories,category])]:subscriptions.categories.filter(c=>c!==category)}}))}/>)}
+      <div className="companion-note"><Badge tone={githubConnected?'aqua':'neutral'}>{githubConnected?'Credential configured':githubConnected===false?'GitHub not connected':'Connection status unavailable'}</Badge><p>Use a dedicated fine-grained read-only repository metadata token. The token stays in U1's private credential store and is never sent to the AI chat. Repository reporting runs only when GitHub is selected above and outside access is allowed.</p>
+      <form className="companion-input" onSubmit={e=>{e.preventDefault();void run(async()=>{const result=await request<{configured:boolean}>('/api/briefing/github-credential','PUT',{token:githubToken.trim()});setGithubConnected(result.configured);setGithubToken('');onToast('GitHub credential saved locally.','success')})}}><input aria-label="Read-only GitHub briefing token" type="password" autoComplete="new-password" maxLength={512} placeholder="Read-only token" value={githubToken} onChange={e=>setGithubToken(e.target.value)}/><button className="btn" disabled={busy||!githubToken.trim()}>Save connection</button></form>
+      {githubConnected&&<button type="button" className="btn" disabled={busy} onClick={()=>void run(async()=>{const result=await request<{configured:boolean}>('/api/briefing/github-credential','DELETE');setGithubConnected(result.configured);setGithubToken('')})}>Disconnect GitHub briefing</button>}
+      <p>No repository access is tested until the selected briefing runs. Configure repository permissions in GitHub.</p></div>
+      {(settings.projects??[]).map(p=><Toggle key={p.id} label={`Project: ${p.name}`} checked={subscriptions.projectIds.includes(p.id)} onChange={on=>void run(()=>onSettings({briefingSubscriptions:updateBriefingItem(subscriptions,'projectIds',p.id,on)}))}/>)}
+      {(library.extras?.bots??[]).map(b=><Toggle key={b.id} label={`Bot: ${b.name}`} checked={subscriptions.botIds.includes(b.id)} onChange={on=>void run(()=>onSettings({briefingSubscriptions:updateBriefingItem(subscriptions,'botIds',b.id,on)}))}/>)}
+    </div>}
     <button className="btn" onClick={onOpenInbox}><Inbox/> Open inbox {inbox.count>0&&<Badge tone="ember">{inbox.count}</Badge>}</button>
-    <p className="companion-note"><ShieldCheck/> No background web searches or purchases are started by this page. Schedule longer tasks explicitly.</p>
+    <p className="companion-note"><ShieldCheck/> Only your explicitly enabled briefing sources can run in the background. No purchases are started by this page. Schedule longer tasks explicitly.</p>
    </Panel>
   </div>
  </div>;

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { AlertCircle, Bell, BellOff, CheckCircle2, Clock, Hand, Info } from 'lucide-react';
 import { age } from '../lib/chatGroups';
@@ -23,9 +23,17 @@ export function Alerts({ items, onSeen, onClear }: { items: AlertItem[]; onSeen:
   const [open, setOpen] = useState(false);
   const fresh = items.filter((item) => !item.seen).length;
   const close = () => setOpen(false);
+  const trigger = useRef<HTMLButtonElement>(null);
   return (
-    <div className="alerts" onKeyDown={(event) => event.key === 'Escape' && close()}>
+    <div className="alerts" onKeyDown={(event) => {
+      if (event.key !== 'Escape' || !open) return;
+      event.preventDefault();
+      event.stopPropagation();
+      close();
+      trigger.current?.focus({ preventScroll: true });
+    }}>
       <button
+        ref={trigger}
         type="button"
         aria-expanded={open}
         aria-label={fresh ? `Alerts, ${fresh} new` : 'Alerts'}

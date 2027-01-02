@@ -1,3 +1,4 @@
+import { guardedOutboundFetch } from './outboundFetch.js';
 import crypto from 'node:crypto';
 import path from 'node:path';
 import {
@@ -55,12 +56,15 @@ export const loginFetch =
   (server: string): typeof fetch =>
   async (input, init) => {
     const url = checked(input instanceof Request ? input.url : input, server);
-    const response = await globalThis.fetch(input, { ...init, redirect: 'manual' });
+    const local = isThisComputer(url.hostname) && isThisComputer(new URL(server).hostname);
+    const response = await guardedOutboundFetch(input, { ...init, redirect: 'manual' }, local);
     // Sign-in details can move. A key or code must not follow to another place.
     const next = response.status >= 300 && response.status < 400 && response.headers.get('location');
     if (!next) return response;
+    void response.body?.cancel().catch(() => {});
     if ((init?.method ?? 'GET') !== 'GET') throw new Error('The sign-in service sent U1 to another address, so U1 stopped.');
-    return globalThis.fetch(checked(new URL(next, url), server), { headers: { Accept: 'application/json' }, signal: init?.signal, redirect: 'error' });
+    const target=checked(new URL(next, url), server);
+    return guardedOutboundFetch(target, { headers: { Accept: 'application/json' }, signal: init?.signal, redirect: 'error' }, isThisComputer(target.hostname)&&isThisComputer(new URL(server).hostname));
   };
 
 interface Attempt {

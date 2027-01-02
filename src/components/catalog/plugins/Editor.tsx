@@ -1,6 +1,8 @@
 import { useState, type FormEvent } from 'react';
 import { ArrowLeft, ExternalLink } from 'lucide-react';
 import { displayModelName } from '../../../../shared/models';
+import type { BotDomain } from '../../../../shared/botDomains';
+import { BOT_JOB_TITLES, botProfileCategory } from '../../../../shared/botIdentity';
 import { Panel } from '../../../ui';
 
 export interface Draft {
@@ -10,6 +12,9 @@ export interface Draft {
   instructions: string;
   model?: string;
   hue?: number;
+  category?: BotDomain;
+  jobTitle?: string;
+  artworkSeed?: string;
   /** Something to know about a downloaded skill, and where it came from */
   note?: string;
   link?: string;
@@ -60,6 +65,10 @@ export function Editor({
             Name
             <input className="cat-field" autoFocus required maxLength={60} value={value.name} onChange={(event) => setValue({ ...value, name: event.target.value })} />
           </label>
+          {models && <label>
+            Job title
+            <input className="cat-field" required maxLength={80} value={value.jobTitle ?? BOT_JOB_TITLES[botProfileCategory(value)]} onChange={event=>setValue({...value,jobTitle:event.target.value})} />
+          </label>}
           <label>
             What it does
             <input className="cat-field" maxLength={200} value={value.description} onChange={(event) => setValue({ ...value, description: event.target.value })} />
