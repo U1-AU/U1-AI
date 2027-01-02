@@ -30,8 +30,8 @@ export function PermissionsPart(props: Props) {
       <Card title="Screen and apps" icon={MonitorUp}>
         <Switch label="Screen capture in chat" hint="Adds screen capture to the + menu in chats. You choose a screen or window each time." {...on('screenLook')} />
         <HandsSettings settings={settings} onUpdate={onUpdate} />
-        {(settings.screenLook || settings.macUse !== 'off') && (
-          <Switch label="Cloud models may see my screen" hint="When off, pictures of your screen only go to models on this Mac. What an answer says about them stays in the chat." {...on('screenToCloud')} />
+        {(settings.screenLook || settings.macUse !== 'off' || settings.browserUse !== 'off') && (
+          <Switch label="Cloud models may see browser and screen images" hint="Off prevents browser and desktop screenshots from going to cloud models. Cloud computer control is unavailable without this separate consent." {...on('screenToCloud')} />
         )}
       </Card>
     </>

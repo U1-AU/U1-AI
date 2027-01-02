@@ -43,5 +43,5 @@ export const searchApi = {
 export const handsApi = {
   status: () => request<HandsStatus>('/api/hands'),
   /** Opens the settings page of macOS, or the browser that U1 uses. "forget" signs that browser out of everything. */
-  open: (what: 'accessibility' | 'screen' | 'browser' | 'forget') => request<HandsStatus>(`/api/hands/${what}`, 'POST', {}),
+  open: (what: 'accessibility' | 'screen' | 'browser' | 'forget' | 'stop') => request<HandsStatus>(`/api/hands/${what}`, 'POST', {}),
 };
