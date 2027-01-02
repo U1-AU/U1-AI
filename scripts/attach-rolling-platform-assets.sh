@@ -54,16 +54,11 @@ gh run download "$win_run" --repo "$repo" --name U1-AI-windows-x64-ci --dir "$tm
 gh run download "$android_run" --repo "$repo" --name U1-AI-Android-companion-ci --dir "$tmp/android"
 find "$tmp/windows" "$tmp/android" -maxdepth 2 -type f -printf '%P\n'
 verify_file() {
-  local file="$1" manifest="$2" expected actual
+  local file="$1" manifest="$2"
   echo "Verifying checksum for $(basename "$file")."
-  [[ -f "$file" && ! -L "$file" && -f "$manifest" && ! -L "$manifest" ]] || { echo "Expected flat artifact files unavailable" >&2; exit 1; }
-  expected="$(awk 'NR==1 {print tolower($1)}' "$manifest" | sed 's/^\xef\xbb\xbf//')"
-  [[ "$expected" =~ ^[0-9a-f]{64}$ ]] || exit 1
-  actual="$(sha256sum "$file" | awk '{print $1}')"
-  [[ "$expected" == "$actual" ]] || exit 1
-  # Normalize checksum file to a safe portable basename.
-  printf '%s  %s\n' "$actual" "$(basename "$file")" > "$manifest"
+  python3 scripts/verify-release-checksum.py "$file" "$manifest"
 }
+
 win="$tmp/windows/U1-AI-windows-x64.zip"
 apk="$tmp/android/U1-AI-Android-companion-debug.apk"
 verify_file "$win" "$win.sha256"
