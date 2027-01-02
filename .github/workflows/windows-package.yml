@@ -1,0 +1,50 @@
+name: Windows native package and smoke
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['electron/**','server/**','src/**','shared/**','scripts/*windows*','tests/windows-platform.test.ts','package*.json','.github/workflows/windows-package.yml']
+  pull_request:
+    branches: [main]
+    paths: ['electron/**','server/**','src/**','shared/**','scripts/*windows*','tests/windows-platform.test.ts','package*.json','.github/workflows/windows-package.yml']
+permissions:
+  contents: read
+concurrency:
+  group: windows-native-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  windows-x64:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run build
+      - name: Verify Windows platform isolation and profile paths
+        run: node --test --import tsx --import ./tests/key.ts tests/windows-platform.test.ts
+      - run: npm audit --audit-level=high
+      - name: Assemble portable app
+        shell: pwsh
+        run: ./scripts/prepare-windows-app.ps1 -Output (Join-Path $env:RUNNER_TEMP 'u1-win')
+      - name: Smoke test packaged native window
+        shell: pwsh
+        run: ./scripts/smoke-windows-app.ps1 -App (Join-Path $env:RUNNER_TEMP 'u1-win/U1 AI/U1 AI.exe')
+      # CI artifact only. No release, Store publishing or signing claims.
+      - uses: actions/upload-artifact@v7
+        with:
+          name: U1-AI-windows-x64-ci
+          path: |
+            ${{ runner.temp }}/u1-win/U1-AI-windows-x64.zip
+            ${{ runner.temp }}/u1-win/U1-AI-windows-x64.zip.sha256
+          if-no-files-found: error
+          retention-days: 7

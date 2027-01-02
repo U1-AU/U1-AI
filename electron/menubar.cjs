@@ -83,7 +83,7 @@ module.exports = function createMenubar({ appUrl, key, openMain, backendReady, d
         } catch {
           overview = null;
         }
-        if (tray && !tray.isDestroyed() && process.platform === 'darwin') tray.setTitle(title());
+        if (tray && !tray.isDestroyed()) {if(process.platform==='darwin')tray.setTitle(title());else tray.setContextMenu(menu());}
       });
     });
     request.on('error', () => {
@@ -94,8 +94,8 @@ module.exports = function createMenubar({ appUrl, key, openMain, backendReady, d
 
   function start() {
     if (tray) return;
-    const icon = nativeImage.createFromPath(path.join(__dirname, 'menubarTemplate.png'));
-    icon.setTemplateImage(true);
+    const icon = nativeImage.createFromPath(path.join(__dirname, process.platform==='win32'?'u1-window.png':'menubarTemplate.png'));
+    if(process.platform==='darwin')icon.setTemplateImage(true);
     tray = new Tray(icon);
     tray.setToolTip('U1 AI');
     // The menu is built when it opens, so new progress never closes a menu that is open.

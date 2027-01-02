@@ -4,7 +4,7 @@ import path from 'node:path';
 import { runsOnline } from '../shared/models.js';
 import type { AppSettings, OutsideConnection } from '../shared/types.js';
 import { sendPatiently, type PatientInit } from './patient.js';
-import { sandboxAvailable } from './sandbox.js';
+import { assertCommandPlatform, sandboxAvailable } from './sandbox.js';
 import { DATA_DIR, store } from './store.js';
 
 const FILE = path.join(DATA_DIR, 'connections.jsonl');
@@ -171,6 +171,7 @@ export function commandAccess(
   settings: Pick<AppSettings, 'commandSandbox' | 'blockOutside'>,
   request: { command: string; network: boolean; by: string; always?: boolean; signal?: AbortSignal },
 ): { sandbox?: CommandSandbox; signal?: AbortSignal } {
+  assertCommandPlatform();
   const blocked = settings.blockOutside;
   const available = sandboxAvailable();
   if (blocked && !available) {

@@ -12,6 +12,7 @@ const createDictation = require('./dictation.cjs');
 const { createPermissionPolicy } = require('./permissions.cjs');
 const { createStartupGate } = require('./startup.cjs');
 const mark = require('./brand.cjs');
+const {profilePaths,backendPath}=require('./platform.cjs');
 
 const PORT = Number(process.env.PORT || 4321);
 const APP_URL = `http://127.0.0.1:${PORT}`;
@@ -22,11 +23,11 @@ function isLocalPage(url) {
   } catch { return false; }
 }
 const OLLAMA_URL = 'http://127.0.0.1:11434/api/version';
-const SUPPORT_DIR = path.join(os.homedir(), 'Library', 'Application Support', 'Aether');
 // Another folder keeps a test copy away from the person's own chats and keys.
 const OTHER_DATA = process.env.AETHER_DATA_DIR && path.resolve(process.env.AETHER_DATA_DIR);
-const DATA_DIR = OTHER_DATA || path.join(SUPPORT_DIR, 'data');
-const LOG_FILE = OTHER_DATA ? path.join(OTHER_DATA, 'app.log') : path.join(os.homedir(), 'Library', 'Logs', 'Aether.log');
+const {data:DATA_DIR,log:LOG_FILE}=profilePaths({appData:app.getPath('appData'),other:OTHER_DATA});
+if(process.platform==='win32'){app.setName('U1 AI');app.setAppUserModelId('au.u1-ai.desktop');}
+
 
 const door = createDoor({ appUrl: APP_URL, keyFile: path.join(DATA_DIR, 'door.key') });
 
@@ -79,7 +80,7 @@ async function waitForUrl(url, maxAttempts = 40, intervalMs = 350) {
 
 async function ensureOllamaRunning() {
   if (await checkUrl(OLLAMA_URL) || quitting) return;
-  if (fs.existsSync('/Applications/Ollama.app')) {
+  if (process.platform==='darwin' && fs.existsSync('/Applications/Ollama.app')) {
     log('Starting Ollama.app silently...');
     spawn('/usr/bin/open', ['-g', '-a', '/Applications/Ollama.app'], {
       detached: true,
@@ -113,9 +114,10 @@ async function startBackend() {
       env: {
         ...process.env, ELECTRON_RUN_AS_NODE: '1', PORT: String(PORT), AETHER_DATA_DIR: DATA_DIR,
         U1_NATIVE_PROFILE: OTHER_DATA ? 'isolated' : 'installed',
-        PATH: `${toolPath}${os.homedir()}/.local/bin:/usr/local/bin:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin`,
+        PATH: backendPath({inherited:process.env.PATH??process.env.Path,toolPath}),
       },
       stdio: ['ignore', outFd, outFd, 'ipc'],
+      windowsHide:true,
     });
   } finally {
     fs.closeSync(outFd);
@@ -351,6 +353,7 @@ function createWindow() {
     ...(process.platform === 'darwin' && { titleBarStyle: 'hiddenInset', trafficLightPosition: { x: 18, y: 19 } }),
     backgroundColor: '#181818',
     title: 'U1 AI',
+    ...(process.platform==='win32' && fs.existsSync(path.join(__dirname,'u1-window.png')) && {icon:path.join(__dirname,'u1-window.png')}),
     webPreferences: {
       contextIsolation: true,
       nodeIntegration: false,

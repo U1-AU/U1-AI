@@ -7,6 +7,7 @@ import { parse as parseToml } from 'smol-toml';
 import type { ConnectorTool, FoundConnector, McpServerConfig } from '../shared/types.js';
 import { isSignedIn, loginFetch, loginProvider, signOut } from './connector-login.js';
 import { recordConnection } from './connections.js';
+import { assertCommandPlatform } from './sandbox.js';
 import type { ProviderToolSpec } from './providers.js';
 import { assertSafeMcpUrl, isSafeMcpUrl } from './security.js';
 import { guardedOutboundFetch } from './outboundFetch.js';
@@ -136,6 +137,8 @@ async function open(server: McpServerConfig, keys: Keys, connection: Connection)
     return client;
   }
   if (!server.command) throw new Error('This connector has no command or address.');
+  // Remote HTTP connectors remain available; local executable MCP requires safe process isolation.
+  assertCommandPlatform();
   recordConnection({ host: 'Connector', purpose: `${server.name}: ${server.command} ${(server.args ?? []).join(' ')}`.slice(0, 200), result: 'possible' });
   // Nearly every program still answers the older handshake. A newer one gets a second try.
   let failure: unknown;
