@@ -1,0 +1,44 @@
+name: iOS native companion simulator
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['mobile/ios/**','server/phone.ts','shared/phone.ts','src/components/PhoneSettings.tsx','.github/workflows/ios-native.yml']
+  pull_request:
+    branches: [main]
+    paths: ['mobile/ios/**','server/phone.ts','shared/phone.ts','src/components/PhoneSettings.tsx','.github/workflows/ios-native.yml']
+permissions:
+  contents: read
+concurrency:
+  group: ios-native-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  ios-simulator:
+    runs-on: macos-15-intel
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: xcodebuild -version
+      - run: bash mobile/ios/tests/check.sh
+      - name: Build native simulator app (not a signed device IPA)
+        run: |
+          set -euo pipefail
+          xcodebuild -project mobile/ios/U1AICompanion.xcodeproj -target U1AICompanion -configuration Debug -sdk iphonesimulator CODE_SIGNING_ALLOWED=NO CONFIGURATION_BUILD_DIR="$RUNNER_TEMP/u1-ios-build" build
+      - name: Validate simulator product
+        run: |
+          set -euo pipefail
+          app="$RUNNER_TEMP/u1-ios-build/U1AICompanion.app"
+          test -f "$app/U1AICompanion"
+          plutil -lint "$app/Info.plist"
+          xcrun vtool -show-build "$app/U1AICompanion" | grep -i IOSSIMULATOR
+          mkdir -p "$RUNNER_TEMP/u1-ios-preview"
+          ditto -c -k --keepParent "$app" "$RUNNER_TEMP/u1-ios-preview/U1-AI-iOS-simulator.zip"
+          (cd "$RUNNER_TEMP/u1-ios-preview" && shasum -a 256 U1-AI-iOS-simulator.zip > U1-AI-iOS-simulator.zip.sha256)
+      - uses: actions/upload-artifact@v7
+        with:
+          name: U1-AI-iOS-simulator-ci-not-IPA
+          path: ${{ runner.temp }}/u1-ios-preview/*
+          if-no-files-found: error
+          retention-days: 7

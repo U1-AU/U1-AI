@@ -23,5 +23,8 @@ cd mobile/android
 gradle --no-daemon lintDebug assembleDebug
 ```
 
-## iPhone
-The existing paired web companion works separately from native software; it is not an IPA. Native iOS needs a SwiftUI target with identical pinned-certificate/hostname and Keychain storage policy, a device-specific local-network permission, simulator testing and legitimate Apple signing for installation. A development signing account can be used through Xcode on the owner's Mac subject to Apple's account/device constraints; we do not bypass signing or claim an installable IPA. Until a simulator-built target and a physical device test exist, iOS native delivery is unfinished.
+## iPhone (native simulator target; verification pending)
+
+A separate native SwiftUI companion is now present in [mobile/ios](ios/README.md). It uses the same desktop HTTPS phone service, exact manually confirmed SHA-256 certificate fingerprint and SSL hostname validation, with device-only Keychain credential storage. It provides the basic chat list, read, send, refresh, stop and revoke workflow. It is not a standalone model runtime.
+
+The iOS workflow is intended to compile a simulator .app and run trust policy tests. A simulator app is not an IPA; it cannot be installed on a physical iPhone. Physical pairing tests and legitimate Apple development signing are required for device installation. No Apple Developer purchase or signing bypass is performed.
