@@ -27,6 +27,7 @@ import {
 } from '../sources.js';
 import { HUB_FILTERS } from '../../shared/modelTags.js';
 import { downloadManager } from '../downloads.js';
+import { modelStorageFreeBytes } from '../system.js';
 
 export const modelsRoutes = express.Router();
 const router = modelsRoutes;
@@ -97,7 +98,8 @@ router.get('/api/models/options', async (req, res) => {
 });
 
 router.get('/api/models/downloads', (_req, res) => {
-  res.json({ downloads: downloadManager.list() });
+  // Reuse existing download polling for fresh model-volume storage; null explicitly means unavailable.
+  res.json({ downloads: downloadManager.list(), modelStorageFreeBytes: modelStorageFreeBytes() ?? null });
 });
 
 router.post('/api/models/pull/start', (req, res) => {

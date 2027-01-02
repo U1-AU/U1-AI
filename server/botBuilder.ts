@@ -21,11 +21,13 @@ export async function buildCustomBotFromPrompt(opts: {
   blockOutside?: boolean;
   searchFn?: typeof searchWeb;
   preferredModel?: string;
+  /** Stable server-selected ID for an approved stored proposal. */
+  botId?: string;
 }): Promise<BuiltCustomBotResult> {
   const detected = detectBotCreationIntent(opts.prompt);
-  const goal = (detected.goal || opts.prompt).trim().slice(0, 2500); // Keep the safety and permission instructions inside the persisted cap.
+  const goal = (opts.botId ? opts.prompt : detected.goal || opts.prompt).trim().slice(0, 2500); // Keep the safety and permission instructions inside the persisted cap.
   const domain = botDomain(goal);
-  const id=crypto.randomUUID();
+  const id=opts.botId ?? crypto.randomUUID();
   const identity=createBotIdentity(domain,id);
   const {name}=identity;
   const profile = BOT_DOMAINS[domain];

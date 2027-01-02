@@ -40,6 +40,8 @@ export function useLibrary(
   const [downloads, setDownloads] = useState<DownloadJob[]>([]);
   const [buildInfo, setBuildInfo] = useState<BuildInfo | null>(null);
   const prevDownloadStatesRef = useRef<Record<string, DownloadJob['state']>>({});
+  const storagePollSequence=useRef(0);
+  const latestStoragePoll=useRef(0);
 
   const load = useCallback((data: InitialState) => {
     setHardware(data.hardware);
@@ -67,8 +69,16 @@ export function useLibrary(
   );
 
   const syncDownloads = useCallback(async () => {
+    const sequence=++storagePollSequence.current;
+    const updateStorage=(value:number|null|undefined)=>{
+      if(sequence<latestStoragePoll.current)return;
+      latestStoragePoll.current=sequence;
+      const free=typeof value==='number'&&Number.isFinite(value)&&value>=0?value:undefined;
+      setHardware(previous=>previous&&previous.modelStorageFreeBytes!==free?{...previous,modelStorageFreeBytes:free}:previous);
+    };
     try {
       const res = await api.getDownloads();
+      updateStorage(res.modelStorageFreeBytes);
       const list = res.downloads ?? [];
       setDownloads(list);
       const prevMap = prevDownloadStatesRef.current;
@@ -87,7 +97,8 @@ export function useLibrary(
         void refreshModels();
       }
     } catch {
-      // ignore transient poll
+      // An unavailable measurement must not look like known remaining capacity.
+      updateStorage(undefined);
     }
   }, [pushToast, refreshModels]);
 

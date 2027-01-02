@@ -1,3 +1,4 @@
+import { DeviceFitBadge } from './DeviceFitBadge';
 import { useState } from 'react';
 import type { DownloadJob, HuggingFaceFile } from '../../shared/types';
 import { fitsMemory } from '../../shared/models';
@@ -27,7 +28,8 @@ export function Files({
   nameOf?: (file: HuggingFaceFile) => string;
 }) {
   const [all, setAll] = useState(false);
-  const fits = (file: HuggingFaceFile) => fitsMemory(file.sizeBytes, memoryBytes);
+  const known = (file: HuggingFaceFile) => file.sizeBytes>0&&memoryBytes>0;
+  const fits = (file: HuggingFaceFile) => known(file)&&fitsMemory(file.sizeBytes, memoryBytes);
   // The largest file that leaves room for the chat gives the best answers. Nothing is gained above 8 bits.
   const best = files.findLast((file) => file.sizeBytes > 0 && fits(file) && !/F16|F32/.test(file.quant)) ?? files.findLast(fits);
   const order = [...files].sort((a, b) => Number(b === best) - Number(a === best) || Number(fits(b)) - Number(fits(a)) || b.sizeBytes - a.sizeBytes);
@@ -40,7 +42,7 @@ export function Files({
           const job = downloads.find((item) => item.state === 'downloading' && item.model === file.pullRef);
           const name = nameOf?.(file) ?? (file.sizeBytes ? formatBytes(file.sizeBytes) : file.quant);
           return (
-            <li key={file.pullRef} data-best={file === best || undefined} data-too-large={!fits(file) || undefined}>
+            <li key={file.pullRef} data-best={file === best || undefined} data-too-large={(known(file)&&!fits(file)) || undefined}>
               <span className="cat-file-text">
                 <b>
                   {name}
@@ -50,7 +52,8 @@ export function Files({
                     </Badge>
                   )}
                 </b>
-                <small>{[nameOf && formatBytes(file.sizeBytes), file.quant, compressionWords(file.quant), !fits(file) && 'probably too large for this computer'].filter(Boolean).join(', ')}</small>
+                <small>{[nameOf && formatBytes(file.sizeBytes), file.quant, compressionWords(file.quant), known(file) && !fits(file) && 'probably too large for this computer'].filter(Boolean).join(', ')}</small>
+                <DeviceFitBadge name={file.pullRef} sizeBytes={file.sizeBytes} />
               </span>
               {job ? (
                 <DownloadRing percent={job.percent} label={`Downloading ${name}`} size={30} />

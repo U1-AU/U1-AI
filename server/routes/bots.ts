@@ -10,7 +10,7 @@ export const botsRoutes = express.Router();
 
 const text = { name: z.string().trim().min(1).max(60), description: z.string().trim().max(200).default(''), instructions: z.string().trim().min(1).max(12_000), from: z.object({ link: z.string().max(500).startsWith('https://github.com/'), pack: z.string().max(80).optional() }).optional() };
 const schemas = {
-  bots: z.object({ ...text, model: z.string().max(240).nullish().transform((model) => model || undefined), hue: z.number().int().min(0).max(360).default(265), category:z.enum(['trading','finance','health','science','coding','research','creative','productivity','general']).optional(), jobTitle:z.string().trim().min(1).max(80).optional(), artworkSeed:z.string().regex(/^[a-f0-9]{12}$/).optional() }),
+  bots: z.object({ ...text, model: z.string().max(240).nullish().transform((model) => model || undefined), hue: z.number().int().min(0).max(360).default(265), category:z.enum(['trading','finance','health','science','coding','research','creative','productivity','general']).optional(), jobTitle:z.string().trim().min(1).max(80).optional(), bio:z.string().trim().max(280).optional(), artworkSeed:z.string().regex(/^[a-f0-9]{12}$/).optional() }),
   skills: z.object(text),
 };
 const kindSchema = z.enum(['bots', 'skills']);
@@ -104,7 +104,7 @@ botsRoutes.put('/api/library/:kind{/:id}', (req, res, next) => {
     return;
   }
   const previous=kind.data==='bots'&&id?store.getExtras().bots.find(b=>b.id===id):undefined;
-  const metadata=previous?{category:previous.category,jobTitle:previous.jobTitle,artworkSeed:previous.artworkSeed}:{};
+  const metadata=previous?{category:previous.category,jobTitle:previous.jobTitle,bio:previous.bio,artworkSeed:previous.artworkSeed}:{};
   res.json(store.saveExtra(kind.data, { ...metadata,...body.data, id: id ?? crypto.randomUUID() }));
 });
 

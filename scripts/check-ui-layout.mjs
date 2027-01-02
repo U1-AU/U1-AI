@@ -127,11 +127,15 @@ try {
   await composer.press('Enter');
   const proposal=page.getByRole('region',{name:'Bot proposal'}).last();
   await proposal.getByText('Proposed · awaiting approval').waitFor();
+  await proposal.getByText('Scientific Evidence Specialist',{exact:true}).waitFor();
+  assert.equal(await proposal.locator('.bot-proposal-avatar svg').count()>0,true,'Proposed bot has local artwork');
+  const proposedName=await proposal.locator('header strong').textContent();
   const beforeBot=await (await fetch(`${base}/api/state`,{headers})).json();
   await proposal.getByRole('button',{name:'Approve & create',exact:true}).click();
   await page.getByText(/Saved to Bots/).first().waitFor({state:'visible', timeout: 20000});
   const afterBot=await (await fetch(`${base}/api/state`,{headers})).json();
   assert.equal(afterBot.extras.bots.length,beforeBot.extras.bots.length+1,'Bot is saved only after explicit approval');
+  assert.equal(afterBot.extras.bots.find(b=>!beforeBot.extras.bots.some(old=>old.id===b.id))?.name,proposedName,'approved bot retains its proposed identity');
   console.log('Offline bot saved via chat');
   const addToBriefing=page.getByRole('button',{name:'Add to briefing',exact:true});
   await addToBriefing.first().waitFor({state:'visible'});
@@ -252,6 +256,7 @@ try {
   await webComposer.press('Enter');
   const tradingProposal=web.getByRole('region',{name:'Bot proposal'}).last();
   await tradingProposal.getByText(/Research and paper trading only/).waitFor();
+  const tradingName=await tradingProposal.locator('header strong').textContent();
   await tradingProposal.getByRole('button',{name:'Approve & create',exact:true}).click();
   await web.getByText(/Saved to Bots/).first().waitFor({state:'visible',timeout:20000});
   await web.getByRole('button',{name:'Plugins',exact:true}).first().click();
@@ -259,6 +264,13 @@ try {
   const risk=web.getByRole('button',{name:'Lucid risk review',exact:true});
   await risk.waitFor({state:'visible'});
   assert.ok(await web.locator('.cat-bot-mark svg').count()>0, 'Locally generated bot profile artwork renders');
+  await web.getByText('Market Research & Signals Analyst',{exact:true}).first().waitFor();
+  await web.getByRole('button',{name:`Change ${tradingName}`,exact:true}).click();
+  const bio=web.getByLabel('Profile bio',{exact:true});
+  await bio.waitFor();
+  assert.ok((await bio.inputValue()).includes('market data'),'Profile biography is editable and populated');
+  await web.getByRole('button',{name:'Cancel',exact:true}).click();
+  await risk.waitFor({state:'visible'});
   assert.equal(await web.locator('.lucid-review').count(),0,'Lucid controls should not appear outside the selected trading bot');
   await risk.click();
   const review=web.locator('.lucid-review');

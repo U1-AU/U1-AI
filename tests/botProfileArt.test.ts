@@ -13,3 +13,15 @@ test('local profile artwork renders stable SVG geometry, with no external resour
  assert.match(art(),/&lt;S/);
  assert.doesNotMatch(art(),/<bad>|<image|href=|src=/);
 });
+
+import { createBotIdentity, botProfileBio } from '../shared/botIdentity.js';
+import { BotProposalCard } from '../src/components/BotProposalCard.js';
+test('proposal displays the same locally generated identity and approval without network imagery',()=>{
+ const identity=createBotIdentity('science','proposal-23456789abcd');
+ const html=renderToStaticMarkup(createElement(BotProposalCard,{proposal:{goal:'Investigate reproducibility',domain:'science',model:'local',webAllowed:false,status:'pending',profile:identity},busy:false}));
+ assert.ok(html.includes(identity.name)&&html.includes(identity.jobTitle)&&html.includes(identity.bio));
+ assert.match(html,/bot-proposal-avatar/);
+ assert.match(html,/Approve &amp; create/);
+ assert.doesNotMatch(html,/<image|href=|src=/);
+ assert.ok(botProfileBio({name:'Legacy',description:'Research',instructions:'Read.'}).length>0);
+});

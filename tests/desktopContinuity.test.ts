@@ -119,6 +119,8 @@ test('a direct bot request proposes before any creation and explicit approval sa
   assert.equal(done.message.streaming, false);
   assert.match(done.message.content, /No bot has been created/);
   assert.equal(done.message.botProposal.status, 'pending');
+  assert.ok(done.message.botProposal.profile.bio);
+  assert.match(done.message.botProposal.profile.jobTitle,/Scientific/);
   assert.equal(store.getExtras().bots.length, before);
   assert.equal(store.getConversation(done.conversation.id)?.messages.at(-1)?.botProposal?.status, 'pending');
   assert.deepEqual(calls, []);
@@ -130,6 +132,7 @@ test('a direct bot request proposes before any creation and explicit approval sa
   const decisions = await Promise.all([decide('create'),decide('create')]);
   const approved = decisions.find(result => result.bot);
   assert.ok(approved);
+  for(const key of ['name','jobTitle','bio','artworkSeed','hue']) assert.equal(approved.bot[key],done.message.botProposal.profile[key]);
   assert.equal(approved.conversation.messages.at(-1).botProposal.status, 'created');
   assert.equal(store.getExtras().bots.length,before + 1);
   assert.ok(store.getExtras().bots.some(bot => bot.id===approved.bot.id));

@@ -144,14 +144,18 @@ test('Local studio workspace and history', { timeout: 60000 }, async (t) => {
     assert.equal(bot.category,'trading');
     assert.match(bot.artworkSeed,/^[a-f0-9]{12}$/);
     assert.match(bot.jobTitle,/Market/);
-    for(const invalid of [{category:'anything'},{artworkSeed:'<svg onload=alert(1)>'},{jobTitle:'x'.repeat(81)}]){
+    assert.ok(bot.bio.length>0 && bot.bio.length<=280);
+    for(const invalid of [{category:'anything'},{artworkSeed:'<svg onload=alert(1)>'},{jobTitle:'x'.repeat(81)},{bio:'x'.repeat(281)}]){
       assert.equal((await request('library/bots/'+bot.id,{...bot,...invalid},'PUT')).status,400);
     }
-    const changed=await request('library/bots/'+bot.id,{name:'My market scout',description:bot.description,instructions:bot.instructions,model:'explicit-model',hue:bot.hue,jobTitle:'My analyst'},'PUT');
+    const changed=await request('library/bots/'+bot.id,{name:'My market scout',description:bot.description,instructions:bot.instructions,model:'explicit-model',hue:bot.hue,jobTitle:'My analyst',bio:'My custom analyst biography'},'PUT');
     assert.equal(changed.status,200);
     const saved=(await changed.json()).bots.find((b:any)=>b.id===bot.id);
     assert.equal(saved.name,'My market scout');
     assert.equal(saved.jobTitle,'My analyst');
+    assert.equal(saved.bio,'My custom analyst biography');
+    const retained=await request('library/bots/'+bot.id,{name:saved.name,description:saved.description,instructions:saved.instructions,model:saved.model,hue:saved.hue},'PUT');
+    assert.equal((await retained.json()).bots.find((b:any)=>b.id===bot.id).bio,saved.bio);
     assert.equal(saved.model,'explicit-model');
     assert.equal(saved.category,'trading');
     assert.equal(saved.artworkSeed,bot.artworkSeed);

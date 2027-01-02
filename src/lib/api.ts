@@ -679,7 +679,7 @@ export const api = {
     return res.json();
   },
 
-  async getDownloads(): Promise<{ downloads: DownloadJob[] }> {
+  async getDownloads(): Promise<{ downloads: DownloadJob[]; modelStorageFreeBytes?: number | null }> {
     const res = await fetch('/api/models/downloads');
     return res.json();
   },

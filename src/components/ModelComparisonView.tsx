@@ -26,7 +26,7 @@ export interface ModelComparisonViewProps {
 
 /** Up to four models side by side: who leads where, how alike they are, and others that perform alike. */
 export function ModelComparisonView({ initialIds, memoryBytes, installed, onPull }: ModelComparisonViewProps) {
-  const ramGb = Math.max(1, Math.round(memoryBytes / 1024 ** 3));
+  const ramGb = memoryBytes > 0 ? Math.max(1, Math.round(memoryBytes / 1024 ** 3)) : 0;
   const [catalog, setCatalog] = useState<CatalogOption[]>([]);
   const [selectedIds, setSelectedIds] = useState<string[]>(() => (initialIds ?? []).filter(Boolean).slice(0, 4));
   const [compared, setCompared] = useState<ComparedModel[]>([]);
@@ -84,7 +84,7 @@ export function ModelComparisonView({ initialIds, memoryBytes, installed, onPull
         const res = await fetch('/api/models/compare-specs', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ modelIds: ids, ramGb }),
+          body: JSON.stringify({ modelIds: ids, ...(ramGb>0?{ramGb}:{}) }),
         });
         if (!res.ok) {
           const text = await res.text().catch(() => '');

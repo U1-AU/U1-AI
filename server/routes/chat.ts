@@ -30,6 +30,7 @@ import { NO_PICTURE_MAKER, pickPictureMaker, wantsPicture, WEBSITE_BRIEF, wantsW
 import { imageMakers } from '../images.js';
 import { buildCustomBotFromPrompt, detectBotCreationIntent } from '../botBuilder.js';
 import { botDomain, BOT_DOMAINS } from '../../shared/botDomains.js';
+import { createBotIdentity } from '../../shared/botIdentity.js';
 import { listInstalledModels } from '../providers.js';
 import type { TurnReservation } from '../turns.js';
 
@@ -336,7 +337,7 @@ async function prepareChat(
       }
       const goal = botIntent.goal.slice(0, 2500);
       const domain = botDomain(goal);
-      assistantMessage.botProposal = { goal, domain, model: conversation.model, webAllowed: parsed.data.webResearch === true && mayContinueWebResearch(conversation, assistantMessage), status: 'pending' };
+      assistantMessage.botProposal = { goal, domain, profile:createBotIdentity(domain,proposalBotId(conversation.id,assistantMessage.id)), model: conversation.model, webAllowed: parsed.data.webResearch === true && mayContinueWebResearch(conversation, assistantMessage), status: 'pending' };
       assistantMessage.content = `A ${BOT_DOMAINS[domain].label.toLowerCase()} bot could help with this. Review the proposal below. No bot has been created or started.`;
       assistantMessage.streaming = false;
       conversation.updatedAt = Date.now();
@@ -370,6 +371,10 @@ async function prepareChat(
   await streamTurn(res, conversation.id, { type: 'snapshot', conversation });
 }
 
+function proposalBotId(conversationId:string,messageId:string){
+  return 'proposal-' + crypto.createHash('sha256').update(JSON.stringify([conversationId,messageId])).digest('hex');
+}
+
 const botDecisionSchema = z.object({ decision: z.enum(['create', 'dismiss']), research: z.boolean().optional() }).strict();
 
 router.post('/api/chat/:convId/bot-proposals/:msgId', async (req, res) => {
@@ -393,7 +398,7 @@ router.post('/api/chat/:convId/bot-proposals/:msgId', async (req, res) => {
   }
   // Use a stable ID tied to the stored proposal. A crash after saving the bot
   // but before saving the chat can be retried without making a second bot.
-  const botId = 'proposal-' + crypto.createHash('sha256').update(JSON.stringify([conversation.id, message.id])).digest('hex');
+  const botId = proposalBotId(conversation.id,message.id);
   const lease = turns.reserve(conversation.id, proposal.model);
   try {
     let bot = store.getExtras().bots.find(item => item.id === botId);
@@ -401,10 +406,10 @@ router.post('/api/chat/:convId/bot-proposals/:msgId', async (req, res) => {
     let sources: ChatMessage['sources'];
     if (!bot) {
       const webAllowed = parsed.data.research === true && proposal.webAllowed === true && mayContinueWebResearch(conversation, message);
-      const built = await buildCustomBotFromPrompt({ prompt: proposal.goal, blockOutside: !webAllowed, preferredModel: proposal.model });
+      const built = await buildCustomBotFromPrompt({ prompt: proposal.goal, blockOutside: !webAllowed, preferredModel: proposal.model, botId });
       lease.signal.throwIfAborted();
       if (store.getConversation(conversation.id) !== conversation || message.botProposal !== proposal) return res.status(409).json({error:'This proposal changed. No bot was created.'});
-      bot = { ...built.bot, id: botId };
+      bot = built.bot;
       summary = built.summary;
       sources = built.sources;
       store.saveExtra('bots', bot);

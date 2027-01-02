@@ -271,6 +271,8 @@ export interface Bot extends Skill {
   /** Presentation only: no change to permissions or execution policy. */
   category?: BotDomain;
   jobTitle?: string;
+  /** Editable profile biography, presentation only. */
+  bio?: string;
   /** Local procedural artwork seed, not an external image or SVG payload. */
   artworkSeed?: string;
   model?: string;
@@ -358,7 +360,7 @@ export interface ChatMessage {
   };
   statusNote?: string;
   /** A local bot proposal. Only an explicit, authenticated decision may create it. */
-  botProposal?: { goal: string; domain: import('./botDomains.js').BotDomain; model: string; webAllowed: boolean; status: 'pending' | 'dismissed' | 'created'; botId?: string };
+  botProposal?: { goal: string; domain: import('./botDomains.js').BotDomain; model: string; webAllowed: boolean; status: 'pending' | 'dismissed' | 'created'; profile?: Required<Pick<Bot,'name'|'category'|'jobTitle'|'bio'|'artworkSeed'|'hue'>>; botId?: string };
   plan?: PlanStep[];
   metrics?: MessageMetrics;
   /** This answer is a picture, made in this way */
@@ -937,6 +939,8 @@ export interface HardwareProfile {
   }>;
   diskTotalBytes: number;
   diskFreeBytes: number;
+  /** Measured free bytes on the known local model storage volume, undefined when unknown. */
+  modelStorageFreeBytes?: number;
   /** What decides which models run well here */
   computer: Computer;
 }

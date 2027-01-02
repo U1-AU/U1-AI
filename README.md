@@ -152,6 +152,10 @@ U1 is free-first: paid models require a separately enabled personal provider acc
 
 ---
 
+### Model compatibility ratings
+
+Local model selection and downloads show an estimated device fit out of 100 when actual requirements are known: memory (60 points), model storage (25), and CPU/accelerator/runtime (15). Shortfalls cap the score. Unknown quantization, measurements or runtime stay unrated; online models are not rated using this computer's hardware. Prior measured generation speed appears separately in the rating explanation when available. A high rating does not guarantee speed, answer quality or model suitability for a particular task. Custom model storage, larger contexts and simultaneous workloads can alter available resources.
+
 ## Development & Verification
 
 ```bash

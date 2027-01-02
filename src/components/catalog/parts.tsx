@@ -142,12 +142,12 @@ export function Pills<T extends string>({
   );
 }
 
-const FIT_TONE: Record<FitKind, Tone> = { fits: 'aqua', tight: 'ember', too_large: 'bad', cloud: 'neutral' };
+const FIT_TONE: Record<FitKind, Tone> = { fits: 'aqua', tight: 'ember', too_large: 'bad', cloud: 'neutral', unknown:'neutral' };
 
 /** How well a model fits this computer's memory. */
 export function Fit({ kind, label }: { kind: FitKind; label: string }) {
   return (
-    <Badge tone={FIT_TONE[kind]} dot={kind !== 'cloud'}>
+    <Badge tone={FIT_TONE[kind]} dot={kind !== 'cloud' && kind !== 'unknown'}>
       {label}
     </Badge>
   );
