@@ -58,7 +58,7 @@ function Versions({ model, memoryBytes, downloads, pull }: { model: string; memo
 export function AnyModel({ library, pull }: { library: Library; pull: (model: string) => Promise<void> }) {
   const [name, setName] = useState('');
   const [open, setOpen] = useState('');
-  const memoryBytes = library.hardware?.totalRamBytes ?? 16 * 1024 ** 3;
+  const memoryBytes = library.hardware?.totalRamBytes ?? 0;
   const typed = name.trim();
   const page = typed.match(/^(?:https?:\/\/)?(?:hf\.co|huggingface\.co)\/([^/\s]+\/[^/\s?#]+)/);
   const exact = Boolean(page) || typed.includes(':');

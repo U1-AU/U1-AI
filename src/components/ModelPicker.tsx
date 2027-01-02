@@ -1,3 +1,4 @@
+import { DeviceFitBadge } from './DeviceFitBadge';
 import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import { modelPickerPlacement } from '../../shared/modelPickerPlacement';
@@ -179,6 +180,7 @@ export function ModelPicker({
                             <span className="ov-item-name">{displayModelName(item)}</span>
                             {item.usageCost && <small>{item.usageCost === 'free' ? 'Free inference (limited)' : item.usageCost === 'paid' ? 'Paid cloud model' : item.usageCost === 'zero-listed' ? '$0 listed; account limits apply' : 'Price unknown'}</small>}
                             <Tags tags={tagsOf(item).filter((tag) => tag.kind !== 'made' && tag.id !== 'online')} max={3} />
+                            <DeviceFitBadge name={item.name} sizeBytes={item.sizeBytes} installed={place==='local'} remote={place!=='local'} />
                           </span>
                           {place === 'local' && item.sizeBytes > 0 && <small className="ov-item-meta num">{formatBytes(item.sizeBytes)}</small>}
                           {!auto && active === item.name && <Check className="ov-item-check" />}

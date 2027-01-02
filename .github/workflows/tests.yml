@@ -46,6 +46,8 @@ jobs:
         run: node scripts/check-plugin-source-ui.mjs
       - name: Verify New Chat model orbit and reduced motion
         run: node scripts/check-new-chat-orbit.mjs
+      - name: Verify rendered device compatibility ratings
+        run: node scripts/check-device-fit-ui.mjs
       - name: Verify rendered Inbox retry and result actions
         run: node scripts/check-inbox-ui.mjs
       - name: Verify browser and computer permission controls

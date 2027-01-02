@@ -1,3 +1,4 @@
+import { DeviceFitBadge } from './DeviceFitBadge';
 import { useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ChevronDown, ExternalLink } from 'lucide-react';
@@ -36,6 +37,7 @@ function Pick({ model, index, computer, installed, job, onPull }: { model: Recom
               {PACE_WORDS[pace].label}
             </Badge>
           </span>
+          <DeviceFitBadge name={model.id} installed={installed} />
           {kind && <Tags tags={[kind]} />}
         </>
       }

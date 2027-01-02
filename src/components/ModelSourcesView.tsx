@@ -1,3 +1,4 @@
+import { DeviceFitBadge } from './DeviceFitBadge';
 import { useCallback, useEffect, useState } from 'react';
 import { Copy, Download, ExternalLink, FileBox, Heart, LoaderCircle, RefreshCw, Route } from 'lucide-react';
 import type { AppSettings } from '../../shared/types';
@@ -79,8 +80,9 @@ function OllamaLibrary({ onPull }: { onPull: (model: string) => Promise<void> })
                 title={item.name}
                 by={[item.pulls && `${item.pulls} pulls`, item.tagsCount].filter(Boolean).join(', ') || 'Ollama library'}
                 badges={
-                  (item.capabilities.length > 0 || item.sizes.length > 0) && (
+                  (
                     <>
+                      <DeviceFitBadge name={item.pullRef} />
                       {item.capabilities.map((cap) => (
                         <Badge key={cap} tone="iris">
                           {cap}

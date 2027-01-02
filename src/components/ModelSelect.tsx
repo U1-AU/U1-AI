@@ -1,10 +1,16 @@
+import { deviceFit } from '../../shared/deviceFit';
+import { useDeviceFitContext } from '../lib/deviceFitContext';
 import type { InstalledModel } from '../../shared/types';
 import { runsOnline, displayModelName } from '../../shared/models';
 
 /** A plain list of models, split by where they run. */
 export function ModelSelect({ label, models, value, disabled, onChange }: { label: string; models: InstalledModel[]; value: string; disabled?: boolean; onChange: (name: string) => void }) {
   const online = (model: InstalledModel) => Boolean(model.cloud || model.remote || runsOnline(model.name));
-  const options = (list: InstalledModel[]) => list.map((model) => <option key={model.name} value={model.name}>{displayModelName(model)}</option>);
+  const context=useDeviceFitContext();
+  const options = (list: InstalledModel[]) => list.map((model) => {
+    const fit=deviceFit(context,{name:model.name,sizeBytes:model.sizeBytes,installed:!online(model),remote:online(model)});
+    return <option key={model.name} value={model.name} title={fit.explanation}>{displayModelName(model)} · {fit.label}{fit.state==='estimated'?' estimated':''}</option>;
+  });
   const local = models.filter((model) => !online(model));
   const away = models.filter(online);
   return (

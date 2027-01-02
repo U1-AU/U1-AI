@@ -1,3 +1,4 @@
+import { DeviceFitBadge } from './DeviceFitBadge';
 import { useId } from 'react';
 import { motion } from 'framer-motion';
 import { Check, Cpu, Gauge, HardDrive, MemoryStick, MonitorSmartphone, Zap } from 'lucide-react';
@@ -147,6 +148,7 @@ export function ComputerCheck({ hardware, installed, downloads, onPull, onUse, o
                   </span>
                   <span className="cat-pick-facts">
                     <span className="num">{model.sizeGb} GB</span>
+                    <DeviceFitBadge name={model.id} installed={owned} />
                     <Badge tone={pace === 'quick' || pace === 'steady' ? 'aqua' : pace === 'slow' ? 'ember' : 'bad'} dot>
                       {PACE_WORDS[pace].label}
                     </Badge>

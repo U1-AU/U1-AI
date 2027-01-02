@@ -44,9 +44,10 @@ export const SCORE_METRICS: Array<{ key: keyof Scores; label: string }> = [
   { key: 'vision', label: 'Pictures' },
 ];
 
-export const FIT_WORDS: Record<FitKind, string> = { fits: 'Fits', tight: 'Tight', too_large: 'Too large', cloud: 'Cloud' };
+export const FIT_WORDS: Record<FitKind, string> = { fits: 'Fits', tight: 'Tight', too_large: 'Too large', cloud: 'Cloud', unknown:'Unknown' };
 
 function ramFitOf(ramGb: number, totalRamGb: number, pullable: boolean, rawFit?: string): FitKind {
+  if (pullable && (ramGb<=0||totalRamGb<=0)) return 'unknown';
   if (rawFit) {
     const lower = rawFit.toLowerCase();
     if (lower.includes('cloud') || lower.includes('api')) return 'cloud';
@@ -55,7 +56,7 @@ function ramFitOf(ramGb: number, totalRamGb: number, pullable: boolean, rawFit?:
     if (lower.includes('fit')) return 'fits';
   }
   if (!pullable && ramGb <= 0) return 'cloud';
-  if (ramGb <= 0) return 'fits';
+  if (ramGb <= 0) return 'unknown';
   if (ramGb <= totalRamGb * 0.72) return 'fits';
   if (ramGb <= totalRamGb * 0.95) return 'tight';
   return 'too_large';
