@@ -7,6 +7,7 @@ import { SUPERPOWERS, type SuperpowerGroup } from '../../../lib/superpowers';
 import { Badge } from '../../../ui';
 import { Card, Grid, LogoTile, Note, Pills, SearchField, Section } from '../parts';
 import { CatalogInstructions } from './CatalogInstructions';
+import { SkillSourceCatalog } from './SkillSourceCatalog';
 
 type Matches = (...texts: string[]) => boolean;
 const GROUPS = {
@@ -153,7 +154,8 @@ export function SkillsTab({
               <Pills label="Skills at this link" items={found.map((skill) => ({ id: skill.link, label: skill.name }))} value={[]} onChange={(id) => !getting && onDownload(id)} />
             </Section>
           )}
-          <Grid label="Skills on GitHub">
+          <SkillSourceCatalog matches={matches} getting={getting} onDownload={onDownload} installed={skills} onUse={onUse} />
+          <Grid label="Other curated skills on GitHub">
             {onlineSkills.map((skill, index) => (
               <Card
                 key={skill.link}

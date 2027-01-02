@@ -144,7 +144,8 @@ export function PluginsPanel({
     setEditing(null);
   };
   const saveExtra = async (kind: 'bots' | 'skills', draft: Draft) => {
-    const { id, note: _note, link: _link, ...body } = draft;
+    const { id, note: _note, link, ...body } = draft;
+    if(link&&kind==='skills')body.from={link,pack:body.from?.pack};
     if (await run(async () => setExtras(await api.saveExtra(kind, body, id)), `Saved ${draft.name}`)) setEditing(null);
   };
   const removeExtra = (kind: 'bots' | 'skills', item: Bot | Skill) => {
@@ -159,7 +160,7 @@ export function PluginsPanel({
       const result = await api.downloadSkill(from);
       if ('skills' in result) return setFound(result.skills);
       const skill = parseSkill(result.text, from.split('/').at(-2) ?? 'Skill');
-      setEditing({ ...skill, ...(known && { name: known.name, description: known.about }), link: result.link });
+      setEditing({ ...skill, ...(known && { name: known.name, description: known.about }), link: result.link, from:{link:result.link},note:[skill.note,'Only the instruction file is imported. Review it before saving; external scripts, hooks, account permissions and supporting files are not installed.'].filter(Boolean).join(' ') });
     });
     setGetting('');
   };

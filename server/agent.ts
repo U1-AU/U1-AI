@@ -1,4 +1,5 @@
 import { selectDomainSkills } from '../shared/domainSkills.js';
+import { selectNativePacks } from '../shared/nativeSkillPacks.js';
 import { deviceLoad } from './system.js';
 import { projectPrivacy } from './projectPrivacy.js';
 import { connectorScopeDigest, connectorTarget, connectorScopeMatches } from './approvalScope.js';
@@ -333,7 +334,7 @@ function buildSystemPrompt(
         ].join('\n')
       : '';
   // A long skill may take two fifths of what the model can see.
-  const disciplines=superpowerPrompt?.trim()?[]:selectDomainSkills(userQuery);
+  const disciplines=superpowerPrompt?.trim()?[]:[...selectNativePacks(userQuery),...selectDomainSkills(userQuery)].slice(0,2);
   const disciplineInstructions=disciplines.length?disciplines.map(s=>`[U1 built-in • ${s.label}] ${s.instruction}`).join('\n'):'';
   const skillText=superpowerPrompt?.trim()||disciplineInstructions;
   const superpowerBlock = skillText ? `\n\n${clipForModel(skillText, (settings.contextLimit || 8192) * 1.6)}` : '';

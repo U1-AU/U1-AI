@@ -256,6 +256,22 @@ try {
   await modelPage.getByRole('button',{name:'Bots',exact:true}).first().click();
   await modelPage.locator('.page[data-page="bots"]').waitFor({state:'visible'});
   console.log('Chat and Code model picker and confirmed deletion, direct Bots sidebar verified');
+  await modelPage.getByRole('button',{name:'Neuroscience analyst',exact:true}).click();
+  const agentGoal=modelPage.getByRole('searchbox',{name:'Describe any bot you want U1 AI to build'});
+  assert.match(await agentGoal.inputValue(),/neuroscience research assistant/);
+  if(await side.isVisible())await side.click();
+  await modelPage.getByRole('button',{name:'Plugins',exact:true}).first().click();
+  await modelPage.getByRole('tab',{name:/^Skills/}).click();
+  await modelPage.getByRole('button',{name:'From GitHub',exact:true}).click();
+  await modelPage.getByText('U1 skill library · 250 upstream skill files',{exact:true}).waitFor({state:'visible'});
+  await modelPage.getByText(/250 matching skill files/).waitFor({state:'visible'});
+  assert.ok(await modelPage.getByRole('button',{name:'Refresh trends'}).isVisible());
+  const pinnedSearch=modelPage.getByRole('searchbox',{name:'Search pinned skills'});
+  await pinnedSearch.fill('ponytail');
+  await modelPage.getByText(/7 matching skill files/).waitFor({state:'visible'});
+  assert.ok(await modelPage.getByRole('button',{name:'Review and import',exact:true}).first().isVisible());
+  console.log('250 pinned skill entries, searchable Ponytail pack, Trend Radar and specialist agent templates verified');
+
   assert.deepEqual(errors, [], 'Unexpected runtime JavaScript errors');
   console.log('PASS: rendered Mac expanded, compact, narrow, light, browser, Companion, Models, Plugins, Inbox, offline bot and reminder chat');
 } finally {
