@@ -16,6 +16,7 @@ export function VerifiedMacDownload({latest,installed,blocked}:{latest?:string;i
  const [snapshot,setSnapshot]=useState<Snapshot>();
  const [actionBusy,setActionBusy]=useState(false);
  const [error,setError]=useState('');
+ const [eligibility,setEligibility]=useState<string>();
  const live=useRef(true);
  useEffect(()=>{live.current=true;return()=>{live.current=false;};},[]);
  useEffect(()=>{
@@ -42,10 +43,11 @@ export function VerifiedMacDownload({latest,installed,blocked}:{latest?:string;i
  const records=snapshot?.records??[];
  const prepared=records.find(r=>r.state==='verified'&&r.commit===latest)??snapshot?.prepared??null;
  const current=prepared&&prepared.commit===latest;
+ useEffect(()=>{setEligibility(undefined);},[prepared?.id]);
  const history=records.filter(r=>r.id!==prepared?.id);
  const download=async()=>{
   if(!latest||blocked||latest===installed||busy)return;
-  setActionBusy(true);setError('');
+  setActionBusy(true);setError('');setEligibility(undefined);
   try{
    const result=await call<Snapshot>('/api/upkeep/mac-release/prepare',{expected:latest,confirmed:true});
    if(live.current)setSnapshot(result);
@@ -59,15 +61,26 @@ export function VerifiedMacDownload({latest,installed,blocked}:{latest?:string;i
   catch(e){if(live.current)setError(e instanceof Error?e.message:'The verified download cannot be revealed.');}
   finally{if(live.current)setActionBusy(false);}
  };
+ const preflight=async()=>{
+  if(!prepared||busy||blocked)return;
+  setActionBusy(true);setError('');setEligibility(undefined);
+  try{
+   const result=await call<Snapshot&{eligible:{notarized:true}}>('/api/upkeep/mac-release/preflight',{id:prepared.id,confirmed:true});
+   if(live.current){setSnapshot(result);setEligibility(prepared.id);}
+  }catch(e){if(live.current)setError(e instanceof Error?e.message:'Native inspection failed. No app was replaced.');}
+  finally{if(live.current)setActionBusy(false);}
+ };
  return <div className="st-form">
   {latest&&latest!==installed&&<button type="button" className="btn primary" disabled={blocked||busy} onClick={()=>void download()}>{busy?'Downloading and verifying…':current?'Verify or refresh installer':'Prepare verified Mac installer'}</button>}
   {(error||snapshot?.error)&&<Note tone="bad" role="alert">{error||snapshot?.error}</Note>}
   {prepared&&<>
-    <Note role="status">Checksum-verified disk image for {prepared.commit.slice(0,7)} · {(prepared.size/1024/1024).toFixed(1)} MiB. U1 rechecks the saved bytes before revealing them. It has not been mounted, installed or launched. Your app and data are unchanged.</Note>
+    <Note role="status">Checksum-verified disk image for {prepared.commit.slice(0,7)} · {(prepared.size/1024/1024).toFixed(1)} MiB. U1 rechecks the saved bytes before revealing them. No app has been installed or launched by this verifier. Your app and data are unchanged.</Note>
     <details><summary>Verified download details</summary><p style={{overflowWrap:'anywhere'}}>{prepared.file}</p><code style={{overflowWrap:'anywhere'}}>{prepared.digest}</code></details>
     {prepared.health==='sent'?<Note>Sent the existing opted-in numeric HEALTH summary.</Note>:prepared.health==='failed'?<Note tone="ember">HEALTH reporting failed; the installer download is still verified.</Note>:prepared.health==='pending'?<Note>HEALTH delivery has not completed; the verified archive is retained.</Note>:<Note>Automatic HEALTH reporting is not configured or allowed.</Note>}
     <button type="button" className="btn" disabled={busy} onClick={()=>void reveal(prepared.id)}>Show verified installer in Finder</button>
-    <Note>This checks the published checksum and release provenance, not Apple notarization. Back up your current app and encrypted profile, then quit U1 normally before a manual install. Review macOS security prompts. Automatic replacement/relaunch is not enabled by this verifier.</Note>
+    <button type="button" className="btn quiet" disabled={busy||blocked} onClick={()=>void preflight()}>Check native signature and notarization</button>
+    {eligibility===prepared.id&&<Note role="status">Apple-notarized Developer ID, app identity, architecture and embedded source verified. No app was replaced or launched.</Note>}
+    <Note>The download checks the published checksum and release provenance, not Apple notarization. Back up your current app and encrypted profile, then quit U1 normally before a manual install. Review macOS security prompts. Automatic replacement/relaunch is not enabled by this verifier.</Note>
   </>}
   {!!history.length&&<details><summary>Retained downloads ({history.length})</summary>{history.map(record=><div key={record.id}>
     <p>{record.commit.slice(0,7)} · {record.state==='verified'?'Previously verified':record.state==='pending'?'Preparing':'Unavailable or interrupted'}</p>
