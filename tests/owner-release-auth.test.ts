@@ -1,6 +1,16 @@
 import assert from 'node:assert/strict';
-import test from 'node:test';
-import {createOwnerReleaseRequest} from '../server/ownerReleaseAuth.js';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import test,{after} from 'node:test';
+
+// macOS's temporary parent can be an OS-owned alias (/var -> /private/var).
+// Create an isolated directory, canonicalize only this fixture BEFORE importing the store;
+// never weaken the production credential path guard to accommodate a test path.
+const ownerFixtureRoot=fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(),'u1-owner-profile-')));
+process.env.AETHER_DATA_DIR=ownerFixtureRoot;
+after(()=>fs.rmSync(ownerFixtureRoot,{recursive:true,force:true}));
+const {createOwnerReleaseRequest}=await import('../server/ownerReleaseAuth.js');
 const base='https://api.github.com/repos/U1-AU/U1-AI';
 const fixture='github_pat_SYNTHETIC_ONLY_NO_REAL_CREDENTIAL';
 test('owner credential is confined to fixed API metadata, compare and binary asset requests',async()=>{
@@ -85,6 +95,7 @@ test('unavailable persisted credential fails closed instead of falling back anon
  const {DATA_DIR}=await import('../server/store.js');
  const fs=await import('node:fs'),path=await import('node:path');
  const file=path.join(DATA_DIR,'owner-release-credential.json');
+ assert.equal(DATA_DIR,fs.realpathSync(DATA_DIR));
  assert.equal(fs.existsSync(file),false);
  fs.writeFileSync(file,JSON.stringify({locked:1,data:'synthetic-unreadable'}),{mode:0o600});
  try{
@@ -144,4 +155,19 @@ test('owner-token removal requires explicit confirmation and rejects non-Mac sto
    assert.equal(unavailable.status,409);assert.match(await unavailable.text(),/private credential folder/);
   }
  }finally{await new Promise<void>(resolve=>server.close(()=>resolve()));}
+});
+
+test('an aliased credential directory remains rejected even though the test profile is canonical',async()=>{
+ const {discardOwnerCredentialAt}=await import('../server/ownerReleaseAuth.js');
+ const root=fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(),'u1-owner-alias-guard-')));
+ const real=path.join(root,'real'),alias=path.join(root,'alias');
+ try{
+  fs.mkdirSync(real);fs.symlinkSync(real,alias,'dir');
+  const file=path.join(real,'owner-release-credential.json');
+  fs.writeFileSync(file,'synthetic unreadable',{mode:0o600});
+  assert.throws(()=>discardOwnerCredentialAt(alias),/Unsafe/);
+  assert.equal(fs.readFileSync(file,'utf8'),'synthetic unreadable');
+  discardOwnerCredentialAt(real);
+  assert.equal(fs.existsSync(file),false);
+ }finally{fs.rmSync(root,{recursive:true,force:true});}
 });
