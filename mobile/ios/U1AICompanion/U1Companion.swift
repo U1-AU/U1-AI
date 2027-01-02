@@ -1,8 +1,14 @@
 import SwiftUI
 
 @MainActor final class CompanionModel: ObservableObject {
-    @Published var address = "", fingerprint = "", code = "", composer = "", selected = ""
-    @Published private(set) var paired = false, busy = false, message = "Pair with your U1 AI computer."
+    @Published var address = ""
+    @Published var fingerprint = ""
+    @Published var code = ""
+    @Published var composer = ""
+    @Published var selected = ""
+    @Published private(set) var paired = false
+    @Published private(set) var busy = false
+    @Published private(set) var message = "Pair with your U1 AI computer."
     @Published private(set) var view: PhoneView?
     private var client: PhoneClient?
     private var currentChat: String?
@@ -105,7 +111,9 @@ import SwiftUI
 @main struct U1CompanionApp: App {
     @StateObject private var model = CompanionModel()
     @Environment(\.scenePhase) private var phase
-    @State private var confirmPair = false, confirmDisconnect = false, confirmForget = false
+    @State private var confirmPair = false
+    @State private var confirmDisconnect = false
+    @State private var confirmForget = false
     var body: some Scene {
         WindowGroup {
             NavigationStack {
