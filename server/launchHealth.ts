@@ -101,3 +101,12 @@ export function healthBriefingSummary():string {
  const saved=readLaunchHealth();if(!saved)return 'Launch diagnostic report is not available yet.';
  return 'Launch health: backend delay p95 '+describe(saved.report.lagMs)+' ms; renderer errors '+describe(saved.report.rendererErrors)+'; long tasks '+describe(saved.report.longTasks)+'. GitHub report '+(saved.delivery.state==='sent'?'sent to issue #'+saved.delivery.issue:saved.delivery.state)+'. Symptoms require review, not automatic code changes.';
 }
+
+/** Updates reuse only the user's existing explicitly opted-in reporting connection and allowlisted saved metrics. */
+export async function publishUpdateHealth():Promise<PublishResult>{
+ const saved=readLaunchHealth();
+ const token=credential.read().token;
+ const allowed=()=>!store.getSettings().blockOutside&&!emergencyStop.isEngaged()&&credential.read().token===token;
+ if(!saved||!token||!allowed())return {state:'disabled'};
+ return publishLaunchReport(saved.report,token,allowed(),fetch,allowed);
+}

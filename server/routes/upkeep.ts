@@ -4,8 +4,10 @@ import * as upkeep from '../upkeep.js';
 import { MaintenanceCleaner } from '../maintenanceCleaner.js';
 import { isValidBenchmarkBytes } from '../firstBenchmark.js';
 import { DATA_DIR } from '../store.js';
+import { releaseDownloadRoutes } from './releaseDownload.js';
 
 export const upkeepRoutes = express.Router();
+upkeepRoutes.use(releaseDownloadRoutes);
 
 const Request = z.discriminatedUnion('action', [
   z.object({ action: z.literal('look') }),
