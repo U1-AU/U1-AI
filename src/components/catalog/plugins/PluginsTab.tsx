@@ -5,6 +5,7 @@ import { MORE_PLUGINS } from '../../../lib/more';
 import { Badge } from '../../../ui';
 import { InstalledPlugins, type RunPlugin } from '../../InstalledPlugins';
 import { Card, Grid, LogoTile, Note, Section } from '../parts';
+import { CommunityRadar } from './CommunityRadar';
 import { CatalogInstructions } from './CatalogInstructions';
 
 type Matches = (...texts: string[]) => boolean;
@@ -44,6 +45,7 @@ export function PluginsTab({
   const on = helpers.filter((plugin) => plugin.enabled).length;
   return (
     <>
+      <CommunityRadar initialKind="plugins" />
       <Note>
         Drop in any SKILL.md, MCP or agent plugin, and U1 adapts it and runs it here.{' '}
         <button type="button" className="link" onClick={onFind}>

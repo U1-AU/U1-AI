@@ -155,3 +155,43 @@ test('a direct bot request proposes before any creation and explicit approval sa
   assert.equal(store.getExtras().bots.length,before+1);
   assert.deepEqual(calls,[]);
 });
+
+test('bot approval research inherits only a saved grant and rechecks revoked and Plan-mode permissions', async t => {
+  const {chatRoutes}=await import('../server/routes/chat.js');
+  const {store}=await import('../server/store.js');
+  const {EventEmitter}=await import('node:events');
+  const before=store.getSettings();
+  const network:string[]=[];
+  t.mock.method(globalThis,'fetch',async (url:string)=>{network.push(String(url));throw new Error('Unexpected network');});
+  const propose=async(mode:'chat'|'plan')=>{
+    const chunks:string[]=[];
+    await new Promise<void>((resolve,reject)=>{
+      const req={method:'POST',url:'/api/chat/stream',headers:{},body:{content:'Create a bot to research public science papers',mode,webResearch:true}};
+      const res=Object.assign(new EventEmitter(),{setHeader(){},write(data:string){chunks.push(data);},end(){resolve();}});
+      chatRoutes(req as never,res as never,reject);
+    });
+    return chunks.map(chunk=>JSON.parse(chunk.slice(6))).find(event=>event.type==='done');
+  };
+  const approve=(event:any)=>new Promise<any>((resolve,reject)=>{
+    const req={method:'POST',url:`/api/chat/${event.conversation.id}/bot-proposals/${event.message.id}`,headers:{},body:{decision:'create',research:true}};
+    const res=Object.assign(new EventEmitter(),{status(){return this;},json(data:any){resolve(data);}});
+    chatRoutes(req as never,res as never,reject);
+  });
+  try {
+    store.updateSettings({webResearchEnabled:true,blockOutside:false});
+    const granted=await propose('chat');
+    assert.equal(granted.message.webResearchAuthorized,true);
+    assert.equal(granted.message.botProposal.webAllowed,true);
+    assert.deepEqual(network,[]);
+    store.updateSettings({webResearchEnabled:false});
+    const revoked=await approve(granted);
+    assert.match(revoked.conversation.messages.at(-1).content,/without web sources/);
+    store.updateSettings({webResearchEnabled:true,blockOutside:false});
+    const plan=await propose('plan');
+    assert.equal(plan.message.webResearchAuthorized,false);
+    assert.equal(plan.message.botProposal.webAllowed,false);
+    const planResult=await approve(plan);
+    assert.match(planResult.conversation.messages.at(-1).content,/without web sources/);
+    assert.deepEqual(network,[]);
+  } finally {store.updateSettings({webResearchEnabled:before.webResearchEnabled,blockOutside:before.blockOutside});}
+});

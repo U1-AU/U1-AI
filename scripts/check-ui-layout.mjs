@@ -337,6 +337,25 @@ try {
   await modelPage.getByText(/7 matching skill files/).waitFor({state:'visible'});
   assert.ok(await modelPage.getByRole('button',{name:'Review and import',exact:true}).first().isVisible());
   console.log('250 pinned skill entries, searchable Ponytail pack, Trend Radar and specialist agent templates verified');
+  // Community discovery is deliberately manual: no GitHub trend request on opening Find.
+  let trendRequests=0;
+  modelPage.on('request',req=>{if(req.url().includes('/api/community/trends/'))trendRequests++;});
+  await modelPage.getByRole('tab',{name:/^Find/}).click();
+  assert.equal(await modelPage.getByRole('button',{name:'Trending',exact:true}).getAttribute('aria-pressed'),'true');
+  await modelPage.getByText(/No public observation yet/).waitFor({state:'visible'});
+  assert.equal(trendRequests,0);
+  await modelPage.getByRole('button',{name:'Connectors',exact:true}).click();
+  assert.equal(await modelPage.getByRole('button',{name:'Connectors',exact:true}).getAttribute('aria-pressed'),'true');
+  await modelPage.getByRole('button',{name:'Refresh trends',exact:true}).click();
+  await modelPage.getByText(/Outside connections are blocked/).first().waitFor({state:'visible'});
+  assert.equal(trendRequests,1,'Only the explicitly selected public refresh was requested');
+  for(const period of ['month','year','all-time']){
+    await modelPage.getByRole('button',{name:'Top downloaded · '+period,exact:true}).click();
+    await modelPage.getByText(/Download rankings for this period are unavailable/).waitFor({state:'visible'});
+  }
+  assert.equal(trendRequests,1,'Download periods must not invent a ranking or send a request');
+  console.log('Community discovery defaults to Trending, honors offline, and labels unavailable download metrics');
+
 
   assert.deepEqual(errors, [], 'Unexpected runtime JavaScript errors');
   console.log('PASS: rendered Mac expanded, compact, narrow, light, browser, Companion, Models, Plugins, Inbox, offline bot and reminder chat');

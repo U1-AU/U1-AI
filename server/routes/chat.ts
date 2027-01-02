@@ -310,6 +310,9 @@ async function prepareChat(
     };
     conv.messages.push(userMessage, assistantMessage);
   }
+  // Save scope with the turn so approval continuations can only inherit an actual grant.
+  assistantMessage.webResearchAuthorized = settings.webResearchEnabled && parsed.data.webResearch !== false &&
+    !settings.blockOutside && !isLocalOnly(conv) && conv.mode !== 'plan';
   if (conv.goal) conv.goal = { ...conv.goal, tries: 0, state: 'open' };
   conv.archived = undefined;
   conv.updatedAt = now;
@@ -333,7 +336,7 @@ async function prepareChat(
       }
       const goal = botIntent.goal.slice(0, 2500);
       const domain = botDomain(goal);
-      assistantMessage.botProposal = { goal, domain, model: conversation.model, webAllowed: parsed.data.webResearch === true && !store.getSettings().blockOutside && !isLocalOnly(conversation), status: 'pending' };
+      assistantMessage.botProposal = { goal, domain, model: conversation.model, webAllowed: parsed.data.webResearch === true && mayContinueWebResearch(conversation, assistantMessage), status: 'pending' };
       assistantMessage.content = `A ${BOT_DOMAINS[domain].label.toLowerCase()} bot could help with this. Review the proposal below. No bot has been created or started.`;
       assistantMessage.streaming = false;
       conversation.updatedAt = Date.now();
@@ -355,7 +358,7 @@ async function prepareChat(
     await answer(conversation, assistantMessage, emit, signal, {
       titleUpdated,
       superpowerPrompt: websiteNote ? [parsed.data.superpowerPrompt, WEBSITE_BRIEF].filter(Boolean).join('\n\n') : parsed.data.superpowerPrompt,
-      webResearch: parsed.data.webResearch ?? settings.webResearchEnabled,
+      webResearch: assistantMessage.webResearchAuthorized,
       selfCritique: parsed.data.selfCritique ?? settings.selfCritiqueEnabled,
     });
     if (assistantMessage.versions) {
@@ -397,8 +400,7 @@ router.post('/api/chat/:convId/bot-proposals/:msgId', async (req, res) => {
     let summary = 'Already saved to Bots. No background work started.';
     let sources: ChatMessage['sources'];
     if (!bot) {
-      const currentSettings = store.getSettings();
-      const webAllowed = parsed.data.research === true && proposal.webAllowed === true && currentSettings.webResearchEnabled === true && !currentSettings.blockOutside && !isLocalOnly(conversation);
+      const webAllowed = parsed.data.research === true && proposal.webAllowed === true && mayContinueWebResearch(conversation, message);
       const built = await buildCustomBotFromPrompt({ prompt: proposal.goal, blockOutside: !webAllowed, preferredModel: proposal.model });
       lease.signal.throwIfAborted();
       if (store.getConversation(conversation.id) !== conversation || message.botProposal !== proposal) return res.status(409).json({error:'This proposal changed. No bot was created.'});
@@ -445,6 +447,13 @@ interface Decision {
   always?: boolean;
 }
 
+/** A stored grant is necessary but never overrides a changed privacy setting. */
+function mayContinueWebResearch(conv: Conversation, message: ChatMessage | undefined): boolean {
+  const settings = store.getSettings();
+  return message?.webResearchAuthorized === true && settings.webResearchEnabled &&
+    !settings.blockOutside && !isLocalOnly(conv) && conv.mode !== 'plan';
+}
+
 /**
  * Applies the user's decisions in the order the agent proposed them. If an approved action fails,
  * later approvals stay pending, because they usually depend on it.
@@ -475,6 +484,8 @@ async function applyDecisions(
       record = { ...pending, status: 'rejected', resolvedAt: Date.now(), result: 'Action rejected by user.' };
     } else if (isLocalOnly(conv) && ['mcp_call', 'web_search', 'fetch_url', 'browser'].includes(pending.name)) {
       record = { ...pending, status: 'failed', resolvedAt: Date.now(), error: 'This project stays on this computer, so nothing can be sent elsewhere.' };
+    } else if (['web_search','fetch_url'].includes(pending.name) && !mayContinueWebResearch(conv,message)) {
+      record = { ...pending, status:'failed', resolvedAt:Date.now(), error:'Web research permission is no longer available for this turn.' };
     } else if (!approvalWorkspaceMatches(pending, conv.workspacePath)) {
       record = {
         ...pending,
@@ -595,13 +606,14 @@ async function handleDecisions(
     }
     // Continue with the results so the agent can take its next step.
     const followUp = newAnswer();
+    followUp.webResearchAuthorized = mayContinueWebResearch(conv,conv.messages.find(m=>m.id===first.messageId));
     if (reply) {
       conv.messages.push({ id: crypto.randomUUID(), role: 'user', content: reply, createdAt: Date.now() });
     }
     conv.messages.push(followUp);
     store.saveConversation(conv);
     emit({ type: 'snapshot', conversation: conv });
-    await answer(conv, followUp, emit, signal);
+    await answer(conv, followUp, emit, signal, {webResearch:followUp.webResearchAuthorized, continuation:true});
   });
 
   if (continueTurn && decisions.length === ordered.group.length) {

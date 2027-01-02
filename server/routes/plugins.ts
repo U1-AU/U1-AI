@@ -10,7 +10,8 @@ import { validateWorkspaceRoot } from '../workspace.js';
 import { forPerson } from '../plugins.js';
 import { addConnector } from './extensions.js';
 import { sandboxAvailable } from '../sandbox.js';
-import { recentSkillPacks } from '../skillRadar.js';
+import { recentCommunityPacks, recentSkillPacks } from '../skillRadar.js';
+import { isCommunityRadarKind } from '../../shared/skillRadar.js';
 
 /** Plugins with all their files, the skills of a project, commands that need no question, and the search service. */
 export const pluginRoutes = express.Router();
@@ -98,6 +99,10 @@ router.post('/api/plugins/:id/connectors', (req, res) => {
 
 /** Skills and commands that a project, or the person, keeps for Claude Code and Codex. Those of plugins are in the library. */
 router.get('/api/skills/trends',async(_req,res)=>{try{res.json(await recentSkillPacks());}catch(error){fail(res,error,502);}});
+router.get('/api/community/trends/:kind',async(req,res)=>{
+  if(!isCommunityRadarKind(req.params.kind))return void fail(res,'Unknown community category.');
+  try{res.json(await recentCommunityPacks(req.params.kind));}catch(error){fail(res,error,502);}
+});
 
 router.get('/api/skills', (req, res) => {
   try {

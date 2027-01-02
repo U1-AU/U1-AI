@@ -8,6 +8,7 @@ import { useId, type ReactNode } from 'react';
 import { LoaderCircle, Search as SearchIcon, X, type LucideIcon } from 'lucide-react';
 import { Badge, Tabs } from '../../ui';
 import { BrandIcon } from '../BrandIcon';
+import { catalogPublisher } from '../../../shared/catalogPublisher';
 import type { FitKind } from './discover';
 
 type Tone = 'iris' | 'aqua' | 'ember' | 'good' | 'bad' | 'neutral';
@@ -51,6 +52,15 @@ export function LogoTile({ of, size = 'm', fallback, letter }: { of: Array<strin
       <BrandIcon of={of} size={icon} fallback={<span className="cat-logo-none">{fallback ?? initial}</span>} />
     </span>
   );
+}
+
+/** Real publisher logo for known source owners; an explicit source mark or native icon otherwise. */
+export function SourceLogoTile({source,size='l',fallback}: {source?:string;size?:'s'|'m'|'l'|'xl';fallback?:ReactNode}) {
+  const publisher=catalogPublisher(source);
+  const icon={s:14,m:18,l:24,xl:30}[size];
+  return <span className="cat-logo" data-size={size} role="img" aria-label={publisher?.label??'Local or unknown publisher'} title={publisher?.label??'Local or unknown publisher'}>
+    <BrandIcon of={undefined} slug={publisher?.mark} size={icon} fallback={<span className="cat-logo-none">{fallback??(publisher?'GH':'U1')}</span>}/>
+  </span>;
 }
 
 /** A search field with its icon, a spinner while it looks, and a way to clear it. */

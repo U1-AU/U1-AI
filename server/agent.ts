@@ -38,6 +38,7 @@ import { helpersFor, readJobs, runHelpers } from './helpers.js';
 import { handsFor, handsRecord, isHands, runHands, takePicture } from './hands.js';
 import { memoriesFor } from './memory.js';
 import { fetchPageText, searchWeb } from './web.js';
+import { researchQueryForTurn } from './connectedResearch.js';
 import { hasHooks, runHooks, toolForHook } from './hooks.js';
 import { PLUGINS_DIR } from './plugins.js';
 import { isAllowed, mayAlwaysRun, mayRunAlone } from './rules.js';
@@ -480,8 +481,9 @@ export function createToolRecord(
     return {
       ...base,
       summary: `Web search "${query.slice(0, 60)}"`,
-      requiresApproval: settings.askBeforeRead,
-      status: settings.askBeforeRead ? 'pending_approval' : 'running',
+      requiresApproval: true,
+      status: 'pending_approval',
+      riskReasons: ['Review the exact query before it is sent to a search provider.'],
       riskLevel: 'safe',
     };
   }
@@ -727,6 +729,7 @@ async function executeStep(
       return { ...record, status: 'completed', result: skill.text, durationMs: Date.now() - start, resolvedAt: Date.now() };
     }
     if (record.name === 'web_search') {
+      if(settings.blockOutside || !settings.webResearchEnabled)throw new Error('Web research is disabled for this chat.');
       const q = String(record.args.query ?? '').trim();
       const found = await searchWeb(q, 5);
       const result = found.sources.length
@@ -755,6 +758,7 @@ async function executeStep(
       return { ...record, status: 'completed', result, durationMs: Date.now() - start, resolvedAt: Date.now() };
     }
     if (record.name === 'fetch_url') {
+      if(settings.blockOutside || !settings.webResearchEnabled)throw new Error('Web research is disabled for this chat.');
       const page = await fetchPageText(String(record.args.url ?? ''), 6500);
       return {
         ...record,
@@ -902,6 +906,8 @@ export async function runAssistantTurn(params: {
   titleUpdated?: string;
   superpowerPrompt?: string;
   webResearch?: boolean;
+  /** Resuming a reviewed tool step must not repeat the automatic initial search. */
+  continuation?: boolean;
   selfCritique?: boolean;
   /** Works alone in a separate copy: file changes need no approval, and nothing else is available */
   unattended?: boolean;
@@ -949,20 +955,26 @@ export async function runAssistantTurn(params: {
   const lastUserMsg = [...conversation.messages]
     .reverse()
     .find((m) => m.role === 'user');
-  if (!planning && !localOnly && !currentPrivacy.localOnly && !settings.blockOutside && webResearch && lastUserMsg && lastUserMsg.content.trim().length >= 4) {
+  const query = !params.continuation && lastUserMsg && researchQueryForTurn({content:lastUserMsg.content,enabled:webResearch,globalEnabled:settings.webResearchEnabled,blocked:settings.blockOutside,localOnly:localOnly||currentPrivacy.localOnly,askBeforeRead:settings.askBeforeRead,planning,unattended,workspace:Boolean(conversation.workspacePath||conversation.projectId),attached:Boolean(lastUserMsg.attachments?.length)});
+  let webUnavailable = false;
+  if (query) {
     emit({ type: 'status', label: 'Searching the web for live sources…' });
     try {
-      const res = await searchWeb(lastUserMsg.content.slice(0, 220), 5);
+      const res = await searchWeb(query, 5);
+      assertCurrent();
+      webUnavailable = res.sources.length===0;
       webSources = res.sources;
       if (webSources.length > 0) {
         assistantMessage.sources = webSources;
         emit({ type: 'sources', sources: webSources });
       }
+      if(webUnavailable) emit({type:'status',label:'No live sources found — current facts remain unverified.'});
       if (res.warning) {
         emit({ type: 'status', label: res.warning });
       }
     } catch {
-      emit({ type: 'status', label: 'Web search unavailable — answering locally…' });
+      webUnavailable = true;
+      emit({ type: 'status', label: 'Web search unavailable — current facts remain unverified.' });
     }
   }
 
@@ -1024,7 +1036,7 @@ export async function runAssistantTurn(params: {
     memories,
     said,
     hands?.rules,
-  );
+  ) + (webUnavailable ? '\nLive research was attempted but no sources are available. Clearly state that current information could not be verified; do not invent recent facts or citations.' : '');
   const baseMessages: ProviderMessage[] = buildProviderMessages(
     systemPrompt,
     conversation.messages.filter((m) => m.id !== assistantMessage.id),
@@ -1050,7 +1062,7 @@ export async function runAssistantTurn(params: {
     : AGENT_TOOL_SPECS.filter(({ function: { name } }) => {
         if (unattended) return UNATTENDED_TOOLS.has(name as ToolName);
         if (planning) return planAllows(name as ToolName);
-        return webResearch || (name !== 'web_search' && name !== 'fetch_url');
+        return (webResearch && settings.webResearchEnabled && !localOnly && !currentPrivacy.localOnly && !settings.blockOutside) || (name !== 'web_search' && name !== 'fetch_url');
       });
   const skills = toolsEnabled && !unattended ? skillTool(conversation, (settings.contextLimit || 8192) * 0.4) : undefined;
   const helpers = inFolder && !unattended ? helpersFor(settings, conversation.model) : [];
@@ -1312,7 +1324,8 @@ export async function runAssistantTurn(params: {
       if (record.status === 'running') {
         let executed: ToolCallRecord;
         if (record.name === 'ask_helpers') {
-          const web = webResearch && !planning && !localOnly && !settings.blockOutside;
+          // Helpers cannot present the user with the exact query or URL for review.
+          const web = false;
           const helped = await runHelpers({ record, conversation, settings, web, signal, onUpdate: (toolCall) => emit({ type: 'tool_update', toolCall }) });
           executed = helped.record;
           if (helped.cost !== undefined) totalCost = (totalCost ?? 0) + helped.cost;
