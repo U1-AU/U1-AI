@@ -5,6 +5,7 @@ import { api, type UpkeepRequest } from '../lib/api';
 import { splitPatch } from '../lib/diff';
 import { DiffView } from './code/DiffView';
 import { ProgressBar } from './ProgressBar';
+import { VerifiedMacDownload } from './VerifiedMacDownload';
 import { sure } from './Sure';
 import { Badge } from '../ui';
 import { Actions, Card, Field, Note, Switch } from './settings/kit';
@@ -258,6 +259,7 @@ export function Upkeep({
         <button type="button" className="btn" disabled={Boolean(busy) || blocked} onClick={() => void act({ action: 'look' })}>
           {busy ? 'Checking…' : 'Check now'}
         </button>
+        <VerifiedMacDownload latest={latest} installed={installed} blocked={blocked} />
         {!blocked && <a className="btn quiet" href="https://github.com/U1-AU/U1-AI/releases/tag/latest" target="_blank" rel="noreferrer">Review Mac downloads</a>}
         {digest && <details><summary>Checksum for U1-Ai-macos-{arch}.zip</summary><code style={{ overflowWrap: 'anywhere' }}>{digest}</code></details>}
         <Switch label="Check GitHub when online" hint="Check for a published Mac build. You choose when to install it."

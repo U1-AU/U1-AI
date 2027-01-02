@@ -31,3 +31,8 @@ test('public GitHub reporting is disabled without explicit consent and sends onl
  assert.doesNotMatch(String(calls[1].body),/github_pat|private chat|hostname|\/Users\//);
  assert.match(String(calls[1].body),/renderer errors/i);
 });
+
+test('update HEALTH delivery stays off without the pre-existing reporting credential',async()=>{
+ const {publishUpdateHealth}=await import('../server/launchHealth.js');
+ assert.equal((await publishUpdateHealth()).state,'disabled');
+});
