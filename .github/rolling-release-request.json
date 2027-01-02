@@ -1,6 +1,6 @@
 {
-  "request": "update existing rolling development release",
-  "requested_at": "2027-01-02T08:01:35Z",
-  "reason": "Current verified U1 AI desktop release with native pairing and consent-based cleanup",
-  "scope": "existing latest Mac DMG/ZIP assets only"
+  "request": "refresh existing rolling development release",
+  "requested_at": "2027-01-02T08:19:00Z",
+  "reason": "iOS TLS repair and Mac cleanup fixture gate now verified on real CI",
+  "scope": "existing latest Mac archives; keep verified companion assets separate until published"
 }
