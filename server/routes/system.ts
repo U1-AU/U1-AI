@@ -23,6 +23,7 @@ import {
     getSecurityPosture
 } from '../security.js';
 import { getVoiceStatus, listLocalVoices, synthesizeLocalSpeech, transcribeAudioBuffer } from '../voice.js';
+import { revokeHands } from '../hands.js';
 import { clearConnections, cutConnections, listConnections } from '../connections.js';
 import { closeConnectors } from '../connectors.js';
 
@@ -299,7 +300,9 @@ router.patch('/api/settings', (req, res) => {
     const reject = projectSettingsChangeError(store.getSettings().projects ?? [], parsed.data.projects, store.listConversations(), (id) => turns.has(id) || pending.has(id));
     if (reject) { res.status(reject.status).json({ error: reject.error }); return; }
   }
+  const before=store.getSettings();
   const updated = store.updateSettings(parsed.data);
+  if(before.browserUse!==updated.browserUse||before.macUse!==updated.macUse||(!before.blockOutside&&updated.blockOutside)||(before.screenToCloud&&!updated.screenToCloud))revokeHands();
   if (parsed.data.blockOutside) {
     cutConnections();
     closeConnectors('programs');

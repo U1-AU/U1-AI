@@ -39,6 +39,7 @@ module.exports = function createHands({ port, log = () => {} }) {
   let sign = null;
   let quiet = null;
   let stopped = false;
+  let epoch = 0;
   let seen = null;
   let pointer = null;
   const risky = (args, name) => !args.approved && args.risky && new RegExp(args.risky, 'i').test(name ?? '');
@@ -88,6 +89,7 @@ module.exports = function createHands({ port, log = () => {} }) {
     globalShortcut.unregister('Control+Escape');
   }
   function stop() {
+    epoch += 1;
     stopped = true;
     hideSign();
     server?.send?.({ u1: 'hands-stop' });
@@ -135,7 +137,9 @@ module.exports = function createHands({ port, log = () => {} }) {
   const isPage = (contents) => Boolean(contents.session && contents.session === session.fromPartition('persist:u1-browser'));
 
   async function inPage(code) {
+    goesOn();
     await page.webContents.executeJavaScriptInIsolatedWorld(WORLD, [{ code: PAGE_CODE }]);
+    goesOn();
     return page.webContents.executeJavaScriptInIsolatedWorld(WORLD, [{ code }]);
   }
   async function settle(least = 350) {
@@ -155,6 +159,7 @@ module.exports = function createHands({ port, log = () => {} }) {
   }
   async function lookAtPage(args) {
     const look = await inPage('u1.look()');
+    if (!args.approved && look.address !== args.expectedAddress) throw new Error('The page changed. Ask before reading a different page.');
     const { text, left } = await inPage(`u1.text(${Math.max(0, Number(args.from) || 0)}, ${args.do === 'read' ? 14_000 : 3500})`);
     seen = look;
     return { ...look, text, left, picture: args.picture ? await pagePicture() : undefined };
@@ -166,6 +171,7 @@ module.exports = function createHands({ port, log = () => {} }) {
     return image.resize({ width: page.getContentSize()[0] }).toJPEG(72).toString('base64');
   }
   const press = (point, button = 'left', count = 1) => {
+    goesOn();
     const { webContents } = page;
     webContents.sendInputEvent({ type: 'mouseMove', ...point });
     for (let i = 1; i <= count; i += 1) {
@@ -187,6 +193,7 @@ module.exports = function createHands({ port, log = () => {} }) {
   };
 
   async function browser(args) {
+    goesOn();
     if (args.do === 'open') {
       await goTo(String(args.address ?? '').trim());
       await settle();
@@ -194,6 +201,7 @@ module.exports = function createHands({ port, log = () => {} }) {
     }
     if (!page || page.isDestroyed()) throw new Error('No page is open. Use open with an address first.');
     const { webContents } = page;
+    if ((!args.approved && !args.expectedAddress) || (args.expectedAddress && webContents.getURL() !== args.expectedAddress)) throw new Error('The page changed. Ask before using a different page.');
     switch (args.do) {
       case 'look':
       case 'read':
@@ -215,10 +223,12 @@ module.exports = function createHands({ port, log = () => {} }) {
         if (!focus.editable) throw new Error('That is not a field for text.');
         if (args.enter && risky(args, focus.sends)) throw new Error('Enter would send this, and that needs the person’s yes. Type without enter, then click the button by its number.');
         if (!args.add) await inPage('u1.clear()');
+        goesOn();
         if (args.text) await webContents.insertText(String(args.text));
         else webContents.sendInputEvent({ type: 'keyDown', keyCode: 'Backspace' });
         if (args.enter) {
           await wait(80);
+          goesOn();
           for (const type of ['keyDown', 'char', 'keyUp']) webContents.sendInputEvent({ type, keyCode: 'Return' });
         }
         break;
@@ -234,6 +244,7 @@ module.exports = function createHands({ port, log = () => {} }) {
         if (key === 'enter' && risky(args, (await inPage('u1.focus()')).sends)) throw new Error('Enter would send this, and that needs the person’s yes. Click the button by its number.');
         const modifiers = held.map((part) => (part === 'cmd' ? 'meta' : part === 'ctrl' ? 'control' : part));
         const keyCode = IN_PAGE[key] ?? key.toUpperCase();
+        goesOn();
         webContents.sendInputEvent({ type: 'keyDown', keyCode, modifiers });
         if (key === 'enter') webContents.sendInputEvent({ type: 'char', keyCode, modifiers });
         webContents.sendInputEvent({ type: 'keyUp', keyCode, modifiers });
@@ -393,11 +404,15 @@ module.exports = function createHands({ port, log = () => {} }) {
     const now = status();
     if (!now.supported) throw new Error('U1 can only use the apps of a Mac.');
     if (!now.accessibility) {
-      systemPreferences.isTrustedAccessibilityClient(true);
       throw new Error('macOS has not allowed this yet. Ask the person to switch on U1 Ai in System Settings, Privacy & Security, Accessibility, and to try again.');
     }
     if (args.do !== 'look' && args.do !== 'wait') await personRests();
     goesOn();
+    if (!args.approved || (args.app && args.do !== 'open_app')) {
+      if (!args.app) throw new Error('Ask before using an unobserved app.');
+      await frontApp(args);
+      goesOn();
+    }
     switch (args.do) {
       case 'look':
         break;
@@ -411,12 +426,14 @@ module.exports = function createHands({ port, log = () => {} }) {
       }
       case 'click': {
         const point = await aimOnMac(args);
+        goesOn();
         await mac({ do: 'click', own: own(), ...point, button: args.right ? 'right' : 'left', count: args.double ? 2 : 1 });
         break;
       }
       case 'drag': {
         const from = await aimOnMac(args);
         const to = { x: Number(args.toX) * scale(), y: Number(args.toY) * scale() };
+        goesOn();
         if (!Number.isFinite(to.x + to.y)) throw new Error('Say where to drag it: toX and toY in the picture.');
         await mac({ do: 'drag', own: own(), ...from, toX: to.x, toY: to.y });
         break;
@@ -424,18 +441,22 @@ module.exports = function createHands({ port, log = () => {} }) {
       case 'type': {
         if (args.number !== undefined || args.x !== undefined) {
           const point = await aimOnMac(args);
+          goesOn();
           await mac({ do: 'click', own: own(), ...point });
           await wait(150);
         }
         const focus = await frontApp(args);
         if (focus.secret) noSecretsHere();
+        goesOn();
         await paste(String(args.text ?? ''));
+        goesOn();
         if (args.enter) await keys({ key: 'enter', held: [] });
         break;
       }
       case 'key': {
         const wanted = readKeys(args.keys);
         await frontApp(args);
+        goesOn();
         await keys(wanted);
         break;
       }
@@ -456,7 +477,10 @@ module.exports = function createHands({ port, log = () => {} }) {
       pointer = screen.getCursorScreenPoint();
     }
     goesOn();
-    return lookAtMac(args);
+    const look = await lookAtMac(args);
+    goesOn();
+    if (!args.approved && look.app !== args.app) throw new Error('The active app changed. Ask before reading a different app.');
+    return look;
   }
 
   // ---------------------------------------------------------------- the server
@@ -499,10 +523,16 @@ module.exports = function createHands({ port, log = () => {} }) {
     server = child;
     child.on('message', (message) => {
       if (message?.u1 !== 'hands') return;
-      if (message.fresh) stopped = false;
+      if (message.tool === 'stop') { stop(); return; }
+      const generation = epoch;
       line = line.then(async () => {
         let reply;
         try {
+          if (message.tool === 'browser' || message.tool === 'computer') {
+            if (generation !== epoch) throw new Error('The person stopped this.');
+            if (message.fresh) stopped = false;
+            goesOn();
+          }
           reply = { result: await answer(message) };
         } catch (error) {
           log(`Hands: ${message.tool} ${message.args?.do ?? ''} failed: ${error.message}`);

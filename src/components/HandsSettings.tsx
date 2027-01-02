@@ -8,9 +8,9 @@ import { Note, Row } from './settings/kit';
 const CHOICES: Array<[HandsUse, string]> = [
   ['off', 'Off'],
   ['ask', 'Ask before each step'],
-  ['full', 'Full access'],
+  ['full', 'Allow read-only steps'],
 ];
-const NEVER = 'Even with full access, U1 asks before it buys, sends, posts or deletes anything.';
+const NEVER = 'U1 always asks before opening a new site or app, clicking, typing, sending or changing anything. Read-only permission applies only to the observed page or app.';
 
 /** Lets models use a browser of their own, and the apps on this Mac. */
 export function HandsSettings({ settings, onUpdate }: { settings: AppSettings; onUpdate: (patch: Partial<AppSettings>) => Promise<void> }) {
@@ -37,7 +37,7 @@ export function HandsSettings({ settings, onUpdate }: { settings: AppSettings; o
   const choice = (key: 'browserUse' | 'macUse', label: string) => (
     <select className="st-select" aria-label={label} value={settings[key]} onChange={(event) => void onUpdate({ [key]: event.target.value as HandsUse })}>
       {CHOICES.map(([id, name]) => (
-        <option key={id} value={id}>
+        <option key={id} value={id} disabled={key === 'macUse' && id !== 'off' && status?.ready && !status.supported}>
           {name}
         </option>
       ))}
@@ -48,11 +48,11 @@ export function HandsSettings({ settings, onUpdate }: { settings: AppSettings; o
     <>
       <Row
         as="div"
-        label="Use a browser"
+        label="Browser access"
         hint={
           <>
-            U1 opens sites, reads them, clicks and fills in forms, in a window of its own that you can watch. Sign in there yourself: U1 never types passwords or card numbers. {settings.browserUse === 'full' && NEVER}
-            {settings.browserUse !== 'off' && !away && (
+            U1 uses its own visible browser, with your approval for actions. It shares sign-ins across ordinary chats, not isolated projects. Page text may go to your chosen model; screenshots need separate cloud permission. Sign in there yourself: U1 never types passwords or card numbers. {settings.browserUse === 'full' && NEVER}
+            {settings.browserUse !== 'off' && !settings.blockOutside && !away && (
               <span className="st-links">
                 <button type="button" className="link" onClick={() => void open('browser')}>
                   Open its browser to sign in
@@ -65,14 +65,14 @@ export function HandsSettings({ settings, onUpdate }: { settings: AppSettings; o
           </>
         }
       >
-        {choice('browserUse', 'Use a browser')}
+        {choice('browserUse', 'Browser access')}
       </Row>
       <Row
         as="div"
-        label="Use this Mac"
+        label="Computer access"
         hint={
           <>
-            U1 sees your screen, clicks and types in your apps. A sign stays on screen while it does, and Control+Escape stops it. It waits while you move the mouse. {settings.macUse === 'full' && NEVER}
+            On macOS, U1 can read the active app, click and type with your approval. A sign stays on screen while it does, and Control+Escape stops it. It waits while you move the mouse. {settings.macUse === 'full' && NEVER}
             {missing && (
               <span className="st-links">
                 {!status?.accessibility && (
@@ -88,12 +88,14 @@ export function HandsSettings({ settings, onUpdate }: { settings: AppSettings; o
               </span>
             )}
             {missing && <span className="st-hint-line">macOS asks for these once. After an update of U1 AI, it may ask again.</span>}
-            {status?.ready && !status.supported && <span className="st-hint-line">This works on a Mac only.</span>}
+            {status?.ready && !status.supported && <span className="st-hint-line">Native desktop control is unavailable on this platform. Browser access is separate.</span>}
           </>
         }
       >
-        {choice('macUse', 'Use this Mac')}
+        {choice('macUse', 'Computer access')}
       </Row>
+      {settings.blockOutside && <Note>Browser and computer access are paused while outside connections are blocked. They also pause in local-only or isolated projects.</Note>}
+      {(settings.browserUse !== 'off' || settings.macUse !== 'off') && status?.ready && <Note><button type="button" className="link" onClick={() => void open('stop')}>Stop current browser or computer activity</button>. Set access to Off to revoke future permission. Stop cannot undo an action that already began.</Note>}
       {away && (settings.browserUse !== 'off' || settings.macUse !== 'off') && <Note>Both work only while the U1 AI app is open. This page is open somewhere else.</Note>}
       {error && <Note tone="bad" role="alert">{error}</Note>}
     </>

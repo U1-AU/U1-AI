@@ -1000,7 +1000,7 @@ export async function runAssistantTurn(params: {
     planning || unattended || localOnly ? { specs: [], notes: [] } : await connectorTools((settings.contextLimit || 8192) * 0.8);
   assertCurrent();
   for (const label of connectors.notes) emit({ type: 'status', label });
-  const hands = planning || unattended ? undefined : handsFor(settings, conversation.model, { localOnly });
+  const hands = planning || unattended ? undefined : handsFor(settings, conversation.model, { localOnly:localOnly||currentPrivacy.localOnly, isolated });
   for (const label of hands?.notes ?? []) emit({ type: 'status', label });
   const toolsEnabled = inFolder || connectors.specs.length > 0 || Boolean(hands?.specs.length);
 
