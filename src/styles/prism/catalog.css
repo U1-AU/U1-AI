@@ -1282,6 +1282,8 @@ textarea.cat-field { display: block; min-height: 72px; padding: 10px 12px; resiz
 .lucid-result ul {padding-left:18px;color:var(--text);font-size:12px;line-height:1.6;}
 .lucid-sources a {display:inline-flex;gap:3px;align-items:center;color:var(--live-2);}
 
+.cat-source-text { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 20rem; overflow: auto; padding: 12px; background: var(--well); border: 1px solid var(--line); border-radius: 8px; font-size: 12px; }
+
 /* Device compatibility is deliberately separate from score/benchmark meters. */
 .device-fit-badge {
   display:inline-flex; flex-wrap:wrap; align-items:baseline; gap:2px; max-width:100%;

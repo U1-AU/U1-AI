@@ -33,6 +33,10 @@ function localEndpoint(input:string):boolean {
     ['localhost','127.0.0.1','[::1]'].includes(u.hostname)&&!u.username&&!u.password;
   }catch{return false;}
 }
+/** Only an omitted Ollama tag means :latest. Explicit tags, other runtimes and cloud IDs stay distinct. */
+function ollamaTag(name:string):string {
+  return name.lastIndexOf(':')>name.lastIndexOf('/')?name:name+':latest';
+}
 function noScore(state:'unknown'|'online',note:string):DeviceFitResult {
   return {score:null,state,label:state==='online'?'Online · no device score':'Compatibility unknown',explanation:note};
 }
@@ -44,7 +48,9 @@ function noScore(state:'unknown'|'online',note:string):DeviceFitResult {
  * Explicit hard shortfalls cap the score even if other factors fit.
  */
 export function deviceFit(context:DeviceFitContext|undefined, model:DeviceFitModel):DeviceFitResult {
-  const inventory=context?.models?.find(m=>m.name===model.name);
+  const models=context?.models;
+  const inventory=models?.find(m=>m.name===model.name)??(context?.settings?.provider==='ollama'&&!runsOnline(model.name)
+    ? models?.find(m=>ollamaTag(m.name)===ollamaTag(model.name)):undefined);
   if(model.remote||inventory?.cloud||inventory?.remote||runsOnline(model.name))return noScore('online','This model runs on another computer. Local RAM and disk cannot rate its compatibility; connection and account availability are separate.');
   const settings=context?.settings;
   if(!settings)return noScore('unknown','Local runtime and device measurements have not been loaded.');

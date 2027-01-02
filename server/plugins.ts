@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { unzipSync } from 'fflate';
 import { parse as parseToml } from 'smol-toml';
-import type { InstalledPlugin, PluginConnector, PluginHook, PluginOnDisk } from '../shared/plugins.js';
+import type { InstalledPlugin, PluginConnector, PluginHook, PluginOnDisk, PluginSourcePreview } from '../shared/plugins.js';
 import type { Extras } from '../shared/types.js';
 import { readSkillLink } from './directory.js';
 import { writePrivate } from './secrets.js';
@@ -30,6 +30,7 @@ interface Saved {
   /** The files that the person agreed to when switching the hooks on */
   hooksFor?: string;
   installedAt: number;
+  reviewedSource?: {repository:string;commit:string;license:string};
 }
 
 let list: Saved[] | undefined;
@@ -307,6 +308,7 @@ export function installedPlugins(): InstalledPlugin[] {
         enabled: item.enabled,
         hooksOn: Boolean(item.hooksFor),
         installedAt: item.installedAt,
+        reviewedSource:item.reviewedSource,
         skills: contents.skills.map(part),
         commands: contents.commands.map(part),
         agents: contents.agents.map(part),
@@ -435,7 +437,7 @@ export function unpack(zip: Uint8Array, folder: string, parts?: string[]): Map<s
   return new Map(Object.entries(found).map(([name, data]) => [relative(name)!, data]));
 }
 
-function put(id: string, files: Map<string, Uint8Array>): void {
+function put(id: string, files: Map<string, Uint8Array>, allowPrograms=true): void {
   const target = folderOf(id);
   const temporary = `${target}.new`;
   fs.rmSync(temporary, { recursive: true, force: true });
@@ -444,7 +446,7 @@ function put(id: string, files: Map<string, Uint8Array>): void {
     fs.mkdirSync(path.dirname(file), { recursive: true });
     // A zip from GitHub does not say which files are programs, but their first line does.
     const program = (data[0] === 0x23 && data[1] === 0x21) || /\.(sh|cmd|command)$/.test(name) || /^bin\//.test(name);
-    fs.writeFileSync(file, data, { mode: program ? 0o755 : 0o644 });
+    fs.writeFileSync(file, data, { mode: program && allowPrograms ? 0o755 : 0o644 });
   }
   const contents = readContents(temporary, id);
   if (![contents.skills, contents.commands, contents.agents, contents.hooks, contents.servers].some((items) => items.length)) {
@@ -457,15 +459,27 @@ function put(id: string, files: Map<string, Uint8Array>): void {
 
 const idFrom = (name: string) => name.toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'plugin';
 
-function add(files: Map<string, Uint8Array>, from: string, name: string, parts?: string[]): InstalledPlugin {
-  const old = saved().find((item) => item.from === from && String(item.parts) === String(parts));
+function add(files: Map<string, Uint8Array>, from: string, name: string, parts?: string[], reviewedSource?: Saved['reviewedSource']): InstalledPlugin {
+  const old = saved().find((item) => reviewedSource ? item.reviewedSource?.repository.toLowerCase() === reviewedSource.repository.toLowerCase() : !item.reviewedSource && item.from === from && String(item.parts) === String(parts));
   let id = old?.id ?? idFrom(name);
   for (let count = 2; !old && (id === 'data' || saved().some((item) => item.id === id)); count += 1) id = `${idFrom(name)}-${count}`;
-  put(id, files);
+  put(id, files, !reviewedSource);
   // New files were not read by the person, so hooks go off until they are switched on again.
   const kept = old?.hooksFor && old.hooksFor === markOf(id) ? old.hooksFor : undefined;
-  save([...saved().filter((item) => item.id !== id), { id, from, parts, enabled: old?.enabled ?? true, hooksFor: kept, installedAt: Date.now() }]);
+  save([...saved().filter((item) => item.id !== id), { id, from, parts, enabled: reviewedSource ? false : old?.enabled ?? true, reviewedSource, hooksFor: reviewedSource ? undefined : kept, installedAt: Date.now() }]);
   return installedPlugins().find((item) => item.id === id)!;
+}
+
+/** Install only the exact reviewed instructions and a synthesized inert manifest. No remote code. */
+export function installReviewedSkills(preview: Omit<PluginSourcePreview,'token'>): InstalledPlugin {
+  const files=new Map<string,Uint8Array>();
+  const manifest=preview.madeFor==='Claude'?'.claude-plugin/plugin.json':'.codex-plugin/plugin.json';
+  files.set(manifest,Buffer.from(JSON.stringify({name:preview.name,description:preview.description})));
+  for(const skill of preview.skills){
+    if(!/^skills\/[A-Za-z0-9][A-Za-z0-9_-]{0,79}\/SKILL\.md$/.test(skill.path))throw new Error('Invalid reviewed skill path.');
+    files.set(skill.path,Buffer.from(skill.text));
+  }
+  return add(files,'https://github.com/'+preview.repository+'/tree/'+preview.commit,preview.name,undefined,{repository:preview.repository,commit:preview.commit,license:preview.license});
 }
 
 export async function installPlugin(link: string, name: string, parts?: string[]): Promise<InstalledPlugin> {

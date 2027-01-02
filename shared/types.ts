@@ -769,6 +769,9 @@ export interface DownloadJob {
   error?: string;
   startedAt: number;
   updatedAt: number;
+  /** Marks only the reviewed first-run pull, never a manual model download. */
+  purpose?: 'starter';
+  starterEngine?: string;
 }
 
 export interface BackupState {
@@ -804,6 +807,8 @@ export interface InstalledModel {
   fast?: boolean;
   sizeBytes: number;
   modifiedAt: string;
+  /** Manifest identity reported by the local engine. */
+  digest?: string;
   family?: string;
   parameterSize?: string;
   quantization?: string;
@@ -903,6 +908,15 @@ export interface SetupReport {
   best: CatalogModel;
   quicker?: CatalogModel;
   parallel: number;
+  starter: StarterSetup;
+}
+
+export interface StarterSetup {
+  model: typeof import('./starterModel.js').STARTER_MODEL;
+  state: 'available' | 'blocked' | 'downloading' | 'downloaded' | 'failed' | 'verification-failed' | 'cancelled';
+  message: string;
+  retry: boolean;
+  job?: DownloadJob;
 }
 
 export interface HardwareProfile {

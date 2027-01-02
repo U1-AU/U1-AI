@@ -43,3 +43,19 @@ test('unsupported CPU is zero; recorded actual performance is distinct from comp
  assert.match(rated.explanation,/12.5 tokens\/s across 3 turns \(not part/);
  assert.match(rated.explanation,/offline/);
 });
+
+test('omitted Ollama tag matches only :latest installed variant and actual measured size',()=>{
+ const inventory={name:'fixture-alias:latest',sizeBytes:20*GiB} as InstalledModel;
+ const rated=deviceFit({...context,models:[inventory]},{name:'fixture-alias',sizeBytes:GiB});
+ assert.ok(rated.score!<=25);assert.match(rated.explanation,/already installed/);
+ const explicit=deviceFit({...context,models:[inventory]},{name:'fixture-alias:other',sizeBytes:GiB});
+ assert.equal(explicit.score,100);assert.doesNotMatch(explicit.explanation,/already installed/);
+ const reversed=deviceFit({...context,models:[{...inventory,name:'fixture-alias'}]},{name:'fixture-alias:latest',sizeBytes:GiB});
+ assert.ok(reversed.score!<=25);
+ const otherRuntime=deviceFit({...context,settings:{...context.settings!,provider:'local_api',localApiUrl:'http://127.0.0.1:8080'},models:[inventory]},{name:'fixture-alias',sizeBytes:GiB});
+ assert.equal(otherRuntime.score,null);
+ const unknown=deviceFit({...context,models:[{...inventory,sizeBytes:0}]},{name:'fixture-alias',sizeBytes:GiB});
+ assert.equal(unknown.score,null);
+ const remote=deviceFit({...context,models:[{...inventory,remote:true}]},{name:'fixture-alias',sizeBytes:GiB});
+ assert.equal(remote.state,'online');
+});

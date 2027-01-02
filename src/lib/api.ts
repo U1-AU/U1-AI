@@ -1,3 +1,4 @@
+import type { StarterAction } from '../../shared/starterModel';
 import type { SuggestionIdentity } from '../../shared/suggestionPolicy';
 import type { FoundSkill, SuggestedConnector } from '../../shared/connectors';
 import type {
@@ -184,6 +185,15 @@ export const api = {
     const res = await fetch('/api/setup');
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.error || 'U1 could not look at this computer.');
+    return data;
+  },
+
+  async starterSetup(action: StarterAction, dailyChecks?: boolean): Promise<{ job?: DownloadJob; settings?: AppSettings; ok?: boolean }> {
+    const res = await fetch('/api/setup/starter', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action, dailyChecks }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || 'Automatic model setup could not continue.');
     return data;
   },
 
@@ -669,7 +679,7 @@ export const api = {
     return res.json();
   },
 
-  async getDownloads(): Promise<{ downloads: DownloadJob[] }> {
+  async getDownloads(): Promise<{ downloads: DownloadJob[]; modelStorageFreeBytes?: number | null }> {
     const res = await fetch('/api/models/downloads');
     return res.json();
   },

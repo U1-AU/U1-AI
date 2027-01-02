@@ -11,6 +11,7 @@ import { forPerson } from '../plugins.js';
 import { addConnector } from './extensions.js';
 import { sandboxAvailable } from '../sandbox.js';
 import { recentCommunityPacks, recentSkillPacks } from '../skillRadar.js';
+import { approvePluginSource, previewPluginSource } from '../pluginSource.js';
 import { isCommunityRadarKind } from '../../shared/skillRadar.js';
 
 /** Plugins with all their files, the skills of a project, commands that need no question, and the search service. */
@@ -22,6 +23,17 @@ const fail = (res: Response, error: unknown, status = 400) => res.status(status)
 
 router.get('/api/plugins', (_req, res) => {
   res.json({ ...everything(), onDisk: pluginsOnDisk() });
+});
+
+router.post('/api/plugins/source/preview', async (req,res)=>{
+  const body=z.object({link:z.string().max(500),conversationId:z.string().max(120).optional()}).strict().safeParse(req.body);
+  if(!body.success)return void fail(res,'Paste a public GitHub source link.');
+  try{res.json(await previewPluginSource(body.data.link,body.data.conversationId));}catch(error){fail(res,error);}
+});
+router.post('/api/plugins/source/install',(req,res)=>{
+  const body=z.object({token:z.string().uuid(),approved:z.literal(true),conversationId:z.string().max(120).optional()}).strict().safeParse(req.body);
+  if(!body.success)return void fail(res,'Review and explicitly approve this source first.');
+  try{const plugin=approvePluginSource(body.data.token,body.data.conversationId);res.status(201).json({plugin,...everything()});}catch(error){fail(res,error);}
 });
 
 router.post('/api/plugins', async (req, res) => {
@@ -44,6 +56,7 @@ router.post('/api/plugins', async (req, res) => {
 router.post('/api/plugins/:id/update', async (req, res) => {
   const source = sourceOf(req.params.id);
   if (!source) return void fail(res, 'This plugin is no longer here.', 404);
+  if(source.reviewedSource)return void fail(res,'Pull from source and review the pinned instructions again to update this plugin.');
   try {
     const plugin = source.from.startsWith('/') ? copyPlugin(source.from) : await installPlugin(source.from, source.id, source.parts);
     for (const server of store.getMcpServers()) if (server.pluginId === source.id) closeConnector(server.id);

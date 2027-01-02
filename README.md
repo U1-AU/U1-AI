@@ -135,6 +135,12 @@ npm ci
 
 ---
 
+## First launch: one everyday local model
+
+On a new compatible profile, U1 prepares the reviewed **Qwen 3.5 2B Q4** model (about 1.95 GB), using a running local Ollama engine. It is free and Apache-2.0 licensed ([upstream](https://huggingface.co/Qwen/Qwen3.5-2B/blob/main/LICENSE)); U1 checks the full published manifest identity before download and the local identity plus a tiny local inference before selecting it. This is a first-launch download, not weights bundled into the installer. If Ollama is missing, install it from its official site and open it; if outside connections are blocked or resources cannot be verified, automatic setup waits.
+
+The small starter is suitable for ordinary chat, writing, summaries, and modest code tasks. It uses one turn at a time and a conservative automatic 4,096-token context, with thinking initially off. You may cancel, retry, skip, or choose a different model. Existing choices and installed models are preserved. Actual speed and advanced task quality depend on the device; there is no automatic paid or cloud fallback.
+
 ## Privacy & Security
 
 - **Local-First by Default** — The local server binds to `127.0.0.1` only. Conversation history, settings, Brains, and learned stats stay on your machine.
