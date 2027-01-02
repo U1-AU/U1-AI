@@ -161,7 +161,8 @@ export async function hybridRagSearch(params: { ollamaUrl: string; query: string
   });
   const hits: SemanticRagHit[] = [];
   for (const row of [...fused.values()].sort((a,b) => b.rrf - a.rrf)) {
-    if (hits.some(h => h.docId === row.excerpt.docId && Math.min(h.endOffset,row.excerpt.endOffset) - Math.max(h.startOffset,row.excerpt.startOffset) > 0)) continue;
+    // Fusion has already deduplicated exact source identities. Adjacent semantic excerpts
+    // may contain different facts, even if their source ranges overlap.
     hits.push({ ...row.excerpt, score: Number(row.rrf.toFixed(4)), mode: row.semantic && row.keyword ? 'hybrid' : row.semantic ? 'semantic' : 'keyword' });
     if (hits.length >= maxResults) break;
   }

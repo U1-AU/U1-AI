@@ -69,9 +69,19 @@ export function searchKnowledge(docs: readonly KnowledgeDoc[], query: string, ma
   }
   hits.sort((a,b) => b.score - a.score || b.createdAt - a.createdAt || a.docId.localeCompare(b.docId) || a.chunkIndex - b.chunkIndex);
   const picked: KnowledgeHit[] = [];
-  // Avoid returning the same passage several times because adjacent chunks overlap.
+  // Suppress only duplicate matching occurrences, not adjacent passages with distinct evidence.
+  // Offsets refer to the original snippet, so normalization cannot shift source positions.
+  const termSet = new Set(terms);
   for (const hit of hits) {
-    if (picked.some(prior => prior.docId === hit.docId && Math.min(prior.endOffset, hit.endOffset) - Math.max(prior.startOffset, hit.startOffset) > 0)) continue;
+    const evidence = [...hit.snippet.matchAll(/[\p{L}\p{N}\p{M}]+/gu)]
+      .filter(match => words(match[0]).some(word => termSet.has(word)))
+      .map(match => ({
+        start: hit.startOffset + match.index,
+        end: hit.startOffset + match.index + match[0].length,
+      }));
+    if (evidence.length && evidence.every(position => picked.some(prior =>
+      prior.docId === hit.docId && prior.startOffset <= position.start && prior.endOffset >= position.end,
+    ))) continue;
     picked.push(hit);
     if (picked.length >= maxChunks) break;
   }

@@ -95,3 +95,28 @@ test('hybrid fusion preserves distinct source IDs for identically titled documen
   assert.ok(hits.every(hit => hit.mode === 'hybrid' && hit.endOffset > hit.startOffset));
   mock.mock.restore();
 });
+
+test('overlapping chunks retain separate audit and certificate evidence', async (t) => {
+  const body = 'x '.repeat(55) + 'audit ' + 'x '.repeat(440) + 'certificate ' + 'x '.repeat(20);
+  const doc = add(t, 'Separate findings', body);
+  assert.equal(body.indexOf('audit'), 110);
+  assert.equal(body.indexOf('certificate'), 996);
+  const query = 'audit certificate';
+  const keywords = store.searchKnowledgeChunks(query, 5).filter(h => h.docId === doc.id);
+  assert.equal(keywords.length, 2);
+  assert.ok(keywords.some(h => h.snippet.includes('audit')));
+  assert.ok(keywords.some(h => h.snippet.includes('certificate')));
+  const mock = t.mock.method(globalThis, 'fetch', async () => Response.json({ embedding: [1, 0] }));
+  await indexKnowledgeDocVectors('http://127.0.0.1:11434', doc);
+  const hits = await hybridRagSearch({ ollamaUrl: 'http://127.0.0.1:11434', query, keywordHits: keywords });
+  assert.ok(hits.some(h => h.docId === doc.id && h.snippet.includes('audit')));
+  assert.ok(hits.some(h => h.docId === doc.id && h.snippet.includes('certificate')));
+  for (const hit of hits) assert.equal(body.slice(hit.startOffset, hit.endOffset), hit.snippet);
+  mock.mock.restore();
+});
+
+test('adjacent excerpts sharing only the same keyword occurrence do not crowd lexical retrieval', (t) => {
+  const doc = add(t, 'One finding', 'x '.repeat(355) + 'audit ' + 'x '.repeat(100));
+  const hits = store.searchKnowledgeChunks('audit', 5).filter(h => h.docId === doc.id);
+  assert.equal(hits.length, 1);
+});
