@@ -1,5 +1,11 @@
 <resources>
     <string name="app_name">U1 AI Companion</string>
+    <string name="widget_label">U1 AI · Quick Chat</string>
+    <string name="widget_description">Open your paired U1 AI companion or choose a new chat. No conversation content is shown on the home screen.</string>
+    <string name="widget_title">U1 AI</string>
+    <string name="widget_subtitle">Nearby assistant</string>
+    <string name="widget_open">Open</string>
+    <string name="widget_new_chat">New chat</string>
     <style name="U1Theme" parent="android:style/Theme.Material.NoActionBar">
         <item name="android:fontFamily">sans</item>
         <item name="android:windowLightStatusBar">false</item>
