@@ -53,14 +53,14 @@ export function readInbox(tasks: LocalTask[], running: string[], now = Date.now(
       continue;
     }
     const long = last.research || (chat.workspacePath && last.toolCalls?.length);
-    if (last.role !== 'assistant' || last.streaming || !long || chat.updatedAt < since || taskChats.has(chat.id)) continue;
+    if (last.role !== 'assistant' || last.streaming || last.interrupted === 'stopped' || !long || chat.updatedAt < since || taskChats.has(chat.id)) continue;
     results.push({
       id: `chat:${last.id}`,
       kind: last.research ? 'research' : 'work',
       title: chat.title,
       at: chat.updatedAt,
-      about: last.error ?? gist(last.content),
-      failed: Boolean(last.error),
+      about: last.error ?? (last.interrupted === 'restart' ? 'Work was interrupted. Open the conversation to review any partial result.' : gist(last.content)),
+      failed: Boolean(last.error || last.interrupted === 'restart'),
       chatId: chat.id,
     });
   }
