@@ -3,7 +3,7 @@ import { Bot as BotIcon, ChartNoAxesCombined, Wallet, HeartPulse, FlaskConical, 
 import type { Bot } from '../../../../shared/types';
 import { Badge, Empty } from '../../../ui';
 import { BOT_DOMAINS, type BotDomain } from '../../../../shared/botDomains';
-import { botProfileCategory, BOT_JOB_TITLES } from '../../../../shared/botIdentity';
+import { botProfileCategory, BOT_JOB_TITLES, botProfileBio } from '../../../../shared/botIdentity';
 import { BotProfileArt } from './BotProfileArt';
 import { CommunityRadar } from './CommunityRadar';
 import { BotPresetLibrary } from './BotPresetLibrary';
@@ -72,7 +72,7 @@ export function BotsTab({
   const [goal, setGoal] = useState('');
   const [tradingBotId, setTradingBotId] = useState<string>();
   const tradingBot = bots.find(bot => bot.id === tradingBotId && botProfileCategory(bot) === 'trading');
-  const shown = bots.filter((bot) => matches(bot.name, bot.description, bot.jobTitle ?? '', BOT_DOMAINS[botProfileCategory(bot)].label));
+  const shown = bots.filter((bot) => matches(bot.name, bot.description, bot.jobTitle ?? '', botProfileBio(bot), BOT_DOMAINS[botProfileCategory(bot)].label));
   return (
     <>
       <CommunityRadar initialKind="bots" onDraft={repo=>setGoal('Build a U1 research assistant that assesses the public repository '+repo+' using original sources, compares documented features and safety boundaries, and suggests first-party workflows. Do not download or execute external code.')} />
@@ -113,7 +113,7 @@ export function BotsTab({
                 className="cat-bot"
                 logo={<BotMark bot={bot} />}
                 title={bot.name}
-                badges={<><Badge>{BOT_DOMAINS[botProfileCategory(bot)].label}</Badge><Badge>Saved profile</Badge><Badge>Local artwork</Badge>{bot.instructions.includes('## Mandatory Trading & Risk Guardrails') && <Badge tone="ember">Paper trading only</Badge>}</>}
+                badges={<><Badge>{BOT_DOMAINS[botProfileCategory(bot)].label}</Badge><Badge>Profile saved</Badge><Badge>Local artwork</Badge>{bot.instructions.includes('## Mandatory Trading & Risk Guardrails') && <Badge tone="ember">Paper trading only</Badge>}</>}
                 more={<CatalogInstructions instructions={bot.instructions} />}
                 by={(bot.plugin ?? bot.from?.pack) ? `From ${bot.plugin ?? bot.from!.pack}` : bot.model ? `Uses ${bot.model}` : 'Uses the model in use'}
                 actions={
@@ -137,6 +137,7 @@ export function BotsTab({
                 }
               >
                 <p className="cat-clamp"><strong>{bot.jobTitle || BOT_JOB_TITLES[botProfileCategory(bot)]}</strong></p>
+                <p className="bot-profile-bio">{botProfileBio(bot)}</p>
                 {bot.description && <p className="cat-clamp">{bot.description}</p>}
                 <p className="cat-clamp">Suggested review: {BOT_DOMAINS[botProfileCategory(bot)].permission}. No new permissions are granted by this profile.</p>
               </Card>

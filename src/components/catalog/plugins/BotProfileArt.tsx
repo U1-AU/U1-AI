@@ -3,7 +3,7 @@ import type { Bot } from '../../../../shared/types';
 import { botArtSeed } from '../../../../shared/botIdentity';
 
 /** Original geometric artwork rendered locally, not a fetched portrait or a model-generated image. */
-export function BotProfileArt({bot,Icon}:{bot:Bot;Icon:LucideIcon}){
+export function BotProfileArt({bot,Icon}:{bot:Pick<Bot,"id"|"name"|"artworkSeed"|"hue">;Icon:LucideIcon}){
  const seed=botArtSeed(bot), hue=Number.isFinite(bot.hue)?Math.max(0,Math.min(360,bot.hue)):seed%360;
  const initials=bot.name.trim().split(/\s+/).slice(0,2).map(w=>Array.from(w)[0]?.toUpperCase()??'').join('');
  const rotated=seed%180;
