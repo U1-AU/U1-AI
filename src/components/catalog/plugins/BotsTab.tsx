@@ -5,6 +5,7 @@ import { Badge, Empty } from '../../../ui';
 import { BOT_DOMAINS, type BotDomain } from '../../../../shared/botDomains';
 import { botProfileCategory, BOT_JOB_TITLES } from '../../../../shared/botIdentity';
 import { BotProfileArt } from './BotProfileArt';
+import { CommunityRadar } from './CommunityRadar';
 import { CatalogInstructions } from './CatalogInstructions';
 import { LucidEvaluation } from './LucidEvaluation';
 
@@ -21,6 +22,7 @@ const TEMPLATES: { domain: BotDomain; text: string; title?:string }[] = [
   {domain:'creative',title:'Design director',text:'Build a design agent that reviews real rendered interfaces, visual hierarchy and accessibility'},
   {domain:'productivity',title:'Career operations',text:'Build a career operations agent that researches job listings and drafts truthful applications for review'},
   {domain:'research',title:'Trend Radar',text:'Build a trend radar researcher that tracks measured technology and skill popularity from dated public sources'},
+  { domain: 'health',title:'Health information guide', text:'Build a health information assistant that explains trusted public sources, flags uncertainty and prepares questions to ask a clinician; no diagnosis or prescriptions' },
   { domain: 'research', text: 'Research a topic using primary sources and compare findings' },
   { domain: 'coding', text: 'Review my repository, find bugs and propose tested fixes' },
   { domain: 'science', text: 'Review scientific literature and evaluate reproducibility' },
@@ -69,6 +71,7 @@ export function BotsTab({
   const shown = bots.filter((bot) => matches(bot.name, bot.description, bot.jobTitle ?? '', BOT_DOMAINS[botProfileCategory(bot)].label));
   return (
     <>
+      <CommunityRadar initialKind="bots" onDraft={repo=>setGoal('Build a U1 research assistant that assesses the public repository '+repo+' using original sources, compares documented features and safety boundaries, and suggests first-party workflows. Do not download or execute external code.')} />
       {tradingBot && <Section title={tradingBot.name} note="This manual evaluation review belongs to the selected trading bot only."><LucidEvaluation key={tradingBot.id} /><button type="button" className="btn" onClick={() => setTradingBotId(undefined)}>Close trading review</button></Section>}
       <Section title="Build an AI agent or bot" note="Say what it should do. U1 creates a specialist profile and, when permitted, searches for general domain references without sharing your original goal. Creating a bot does not start background work or grant permissions. You can also type “build a bot to …” in any chat.">
         <SearchField
@@ -83,6 +86,7 @@ export function BotsTab({
             {building ? 'Looking it up and building…' : 'Build it'}
           </button>
         </SearchField>
+        <h4>U1 built-in agent templates · available offline</h4>
         <div className="cat-card-actions" aria-label="Bot starter ideas">
           {TEMPLATES.map(({domain, text,title}) => { const Icon = DOMAIN_ICONS[domain]; return <button key={text} type="button" className="btn quiet" disabled={building} onClick={() => setGoal(text)}><Icon size={16} /> {title||BOT_DOMAINS[domain].label}</button>; })}
         </div>

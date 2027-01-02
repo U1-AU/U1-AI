@@ -5,7 +5,7 @@ import { pluginsApi, type PluginState } from '../lib/plugins';
 import { pluginScopeSummary, pluginSearchFields } from '../../shared/pluginScopes';
 import { sure } from './Sure';
 import { Badge } from '../ui';
-import { Card, Grid, LogoTile, Section } from './catalog/parts';
+import { Card, Grid, LogoTile, SourceLogoTile, Section } from './catalog/parts';
 
 export type RunPlugin = (work: () => Promise<PluginState>, done?: string) => Promise<boolean>;
 
@@ -228,7 +228,7 @@ export function InstalledPlugins({ installed, onDisk, matches, run }: { installe
                   index={index}
                   on={plugin.enabled}
                   className="cat-installed-plugin"
-                  logo={<LogoTile of={[plugin.title]} size="l" fallback={<Puzzle />} />}
+                  logo={<SourceLogoTile source={plugin.from} fallback={<Puzzle />} />}
                   title={plugin.title}
                   by={`${MADE_FOR[plugin.madeFor]}${plugin.version ? `, version ${plugin.version}` : ''}`}
                   side={<input type="checkbox" role="switch" aria-label={`Use ${plugin.title}`} checked={plugin.enabled} onChange={() => void run(() => pluginsApi.change(plugin.id, { enabled: !plugin.enabled }))} />}
