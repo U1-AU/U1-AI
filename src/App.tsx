@@ -533,7 +533,8 @@ export default function App() {
       void handleNewChat('agent', undefined, where.folder);
     } else if (where?.project) {
       setStudioView('chat');
-      void handleNewChat('chat', where.project);
+      // A different project must never inherit the previous project's attached folder.
+      void handleNewChat('chat', where.project, activeConv?.projectId === where.project ? undefined : null);
     } else if (studioView === 'code') void handleNewChat('agent', project?.id);
     else {
       goHome();
@@ -659,8 +660,8 @@ export default function App() {
     for(const b of library.extras.bots)if(!prior.bots.has(b.id))offer('botIds',b.id,b.name);
   },[settings?.projects,library.extras.bots,settings?.morningSummary]);
 
-  const handleNewChat = async (modeOverride?: AssistantMode, projectId?: string, folder?: string) => {
-    if(!homeOpen && activeConv?.messages.length===0 && (!folder || activeConv.workspacePath===folder) && (activeConv.projectId??null)===(projectId??null) && activeConv.mode===modeOverride && !sessionStorage.getItem('u1:draft:'+activeConv.id)){
+  const handleNewChat = async (modeOverride?: AssistantMode, projectId?: string, folder?: string | null) => {
+    if(!homeOpen && activeConv?.messages.length===0 && (folder === undefined || activeConv.workspacePath === folder) && (activeConv.projectId??null)===(projectId??null) && activeConv.mode===modeOverride && !sessionStorage.getItem('u1:draft:'+activeConv.id)){
       window.dispatchEvent(new Event('u1:focus-composer'));
       return;
     }
@@ -669,7 +670,7 @@ export default function App() {
       model: activeModel,
       mode: nextMode,
       projectId,
-      workspacePath: folder ?? activeWorkspace,
+      workspacePath: folder === undefined ? activeWorkspace : folder,
     });
     setConversations((prev) => [conv, ...prev]);
     setActiveConvId(conv.id);
@@ -1735,6 +1736,7 @@ export default function App() {
         activeModel={activeModel}
         activeConv={activeConv}
         conversations={conversations}
+        connections={library.mcpServers}
         activeWorkspace={activeWorkspace}
         studioView={studioView}
         sidebarOpen={sidebarOpen}
@@ -1775,7 +1777,7 @@ export default function App() {
         }}
         onClosePalette={() => setPaletteOpen(false)}
         onSelectModel={(name) => void handleSelectModel(name)}
-        onNewChat={() => startNew()}
+        onNewChat={startNew}
         onOpenChat={openChat}
         onHome={goHome}
         onStopAll={stopAll}
