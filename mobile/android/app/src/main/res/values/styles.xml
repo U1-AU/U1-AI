@@ -1,0 +1,11 @@
+<resources>
+    <string name="app_name">U1 AI Companion</string>
+    <style name="U1Theme" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:statusBarColor">#09182C</item>
+        <item name="android:navigationBarColor">#09182C</item>
+        <item name="android:windowBackground">#09182C</item>
+        <item name="android:colorAccent">#4EE4F5</item>
+    </style>
+</resources>

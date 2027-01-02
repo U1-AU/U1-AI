@@ -112,6 +112,7 @@ const forPhone = (call: ToolCallRecord): PhoneCall => ({
 export function createPhone({ turns, inbox, port, dist }: { turns: TurnManager; inbox: () => Inbox; port: number; dist: string }) {
   let saved = read();
   let server: https.Server | undefined;
+  let activeFingerprint: string | undefined;
   let code: { text: string; until: number; tries: number } | undefined;
   let problem: string | undefined;
   const save = () => writePrivate(FILE, JSON.stringify(saved));
@@ -122,6 +123,7 @@ export function createPhone({ turns, inbox, port, dist }: { turns: TurnManager; 
   const state = (): PhoneState => ({
     on: saved.on,
     addresses: hosts().map((host) => `https://${host}:${PHONE_PORT}`),
+    certificateFingerprint: activeFingerprint,
     code: code && code.until > Date.now() ? { text: code.text, until: code.until } : undefined,
     devices: saved.devices.map(({ hash: _hash, ...device }) => device),
     log: saved.log,
@@ -300,7 +302,8 @@ export function createPhone({ turns, inbox, port, dist }: { turns: TurnManager; 
     problem = undefined;
     try {
       let names = [...hosts(), '127.0.0.1'];
-      const made = https.createServer(await certificate(names), app);
+      const identity = await certificate(names);
+      const made = https.createServer(identity, app);
       made.maxConnections = 60;
       made.requestTimeout = 20_000;
       await new Promise<void>((resolve, reject) => {
@@ -308,12 +311,17 @@ export function createPhone({ turns, inbox, port, dist }: { turns: TurnManager; 
         made.listen(PHONE_PORT, '0.0.0.0', resolve);
       });
       server = made;
+      activeFingerprint = new crypto.X509Certificate(identity.cert).fingerprint256;
       // The address changes when this computer joins another network, and the certificate must name it.
       const follow = setInterval(async () => {
         const now = [...hosts(), '127.0.0.1'];
         if (now.join() === names.join()) return;
-        names = now;
-        await certificate(now).then((next) => made.setSecureContext(next)).catch((error) => console.error('The certificate for phones:', error));
+        await certificate(now).then((next) => {
+          if (server !== made) return;
+          made.setSecureContext(next);
+          activeFingerprint = new crypto.X509Certificate(next.cert).fingerprint256;
+          names = now;
+        }).catch((error) => console.error('The certificate for phones:', error));
       }, 30_000).unref();
       made.once('close', () => clearInterval(follow));
     } catch (error) {
@@ -324,6 +332,7 @@ export function createPhone({ turns, inbox, port, dist }: { turns: TurnManager; 
     server?.close();
     server?.closeAllConnections();
     server = undefined;
+    activeFingerprint = undefined;
     code = undefined;
   }
 

@@ -77,6 +77,15 @@ export function PhoneSettings() {
         )}
         {(error || state.problem) && <Note tone="bad" role="alert">{error || state.problem}</Note>}
         {state.on && !address && <Note>This computer is not on a home or office network right now.</Note>}
+        {state.on && state.certificateFingerprint && (
+          <div className="st-pair-text">
+            <p><b>Native Android companion</b></p>
+            <small>Enter one of these addresses, the new eight-digit code, and the exact SHA-256 certificate fingerprint below. Read it directly from this computer. Never accept a changed fingerprint without checking this screen and re-pairing.</small>
+            {state.addresses.map((url) => <small key={url}>{url}</small>)}
+            <code style={{ overflowWrap: 'anywhere', userSelect: 'text' }}>{state.certificateFingerprint}</code>
+            <button type="button" className="btn quiet" onClick={() => { void navigator.clipboard.writeText(state.certificateFingerprint!).catch(() => setError('Copy was unavailable. Select the fingerprint and copy it manually.')); }}>Copy fingerprint</button>
+          </div>
+        )}
         {state.on && address && !state.code && (
           <Row as="div" label="Add a phone" hint="Shows a code and a square for the phone's camera.">
             <button type="button" className="btn primary" disabled={busy} onClick={() => void call('/code', 'POST', {})}>
