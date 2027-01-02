@@ -1226,6 +1226,10 @@ export default function App() {
       {pendingModel && <ModelApprovalCard before={pendingModel.before} after={pendingModel.after} reason={pendingModel.reason} prompt={pendingModel.text} project={project?.name ?? (activeWorkspace ? activeWorkspace.split(/[\\/]/).filter(Boolean).pop() : undefined)} onDecision={decideModelApproval} onCancel={cancelModelApproval} />}
       <Composer
         offline={Boolean(settings?.blockOutside)}
+        githubProjectBlocked={Boolean(localOnly || project?.isolated)}
+        githubConversationId={activeConvId??undefined}
+        onGithubAttach={handleAttachWorkspace}
+        onGithubLocalFolder={() => setFolderModalOpen(true)}
         key={activeConvId??'home'}
         draftId={activeConvId??'home'}
         compact={studioView === 'code'}
