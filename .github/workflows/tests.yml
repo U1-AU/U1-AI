@@ -35,8 +35,10 @@ jobs:
       - name: Install browser for rendered UI regression tests
         if: runner.os == 'Linux'
         run: npx playwright-core install --with-deps chromium
+      - name: Install browser for macOS rendered UI regression tests
+        if: runner.os == 'macOS'
+        run: npx playwright-core install chromium
       - name: Verify responsive desktop workspace and offline bot chat
-        if: runner.os == 'Linux'
         run: node scripts/check-ui-layout.mjs
       - name: Mac control can read the front window and the list of windows
         if: runner.os == 'macOS'
