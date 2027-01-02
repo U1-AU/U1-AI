@@ -87,8 +87,31 @@ try {
   await assertBrand('Mac narrow');
   await page.getByRole('button', { name: 'Collapse sidebar', exact: true }).click();
   await page.locator('.rail.sb').waitFor({ state: 'hidden' });
-  const chatHeader = await page.locator('.chat-head').boundingBox();
-  assert.ok(chatHeader && chatHeader.y >= 44, 'Closed narrow sidebar overlaps native controls');
+  // A fast browser can detach the motion rail before React has committed the
+  // final chat-header layout. Wait for the real controls to settle, never pass
+  // an obscured or missing header. Include diagnostics if this still fails.
+  const settled = () => {
+    const main = document.querySelector('.studio > main');
+    const header = document.querySelector('.chat-head');
+    const toggle = header?.querySelector('[aria-label="Open sidebar"]');
+    if (!main || !header || !toggle || main.getAttribute('data-view') !== 'chat') return false;
+    const h = header.getBoundingClientRect();
+    const b = toggle.getBoundingClientRect();
+    return h.y >= 44 && b.y >= 44 && b.width > 0 && b.height > 0 &&
+      toggle.contains(document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2));
+  };
+  try {
+    await page.waitForFunction(settled, undefined, {timeout: 10000});
+  } catch (error) {
+    console.error('Closed narrow layout', await page.evaluate(() => ({
+      view: document.querySelector('.studio > main')?.getAttribute('data-view'),
+      main: document.querySelector('.studio > main')?.getBoundingClientRect().toJSON(),
+      header: document.querySelector('.chat-head')?.getBoundingClientRect().toJSON(),
+      toggle: document.querySelector('.chat-head [aria-label="Open sidebar"]')?.getBoundingClientRect().toJSON(),
+      titlebar: getComputedStyle(document.querySelector('.studio')).paddingTop,
+    })));
+    throw error;
+  }
   const light = await fetch(`${base}/api/settings`, {method:'PATCH', headers, body:JSON.stringify({theme:'light'})});
   assert.ok(light.ok);
   await page.reload();
