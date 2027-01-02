@@ -72,7 +72,7 @@ export function appOptimizerRoutes(deps: AppOptimizerRouteDeps = {}): Router {
   const fetchModels = deps.listInstalledModels ?? listInstalledModels;
   const timeoutMs = deps.modelListTimeoutMs ?? 1500;
 
-  let lastSnapshot: Partial<AppSettings> | null = null;
+  let lastSnapshot: { before: Partial<AppSettings>; applied: Partial<AppSettings> } | null = null;
 
   async function buildReport(): Promise<AppOptimizationReport> {
     const settings = getSettings();
@@ -110,7 +110,7 @@ export function appOptimizerRoutes(deps: AppOptimizerRouteDeps = {}): Router {
 
       if (appliedKeys.length > 0) {
         updateSettings(nextPatch);
-        lastSnapshot = previousSnapshot;
+        lastSnapshot = { before: previousSnapshot, applied: nextPatch };
       }
 
       const report = await buildReport();
@@ -128,15 +128,26 @@ export function appOptimizerRoutes(deps: AppOptimizerRouteDeps = {}): Router {
   router.post('/api/optimizer/revert', async (_req, res) => {
     try {
       let reverted = false;
-      if (lastSnapshot && Object.keys(lastSnapshot).length > 0) {
-        updateSettings(lastSnapshot);
+      const skipped: string[] = [];
+      if (lastSnapshot) {
+        const current = getSettings();
+        const patch: Partial<AppSettings> = {};
+        for (const key of Object.keys(lastSnapshot.applied) as Array<keyof AppSettings>) {
+          if (current[key] === lastSnapshot.applied[key]) {
+            (patch as Record<string, unknown>)[key] = lastSnapshot.before[key];
+          } else skipped.push(key);
+        }
+        if (Object.keys(patch).length) {
+          updateSettings(patch);
+          reverted = true;
+        }
         lastSnapshot = null;
-        reverted = true;
       }
 
       const report = await buildReport();
       res.json({
         reverted,
+        skipped,
         report,
         canRevert: lastSnapshot !== null,
       });

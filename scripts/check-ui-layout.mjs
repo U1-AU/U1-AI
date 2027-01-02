@@ -1,8 +1,8 @@
 // Render the real production app against an isolated, local test profile. No model or cloud key needed.
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { randomBytes } from 'node:crypto';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { randomBytes, randomUUID } from 'node:crypto';
+import { chmod, copyFile, mkdtemp, rm, stat, utimes } from 'node:fs/promises';
 import { createServer } from 'node:net';
 import { createServer as createHttpServer } from 'node:http';
 import { tmpdir } from 'node:os';
@@ -82,6 +82,29 @@ try {
   await assertBrand('Mac compact');
   await page.getByRole('button', { name: 'Expand sidebar', exact: true }).click();
   await assertBrand('Mac expanded again');
+  // Only a verified duplicate of the isolated profile's synthetic benchmark may be cleaned.
+  const duplicate = join(profile, `first-launch-benchmark.json.${randomUUID()}.tmp`);
+  const retained = join(profile, 'first-launch-benchmark.json');
+  await copyFile(retained, duplicate);
+  await chmod(duplicate, 0o600);
+  const stale = new Date(Date.now() - 2 * 86400000);
+  await utimes(duplicate, stale, stale);
+  await page.getByRole('button', { name: /This computer/ }).click();
+  await page.getByRole('menuitem', { name: /^Settings/ }).click();
+  await page.getByRole('button', { name: 'Updates and improvements', exact: true }).click();
+  await page.getByRole('button', { name: 'Preview cleanup', exact: true }).click();
+  await page.getByText(/1 redundant file/).waitFor({ state: 'visible' });
+  assert.ok((await stat(duplicate)).isFile(), 'Preview must not delete anything');
+  await page.getByRole('button', { name: 'Review and remove', exact: true }).click();
+  await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+  assert.ok((await stat(duplicate)).isFile(), 'Cancellation must not delete anything');
+  await page.getByRole('button', { name: 'Review and remove', exact: true }).click();
+  await page.getByRole('button', { name: 'Remove duplicates', exact: true }).click();
+  await page.getByText(/Removed 1 duplicate staging file/).waitFor({ state: 'visible' });
+  await assert.rejects(stat(duplicate), {code: 'ENOENT'});
+  assert.ok((await stat(retained)).isFile(), 'The completed benchmark must be retained');
+  await page.locator('.page[data-page="system"]').getByRole('button', {name: /^Close /}).click();
+  console.log('Reviewed safety cleanup preserves the retained benchmark and requires confirmation');
   // The UI must support a deterministic explicit bot request even with no model or network.
   const composer = page.getByRole('textbox', { name: 'Message U1 AI' });
   await composer.fill('Explain the sky');

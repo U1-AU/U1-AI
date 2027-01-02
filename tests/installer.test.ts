@@ -40,6 +40,9 @@ test('simulated Mac install preserves the current app across verification and re
   const desktop = path.join(home, 'Desktop');
   fs.mkdirSync(dest, { recursive: true });
   fs.mkdirSync(desktop);
+  const data = path.join(home, 'Library', 'Application Support', 'Aether', 'data');
+  fs.mkdirSync(data, { recursive: true });
+  fs.writeFileSync(path.join(data, 'settings.json'), 'synthetic original settings');
   fs.writeFileSync(path.join(dest, 'version'), 'old');
   fs.writeFileSync(path.join(desktop, 'U1 Ai'), 'user document');
   const stub = (name: string, script: string) => fs.writeFileSync(path.join(home, name), '#!/bin/bash\nset -eu\n' + script + '\n', { mode: 0o755 });
@@ -47,7 +50,7 @@ test('simulated Mac install preserves the current app across verification and re
   stub('curl', 'matched=0; for arg in "$@"; do if [[ "$arg" == "https://github.com/U1-AU/U1-AI/releases/download/$EXPECTED_TAG/"* ]]; then matched=1; fi; done; [[ "$matched" == 1 ]]; echo "mock U1-Ai-macos-x64.zip" > "${!#}"');
   stub('shasum', 'echo "mock file"');
   stub('ditto', 'if [[ "$1" == "-x" ]]; then mkdir -p "$4/U1 Ai.app"; echo new > "$4/U1 Ai.app/version"; else cp -R "$1" "$2"; fi');
-  stub('codesign', '[[ "$FAIL" != verify ]]');
+  stub('codesign', '[[ "$FAIL" != verify ]] && { [[ "$FAIL" != installed ]] || [[ "${!#}" == */.U1-install.*/* ]]; }');
   stub('plutil', 'echo local.aether.studio');
   stub('pgrep', 'exit 1');
   stub('open', 'exit 0');
@@ -56,14 +59,25 @@ test('simulated Mac install preserves the current app across verification and re
     env: { ...process.env, HOME: home, U1_INSTALL_DIR: apps, PATH: home + ':' + process.env.PATH, FAIL, U1_RELEASE_TAG, EXPECTED_TAG: U1_RELEASE_TAG || 'latest' },
     encoding: 'utf8',
   });
-  for (const stage of ['verify', 'replace']) {
+  for (const stage of ['verify', 'replace', 'installed']) {
     assert.notEqual(run(stage).status, 0);
     assert.equal(fs.readFileSync(path.join(dest, 'version'), 'utf8'), 'old');
   }
+  const unsafe = path.join(data, 'external-link');
+  fs.symlinkSync(path.join(desktop, 'U1 Ai'), unsafe);
+  assert.notEqual(run('none').status, 0);
+  assert.equal(fs.readFileSync(path.join(dest, 'version'), 'utf8'), 'old');
+  assert.equal(fs.readFileSync(path.join(desktop, 'U1 Ai'), 'utf8'), 'user document');
+  fs.unlinkSync(unsafe);
   const ok = run('none', 'v3.1.0');
   assert.equal(ok.status, 0, ok.stderr);
   assert.equal(fs.readFileSync(path.join(dest, 'version'), 'utf8').trim(), 'new');
   const backup = fs.readdirSync(apps).find(name => name.startsWith('U1 Ai previous '))!;
   assert.equal(fs.readFileSync(path.join(apps, backup, 'version'), 'utf8'), 'old');
   assert.equal(fs.readFileSync(path.join(desktop, 'U1 Ai'), 'utf8'), 'user document');
+  assert.equal(fs.readFileSync(path.join(data, 'settings.json'), 'utf8'), 'synthetic original settings');
+  const snapshots = path.join(home, 'Library', 'Application Support', 'Aether', 'Backups');
+  const previous = fs.readdirSync(snapshots).filter(name => name.startsWith('release-install.'));
+  assert.ok(previous.length > 0);
+  for (const name of previous) assert.equal(fs.readFileSync(path.join(snapshots, name, 'data', 'settings.json'), 'utf8'), 'synthetic original settings');
 });

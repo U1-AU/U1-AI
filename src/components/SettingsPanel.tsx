@@ -3,6 +3,7 @@ import { SearchX } from 'lucide-react';
 import type { AppSettings } from '../../shared/types';
 import { Empty } from '../ui';
 import { Backup } from './Backup';
+import { MaintenanceCleanerCard } from './MaintenanceCleanerCard';
 import { BrainSettings } from './BrainSettings';
 import { PhoneSettings } from './PhoneSettings';
 import { PartContext, SettingsPart, onWantedPart, type Part } from './SettingsPart';
@@ -78,7 +79,7 @@ export function SettingsPanel({
               <PhoneSettings />
             </SettingsPart>
             <SettingsPart name="System">{children}</SettingsPart>
-            <SettingsPart name="Updates and improvements">{upkeep}</SettingsPart>
+            <SettingsPart name="Updates and improvements">{upkeep}<MaintenanceCleanerCard /></SettingsPart>
             {none && (
               <div className="st-none">
                 <Empty icon={SearchX} title={`Nothing matches “${query.trim()}”`} action={<button type="button" className="btn" onClick={() => setQuery('')}>Clear the search</button>}>

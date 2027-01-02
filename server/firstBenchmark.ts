@@ -16,6 +16,11 @@ const schema=z.object({
   recommendation:z.object({profile:z.enum(['quiet','balanced']),summary:z.string().max(300)}).strict()
 }).strict();
 const gib=(bytes:number)=>Math.round(bytes/1024**3*10)/10;
+/** Validate the exact bytes of a local diagnostic report. */
+export function isValidBenchmarkBytes(bytes: Buffer): boolean {
+  try { return bytes.length <= 8192 && schema.safeParse(JSON.parse(bytes.toString('utf8'))).success; }
+  catch { return false; }
+}
 
 export function readFirstBenchmark(): FirstLaunchBenchmark|null {
   try {

@@ -308,18 +308,22 @@ test('appOptimizerRoutes serves /api/optimizer/report, /apply, and /revert end-t
   assert.equal(currentSettings.monthlyLimit, 100);
   assert.equal(currentSettings.commandSandbox, true);
 
+  // A later manual change must survive undo.
+  currentSettings = { ...currentSettings, contextLimit: 16384 };
   // 3) POST /api/optimizer/revert
   const revertRes = await fetch(`${base}/api/optimizer/revert`, { method: 'POST' });
   assert.equal(revertRes.status, 200);
   const revertData = (await revertRes.json()) as {
     reverted: boolean;
+    skipped: string[];
     report: AppOptimizationReport;
     canRevert: boolean;
   };
   assert.equal(revertData.reverted, true);
   assert.equal(revertData.canRevert, false);
   assert.equal(currentSettings.maxParallelTurns, 4);
-  assert.equal(currentSettings.contextLimit, 32768);
+  assert.equal(currentSettings.contextLimit, 16384);
+  assert.ok(revertData.skipped.includes('contextLimit'));
   assert.equal(currentSettings.autoSwitchModels, false);
 
   // 4) Second revert returns reverted: false
