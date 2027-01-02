@@ -40,6 +40,9 @@ jobs:
           mkdir -p "$RUNNER_TEMP/u1-android"
           cp mobile/android/app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/u1-android/U1-AI-Android-companion-debug.apk"
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify "$RUNNER_TEMP/u1-android/U1-AI-Android-companion-debug.apk"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt2" dump xmltree --file AndroidManifest.xml "$RUNNER_TEMP/u1-android/U1-AI-Android-companion-debug.apk" > "$RUNNER_TEMP/u1-widget-manifest.txt"
+          grep -F 'QuickLaunchWidget' "$RUNNER_TEMP/u1-widget-manifest.txt"
+          grep -F 'android.appwidget.action.APPWIDGET_UPDATE' "$RUNNER_TEMP/u1-widget-manifest.txt"
           (cd "$RUNNER_TEMP/u1-android" && sha256sum U1-AI-Android-companion-debug.apk > U1-AI-Android-companion-debug.apk.sha256)
       - uses: actions/upload-artifact@v7
         with:

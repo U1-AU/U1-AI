@@ -724,3 +724,9 @@ button.ov-widget-card:hover { background: color-mix(in srgb, var(--panel-raised)
 :root[data-theme='light'] .ov-dictation { background: #ffffff; }
 :root[data-theme='light'] .btn.ov-btn-ember { color: #ffffff; }
 :root[data-theme='light'] .ov-turn[data-role='user'] { background: #161c3a0a; }
+
+/* Universal search previews: plain local text, no rendered document HTML. */
+.ov-search-preview { padding: 18px; display: flex; flex-direction: column; gap: 10px; }
+.ov-search-preview > pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; font-family: var(--mono, monospace); font-size: var(--text-sm); user-select: text; }
+.ov-search-preview > .btn { align-self: flex-start; max-width: 100%; white-space: normal; overflow-wrap: anywhere; text-align: left; }
+.ov-search-note { margin: 10px 12px; color: var(--text-3); font-size: var(--text-xs); }

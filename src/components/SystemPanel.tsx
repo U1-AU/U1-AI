@@ -41,7 +41,7 @@ const get = <T,>(path: string): Promise<T | null> =>
     .then((res) => (res.ok ? (res.json() as Promise<T>) : null))
     .catch(() => null);
 
-interface LaunchHealthView {report:null|{report:{buildId:string;lagMs:number|null;rendererErrors:number|null;longTasks:number|null;startupMs:number|null};delivery:{state:string;issue?:number}};connection:{configured:boolean;repository:string;public:boolean}}
+interface LaunchHealthView {report:null|{report:{buildId:string;lagMs:number|null;rendererErrors:number|null;longTasks:number|null;startupMs:number|null};delivery:{state:string;issue?:number}};connection:{configured:boolean;repository:string;public:boolean;unavailable?:boolean}}
 function LaunchHealthCard(){
   const [health,setHealth]=useState<LaunchHealthView|null>(null);
   const [first,setFirst]=useState<number|null>(null);
@@ -73,9 +73,14 @@ function LaunchHealthCard(){
     <Note>Measures launch, event-loop delay, renderer errors and long tasks. No chat content or error messages are recorded. These are symptoms to review, not proof of a bug.</Note>
     {report&&<Items label="Measured health"><Item title="Backend startup" note={report.startupMs===null?'Not measured':report.startupMs+' ms'} icon={<Gauge/>}/><Item title="Event-loop delay p95" note={report.lagMs===null?'Not measured':report.lagMs+' ms'} icon={<Activity/>}/><Item title="Renderer errors and long tasks" note={(report.rendererErrors??'Unknown')+' errors / '+(report.longTasks??'Unknown')+' long tasks'} icon={<TriangleAlert/>}/></Items>}
     <Note>Average first output from measured model responses in the last 7 days: {first===null?'Not measured':first+' ms'}.</Note>
-    {report&&<a className="btn" href="/api/system/launch-health?download=1" download>Export sanitised diagnostics</a>}
-    <Note>GitHub U1-AU/U1-AI is public. Optional reports contain only fixed build and numeric health fields. No raw logs, chat, keys or paths are uploaded. Configure a dedicated fine-grained token for this repository only, Issues write permission. Reporting occurs on a subsequent launch.</Note>
-    {health?.connection.configured?<><Note>GitHub reporting configured. Last status: {health.report?.delivery.state??'Not sent yet'}{health.report?.delivery.issue?' (issue #'+health.report.delivery.issue+')':''}.</Note><button type="button" className="btn quiet" disabled={busy} onClick={()=>void change(true)}>Disconnect diagnostic reporting</button></>:<div className="cat-form"><label>Dedicated GitHub token<input className="cat-field" type="password" autoComplete="off" value={token} onChange={e=>setToken(e.target.value)}/></label><label><input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)}/> I agree to post sanitised launch reports to the public U1-AI repository.</label><button type="button" className="btn primary" disabled={busy||!token.trim()||!consent} onClick={()=>void change()}>Enable GitHub reporting</button></div>}
+    {report?<a className="btn" href="/api/system/launch-health?download=1" download>Export sanitised diagnostics</a>:<Note>A launch health report is collected locally after startup. This panel refreshes automatically.</Note>}
+    <Note>Beta feedback: export the sanitised report, review it, and share it manually with your verified private support contact. Do not send chat transcripts, personal logs, API keys or GitHub credentials. The beta request form is for applications, not diagnostic uploads.</Note>
+    {health?.connection.configured&&<><Note>Owner GitHub reporting is configured. Last status: {health.report?.delivery.state??'Not sent yet'}{health.report?.delivery.issue?' (issue #'+health.report.delivery.issue+')':''}.</Note><button type="button" className="btn quiet" disabled={busy} onClick={()=>void change(true)}>Disconnect diagnostic reporting</button></>}
+    {health?.connection.unavailable&&<Note>The saved reporting credential could not be inspected. Local diagnostics remain available. Resolve the credential locally; do not send it to support.</Note>}
+    {health&&!health.connection.configured&&!health.connection.unavailable&&<details className="cat-form"><summary>Advanced: developer or repository owner reporting</summary>
+      <Note>Not required for beta testers. Optional unattended reports go to GitHub U1-AU/U1-AI and may be visible to repository collaborators or the public, depending on its visibility. Only the repository owner or an authorised developer should configure their own dedicated fine-grained token for this repository with Issues write permission. Never share the token. Reports contain fixed build and numeric health fields, not raw logs or personal data.</Note>
+      <label>Dedicated GitHub token<input className="cat-field" type="password" autoComplete="off" value={token} onChange={e=>setToken(e.target.value)}/></label><label><input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)}/> I am authorised to post sanitised reports to U1-AU/U1-AI and understand its visibility.</label><button type="button" className="btn primary" disabled={busy||!token.trim()||!consent} onClick={()=>void change()}>Enable owner GitHub reporting</button>
+    </details>}
     {error&&<Note>{error}</Note>}
   </Card>;
 }
@@ -109,9 +114,12 @@ export function SystemPanel({ hardware, telemetry, cpuHistory, speedSamples, mod
 
   if (!telemetry)
     return (
-      <Card title="This computer right now" icon={Activity}>
-        <ProgressBar label="Reading this computer" />
-      </Card>
+      <>
+        <Card title="This computer right now" icon={Activity}>
+          <ProgressBar label="Reading this computer" />
+        </Card>
+        <LaunchHealthCard />
+      </>
     );
   const { thermal, runningModels } = telemetry;
   const diskUsed = telemetry.diskTotalBytes - telemetry.diskFreeBytes;

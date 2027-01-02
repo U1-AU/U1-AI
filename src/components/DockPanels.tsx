@@ -82,7 +82,7 @@ interface Props {
   telemetry: SystemTelemetry | null;
   cpuHistory: number[];
   speedSamples: SpeedSample[];
-  modelsTab?: 'cloud' | 'hub' | 'suggested';
+  modelsTab?: 'cloud' | 'openrouter' | 'hub' | 'suggested';
   pluginsTab?: 'store' | 'skills' | 'connectors';
   onOpenPacksSection:(tab:'skills'|'connectors')=>void;
   libraryTab: LibraryTab;
@@ -197,6 +197,8 @@ export function DockPanels({
       {tab === 'analytics' && <Analytics on={settings.analytics} onSwitch={(on) => void onUpdateSettings({ analytics: on })} models={library.models} onToast={onToast} />}
       {tab === 'system' && (
         <SettingsPanel
+          connections={library.mcpServers}
+          onOpenConnections={() => onOpenPacksSection('connectors')}
           settings={settings}
           sound={sound}
           onSound={onSound}

@@ -1,8 +1,8 @@
 import { Fragment, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { motion } from 'framer-motion';
-import { Code2, CornerDownLeft, MessageSquare, Search } from 'lucide-react';
+import { ArrowLeft, Code2, CornerDownLeft, FileText, Folder, MessageSquare, Plug, Search } from 'lucide-react';
 import { api } from '../lib/api';
-import type { Conversation, InstalledModel } from '../../shared/types';
+import type { Conversation, InstalledModel, McpServerConfig, Project } from '../../shared/types';
 import { BrandIcon } from './BrandIcon';
 import { useReturnFocus } from '../lib/focus';
 import { age } from '../lib/chatGroups';
@@ -10,6 +10,10 @@ import { buildCommands, rank, type Command, type PaletteActions } from './overla
 import { PrismInput } from './overlays/palette/PrismInput';
 import { Keys } from './overlays/Keys';
 import { useLeave } from './overlays/Sheet';
+import { listPaletteFiles, paletteMetadata, visiblePaletteResults, type PalettePreview } from '../lib/paletteSearch';
+import { ResultPreview } from './overlays/palette/ResultPreview';
+
+type SearchCommand = Command & { preview?: PalettePreview };
 
 /** The words typed, marked where they appear in a label. */
 function marked(label: string, words: string[]): ReactNode {
@@ -18,20 +22,33 @@ function marked(label: string, words: string[]): ReactNode {
   return label.split(pattern).map((part, index) => (index % 2 ? <mark key={index}>{part}</mark> : <Fragment key={index}>{part}</Fragment>));
 }
 
-/** The command menu: one field that finds chats, screens, models and actions, opened with ⌘K. */
+/** Universal local search and commands, opened with ⌘K. */
 export function CommandPalette({
   models,
   recent = [],
+  projects = [],
+  connections = [],
+  conversations = [],
+  workspace = null,
+  conversationId,
+  onProjectChat,
   onClose,
   ...actions
 }: PaletteActions & {
   models: InstalledModel[];
   /** The latest chats, shown first before anything is typed */
   recent?: Conversation[];
+  projects?: Project[];
+  connections?: McpServerConfig[];
+  conversations?: Conversation[];
+  workspace?: string | null;
+  conversationId?: string;
+  onProjectChat: (id: string) => void;
   onClose: () => void;
 }) {
   const [query, setQuery] = useState('');
   const [index, setIndex] = useState(0);
+  const [preview, setPreview] = useState<PalettePreview>();
   const list = useRef<HTMLDivElement>(null);
   const listId = useId();
   const { leaving, leave } = useLeave(onClose);
@@ -53,35 +70,65 @@ export function CommandPalette({
   );
   const matching = useMemo(() => rank(commands, wanted), [commands, wanted]);
 
-  // What was said in a chat is searched on the server, which has all of it.
-  const [chats, setChats] = useState<Command[]>([]);
-  const [searching, setSearching] = useState(false);
+  // Chat and document text stay on the local server. File search is filename-only in the attached folder.
+  const resultKey = JSON.stringify([wanted, workspace, conversationId]);
+  const [results, setResults] = useState<{ key: string; hits: SearchCommand[]; incomplete: boolean; warning: string } | null>(null);
+  const searching = wanted.length >= 2 && results?.key !== resultKey;
+  const remote = visiblePaletteResults(resultKey, results);
+  const warning = results?.key === resultKey ? results.warning : '';
+  const incomplete = results?.key === resultKey && results.incomplete;
   useEffect(() => {
-    if (wanted.length < 2) {
-      setSearching(false);
-      return setChats([]);
-    }
+    if (wanted.length < 2) return;
     const stop = new AbortController();
-    setSearching(true);
-    const timer = window.setTimeout(() => {
-      api.search(wanted, stop.signal).then(
-        (hits) => {
-          setSearching(false);
-          setChats(
-            hits
-              .filter((hit) => hit.kind === 'chat')
-              .slice(0, 8)
-              .map((hit) => ({ id: 'chat ' + hit.id, group: 'Chats', label: hit.title, about: hit.snippet.replace(/[[\]]/g, ''), icon: MessageSquare, run: () => latest.current.onOpenChat(hit.id) })),
-          );
-        },
-        () => setSearching(false),
-      );
-    }, 120);
-    return () => {
-      window.clearTimeout(timer);
-      stop.abort();
-    };
-  }, [wanted]);
+    const timer = window.setTimeout(async () => {
+      const [text, files] = await Promise.allSettled([
+        api.search(wanted, stop.signal),
+        workspace ? listPaletteFiles(wanted, workspace, conversationId, stop.signal) : Promise.resolve({ paths: [], incomplete: false }),
+      ]);
+      if (stop.signal.aborted) return;
+      const hits: SearchCommand[] = [];
+      if (text.status === 'fulfilled') {
+        for (const kind of ['chat', 'doc'] as const) {
+          for (const hit of text.value.filter(item => item.kind === kind).slice(0, 8)) {
+            hits.push({
+              id: kind + ' ' + hit.id,
+              group: kind === 'chat' ? 'Chats' : 'Knowledge documents',
+              label: hit.title,
+              about: hit.snippet.replace(/[[\]]/g, ''),
+              icon: kind === 'chat' ? MessageSquare : FileText,
+              run: () => latest.current.onOpenChat(hit.id),
+              ...(kind === 'doc' && { preview: { kind: 'doc', id: hit.id, title: hit.title } as const }),
+            });
+          }
+        }
+      }
+      if (files.status === 'fulfilled' && workspace) {
+        for (const path of files.value.paths.slice(0, 8)) {
+          hits.push({
+            id: 'file ' + path, group: 'Attached folder filenames', label: path, about: 'Read-only local preview', icon: FileText,
+            run: () => undefined, preview: { kind:'file', title:path, root:workspace, conversationId, path },
+          });
+        }
+      }
+      setResults({
+        key: resultKey, hits,
+        incomplete: files.status === 'fulfilled' && files.value.incomplete,
+        warning: [text.status === 'rejected' && 'Chat or document search unavailable.', files.status === 'rejected' && 'Attached folder search unavailable.'].filter(Boolean).join(' '),
+      });
+      setIndex(0);
+    }, 160);
+    return () => { window.clearTimeout(timer); stop.abort(); };
+  }, [wanted, workspace, conversationId, resultKey]);
+
+  const metadata: SearchCommand[] = paletteMetadata(wanted, projects, connections).map(item => ({
+    id: item.kind + ' ' + item.id,
+    group: item.kind === 'project' ? 'Projects' : item.kind === 'source' ? 'Project reference filenames' : 'Enabled connections',
+    label: item.title,
+    about: item.subtitle,
+    icon: item.kind === 'project' ? Folder : item.kind === 'source' ? FileText : Plug,
+    run: () => undefined,
+    preview: item,
+  }));
   const recents: Command[] = wanted
     ? []
     : recent.map((chat) => ({
@@ -92,19 +139,20 @@ export function CommandPalette({
         icon: chat.mode === 'chat' ? MessageSquare : Code2,
         run: () => latest.current.onOpenChat(chat.id),
       }));
-  const found = [...recents, ...chats, ...matching];
+  const found: SearchCommand[] = [...recents, ...remote, ...metadata, ...matching];
   const at = Math.min(index, Math.max(0, found.length - 1));
   useEffect(() => {
     list.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' });
   }, [at, wanted]);
 
-  const run = (item?: Command) => {
+  const run = (item?: SearchCommand) => {
     if (!item) return;
+    if (item.preview) { setPreview(item.preview); return; }
     onClose();
     item.run();
   };
   // Rows are grouped where their group changes.
-  const groups: Array<{ name: string; rows: Array<{ item: Command; i: number }> }> = [];
+  const groups: Array<{ name: string; rows: Array<{ item: SearchCommand; i: number }> }> = [];
   found.forEach((item, i) => {
     if (groups.at(-1)?.name !== item.group) groups.push({ name: item.group, rows: [] });
     groups.at(-1)!.rows.push({ item, i });
@@ -120,10 +168,11 @@ export function CommandPalette({
       }}
       onCancel={(event) => {
         event.preventDefault();
-        leave();
+        if (preview) setPreview(undefined); else leave();
       }}
       onClick={(event) => event.target === event.currentTarget && leave()}
       onKeyDown={(event) => {
+        if (preview) return;
         const step = event.key === 'ArrowDown' ? 1 : event.key === 'ArrowUp' ? -1 : 0;
         if (step && found.length) {
           event.preventDefault();
@@ -139,6 +188,22 @@ export function CommandPalette({
         }
       }}
     >
+      {preview ? (
+        <>
+          <div className="ov-palette-search">
+            <button className="btn quiet" autoFocus type="button" aria-label="Back to search" onClick={() => setPreview(undefined)}><ArrowLeft /></button>
+            <strong className="truncate">{preview.title}</strong>
+          </div>
+          <div className="ov-palette-list ov-search-preview custom-scroll" aria-label="Local search preview">
+            <ResultPreview item={preview} projects={projects} connections={connections} conversations={conversations} workspace={workspace}
+              conversationId={conversationId} onSelect={setPreview}
+              onOpenChat={id => { onClose(); latest.current.onOpenChat(id); }}
+              onProjectChat={id => { onClose(); onProjectChat(id); }} />
+          </div>
+          <footer className="ov-palette-foot"><span>Local search preview</span><span className="ov-palette-hint"><Keys keys="esc" /> Back</span></footer>
+        </>
+      ) : (
+      <>
       <div className="ov-palette-search" data-searching={searching || undefined}>
         <Search aria-hidden="true" />
         <PrismInput
@@ -148,11 +213,13 @@ export function CommandPalette({
           aria-controls={listId}
           aria-autocomplete="list"
           aria-activedescendant={found[at] && `command-${at}`}
-          aria-label="Search chats, screens, models and actions"
-          placeholder="Search chats, screens, models and actions"
+          aria-label="Search chats, projects, files, models and connections"
+          placeholder="Search chats, projects, files, models and connections"
+          maxLength={160}
           spellCheck={false}
           value={query}
           onChange={(event) => {
+            if (event.target.value.trim().toLowerCase() !== wanted) setResults(null);
             setQuery(event.target.value);
             setIndex(0);
           }}
@@ -196,10 +263,11 @@ export function CommandPalette({
             })}
           </div>
         ))}
+        {(warning || incomplete) && <p className="ov-search-note" role="status">{warning} {incomplete ? 'File search is bounded; further filenames may exist.' : ''}</p>}
         {!found.length && (
           <div className="ov-none">
             <b>Nothing matches “{query.trim()}”</b>
-            <span>{searching ? 'Still looking through your chats…' : 'Try fewer words, or the name of a screen or model.'}</span>
+            <span>{searching ? 'Searching local chats, documents and attached folder…' : 'Try fewer words or a different project, file or screen.'}</span>
           </div>
         )}
       </div>
@@ -215,6 +283,8 @@ export function CommandPalette({
           <Keys keys="esc" /> Close
         </span>
       </footer>
+      </>
+      )}
     </dialog>
   );
 }

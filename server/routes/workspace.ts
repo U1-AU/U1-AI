@@ -22,6 +22,7 @@ import { commitFiles, getProjectChanges, revertFile } from '../changes.js';
 import { readGuides } from '../guides.js';
 import { publish, publishable } from '../publish.js';
 import { turns } from '../answers.js';
+import { attachedPaletteRoot, scanPaletteFileNames, readPaletteFile } from '../paletteFiles.js';
 
 export const workspaceRoutes = express.Router();
 const router = workspaceRoutes;
@@ -172,6 +173,30 @@ router.get('/api/workspace/file', (req, res) => {
   } catch (err) {
     res.status(400).json({ error: err instanceof Error ? err.message : String(err) });
   }
+});
+
+// Universal-search discovery reads names from the currently attached folder only.
+const paletteRoot = (req: express.Request) => {
+  const root = typeof req.query.root === 'string' ? req.query.root : '';
+  const conversationId = typeof req.query.conversationId === 'string' ? req.query.conversationId : undefined;
+  if (req.query.conversationId !== undefined && !conversationId) throw new Error('Conversation is unavailable.');
+  const attached = attachedPaletteRoot(root, store.getSettings().workspacePath, conversationId, conversationId ? store.getConversation(conversationId) : undefined);
+  if (validateWorkspaceRoot(attached) !== attached) throw new Error('The attached folder changed. Reattach it before searching.');
+  return attached;
+};
+
+router.get('/api/workspace/palette-files', (req, res) => {
+  try {
+    const q = typeof req.query.q === 'string' ? req.query.q : '';
+    res.json(scanPaletteFileNames(paletteRoot(req), q));
+  } catch { res.status(400).json({ error: 'The attached folder is unavailable. Reattach it before searching.' }); }
+});
+
+router.get('/api/workspace/palette-preview', (req, res) => {
+  try {
+    const relative = typeof req.query.path === 'string' ? req.query.path : '';
+    res.json(readPaletteFile(paletteRoot(req), relative));
+  } catch { res.status(400).json({ error: 'This file cannot be previewed safely. It may have changed or contain binary data.' }); }
 });
 
 router.get('/api/workspace/search', (req, res) => {

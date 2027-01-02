@@ -2,6 +2,7 @@ package au.u1ai.companion;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.Intent;
 import android.graphics.Color;
 import android.os.Bundle;
 import android.text.InputType;
@@ -49,6 +50,21 @@ public final class MainActivity extends Activity {
                 refresh();
             };
         });
+    }
+
+    @Override protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        if (!WidgetActionPolicy.NEW_CHAT.equals(intent.getAction())) return;
+        boolean draft = composer != null && composer.getText().length() > 0;
+        if (!WidgetActionPolicy.canSelectNewChat(client != null, busy, working, draft)) {
+            if (status != null) status.setText(client == null ? "Pair with your computer before opening a new chat."
+                    : "Finish your current draft or answer first, then choose New chat.");
+            return;
+        }
+        chat = null;
+        refresh();
+        if (composer != null) composer.requestFocus();
     }
 
     private int dp(float value) { return Math.round(value * getResources().getDisplayMetrics().density); }

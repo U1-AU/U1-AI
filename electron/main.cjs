@@ -153,23 +153,23 @@ const ensureBackendRunning = createStartupGate({
 });
 
 const startupPage = 'data:text/html;charset=utf-8,' + encodeURIComponent(`<!doctype html>
-<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:">
 <meta name="viewport" content="width=device-width, initial-scale=1"><title>Starting U1 AI</title>
 <style>
 body{margin:0;min-height:100vh;display:grid;place-items:center;overflow:hidden;background:radial-gradient(120% 90% at 50% 0%,#1a1c26,#0d0e12 60%);color:#eef0f6;font:15px -apple-system,BlinkMacSystemFont,system-ui}
 main{position:relative;text-align:center;padding:32px}
 .mark{position:relative;width:112px;height:112px;margin:0 auto 22px;display:grid;place-items:center}
-.mark::before{content:'';position:absolute;inset:-18px;border-radius:50%;background:conic-gradient(from 0deg,#8f7dff,#5b8dff,#2fe3c4,#8f7dff);filter:blur(28px);opacity:.45;animation:turn 6s linear infinite}
+.mark::before{content:'';position:absolute;inset:-18px;border-radius:50%;background:conic-gradient(from 0deg,#4E4BDC,#328EFF,#1A48DA,#4E4BDC);filter:blur(28px);opacity:.45;animation:turn 6s linear infinite}
 .mark::after{content:'';position:absolute;inset:-4px;border-radius:34px;border:1px solid #c8d2ff26;animation:breathe 2.4s ease-in-out infinite}
-svg{position:relative;filter:drop-shadow(0 8px 24px #5b8dff88);animation:float 3.2s ease-in-out infinite}
+.mark img{position:relative;border-radius:18px;object-fit:contain;filter:drop-shadow(0 8px 24px #328eff66);animation:float 3.2s ease-in-out 2}
 h1{margin:0;font-size:26px;font-weight:650;letter-spacing:-.03em}
 p{margin:10px 0 0;color:#b4b9c8;line-height:1.6}
 .bar{width:180px;height:3px;margin:22px auto 0;border-radius:3px;background:#c8d2ff1a;overflow:hidden}
-.bar i{display:block;width:40%;height:100%;border-radius:3px;background:linear-gradient(90deg,#8f7dff,#5b8dff,#2fe3c4);animation:slide 1.4s cubic-bezier(.4,0,.2,1) infinite}
+.bar i{display:block;width:40%;height:100%;border-radius:3px;background:linear-gradient(90deg,#4E4BDC,#328EFF,#1A48DA);animation:slide 1.4s cubic-bezier(.4,0,.2,1) infinite}
 @keyframes turn{to{transform:rotate(1turn)}}@keyframes breathe{50%{transform:scale(1.06);opacity:.4}}@keyframes float{50%{transform:translateY(-5px)}}@keyframes slide{from{transform:translateX(-110%)}to{transform:translateX(280%)}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
-<main><div class="mark"><svg width="84" height="84" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="g" x1="14" y1="6" x2="34" y2="60" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#c9b8ff"/><stop offset=".33" stop-color="#8f7dff"/><stop offset=".67" stop-color="#5b8dff"/><stop offset="1" stop-color="#2fe3c4"/></linearGradient></defs><path fill="url(#g)" d="${mark}"/></svg></div><h1>U1 AI</h1><p role="status">Starting your private workspace…<br>Local models may start separately.</p><div class="bar" aria-hidden="true"><i></i></div></main>`);
+<main><div class="mark"><img width="84" height="84" src="${mark}" alt="" aria-hidden="true"/></div><h1>U1 AI</h1><p role="status">Starting your private workspace…<br>Local models may start separately.</p><div class="bar" aria-hidden="true"><i></i></div></main>`);
 
 function openWorkspace() {
   if (quitting) return Promise.resolve(false);

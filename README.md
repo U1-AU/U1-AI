@@ -1,6 +1,10 @@
 <p align="center">
-  <img src="docs/branding/u1-ai-banner.gif" width="100%" alt="U1 AI">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/branding/u1-ai-banner.png">
+    <img src="docs/branding/u1-ai-banner.gif" width="100%" alt="U1-AU Business &amp; IT — U1 AI">
+  </picture>
 </p>
+<p align="center"><a href="docs/branding/u1-ai-banner.png">Static banner</a> · <a href="docs/branding/README.md">Brand identity</a></p>
 
 <h3 align="center">Your local-first AI workspace for chat, code, research, images, models and specialist agents.</h3>
 
@@ -58,7 +62,7 @@
     </td>
     <td valign="top">
       <h3>🤖 Bots you describe</h3>
-      Type <i>"build a bot to…"</i> and U1 AI researches the job, designs the bot with safety limits and saves it, ready to launch.
+      Type <i>"build a bot to…"</i> (or ask about ongoing work) and U1 AI shows a proposal first. Approve to create a reviewed native bot; public specialty research is optional and requires explicit permission. No schedule or execution starts automatically.
     </td>
   </tr>
   <tr>

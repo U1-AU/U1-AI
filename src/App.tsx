@@ -53,6 +53,7 @@ import type { StudySource } from './components/StudyPanel';
 import { Alerts, type AlertItem } from './components/Alerts';
 import { DropOverlay, type ToastItem } from './components/Overlays';
 import { isNewBriefing, stopEverything, useInbox } from './lib/useInbox';
+import { request } from './lib/local';
 import { useLibrary } from './lib/useLibrary';
 import { useImageMode } from './lib/useImageMode';
 import { useStickToBottom } from './lib/useStickToBottom';
@@ -134,7 +135,7 @@ export default function App() {
   /** What was said right after "Hey U1" */
   const [wokenWith, setWokenWith] = useState('');
   const [setupOpen, setSetupOpen] = useState(false);
-  const [modelsTab, setModelsTab] = useState<'cloud' | 'hub' | 'suggested' | undefined>();
+  const [modelsTab, setModelsTab] = useState<'cloud' | 'openrouter' | 'hub' | 'suggested' | undefined>();
   const [libraryTab, setLibraryTab] = useState<LibraryTab>('tools');
   const [studySource, setStudySource] = useState<StudySource>();
   const forgetSource = useCallback(() => setStudySource(undefined), []);
@@ -486,7 +487,7 @@ export default function App() {
     setActiveSuperpower(null);
     if (narrow()) setSidebarOpen(false);
   };
-  const openModels = (tab?: 'cloud' | 'hub' | 'suggested') => {
+  const openModels = (tab?: 'cloud' | 'openrouter' | 'hub' | 'suggested') => {
     openDock('models');
     setModelsTab(tab);
   };
@@ -530,7 +531,8 @@ export default function App() {
       void handleNewChat('agent', undefined, where.folder);
     } else if (where?.project) {
       setStudioView('chat');
-      void handleNewChat('chat', where.project);
+      // A different project must never inherit the previous project's attached folder.
+      void handleNewChat('chat', where.project, activeConv?.projectId === where.project ? undefined : null);
     } else if (studioView === 'code') void handleNewChat('agent', project?.id);
     else {
       goHome();
@@ -656,8 +658,8 @@ export default function App() {
     for(const b of library.extras.bots)if(!prior.bots.has(b.id))offer('botIds',b.id,b.name);
   },[settings?.projects,library.extras.bots,settings?.morningSummary]);
 
-  const handleNewChat = async (modeOverride?: AssistantMode, projectId?: string, folder?: string) => {
-    if(!homeOpen && activeConv?.messages.length===0 && (!folder || activeConv.workspacePath===folder) && (activeConv.projectId??null)===(projectId??null) && activeConv.mode===modeOverride && !sessionStorage.getItem('u1:draft:'+activeConv.id)){
+  const handleNewChat = async (modeOverride?: AssistantMode, projectId?: string, folder?: string | null) => {
+    if(!homeOpen && activeConv?.messages.length===0 && (folder === undefined || activeConv.workspacePath === folder) && (activeConv.projectId??null)===(projectId??null) && activeConv.mode===modeOverride && !sessionStorage.getItem('u1:draft:'+activeConv.id)){
       window.dispatchEvent(new Event('u1:focus-composer'));
       return;
     }
@@ -666,7 +668,7 @@ export default function App() {
       model: activeModel,
       mode: nextMode,
       projectId,
-      workspacePath: folder ?? activeWorkspace,
+      workspacePath: folder === undefined ? activeWorkspace : folder,
     });
     setConversations((prev) => [conv, ...prev]);
     setActiveConvId(conv.id);
@@ -788,7 +790,7 @@ export default function App() {
     // Auto picks the model on this computer that fits the message.
     let targetModel = approvedModel ?? askModel ?? activeModel;
     const approvedContext = { chat: activeConvId, project: approvalProject };
-    const localBotRequest = !retry && !image && !askModel && !given.length && studioView === 'chat' && detectBotCreationIntent(text).isBotRequest;
+    const localBotRequest = !retry && !image && !askModel && !given.length && detectBotCreationIntent(text).isBotRequest;
     if (!localBotRequest && !approvedModel && !retry && !image && !askModel && autoRouteEnabled && chatModels.filter((model) => !isOnline(model.name)).length > 1) {
       const decision = pickSmartModel({
         prompt: text,
@@ -921,7 +923,7 @@ export default function App() {
   const waits = queue.filter((item) => item.chat === activeConvId);
   const [first] = waits;
   // After Stop, a failure or a question to the person, the next message waits until the person sends it.
-  const free = !pendingModel && !streaming && !last?.streaming && !last?.interrupted && !last?.error && !last?.toolCalls?.some((call) => call.status === 'pending_approval');
+  const free = !pendingModel && !streaming && !last?.streaming && !last?.interrupted && !last?.error && last?.botProposal?.status !== 'pending' && !last?.toolCalls?.some((call) => call.status === 'pending_approval');
   const sendQueued = (item: Queued) => {
     setQueue((all) => all.filter((other) => other.key !== item.key));
     void handleSend(item.text, item.attachments, { image: item.image, research: item.research });
@@ -1025,6 +1027,13 @@ export default function App() {
   };
 
   const transcriptActions: TranscriptActions = {
+    botProposal: async (conversationId, messageId, decision, research = false) => {
+      const result = await request<{conversation: Conversation; bot?: import('../shared/types').Bot}>(`/api/chat/${encodeURIComponent(conversationId)}/bot-proposals/${encodeURIComponent(messageId)}`, 'POST', {decision, research});
+      setConversations(previous => previous.map(chat => chat.id === conversationId ? result.conversation : chat));
+      if (result.bot) library.setExtras(previous => ({...previous, bots: [result.bot!, ...previous.bots.filter(bot => bot.id !== result.bot!.id)]}));
+      void inbox.load();
+    },
+    openBots: () => openDock('bots'),
     openArtifact: (artifact) => handleOpenArtifact(artifact),
     feedback: async (msgId, feedback) => {
       if (!activeConvId) return;
@@ -1169,7 +1178,7 @@ export default function App() {
     setWokenWith('');
   }, []);
 
-  const voiceNeedsApproval = Boolean(lastMessage?.toolCalls?.some(call => call.status === 'pending_approval'));
+  const voiceNeedsApproval = Boolean(lastMessage?.botProposal?.status === 'pending' || lastMessage?.toolCalls?.some(call => call.status === 'pending_approval'));
   const voiceScope = useRef<string | null>(null);
   const beginVoice = () => {
     if (streaming || pendingModel || voiceNeedsApproval) { pushToast('Finish the current turn or review its approval first.', 'info'); return; }
@@ -1496,7 +1505,7 @@ export default function App() {
 
   return (
     <div
-      data-live={lastMessage?.toolCalls?.some((call) => call.status === 'pending_approval') ? 'waiting' : streaming ? 'answering' : hasActiveDownloads || tasks.some((task) => Boolean(task.running)) ? 'working' : 'idle'}
+      data-live={voiceNeedsApproval ? 'waiting' : streaming ? 'answering' : hasActiveDownloads || tasks.some((task) => Boolean(task.running)) ? 'working' : 'idle'}
       className="studio"
       onDragEnter={(e) => {
         if (!e.dataTransfer.types.includes('Files')) return;
@@ -1574,7 +1583,7 @@ export default function App() {
       <main inert={sidebarModal} data-view={page ? 'page' : homeOpen ? 'home' : studioView}>
         {buildNotice && <BuildNotice notice={buildNotice} ready={canReloadUI({
           turns: anyTurn, downloads: hasActiveDownloads, queued: queue.length > 0 || Boolean(nextSend),
-          approvals: Object.keys(pendingModels).length > 0 || resolvingIds.size > 0 || Boolean(lastMessage?.toolCalls?.some(call => call.status === 'pending_approval')), voice: voiceModalOpen || Boolean(speakingId),
+          approvals: Object.keys(pendingModels).length > 0 || resolvingIds.size > 0 || voiceNeedsApproval, voice: voiceModalOpen || Boolean(speakingId),
           taskRunning: tasks.some(task => Boolean(task.running)), temporary, compacting,
         })} />}
         {studioView === 'chat' && !homeOpen && !page && (
@@ -1733,6 +1742,7 @@ export default function App() {
         activeModel={activeModel}
         activeConv={activeConv}
         conversations={conversations}
+        connections={library.mcpServers}
         activeWorkspace={activeWorkspace}
         studioView={studioView}
         sidebarOpen={sidebarOpen}
@@ -1773,7 +1783,7 @@ export default function App() {
         }}
         onClosePalette={() => setPaletteOpen(false)}
         onSelectModel={(name) => void handleSelectModel(name)}
-        onNewChat={() => startNew()}
+        onNewChat={startNew}
         onOpenChat={openChat}
         onHome={goHome}
         onStopAll={stopAll}
@@ -1829,7 +1839,7 @@ export default function App() {
           if (download) library.setDownloads((await api.startDownload(download)).downloads ?? []);
           await applyUpdateSettings(patch);
           setSetupOpen(false);
-          if (cloud) openModels('cloud');
+          if (cloud) openModels('openrouter');
           if (download) pushToast(`Downloading ${download}. Choose it in setup when it is ready.`, 'info');
         }}
         onDismissToast={(id) => setToasts((prev) => prev.filter((toast) => toast.id !== id))}

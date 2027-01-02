@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { SearchX } from 'lucide-react';
-import type { AppSettings } from '../../shared/types';
+import type { AppSettings, McpServerConfig } from '../../shared/types';
 import { Empty } from '../ui';
 import { Backup } from './Backup';
 import { MaintenanceCleanerCard } from './MaintenanceCleanerCard';
@@ -18,6 +18,8 @@ export function SettingsPanel({
   sound,
   onSound,
   onUpdate,
+  connections,
+  onOpenConnections,
   assistant,
   upkeep,
   children,
@@ -26,6 +28,8 @@ export function SettingsPanel({
   sound: boolean;
   onSound: () => void;
   onUpdate: (patch: Partial<AppSettings>) => Promise<void>;
+  connections?: McpServerConfig[];
+  onOpenConnections?: () => void;
   /** Memory, documents, prompts and the engine */
   assistant: ReactNode;
   /** Updates, repairs and improvements of U1 itself */
@@ -60,7 +64,7 @@ export function SettingsPanel({
               <AppearancePart settings={settings} sound={sound} onSound={onSound} onUpdate={onUpdate} />
             </SettingsPart>
             <SettingsPart name="Brain">
-              <BrainSettings {...props} />
+              <BrainSettings {...props} connections={connections} onOpenConnections={onOpenConnections} />
             </SettingsPart>
             <SettingsPart name="Answers">
               <AnswersPart {...props} />

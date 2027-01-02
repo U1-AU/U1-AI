@@ -2,10 +2,11 @@ import type { ChatMessage, StreamEvent } from '../../shared/types';
 
 export type TurnOutcome = 'finished' | 'approval' | 'failed' | 'stopped' | 'interrupted';
 
-export function classifyTurnOutcome(message: Pick<ChatMessage, 'error' | 'interrupted' | 'toolCalls'>): TurnOutcome {
+export function classifyTurnOutcome(message: Pick<ChatMessage, 'error' | 'interrupted' | 'toolCalls' | 'botProposal'>): TurnOutcome {
   if (message.interrupted === 'stopped') return 'stopped';
   if (message.interrupted) return 'interrupted';
   if (message.error) return 'failed';
+  if (message.botProposal?.status === 'pending') return 'approval';
   if (message.toolCalls?.some((call) => call.status === 'pending_approval')) return 'approval';
   return 'finished';
 }
