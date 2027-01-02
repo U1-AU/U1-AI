@@ -26,7 +26,7 @@ const ABOUT: Record<CloudProviderId, string> = {
   openrouter: 'Optional cloud connection · free and paid models',
 };
 
-function Provider({ provider, index, models, blocked, onChange }: { provider: CloudProvider; index: number; models: InstalledModel[]; blocked: boolean; onChange: (providers: CloudProvider[]) => Promise<void> }) {
+export function Provider({ provider, index, models, blocked, onChange }: { provider: CloudProvider; index: number; models: InstalledModel[]; blocked: boolean; onChange: (providers: CloudProvider[]) => Promise<void> }) {
   const [key, setKey] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -100,6 +100,7 @@ function Provider({ provider, index, models, blocked, onChange }: { provider: Cl
             </ul>
           )}
           {provider.error && <Note alert>{provider.error}</Note>}
+          {error && <Note alert>{error}</Note>}
           <div className="cat-form-actions">
             <button type="button" className="btn quiet danger" disabled={busy} onClick={() => void run(() => api.removeProviderKey(provider.id))}>
               Remove key
@@ -215,9 +216,10 @@ export function CloudModels({
   blocked,
   onRefresh,
   limits,
-  onLimits, allowPaid, onPaidChange,
+  onLimits, allowPaid, onPaidChange, onOpenRouter,
 }: {
   allowPaid:boolean;
+  onOpenRouter:()=>void;
   onPaidChange:(enabled:boolean)=>Promise<void>;
   models: InstalledModel[];
   blocked: boolean;
@@ -247,8 +249,9 @@ export function CloudModels({
         {confirmPaid&&!allowPaid&&<button type="button" className="btn quiet" onClick={()=>setConfirmPaid(false)}>Cancel</button>}
         {policyError&&<Note alert>{policyError}</Note>}
       </Panel>
+      <button className="btn" type="button" onClick={onOpenRouter}>Configure built-in OpenRouter models</button>
       <div className="cat-providers">
-        {providers.map((provider, index) => (
+        {providers.filter(provider=>provider.id!=='openrouter').map((provider, index) => (
           <Provider
             key={provider.id}
             index={index}

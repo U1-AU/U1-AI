@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useState } from 'react';
-import { Boxes, Cloud, Download, GitCompare, HardDrive, PackagePlus } from 'lucide-react';
+import { Boxes, Cloud, Download, GitCompare, HardDrive, PackagePlus, Network } from 'lucide-react';
 import type { AppSettings } from '../../shared/types';
 import { api } from '../lib/api';
 import type { Library } from '../lib/useLibrary';
@@ -11,6 +11,7 @@ import { Yours } from './catalog/models/Yours';
 import { CompatibilityPacks } from './catalog/models/CompatibilityPacks';
 import { AnyModel } from './catalog/models/AnyModel';
 
+const OpenRouterModels = lazy(() => import('./OpenRouterModels').then(m=>({default:m.OpenRouterModels})));
 const CloudModels = lazy(() => import('./CloudModels').then((m) => ({ default: m.CloudModels })));
 const UnifiedPullModels = lazy(() => import('./UnifiedPullModels').then((m) => ({ default: m.UnifiedPullModels })));
 const ModelComparisonView = lazy(() => import('./ModelComparisonView').then((m) => ({ default: m.ModelComparisonView })));
@@ -21,8 +22,9 @@ const TABS = [
   { id: 'suggested', label: 'Get models', icon: Download },
   { id: 'compare', label: 'Compare', icon: GitCompare },
   { id: 'more', label: 'More sources', icon: Boxes },
+  { id: 'openrouter', label: 'OpenRouter', icon: Network },
   { id: 'cloud', label: 'Cloud', icon: Cloud },
-  { id: 'packs', label: 'Compatibility packs', icon: PackagePlus },
+  { id: 'packs', label: 'Compatibility packs', icon: PackagePlus, Network },
 ] as const;
 
 type TabId = (typeof TABS)[number]['id'];
@@ -92,11 +94,13 @@ export function ModelsPanel({ library, firstTab, settings, activeModel, diskFree
       ) : (
         <Suspense fallback={<Note>Loading models…</Note>}>
           {tab === 'packs' ? (
-            <CompatibilityPacks library={library} settings={settings} onCloud={()=>setTab('cloud')} onSources={()=>setTab('more')} onPlugins={onOpenPacksSection} />
+            <CompatibilityPacks library={library} settings={settings} onCloud={()=>setTab('cloud')} onOpenRouter={()=>setTab('openrouter')} onSources={()=>setTab('more')} onPlugins={onOpenPacksSection} />
           ) : tab === 'compare' ? (
             <ModelComparisonView initialIds={compareIds} memoryBytes={memoryBytes} installed={installedNames} onPull={pull} />
+          ) : tab === 'openrouter' ? (
+            <OpenRouterModels settings={settings} models={library.models} onUpdate={onUpdate} onRefresh={refreshModels} onPaidSettings={()=>setTab('cloud')} />
           ) : tab === 'cloud' ? (
-            <CloudModels allowPaid={settings.allowPaidModels===true} onPaidChange={async allowPaidModels=>{await onUpdate({allowPaidModels});await refreshModels();}} models={library.models} blocked={settings.blockOutside} onRefresh={refreshModels} limits={{ day: settings.dailyLimit, month: settings.monthlyLimit }} onLimits={onUpdate} />
+            <CloudModels onOpenRouter={()=>setTab('openrouter')} allowPaid={settings.allowPaidModels===true} onPaidChange={async allowPaidModels=>{await onUpdate({allowPaidModels});await refreshModels();}} models={library.models} blocked={settings.blockOutside} onRefresh={refreshModels} limits={{ day: settings.dailyLimit, month: settings.monthlyLimit }} onLimits={onUpdate} />
           ) : tab === 'more' ? (
             <ModelSourcesView settings={settings} onPull={pull} onUseServer={onUpdate} onRefreshModels={refreshModels} onToast={onToast} />
           ) : (
