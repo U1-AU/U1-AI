@@ -30,7 +30,7 @@ interface Saved {
   /** The files that the person agreed to when switching the hooks on */
   hooksFor?: string;
   installedAt: number;
-  reviewedSource?: {commit:string;license:string};
+  reviewedSource?: {repository:string;commit:string;license:string};
 }
 
 let list: Saved[] | undefined;
@@ -460,7 +460,7 @@ function put(id: string, files: Map<string, Uint8Array>, allowPrograms=true): vo
 const idFrom = (name: string) => name.toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'plugin';
 
 function add(files: Map<string, Uint8Array>, from: string, name: string, parts?: string[], reviewedSource?: Saved['reviewedSource']): InstalledPlugin {
-  const old = saved().find((item) => item.from === from && String(item.parts) === String(parts) && Boolean(item.reviewedSource) === Boolean(reviewedSource));
+  const old = saved().find((item) => reviewedSource ? item.reviewedSource?.repository.toLowerCase() === reviewedSource.repository.toLowerCase() : !item.reviewedSource && item.from === from && String(item.parts) === String(parts));
   let id = old?.id ?? idFrom(name);
   for (let count = 2; !old && (id === 'data' || saved().some((item) => item.id === id)); count += 1) id = `${idFrom(name)}-${count}`;
   put(id, files, !reviewedSource);
@@ -479,7 +479,7 @@ export function installReviewedSkills(preview: Omit<PluginSourcePreview,'token'>
     if(!/^skills\/[A-Za-z0-9][A-Za-z0-9_-]{0,79}\/SKILL\.md$/.test(skill.path))throw new Error('Invalid reviewed skill path.');
     files.set(skill.path,Buffer.from(skill.text));
   }
-  return add(files,'https://github.com/'+preview.repository+'/tree/'+preview.commit,preview.name,undefined,{commit:preview.commit,license:preview.license});
+  return add(files,'https://github.com/'+preview.repository+'/tree/'+preview.commit,preview.name,undefined,{repository:preview.repository,commit:preview.commit,license:preview.license});
 }
 
 export async function installPlugin(link: string, name: string, parts?: string[]): Promise<InstalledPlugin> {

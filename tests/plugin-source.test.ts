@@ -73,3 +73,19 @@ test('preview approval is scoped, one-use, and never fetches or installs before 
   finally{removePlugin(plugin.id);}
  }finally{globalThis.fetch=original;store.updateSettings({blockOutside:before});}
 });
+
+test('a reviewed newer commit replaces the same repository installation without leaving old instructions enabled',async()=>{
+ const {changePlugin,pluginSkills}=await import('../server/plugins.js');
+ const preview=await inspectPluginSource('https://github.com/example/demo',fixture([]));
+ const first=installReviewedSkills(preview);
+ try{
+  changePlugin(first.id,{enabled:true});
+  const second=installReviewedSkills({...preview,repository:'EXAMPLE/demo',commit:'e'.repeat(40),skills:[{path:'skills/fixture/SKILL.md',text:'---\nname: fixture-review\ndescription: New\n---\nNew exact instructions.'}]});
+  assert.equal(second.id,first.id);
+  assert.equal(second.enabled,false);assert.equal(second.reviewedSource?.commit,'e'.repeat(40));
+  assert.equal(installedPlugins().filter(p=>p.reviewedSource?.repository.toLowerCase()==='example/demo').length,1);
+  assert.ok(!pluginSkills().some(skill=>skill.name.includes(first.id)));
+  changePlugin(second.id,{enabled:true});
+  assert.ok(pluginSkills().some(skill=>skill.text.includes('New exact instructions.')));
+ }finally{removePlugin(first.id);}
+});

@@ -37,7 +37,7 @@ export interface InstalledPlugin {
   /** The person read what its hooks run, and switched them on */
   hooksOn: boolean;
   installedAt: number;
-  reviewedSource?: {commit:string;license:string};
+  reviewedSource?: {repository:string;commit:string;license:string};
   skills: PluginPart[];
   commands: PluginPart[];
   agents: PluginPart[];
