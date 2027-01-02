@@ -376,6 +376,7 @@ export async function listInstalledModels(settings: AppSettings): Promise<Instal
           name: m.name,
           sizeBytes: m.size ?? 0,
           modifiedAt: m.modified_at ?? '',
+          digest: m.digest,
           family: m.details?.family,
           parameterSize: m.details?.parameter_size,
           quantization: m.details?.quantization_level,
@@ -448,12 +449,14 @@ export async function pullOllamaModel(
   modelName: string,
   onProgress: (ev: { status: string; completed?: number; total?: number; percent?: number; error?: string }) => void,
   signal: AbortSignal,
+  refuseRedirects = false,
 ): Promise<void> {
   const base = normalizeUrl(settings.ollamaUrl);
   const res = await fetch(`${base}/api/pull`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ model: modelName, stream: true }),
+    ...(refuseRedirects && { redirect: 'error' as const }),
     signal,
   });
   if (!res.ok || !res.body) {

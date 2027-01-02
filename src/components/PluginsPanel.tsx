@@ -10,6 +10,7 @@ import type { InstalledPlugin, PluginOnDisk } from '../../shared/plugins';
 import { pluginsApi } from '../lib/plugins';
 import { Connectors } from './Connectors';
 import { type RunPlugin } from './InstalledPlugins';
+import { PluginSourcePull } from './PluginSourcePull';
 import { PluginStore } from './PluginStore';
 import { sure } from './Sure';
 import { errorText } from './catalog/discover';
@@ -64,6 +65,7 @@ export function PluginsPanel({
   const { plugins, setPlugins, mcpServers, setMcpServers, extras, setExtras, models } = library;
   const [tab, setTab] = useState<TabId>(firstTab);
   const [query, setQuery] = useState('');
+  const [pullSource,setPullSource]=useState(false);
   const [editing, setEditing] = useState<Draft | null>(null);
   const [found, setFound] = useState<FoundSkill[] | null>(null);
   const [getting, setGetting] = useState('');
@@ -140,6 +142,7 @@ export function PluginsPanel({
 
   const matches = (...texts: string[]) => texts.join(' ').toLowerCase().includes(query.trim().toLowerCase());
   const open = (next: TabId) => {
+    setPullSource(false);
     setTab(next);
     setEditing(null);
   };
@@ -177,7 +180,7 @@ export function PluginsPanel({
 
   return (
     <CatalogFrame className="cat-plugins" tabs={tabs} tab={tab} onTab={open} label="Plugins">
-      {editing ? (
+      {pullSource ? <PluginSourcePull key={conversationId??'global'} conversationId={conversationId} run={runPlugin} onClose={()=>setPullSource(false)}/> : editing ? (
         <Editor
           key={editing.id ?? 'new'}
           title={editing.id ? `Change ${editing.name}` : tab === 'bots' ? 'New bot' : tab === 'skills' ? 'New skill' : 'New plugin'}
@@ -195,6 +198,7 @@ export function PluginsPanel({
         />
       ) : (
         <>
+          {(tab==='plugins'||tab==='store')&&<button type="button" className="btn" onClick={()=>setPullSource(true)}><Download/> Pull plugin from source</button>}
           {searchable && (
             <Toolbar>
               <SearchField label="Search" placeholder={`Search ${tab}`} value={query} onChange={setQuery} />

@@ -1837,10 +1837,14 @@ export default function App() {
         onVoiceStop={handleStop}
         onCloseVoice={closeVoice}
         onCancelDownload={async (id) => library.setDownloads((await api.cancelDownload(id)).downloads ?? [])}
-        onFinishSetup={async ({ settings: patch, download, cloud }) => {
+        onFinishSetup={async ({ settings: patch, download, cloud, starter }) => {
           if (download) library.setDownloads((await api.startDownload(download)).downloads ?? []);
           await applyUpdateSettings(patch);
           setSetupOpen(false);
+          if (starter) {
+            await Promise.all([refreshModels(),syncDownloads()]);
+            pushToast('Everyday starter is ready. It is now your local default model.', 'success');
+          }
           if (cloud) openModels('openrouter');
           if (download) pushToast(`Downloading ${download}. Choose it in setup when it is ready.`, 'info');
         }}

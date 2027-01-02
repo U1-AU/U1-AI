@@ -42,12 +42,16 @@ jobs:
         run: node scripts/check-ui-layout.mjs
       - name: Verify rendered local voice selection and explicit preview
         run: node scripts/check-voice-ui.mjs
+      - name: Verify plugin source preview and explicit approval
+        run: node scripts/check-plugin-source-ui.mjs
       - name: Verify New Chat model orbit and reduced motion
         run: node scripts/check-new-chat-orbit.mjs
       - name: Verify rendered Inbox retry and result actions
         run: node scripts/check-inbox-ui.mjs
       - name: Verify browser and computer permission controls
         run: node scripts/check-hands-ui.mjs
+      - name: Verify automatic everyday starter model setup
+        run: node scripts/check-starter-first-run.mjs
       - name: Mac control can read the front window and the list of windows
         if: runner.os == 'macOS'
         run: node scripts/check-mac-control.mjs
