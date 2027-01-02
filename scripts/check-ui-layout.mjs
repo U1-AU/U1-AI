@@ -356,6 +356,23 @@ try {
   await modelPage.getByRole('button',{name:'Neuroscience analyst',exact:true}).click();
   const agentGoal=modelPage.getByRole('searchbox',{name:'Describe any bot you want U1 AI to build'});
   assert.match(await agentGoal.inputValue(),/neuroscience research assistant/);
+  // A specialist is available by default as an editable local draft, not an automatic job.
+  await modelPage.getByText(/U1 specialist library · 49 built-in workflows/).waitFor({state:'visible'});
+  await modelPage.getByRole('combobox',{name:'Filter specialist presets'}).selectOption('Sports');
+  await modelPage.getByRole('button',{name:'Review Sports performance analyst preset'}).click();
+  assert.match(await modelPage.getByRole('textbox',{name:'Instructions'}).inputValue(),/official league statistics/i);
+  assert.match(await modelPage.getByRole('textbox',{name:'Instructions'}).inputValue(),/no wagering/i);
+  assert.equal(await modelPage.getByRole('combobox').inputValue(),'');
+  await modelPage.getByLabel('Name',{exact:true}).fill('My sports research preset');
+  await modelPage.getByRole('button',{name:'Save',exact:true}).click();
+  await modelPage.getByText('My sports research preset',{exact:true}).first().waitFor({state:'visible'});
+  const specialistState=await (await fetch(`${base}/api/state`,{headers})).json();
+  const savedSpecialist=specialistState.extras.bots.find(bot=>bot.name==='My sports research preset');
+  assert.ok(savedSpecialist,'Reviewed native specialist was saved');
+  assert.equal(savedSpecialist.model,undefined,'Selecting a preset must not pick a model');
+  assert.equal(savedSpecialist.category,'research');
+  console.log('Native specialist preset reviewed, edited and saved with no automatic model selection');
+
   if(await side.isVisible())await side.click();
   await modelPage.getByRole('button',{name:'Plugins',exact:true}).first().click();
   await modelPage.getByRole('tab',{name:/^Skills/}).click();

@@ -254,6 +254,7 @@ export function PluginsPanel({
               matches={matches}
               building={buildingBot}
               onBuild={buildCustomBot}
+              onReviewPreset={setEditing}
               onChat={(bot) => void run(() => onStartBot(bot))}
               onSchedule={onScheduleBot}
               onChange={(bot) => setEditing(bot)}
