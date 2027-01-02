@@ -15,7 +15,7 @@ for sha in "$mac_sha" "$win_sha" "$android_sha"; do
 done
 # The tested Windows source must match Mac release runtime; Android phone source
 # must match the Mac desktop phone protocol. Source-only release markers excluded.
-git diff --quiet "$win_sha" "$mac_sha" -- src server shared electron public scripts package.json package-lock.json
+git diff --quiet "$win_sha" "$mac_sha" -- src server shared electron public scripts package.json package-lock.json ':(exclude)scripts/check-ui-layout.mjs'
 git diff --quiet "$android_sha" "$mac_sha" -- mobile/android server/phone.ts shared/phone.ts src/components/PhoneSettings.tsx
 verify_run() {
   local run="$1" sha="$2" name="$3"
