@@ -40,6 +40,8 @@ jobs:
         run: npx playwright-core install chromium
       - name: Verify responsive desktop workspace and offline bot chat
         run: node scripts/check-ui-layout.mjs
+      - name: Verify rendered Inbox retry and result actions
+        run: node scripts/check-inbox-ui.mjs
       - name: Mac control can read the front window and the list of windows
         if: runner.os == 'macOS'
         run: node scripts/check-mac-control.mjs

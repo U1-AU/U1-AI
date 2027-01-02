@@ -482,3 +482,29 @@
   .inbox .inbox-card .inbox-done:hover { transform: none; }
   .inbox .inbox-card .inbox-progress::after { left: 30%; opacity: 0.7; }
 }
+
+/* Inbox: locally sourced, readable notification cards, never decorative remote images. */
+.inbox .inbox-overview { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 8px; }
+.inbox .inbox-overview > span { display: grid; gap: 5px; padding: 12px; border-radius: 12px; background: var(--panel-raised); box-shadow: var(--glass-edge); min-width: 0; }
+.inbox .inbox-overview svg { width: 16px; height: 16px; color: var(--text-2); }
+.inbox .inbox-overview b { font-size: 22px; font-variant-numeric: tabular-nums; line-height: 1.1; color: var(--text); }
+.inbox .inbox-overview small { color: var(--text-2); font-size: 11px; line-height: 1.3; overflow-wrap: anywhere; }
+.inbox .inbox-card[data-kind='github'], .inbox .inbox-card[data-kind='system'], .inbox .inbox-card[data-kind='briefing'] { --kind: var(--text-2); }
+.inbox .inbox-card .inbox-icon { width: 42px; height: 42px; border-radius: 12px; }
+.inbox .inbox-card[data-kind] .inbox-icon svg { width: 21px; height: 21px; }
+.inbox .inbox-card .inbox-card-text b { white-space: normal; overflow-wrap: anywhere; }
+.inbox .inbox-card .inbox-card-text small { overflow-wrap: anywhere; }
+.inbox .inbox-card .inbox-card-meta > span, .inbox .inbox-card .inbox-card-meta time { flex: 0 1 auto; overflow-wrap: anywhere; }
+.inbox .inbox-card .inbox-card-meta time, .inbox .inbox-briefing-caption time, .inbox .inbox-open-action { display: inline-flex; align-items: center; gap: 4px; }
+.inbox .inbox-card .inbox-card-meta svg, .inbox .inbox-briefing-caption svg { width: 12px; height: 12px; flex: none; }
+.inbox .inbox-card .inbox-card-meta .inbox-open-action { color: var(--text-2); font-weight: 600; margin-inline-start: auto; }
+.inbox .inbox-card[data-read='new'] .inbox-read, .inbox .inbox-card[data-read='action'] .inbox-read { color: var(--kind); font-weight: 600; }
+.inbox .inbox-card[data-read='new'] .inbox-read::before { content: ''; display: inline-block; width: 6px; height: 6px; border-radius: 50%; margin-inline-end: 5px; background: currentColor; vertical-align: 2px; }
+.inbox .inbox-card[data-read='done'] .inbox-icon { opacity: .72; }
+.inbox .inbox-card .inbox-done { width: 44px; height: 44px; }
+.inbox .inbox-briefing-caption { display: flex; flex-wrap: wrap; gap: 5px; color: var(--text-2); margin: 4px 0 12px; font-size: 12px; }
+.inbox .inbox-refresh-error { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; color: var(--text-2); }
+.inbox .inbox-refresh-error svg { width: 18px; height: 18px; }
+.inbox button:focus-visible { outline: 2px solid var(--iris); outline-offset: 2px; }
+@media (max-width: 560px) { .inbox .inbox-overview { grid-template-columns: repeat(2,minmax(0,1fr)); } .inbox .inbox-card .inbox-card-main { gap: 8px; padding: 10px; } .inbox .inbox-card .inbox-card-meta .inbox-open-action { margin-inline-start: 0; } }
+@media (prefers-reduced-motion: reduce) { .inbox .inbox-card, .inbox .inbox-done { transition: none; transform: none !important; } .inbox .inbox-progress::after, .inbox .spinner, .inbox .inbox-skeleton { animation: none !important; } }
