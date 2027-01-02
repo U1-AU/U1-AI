@@ -957,3 +957,30 @@ button:focus-visible {
 .task-history summary { cursor: pointer; }
 .task-history ul { display: grid; gap: 5px; padding-left: 18px; color: var(--text-2); }
 .task-history li button { margin-left: 8px; }
+
+/* New Chat must not inherit the first-start setup overlay's fixed positioning. */
+.chat-welcome { position: relative; display: flex; flex-direction: column; align-items: center; flex: 1; min-height: 0; overflow-y: auto; container-type: inline-size; padding: 0 clamp(8px, 2cqi, 22px) 12px; }
+.chat-welcome .compose { width: min(800px, 100%); }
+.chat-welcome .privacy { flex: none; }
+/* The original model orbit, reimagined as a compact welcome universe. */
+.intro:has(.new-chat-universe) { margin: clamp(12px, 3vh, 34px) auto 24px; width: min(790px, 100%); }
+.new-chat-universe { width: 100%; isolation: isolate; }
+.universe-sky { position: relative; height: clamp(180px, 30vh, 285px); overflow: hidden; isolation: isolate; }
+.universe-stars { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at center, color-mix(in srgb, var(--accent-a) 12%, transparent), transparent 65%), radial-gradient(circle at 18% 30%, #8daaff70 0 1px, transparent 2px), radial-gradient(circle at 77% 25%, #b4a4ff90 0 1px, transparent 2px), radial-gradient(circle at 23% 76%, #7f9bf870 0 1px, transparent 2px), radial-gradient(circle at 88% 69%, #b4a4ff90 0 1px, transparent 2px); }
+.universe-globe { position: absolute; left: 50%; top: calc(50% - 16px); transform: translate(-50%, -50%); width: clamp(76px, 13vh, 112px); aspect-ratio: 1; border: 1px solid color-mix(in srgb, var(--accent-a) 65%, transparent); border-radius: 50%; display: grid; place-items: center; background: radial-gradient(circle at 30% 24%, #6f81e95e, transparent 38%), radial-gradient(circle at 60% 70%, #22357685, #121c4699 72%); box-shadow: 0 0 46px #6d7bff55, inset -15px -14px 28px #0b123d70; pointer-events: none; animation: universeReveal 700ms var(--ease) both; }
+.universe-globe .u1-logo { position: relative; z-index: 1; filter: drop-shadow(0 0 12px #a4b9ff90); }
+.universe-meridian, .universe-equator { position: absolute; inset: 7%; border: 1px solid #a0b2ff55; border-radius: 50%; }
+.universe-meridian { inset: 5% 26%; }
+.universe-equator { inset: 27% 5%; }
+.universe-caption { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; color: var(--text-3); font-size: 12px; margin: -4px 0 14px; }
+.universe-control { color: var(--text-2); border: 1px solid var(--line); border-radius: 10px; padding: 5px 9px; background: var(--panel); transition: background 160ms ease, color 160ms ease, transform 160ms ease; }
+.universe-control:hover { color: var(--text); background: var(--hover); transform: translateY(-1px); }
+.universe-control:focus-visible { outline: 2px solid var(--accent-a); outline-offset: 2px; }
+.new-chat-universe .orbit button[data-overlap] { pointer-events: none; }
+.new-chat-universe .orbit button:focus-visible { pointer-events: auto; outline: 2px solid var(--accent-a); }
+.new-chat-universe .orbit[data-orbit-state='resting'] button { will-change: auto; }
+@keyframes universeReveal { from { opacity: 0; transform: translate(-50%,-50%) scale(.82); } to { opacity: 1; transform: translate(-50%,-50%) scale(1); } }
+@media (max-height: 650px) { .universe-sky { height: clamp(120px, 25vh, 175px); } .intro:has(.new-chat-universe) { margin: 3px auto 14px; } }
+@media (max-width: 650px) { .universe-sky { height: clamp(150px, 27vh, 210px); } }
+:root:is([data-reduced-motion='true'],[data-calm='true'],[data-document-hidden='true']) :is(.universe-globe,.universe-control,.new-chat-universe .orbit button) { animation: none !important; transition: none !important; }
+@media (prefers-reduced-motion: reduce) { .universe-globe,.universe-control,.new-chat-universe .orbit button { animation: none !important; transition: none !important; } }
