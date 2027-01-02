@@ -247,7 +247,7 @@ router.post('/api/chat/stream', async (req: Request, res: Response) => {
     if (botIntent.isBotRequest) {
       builtBotResult = await buildCustomBotFromPrompt({
         prompt: parsed.data.content,
-        blockOutside: Boolean(settings.blockOutside),
+        blockOutside: Boolean(settings.blockOutside || settings.projects?.find((project) => project.id === conv.projectId)?.localOnly || parsed.data.webResearch === false),
         preferredModel: conv.model,
       });
       store.saveExtra('bots', builtBotResult.bot);

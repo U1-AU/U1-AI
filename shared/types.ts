@@ -1074,6 +1074,10 @@ export interface TaskRunReceipt {
 }
 
 export interface LocalTask {
+  /** A plain reminder is delivered locally without invoking any model or tools. */
+  kind?: 'reminder';
+  /** A scheduled, read-only run of a reviewed bot. */
+  botId?: string;
   id:string;
   name:string;
   prompt:string;

@@ -5,6 +5,7 @@ import { sounds } from '../lib/sounds';
 import { SidebarButton, type DockTab } from './ChatHeader';
 
 const TITLES: Record<Exclude<DockTab, 'canvas'>, [string, string]> = {
+  companion: ['U1 Companion', 'Your personal assistant, reminders, memory and activity.'],
   inbox: ['Inbox', 'What U1 finished, and what waits for you.'],
   mission: ['Mission Control', 'Safety switches, approvals, memory and a record of what U1 did.'],
   apps: ['Library', 'Tools, pictures, and apps and projects to explore.'],

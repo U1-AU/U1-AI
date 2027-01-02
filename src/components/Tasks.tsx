@@ -11,7 +11,7 @@ import {
   X,
   ArrowUpRight,
 } from 'lucide-react';
-import type { LocalTask, InstalledModel, TaskRunReceipt, TaskTrigger } from '../../shared/types';
+import type { LocalTask, InstalledModel, TaskRunReceipt, TaskTrigger, Bot } from '../../shared/types';
 import { ModelSelect } from './ModelSelect';
 import { studio } from '../lib/studio';
 import { sure } from './Sure';
@@ -125,6 +125,7 @@ export function Tasks({
   onClose,
   onResult,
   reviewId,
+  initialBot,
 }: {
   models: InstalledModel[];
   model: string;
@@ -133,9 +134,10 @@ export function Tasks({
   folders: string[];
   onResult: (task: LocalTask) => Promise<void>;
   reviewId?: string;
+  initialBot?: Bot;
 }) {
   const [tasks, setTasks] = useState<LocalTask[]>([]);
-  const [draft, edit] = useState<LocalTask>();
+  const [draft, edit] = useState<LocalTask | undefined>(()=> initialBot ? {id:'',botId:initialBot.id,name:initialBot.name.slice(0,90),prompt:initialBot.description || 'Provide a useful update based on your specialty.',model:initialBot.model || model,repeat:'once',nextRun:Date.now()+3600_000,enabled:true} : undefined);
   const [error, fail] = useState('');
   const [busy, working] = useState(false);
   const load = async () => setTasks(await studio<LocalTask[]>('tasks'));
@@ -192,7 +194,7 @@ export function Tasks({
               onChange={(e) => edit({ ...draft, name: e.target.value })}
             />
           </label>
-          <label>
+          {draft.kind !== 'reminder' && !draft.botId && <label>
             Work on
             <select value={draft.folder ?? ''} onChange={(e) => edit({ ...draft, folder: e.target.value || undefined })}>
               <option value="">Nothing, only answer the prompt</option>
@@ -202,9 +204,9 @@ export function Tasks({
                 </option>
               ))}
             </select>
-          </label>
+          </label>}
           <label>
-            {draft.folder ? 'What should it do?' : 'Prompt'}
+            {draft.kind === 'reminder' ? 'Reminder text' : draft.folder ? 'What should it do?' : 'Prompt'}
             <textarea
               rows={5}
               maxLength={16000}
@@ -214,7 +216,7 @@ export function Tasks({
               onChange={(e) => edit({ ...draft, prompt: e.target.value })}
             />
           </label>
-          <label>
+          {draft.kind !== 'reminder' && !draft.botId && <label>
             Start
             <select
               value={draft.trigger?.kind ?? ''}
@@ -227,7 +229,7 @@ export function Tasks({
                 </option>
               ))}
             </select>
-          </label>
+          </label>}
           {draft.trigger && <TriggerFields trigger={draft.trigger} onChange={(trigger) => edit({ ...draft, trigger })} />}
           {!draft.trigger && <div className="schedule">
             <label>
@@ -253,7 +255,7 @@ export function Tasks({
               </select>
             </label>
           </div>}
-          {!draft.folder && (
+          {!draft.folder && draft.kind !== 'reminder' && (
             <label className="setting">
               <span>
                 Search the web first
@@ -262,10 +264,10 @@ export function Tasks({
               <input type="checkbox" role="switch" checked={Boolean(draft.web)} onChange={(event) => edit({ ...draft, web: event.target.checked || undefined })} />
             </label>
           )}
-          <label>
+          {draft.kind !== 'reminder' && <label>
             Model
             <ModelSelect label="Model" models={models} value={draft.model} onChange={(name) => edit({ ...draft, model: name })} />
-          </label>
+          </label>}
           {draft.folder && (
             <label>
               Test command
@@ -273,7 +275,7 @@ export function Tasks({
             </label>
           )}
           <p>
-            {draft.folder
+            {draft.kind === 'reminder' ? 'Delivers the reminder locally without a model. ' : draft.botId ? 'Runs this bot in read-only mode with its reviewed instructions; changing the bot requires reviewing the schedule again. ' : draft.folder
               ? 'Runs in an isolated copy of your latest commit for up to three hours, retrying failed tests up to twice. Your project only updates when you accept the result. '
               : 'Runs without modifying files or invoking local tools. '}
             {draft.trigger ? 'The app must stay open to monitor triggers.' : 'The app must be open and the device awake at start time; missed runs start on next launch.'}

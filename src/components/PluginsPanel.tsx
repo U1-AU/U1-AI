@@ -46,6 +46,7 @@ export function PluginsPanel({
   onSettings,
   onUseSkill,
   onStartBot,
+  onScheduleBot,
   onToast,
 }: {
   library: Library;
@@ -53,6 +54,7 @@ export function PluginsPanel({
   onSettings: (settings: AppSettings) => void;
   onUseSkill: (id: string) => void;
   onStartBot: (bot: Bot) => Promise<void>;
+  onScheduleBot: (bot: Bot) => void;
   onToast: Toast;
 }) {
   const { plugins, setPlugins, mcpServers, setMcpServers, extras, setExtras, models } = library;
@@ -246,6 +248,7 @@ export function PluginsPanel({
               building={buildingBot}
               onBuild={buildCustomBot}
               onChat={(bot) => void run(() => onStartBot(bot))}
+              onSchedule={onScheduleBot}
               onChange={(bot) => setEditing(bot)}
               onDelete={(bot) => removeExtra('bots', bot)}
             />

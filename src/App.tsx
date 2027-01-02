@@ -1,4 +1,6 @@
 import { supportsChat } from '../shared/modelTags';
+import { parseRelativeReminder } from '../shared/reminders';
+import { studio } from './lib/studio';
 import { every } from './lib/every';
 import { canRequestLocalSuggestion, mayPublishSuggestion, suggestionIdentity, suggestionKey, SuggestionAttempts, type SuggestionIdentity } from '../shared/suggestionPolicy';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -118,6 +120,7 @@ export default function App() {
   const [temporary,setTemporary]=useState(false);
   const [tasksOpen,setTasksOpen]=useState(false);
   const [reviewTaskId, setReviewTaskId] = useState<string>();
+  const [initialTaskBot, setInitialTaskBot] = useState<import('../shared/types').Bot>();
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [compareModalOpen, setCompareModalOpen] = useState(false);
   /** Messages that were written while an answer was still coming */
@@ -549,12 +552,12 @@ export default function App() {
       pushToast(error instanceof Error ? error.message : String(error), 'error');
     }
   };
-  const { tasks } = useTasks((task) => {
+  const { tasks, load: loadTasks } = useTasks((task) => {
     if (task.finishedAt) recordAlert.current({ id: `task:${task.id}:${task.finishedAt}`, target: 'task', targetId: task.id, outcome: task.error ? 'failed' : 'finished', at: task.finishedAt, seen: false });
     if (task.error) sounds.alert();
     else sounds.complete();
-    notify(task.error ? 'A scheduled task did not finish' : 'A scheduled task has finished', task.name, () => void openTask(task));
-    pushToast(task.error ? `${task.name}: ${task.error}` : `${task.name} has finished`, task.error ? 'error' : 'success', () => void openTask(task), false);
+    notify(task.error ? 'A scheduled task did not finish' : task.kind === 'reminder' ? 'U1 reminder' : 'A scheduled task has finished', task.kind === 'reminder' ? 'Open U1 to view your reminder.' : task.name, () => void openTask(task));
+    pushToast(task.error ? `${task.name}: ${task.error}` : task.kind === 'reminder' ? `Reminder: ${task.prompt}` : `${task.name} has finished`, task.error ? 'error' : 'success', () => void openTask(task), false);
   });
 
   const inbox = useInbox(Object.keys(turns).length + tasks.filter((task) => task.running).length);
@@ -697,6 +700,15 @@ export default function App() {
     given: AttachmentItem[],
     { retry = false, image, research: report, askModel, approvedModel, grantChat, skipScreen }: SendOptions = {},
   ) => {
+    const reminder = !retry && !image && !askModel && !given.length ? parseRelativeReminder(text) : undefined;
+    if (reminder) {
+      try {
+        await studio<LocalTask>('tasks', reminder);
+        await loadTasks();
+        pushToast(`Reminder scheduled for ${new Date(reminder.nextRun).toLocaleString()}.`, 'success', () => openDock('companion'));
+      } catch (error) { pushToast(error instanceof Error ? error.message : 'Could not schedule reminder.', 'error'); window.dispatchEvent(new CustomEvent('u1:focus-composer', { detail: text })); }
+      return;
+    }
     if (pendingModel && !approvedModel) {
       pushToast('Decide on the model change before sending another message.', 'info');
       return;
@@ -1330,6 +1342,16 @@ export default function App() {
               onLimits: () => openModels('cloud'),
             }}
             tab={dockTab}
+            tasks={tasks}
+            onRefreshTasks={loadTasks}
+            onOpenTask={(task) => void openTask(task)}
+            onOpenInbox={() => openDock('inbox')}
+            onCompanionAsk={(prompt) => { void (async () => {
+              try {
+                const created = await api.createConversation({ model: activeModel, mode: 'chat', workspacePath: null });
+                setConversations(prev => [created, ...prev]); setActiveConvId(created.id); setDockOpen(false); setStudioView('chat'); setNextSend({ id: created.id, text: prompt });
+              } catch (error) { pushToast(error instanceof Error ? error.message : 'Could not open Companion chat.', 'error'); }
+            })(); }}
             settings={settings}
             library={library}
             activeModel={activeModel}
@@ -1379,6 +1401,7 @@ export default function App() {
               setActiveSuperpower(id);
               window.dispatchEvent(new CustomEvent('u1:focus-composer'));
             }}
+            onScheduleBot={(bot) => { setInitialTaskBot(bot); setTasksOpen(true); }}
             onStartBot={async (bot) => {
               const created = await api.createConversation({ botId: bot.id, title: bot.name, model: bot.model ?? activeModel, mode: 'chat', workspacePath: null });
               setConversations((prev) => [created, ...prev]);
@@ -1644,6 +1667,7 @@ export default function App() {
         temporary={temporary}
         tasksOpen={tasksOpen}
         reviewTaskId={reviewTaskId}
+        initialTaskBot={initialTaskBot}
         askingStronger={askingStronger}
         paletteOpen={paletteOpen}
         compareModalOpen={compareModalOpen}
@@ -1658,6 +1682,8 @@ export default function App() {
         onCloseTasks={() => {
           setTasksOpen(false);
           setReviewTaskId(undefined);
+          setInitialTaskBot(undefined);
+          void loadTasks();
         }}
         onOpenTask={openTask}
         onCloseAskStronger={() => setAskingStronger(false)}
