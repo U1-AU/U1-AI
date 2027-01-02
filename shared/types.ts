@@ -333,6 +333,8 @@ export interface ChatMessage {
   sources?: WebSource[];
   /** A report that searched the web in several rounds */
   research?: boolean;
+  /** Turn-scoped permission for ordinary web tools, carried only through reviewed continuations. */
+  webResearchAuthorized?: boolean;
   /** What U1 told the model about the person, from its memory */
   memories?: Array<Pick<MemoryItem, 'id' | 'text'>>;
   /** This question went to a stronger model on its own, without the rest of the chat */
