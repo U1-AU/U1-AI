@@ -223,10 +223,14 @@ export function Home(p: HomeProps) {
             <CodeXml aria-hidden="true" /><span>Continue project <strong>{p.resumeProject.title}</strong></span><ArrowRight aria-hidden="true" />
           </button>
         )}
-        {bodies.length ? p.composer : (
-          <button type="button" className="btn primary home-first" onClick={() => p.onModels('suggested')}>
-            <Download /> Pull your first model
-          </button>
+        {p.composer}
+        {!bodies.length && (
+          <div className="home-model-help">
+            <p>Reminders and bot creation work now. Add a model for everyday chat.</p>
+            <button type="button" className="btn primary home-first" onClick={() => p.onModels('suggested')}>
+              <Download /> Pull your first model
+            </button>
+          </div>
         )}
       </div>
 

@@ -45,6 +45,8 @@
 @keyframes pulseRing { 0% { transform: scale(0.4); opacity: 0.8; } 100% { transform: scale(1.6); opacity: 0; } }
 
 .home-start .compose { width: 100%; }
+.home-model-help { text-align: center; color: var(--text-3); font-size: 12px; margin: 5px 0 0; }
+.home-model-help p { margin: 6px 0 0; }
 .home-first { margin-top: 10px; height: 40px; padding: 0 18px; font-size: var(--text-l); }
 
 .home-priority {

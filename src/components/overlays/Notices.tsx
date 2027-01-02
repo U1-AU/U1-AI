@@ -4,29 +4,10 @@ import { motion, type PanInfo } from 'framer-motion';
 import type { LucideIcon } from 'lucide-react';
 import { X } from 'lucide-react';
 
-/**
- * Every short message, warning and notice floats in one stack in the lower right corner of the window,
- * newest at the bottom. The stack rises above the message box when the two would meet, so it never covers it.
- */
-const GAP = 18;
-const AVOID = '.composer-ring, [data-composer]';
-
+/** Notices share a bounded stack below the workspace's header. CSS reserves the
+ * native title strip and composer space; no periodic geometry polling is needed. */
 let host: HTMLDivElement | null = null;
 let users = 0;
-let timer: number | undefined;
-
-function lift() {
-  if (!host) return;
-  const stack = host.getBoundingClientRect();
-  const composer = document.querySelector<HTMLElement>(AVOID)?.getBoundingClientRect();
-  let rise = 0;
-  if (composer && stack.height > 0 && composer.width > 0) {
-    const left = window.innerWidth - GAP - stack.width;
-    const top = window.innerHeight - GAP - stack.height;
-    if (composer.right > left && composer.bottom > top) rise = Math.max(0, window.innerHeight - composer.top + 10 - GAP);
-  }
-  host.style.setProperty('--ov-lift', `${Math.round(rise)}px`);
-}
 
 function useHost() {
   const [node, setNode] = useState<HTMLDivElement | null>(host);
@@ -37,13 +18,10 @@ function useHost() {
       document.body.append(host);
     }
     users += 1;
-    if (users === 1) timer = window.setInterval(lift, 600);
     setNode(host);
-    lift();
     return () => {
       users -= 1;
       if (users > 0) return;
-      window.clearInterval(timer);
       host?.remove();
       host = null;
     };

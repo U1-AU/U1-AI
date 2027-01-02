@@ -1564,18 +1564,29 @@
   outline: 0;
 }
 
-/* The Mac app has no title bar: the top of the page moves the window, and its three buttons need room. */
-.mac-app :is(.brand, .code-head, .page > header) {
+/* Keep a dedicated draggable native title strip above every workspace surface.
+   Electron's hiddenInset traffic lights start at (18, 19), including in a slim rail.
+   The browser/phone interfaces do not inherit this Mac-only space. */
+.mac-app { --mac-titlebar-height: 44px; }
+.mac-app .studio {
+  box-sizing: border-box;
+  padding-top: var(--mac-titlebar-height);
+}
+.mac-app .studio::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: var(--mac-titlebar-height);
+  background: var(--panel);
+  z-index: 3;
   -webkit-app-region: drag;
 }
-.mac-app :is(.brand, .code-head, .page > header) :is(button, a, input, select, [role='button'], [role='tab'], [role='menu'], [role='dialog']) {
-  -webkit-app-region: no-drag;
-}
-.mac-app .brand {
-  padding-left: 84px;
-}
-.mac-app .studio:not(:has(.rail)) :is(.code-head, .page > header) {
-  padding-left: 88px;
+@media (max-width: 799px) {
+  .mac-app .studio > .rail {
+    top: var(--mac-titlebar-height);
+    height: calc(100% - var(--mac-titlebar-height));
+  }
+  .mac-app .rail-shade, .mac-app .side-panel { top: var(--mac-titlebar-height); }
 }
 .no-key {
   display: grid;

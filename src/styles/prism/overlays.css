@@ -509,7 +509,7 @@ dialog.ov-sheet[data-leaving]::backdrop { animation: ovFadeOut 0.15s var(--ease)
 
 .ov-notices {
   position: fixed;
-  top: 62px;
+  top: calc(var(--mac-titlebar-height, 0px) + 84px);
   right: 22px;
   bottom: auto;
   z-index: 80;
@@ -518,11 +518,14 @@ dialog.ov-sheet[data-leaving]::backdrop { animation: ovFadeOut 0.15s var(--ease)
   align-items: stretch;
   gap: 8px;
   width: min(380px, calc(100vw - 36px));
+  max-height: min(42vh, calc(100vh - var(--mac-titlebar-height, 0px) - 240px));
+  overflow-y: auto;
   pointer-events: none;
 }
 .ov-notice-group { display: contents; }
 .ov-notice {
   position: relative;
+  flex: none;
   display: flex;
   align-items: flex-start;
   gap: 11px;

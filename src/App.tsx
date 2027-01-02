@@ -1,5 +1,6 @@
 import { supportsChat } from '../shared/modelTags';
 import { parseRelativeReminder } from '../shared/reminders';
+import { detectBotCreationIntent } from '../shared/botIntent';
 import { studio } from './lib/studio';
 import { every } from './lib/every';
 import { canRequestLocalSuggestion, mayPublishSuggestion, suggestionIdentity, suggestionKey, SuggestionAttempts, type SuggestionIdentity } from '../shared/suggestionPolicy';
@@ -748,7 +749,8 @@ export default function App() {
     // Auto picks the model on this computer that fits the message.
     let targetModel = approvedModel ?? askModel ?? activeModel;
     const approvedContext = { chat: activeConvId, project: approvalProject };
-    if (!approvedModel && !retry && !image && !askModel && autoRouteEnabled && chatModels.filter((model) => !isOnline(model.name)).length > 1) {
+    const localBotRequest = !retry && !image && !askModel && !given.length && studioView === 'chat' && detectBotCreationIntent(text).isBotRequest;
+    if (!localBotRequest && !approvedModel && !retry && !image && !askModel && autoRouteEnabled && chatModels.filter((model) => !isOnline(model.name)).length > 1) {
       const decision = pickSmartModel({
         prompt: text,
         attachments,
@@ -1221,7 +1223,9 @@ export default function App() {
         }}
         onStop={handleStop}
         streaming={streaming}
-        disabled={Boolean(pendingModel) || !models.length || (!telemetry?.engineOnline && !cloudProviderOf(activeModel))}
+        disabled={Boolean(pendingModel)}
+        modelUnavailable={!models.length || (!telemetry?.engineOnline && !cloudProviderOf(activeModel))}
+        allowLocalActions={studioView === 'chat'}
         suggestion={suggestion}
         onDismissSuggestion={() => setSuggestionState(undefined)}
         options={{
