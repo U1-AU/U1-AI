@@ -1,3 +1,4 @@
+import { ModelOfferBadges } from './ModelOfferBadges';
 import { DeviceFitBadge } from './DeviceFitBadge';
 import { useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -37,6 +38,7 @@ function Pick({ model, index, computer, installed, job, onPull }: { model: Recom
               {PACE_WORDS[pace].label}
             </Badge>
           </span>
+          <ModelOfferBadges name={model.id} downloadable />
           <DeviceFitBadge name={model.id} installed={installed} />
           {kind && <Tags tags={[kind]} />}
         </>

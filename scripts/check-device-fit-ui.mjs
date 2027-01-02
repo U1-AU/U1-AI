@@ -37,7 +37,7 @@ try{
     polls++;await route.fulfill({response,json:{downloads:downloadState?[job()]:[],modelStorageFreeBytes:free}});
   });
   await page.route('**/api/state',async route=>{const response=await route.fetch();const data=await response.json();data.hardware={...data.hardware,arch:'x64',platform:'linux',cpuCores:4,totalRamBytes:8*GiB,modelStorageFreeBytes:free,computer:{memoryGb:8,fast:false}};await route.fulfill({response,json:data})});
-  await page.route('**/api/models/discover?**',route=>route.fulfill({json:{models:[{id:'fixture-download:1b',name:'Fixture Download',source:'ollama',provider:'Fixture',pullable:true,pullRef:'fixture-download:1b',sizeBytes:GiB},{id:'fixture-unmeasured:1b',name:'Fixture Unmeasured',source:'ollama',provider:'Fixture',pullable:true,pullRef:'fixture-unmeasured:1b'},{id:'fixture-online',name:'Fixture Online',source:'x',provider:'Fixture',pullable:false},{id:'fixture-alias',name:'Fixture Alias Default',source:'ollama',provider:'Fixture',pullable:true,pullRef:'fixture-alias',sizeBytes:GiB},{id:'fixture-alias:other',name:'Fixture Alias Other',source:'ollama',provider:'Fixture',pullable:true,pullRef:'fixture-alias:other',sizeBytes:GiB}]}}));
+  await page.route('**/api/models/discover?**',route=>route.fulfill({json:{models:[{id:'fixture-download:1b',name:'Fixture Download',source:'ollama',provider:'Fixture',pullable:true,pullRef:'fixture-download:1b',sizeBytes:GiB,license:'MIT'},{id:'fixture-unmeasured:1b',name:'Fixture Unmeasured',source:'ollama',provider:'Fixture',pullable:true,pullRef:'fixture-unmeasured:1b'},{id:'fixture-online',name:'Fixture Online',source:'x',provider:'Fixture',pullable:false},{id:'fixture-alias',name:'Fixture Alias Default',source:'ollama',provider:'Fixture',pullable:true,pullRef:'fixture-alias',sizeBytes:GiB},{id:'fixture-alias:other',name:'Fixture Alias Other',source:'ollama',provider:'Fixture',pullable:true,pullRef:'fixture-alias:other',sizeBytes:GiB},{id:'fixture-paid',name:'Fixture Paid',source:'open',provider:'Fixture',pullRef:'openrouter:vendor/paid',usageCost:'paid',license:'Proprietary'},{id:'fixture-free-cloud',name:'Fixture Free Cloud',source:'open',provider:'Fixture',pullRef:'openrouter:vendor/free:free',usageCost:'free',license:'Proprietary'}]}}));
   await page.goto(base+'/?key='+key,{waitUntil:'domcontentloaded'});
   const selector=page.getByRole('button',{name:'Select model',exact:true});
   await selector.waitFor({state:'visible'});
@@ -45,6 +45,8 @@ try{
   await selector.click();const menu=page.getByRole('dialog',{name:'Choose model'});await menu.waitFor({state:'visible'});
   const tiny=menu.getByRole('button').filter({hasText:'fixture-tiny'}),huge=menu.getByRole('button').filter({hasText:'fixture-huge'}),unknown=menu.getByRole('button').filter({hasText:'fixture-unknown'});
   assert.equal(await tiny.locator('[data-score]').getAttribute('data-score'),'100');
+  assert.ok(await tiny.getByText('FREE / LOCAL',{exact:true}).isVisible());
+  assert.ok(await tiny.getByText('LICENSE UNKNOWN',{exact:true}).isVisible());
   assert.ok(Number(await huge.locator('[data-score]').getAttribute('data-score'))<=25);
   assert.equal(await unknown.locator('[data-device-fit]').getAttribute('data-device-fit'),'unknown');
   assert.match(await tiny.locator('[data-score]').getAttribute('title'),/Memory 60\/60.*Storage 25\/25.*Compute\/runtime 15\/15/);
@@ -61,6 +63,26 @@ try{
   assert.equal(await small.locator('[data-score]').getAttribute('data-score'),'100');
   assert.equal(await unknownDownload.locator('[data-device-fit]').getAttribute('data-device-fit'),'unknown');
   assert.equal(await online.locator('[data-device-fit]').getAttribute('data-device-fit'),'online');
+  const paid=downloads.filter({hasText:'Fixture Paid'}),freeCloud=downloads.filter({hasText:'Fixture Free Cloud'});
+  assert.ok(await paid.getByText('PAID',{exact:true}).isVisible());
+  assert.ok(await paid.getByText('CLOUD',{exact:true}).isVisible());
+  assert.ok(await freeCloud.getByText('FREE',{exact:true}).isVisible());
+  assert.ok(await freeCloud.getByText('CLOUD',{exact:true}).isVisible());
+  assert.ok(await freeCloud.getByText('LICENSE · Proprietary',{exact:true}).isVisible());
+  assert.ok(await online.getByText('PRICE UNKNOWN',{exact:true}).isVisible());
+  assert.ok(await small.getByText('OPEN WEIGHTS · MIT',{exact:true}).isVisible());
+  const filters=panel.getByRole('group',{name:'Cost and licence filter'});
+  await filters.getByRole('button',{name:'Free / local',exact:true}).click();
+  await small.waitFor({state:'visible'});await paid.waitFor({state:'hidden'});await freeCloud.waitFor({state:'hidden'});
+  await filters.getByRole('button',{name:'Free cloud',exact:true}).click();
+  await freeCloud.waitFor({state:'visible'});await small.waitFor({state:'hidden'});await paid.waitFor({state:'hidden'});
+  await filters.getByRole('button',{name:'Paid',exact:true}).click();
+  await paid.waitFor({state:'visible'});await freeCloud.waitFor({state:'hidden'});
+  await filters.getByRole('button',{name:'Open weights',exact:true}).click();
+  await small.waitFor({state:'visible'});await paid.waitFor({state:'hidden'});
+  await filters.getByRole('button',{name:'All models',exact:true}).click();
+  await paid.waitFor({state:'visible'});await freeCloud.waitFor({state:'visible'});
+  const state=await(await fetch(base+'/api/state',{headers})).json();assert.equal(state.settings.defaultModel,fixture[0].name);assert.equal(state.settings.allowPaidModels,false);
   const aliasDefault=downloads.filter({hasText:'Fixture Alias Default'}),aliasOther=downloads.filter({hasText:'Fixture Alias Other'});
   assert.ok(Number(await aliasDefault.locator('[data-score]').getAttribute('data-score'))<=25);
   assert.match(await aliasDefault.locator('[data-score]').getAttribute('title'),/already installed/);
@@ -75,7 +97,7 @@ try{
   free=null;
   await page.waitForFunction(()=>[...document.querySelectorAll('.cat-pull')].some(el=>el.textContent.includes('Fixture Download')&&el.querySelector('[data-device-fit]')?.getAttribute('data-device-fit')==='unknown'));
   assert.deepEqual(errors,[]);
-  console.log(width+'px: compatibility scores on actual picker/installed/download catalogs, unknown size and online model unrated, exact omitted tag and fresh download-volume capacity verified; selection unchanged.');
+  console.log(width+'px: compatibility and cost/license labels, catalog filters, exact aliases, and fresh volume capacity; selection and spending settings unchanged.');
   await page.close();
  }
 }finally{if(browser)await browser.close();if(app.exitCode===null&&app.signalCode===null)app.kill();await Promise.race([stopped,new Promise(r=>setTimeout(r,4000))]);engine.close();await rm(profile,{recursive:true,force:true})}

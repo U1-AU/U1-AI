@@ -11,7 +11,7 @@ export const SOURCE_LABEL: Record<SourceKind, string> = {
   ollama: 'Ollama',
   huggingface: 'Hugging Face',
   x: 'xAI',
-  open: 'Open',
+  open: 'Other catalog',
 };
 
 export const compact = new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 });
@@ -96,7 +96,12 @@ export function readBasics(item: Record<string, unknown>) {
   const contextTokens = contextK > 0 ? contextK * 1024 : typeof rawCtx === 'number' ? rawCtx : asNumber(rawCtx, 0);
   const sizeBytes = asNumber(item.sizeBytes, 0);
   const pullRef = asString(item.pullRef ?? item.ollamaRef ?? item.pullId ?? item.pullModel);
-  const isCloud = Boolean(item.isCloud ?? item.cloud) || !pullRef;
+  // Built-in catalog contains provider API IDs as pullRefs; these are not Ollama downloads.
+  const explicitProviderRef=/^(?:openai|anthropic|google|xai|moonshotai)\/[^:]+$/i.test(pullRef);
+  const onlineListing=Boolean(item.isCloud ?? item.cloud)||explicitProviderRef||Boolean(pullRef&&/^(?:openai|anthropic|google|openrouter):/i.test(pullRef))||(source==='x'&&!pullRef.startsWith('hf.co/'));
+  const isCloud = onlineListing || !pullRef;
+  const declaredCost=asString(item.usageCost);
+  const usageCost: 'free'|'paid'|'zero-listed'|'unknown'|undefined=declaredCost==='free'||declaredCost==='paid'||declaredCost==='zero-listed'||declaredCost==='unknown'?declaredCost:undefined;
   const scoresObj = asRecord(item.scores ?? item.benchmarks ?? item.performance);
   const coding = clampScore(asNumber(scoresObj.coding ?? item.codingScore ?? item.coding, 0));
   const reasoning = clampScore(asNumber(scoresObj.reasoning ?? item.reasoningScore ?? item.reasoning, 0));
@@ -120,8 +125,10 @@ export function readBasics(item: Record<string, unknown>) {
       sizeBytes > 0 ? Math.round((sizeBytes / 1024 ** 3) * 1.25 * 10) / 10 : paramsB > 0 ? Math.round(paramsB * 0.7 * 10) / 10 : 0,
     ),
     license: asString(item.license ?? item.licence),
+    onlineListing,
+    usageCost,
     pullRef,
-    pullable: typeof item.pullable === 'boolean' ? item.pullable : Boolean(pullRef) && !isCloud,
+    pullable: !isCloud && (typeof item.pullable === 'boolean' ? item.pullable : Boolean(pullRef)),
     scores: { overall, coding, reasoning, speed, vision } satisfies Scores,
   };
 }

@@ -1,3 +1,4 @@
+import { ModelOfferBadges } from './ModelOfferBadges';
 import {useEffect,useState} from 'react';
 import {Badge,Panel,Toggle} from '../ui';
 import {api} from '../lib/api';
@@ -47,7 +48,7 @@ export function OpenRouterModels({settings,models,onUpdate,onRefresh,onPaidSetti
       return <li key={model.name}>
        <BrandIcon of={[model.name,model.label]} size={22}/>
        <Toggle label={displayModelName(model)} checked={checked&&eligible} disabled={busy||!eligible||settings.blockOutside} onChange={on=>void run(()=>update({openRouterAllowedModels:on?[...new Set([...allowed,model.name])]:allowed.filter(name=>name!==model.name)}))}/>
-       <Badge tone={model.usageCost==='free'?'aqua':'neutral'}>{model.usageCost==='free'?'Verified free':model.usageCost==='paid'?'Paid':'Price unverified'}</Badge>
+       <ModelOfferBadges {...model} />
        {!eligible&&checked&&<button className="btn quiet" disabled={busy} onClick={()=>void run(()=>update({openRouterAllowedModels:allowed.filter(n=>n!==model.name)}))}>Remove saved eligibility</button>}
       </li>;
     })}</ul>

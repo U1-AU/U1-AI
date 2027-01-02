@@ -1,3 +1,4 @@
+import { OFFER_FILTERS,modelOffer,matchesOfferFilter,type OfferFilter } from '../../shared/modelOffers';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Download, Flame, MemoryStick } from 'lucide-react';
 import type { DownloadJob } from '../../shared/types';
@@ -21,6 +22,7 @@ export interface UnifiedPullModelsProps {
 export function UnifiedPullModels({ memoryBytes, downloads, installed, onPull, onCompareIds }: UnifiedPullModelsProps) {
   const [query, setQuery] = useState('');
   const [source, setSource] = useState<DiscoverSource>('all');
+  const [offerFilter,setOfferFilter]=useState<OfferFilter>('all');
   const [role, setRole] = useState<DiscoverRole>('all');
   const [windowRange, setWindowRange] = useState<TrendingWindow>('7d');
   const [sort, setSort] = useState<DiscoverSort>('trending');
@@ -128,6 +130,7 @@ export function UnifiedPullModels({ memoryBytes, downloads, installed, onPull, o
     return selectedIds.map((id) => ({ id, name: byId.get(id)?.name ?? id, provider: byId.get(id)?.provider }));
   }, [models, selectedIds]);
 
+  const shown=models?.filter(model=>matchesOfferFilter(modelOffer({name:model.pullRef||model.id,catalogEntry:true,downloadable:model.pullable,onlineListing:model.onlineListing,usageCost:model.usageCost,licence:model.license,licenceOrigin:'catalog'}),offerFilter));
   const jobFor = (model: CatalogModel) =>
     model.pullRef ? downloads.find((job) => job.state === 'downloading' && (job.model.toLowerCase() === model.pullRef.toLowerCase() || job.model.toLowerCase() === model.id.toLowerCase())) : undefined;
 
@@ -145,6 +148,7 @@ export function UnifiedPullModels({ memoryBytes, downloads, installed, onPull, o
         <div className="cat-filter-row">
           <Pills label="Model source" items={SOURCES} value={source} onChange={setSource} />
           <Pills label="Model type" items={ROLES} value={role} onChange={setRole} />
+          <Pills label="Cost and licence filter" items={OFFER_FILTERS} value={offerFilter} onChange={setOfferFilter} />
         </div>
         <div className="cat-filter-row" data-quiet>
           <span className="cat-filter-label">
@@ -176,8 +180,8 @@ export function UnifiedPullModels({ memoryBytes, downloads, installed, onPull, o
       )}
 
       <Grid busy={!models} label="Models to get">
-        {models
-          ? models.map((model, index) => (
+        {shown
+          ? shown.map((model, index) => (
               <PullCard
                 key={model.id}
                 model={model}
@@ -196,9 +200,9 @@ export function UnifiedPullModels({ memoryBytes, downloads, installed, onPull, o
           : <Placeholders count={6} tall />}
       </Grid>
 
-      {models?.length === 0 && !error && (
+      {shown?.length === 0 && !error && (
         <Note>
-          No models match. Try All sources, a longer trending window, or paste a name such as <code>hf.co/org/repo</code> or <code>model:tag</code> to get it as it is.
+          No models match. Try All models, All sources, a longer trending window, or paste a name such as <code>hf.co/org/repo</code> or <code>model:tag</code> to get it as it is.
         </Note>
       )}
 

@@ -10,7 +10,7 @@ export const SOURCES: Array<{ id: DiscoverSource; label: string; logo?: string }
   { id: 'ollama', label: 'Ollama', logo: 'ollama' },
   { id: 'huggingface', label: 'Hugging Face', logo: 'huggingface' },
   { id: 'x', label: 'xAI', logo: 'xai' },
-  { id: 'open', label: 'Open' },
+  { id: 'open', label: 'Other catalog' },
 ];
 
 export const ROLES: Array<{ id: DiscoverRole; label: string }> = [

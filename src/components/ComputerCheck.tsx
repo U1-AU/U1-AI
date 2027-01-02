@@ -1,3 +1,4 @@
+import { ModelOfferBadges } from './ModelOfferBadges';
 import { DeviceFitBadge } from './DeviceFitBadge';
 import { useId } from 'react';
 import { motion } from 'framer-motion';
@@ -148,6 +149,7 @@ export function ComputerCheck({ hardware, installed, downloads, onPull, onUse, o
                   </span>
                   <span className="cat-pick-facts">
                     <span className="num">{model.sizeGb} GB</span>
+                    <ModelOfferBadges name={model.id} downloadable />
                     <DeviceFitBadge name={model.id} installed={owned} />
                     <Badge tone={pace === 'quick' || pace === 'steady' ? 'aqua' : pace === 'slow' ? 'ember' : 'bad'} dot>
                       {PACE_WORDS[pace].label}

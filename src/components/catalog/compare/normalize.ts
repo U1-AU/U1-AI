@@ -69,7 +69,7 @@ export function readCompared(raw: unknown, totalRamGb: number): ComparedModel {
   const basics = readBasics(item);
   return {
     ...basics,
-    license: basics.license || 'Open',
+    license: basics.license || '',
     ramFit: ramFitOf(basics.ramGb, totalRamGb, basics.pullable, asString(outer.ramNote ?? item.ramFit ?? item.fit)),
   };
 }

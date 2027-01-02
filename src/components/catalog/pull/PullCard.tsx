@@ -1,3 +1,4 @@
+import { ModelOfferBadges } from '../../ModelOfferBadges';
 import { DeviceFitBadge } from '../../DeviceFitBadge';
 import { Check, Cloud, Download, ExternalLink, Flame, GitCompare, Heart, LoaderCircle, Sparkles } from 'lucide-react';
 import type { DownloadJob } from '../../../../shared/types';
@@ -53,7 +54,8 @@ export function PullCard({
       badges={
         <>
           <Fit kind={fit.kind} label={fit.label} />
-          <DeviceFitBadge name={model.pullRef||model.id} sizeBytes={model.sizeBytes} remote={!model.pullable&&model.source==='x'} />
+          <ModelOfferBadges name={model.pullRef||model.id} catalogEntry downloadable={model.pullable} onlineListing={model.onlineListing} usageCost={model.usageCost} licence={model.license} licenceOrigin="catalog" />
+          <DeviceFitBadge name={model.pullRef||model.id} sizeBytes={model.sizeBytes} remote={model.onlineListing} />
           <Badge>{SOURCE_LABEL[model.source]}</Badge>
           {chatbot && <Badge tone="iris">Chats</Badge>}
         </>

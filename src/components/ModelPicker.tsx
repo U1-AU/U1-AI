@@ -1,3 +1,6 @@
+import { ModelOfferBadges } from './ModelOfferBadges';
+import { modelOffer } from '../../shared/modelOffers';
+import { useDeviceFitContext } from '../lib/deviceFitContext';
 import { DeviceFitBadge } from './DeviceFitBadge';
 import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
@@ -73,6 +76,7 @@ export function ModelPicker({
   onClearApprovals?: () => void;
 }) {
   const [open, setOpen] = useState(false);
+  const offerSettings=useDeviceFitContext()?.settings;
   const anchor = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const [style,setStyle] = useState<CSSProperties>({});
@@ -105,7 +109,7 @@ export function ModelPicker({
   };
   const tagsOf = (item: InstalledModel) => (item.cloud ? [] : tagsOfInstalled(item));
   // Typing "uncensored" or "vision" finds every model with that tag.
-  const words = (item: InstalledModel) => `${displayModelName(item)} ${item.name} ${item.usageCost ?? ''}${tagWords(tagsOf(item))}`.toLowerCase();
+  const words = (item: InstalledModel) => `${displayModelName(item)} ${item.name} ${item.usageCost ?? ''} ${modelOffer({...item,licenceOrigin:'engine'},offerSettings).labels.map(t=>t.label).join(' ')} ${tagWords(tagsOf(item))}`.toLowerCase();
   const found = models.filter((item) => words(item).includes(query.trim().toLowerCase()));
   const move = (event: React.KeyboardEvent<HTMLDivElement>) => {
     if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
@@ -178,7 +182,7 @@ export function ModelPicker({
                           </span>
                           <span className="ov-item-label">
                             <span className="ov-item-name">{displayModelName(item)}</span>
-                            {item.usageCost && <small>{item.usageCost === 'free' ? 'Free inference (limited)' : item.usageCost === 'paid' ? 'Paid cloud model' : item.usageCost === 'zero-listed' ? '$0 listed; account limits apply' : 'Price unknown'}</small>}
+                            <ModelOfferBadges {...item} licenceOrigin="engine" />
                             <Tags tags={tagsOf(item).filter((tag) => tag.kind !== 'made' && tag.id !== 'online')} max={3} />
                             <DeviceFitBadge name={item.name} sizeBytes={item.sizeBytes} installed={place==='local'} remote={place!=='local'} />
                           </span>

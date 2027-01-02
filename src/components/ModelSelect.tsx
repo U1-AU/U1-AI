@@ -1,3 +1,4 @@
+import { modelOffer } from '../../shared/modelOffers';
 import { deviceFit } from '../../shared/deviceFit';
 import { useDeviceFitContext } from '../lib/deviceFitContext';
 import type { InstalledModel } from '../../shared/types';
@@ -8,8 +9,9 @@ export function ModelSelect({ label, models, value, disabled, onChange }: { labe
   const online = (model: InstalledModel) => Boolean(model.cloud || model.remote || runsOnline(model.name));
   const context=useDeviceFitContext();
   const options = (list: InstalledModel[]) => list.map((model) => {
+    const offer=modelOffer({...model,licenceOrigin:'engine'},context?.settings);
     const fit=deviceFit(context,{name:model.name,sizeBytes:model.sizeBytes,installed:!online(model),remote:online(model)});
-    return <option key={model.name} value={model.name} title={fit.explanation}>{displayModelName(model)} · {fit.label}{fit.state==='estimated'?' estimated':''}</option>;
+    return <option key={model.name} value={model.name} title={offer.labels.map(t=>t.detail).join(' ')+' '+fit.explanation}>{displayModelName(model)} · {offer.labels.map(t=>t.label).join(' · ')} · {fit.label}{fit.state==='estimated'?' estimated':''}</option>;
   });
   const local = models.filter((model) => !online(model));
   const away = models.filter(online);

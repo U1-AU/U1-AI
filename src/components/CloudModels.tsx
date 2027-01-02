@@ -1,3 +1,4 @@
+import { ModelOfferBadges } from './ModelOfferBadges';
 import { useEffect, useState, type ComponentProps } from 'react';
 import { motion } from 'framer-motion';
 import { ExternalLink, KeyRound, ShieldCheck, Wallet } from 'lucide-react';
@@ -93,7 +94,7 @@ export function Provider({ provider, index, models, blocked, onChange }: { provi
                 <li key={model.name}>
                   <BrandIcon of={[model.name, model.label]} size={15} />
                   <b>{displayModelName(model)}</b>
-                  {model.usageCost && <Badge tone={model.usageCost === 'free' ? 'aqua' : 'neutral'}>{model.usageCost === 'free' ? 'Free inference' : model.usageCost === 'paid' ? 'Paid' : model.usageCost === 'zero-listed' ? '$0 listed' : 'Price unknown'}</Badge>}
+                  <ModelOfferBadges {...model} />
                   {noteFor(model.name)?.about && <small>{noteFor(model.name)?.about}</small>}
                 </li>
               ))}

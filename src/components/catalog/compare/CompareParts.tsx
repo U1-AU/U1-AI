@@ -1,3 +1,4 @@
+import { ModelOfferBadges } from '../../ModelOfferBadges';
 import { DeviceFitBadge } from '../../DeviceFitBadge';
 import { Award, Check, Cloud, Download, Gauge, LoaderCircle, MemoryStick, Plus, RefreshCw, ScanText, Sparkles, Trophy, X, Zap, type LucideIcon } from 'lucide-react';
 import { motion } from 'framer-motion';
@@ -199,7 +200,7 @@ export function CompareTable({ compared, installed, pullingRef, onPull }: { comp
           </tr>
           <tr>
             <th scope="row">Device compatibility</th>
-            {compared.map(model=><td key={model.id}><DeviceFitBadge name={model.pullRef||model.id} sizeBytes={model.sizeBytes} remote={!model.pullable&&model.source==='x'} /></td>)}
+            {compared.map(model=><td key={model.id}><ModelOfferBadges name={model.pullRef||model.id} catalogEntry downloadable={model.pullable} onlineListing={model.onlineListing} usageCost={model.usageCost} licence={model.license} licenceOrigin="catalog" /><DeviceFitBadge name={model.pullRef||model.id} sizeBytes={model.sizeBytes} remote={model.onlineListing} /></td>)}
           </tr>
           <tr>
             <th scope="row">Licence</th>
