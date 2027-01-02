@@ -149,10 +149,12 @@ export function AppOptimizerPanel() {
       if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
       if (data.report) setReport(data.report as OptimizerReport);
       setCanRevert(Boolean(data.canRevert));
+      const skipped = Array.isArray(data.skipped) ? data.skipped as string[] : [];
       setNotice(
-        data.reverted
-          ? 'Reverted the last optimization tune back to your previous settings.'
-          : 'No prior optimization snapshot was active to revert.',
+        (data.reverted
+          ? 'Reverted unchanged optimization settings.'
+          : 'No optimization settings were reverted.') +
+        (skipped.length ? ` Your later changes were preserved: ${skipped.join(', ')}.` : ''),
       );
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));

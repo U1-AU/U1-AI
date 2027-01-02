@@ -1,6 +1,9 @@
 import express from 'express';
 import { z } from 'zod';
 import * as upkeep from '../upkeep.js';
+import { MaintenanceCleaner } from '../maintenanceCleaner.js';
+import { isValidBenchmarkBytes } from '../firstBenchmark.js';
+import { DATA_DIR } from '../store.js';
 
 export const upkeepRoutes = express.Router();
 
@@ -10,6 +13,18 @@ const Request = z.discriminatedUnion('action', [
   z.object({ action: z.literal('improve'), goal: z.string().trim().min(4).max(4000) }),
   z.object({ action: z.enum(['test', 'stop', 'install', 'discard']), id: z.string().uuid() }),
 ]);
+
+const cleaner = new MaintenanceCleaner(DATA_DIR, isValidBenchmarkBytes);
+upkeepRoutes.get('/api/upkeep/cleanup/preview', (_req, res) => {
+  try { res.setHeader('Cache-Control', 'no-store').json(cleaner.preview()); }
+  catch (error) { res.status(409).json({ error: (error as Error).message }); }
+});
+upkeepRoutes.post('/api/upkeep/cleanup/apply', (req, res) => {
+  const parsed = z.object({ id: z.string().uuid(), confirmed: z.literal(true) }).strict().safeParse(req.body);
+  if (!parsed.success) { res.status(400).json({ error: 'Explicit cleanup confirmation is required.' }); return; }
+  try { res.json(cleaner.apply(parsed.data.id, parsed.data.confirmed)); }
+  catch (error) { res.status(409).json({ error: (error as Error).message }); }
+});
 
 const Id = z.object({ id: z.string().uuid() });
 

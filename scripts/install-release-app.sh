@@ -75,15 +75,46 @@ if [[ -d "$DEST" ]]; then
     echo "Quit U1 Ai, then run this installer again. Your current app is unchanged." >&2
     exit 1
   fi
+  # Take an independent profile snapshot before any replacement. A failed
+  # snapshot must stop the install; the active profile is never modified.
+  AETHER="$HOME/Library/Application Support/Aether"
+  DATA="$AETHER/data"
+  SNAPSHOTS="$AETHER/Backups"
+  if [[ -L "$HOME/Library" || -L "$HOME/Library/Application Support" || -L "$AETHER" || -L "$DATA" || -L "$SNAPSHOTS" ]]; then
+    echo "The U1 profile or backup path is a symlink; back up manually before installing." >&2
+    exit 1
+  fi
+  if [[ -e "$DATA" ]]; then
+    [[ -d "$DATA" ]] || { echo "The U1 profile is not a directory; nothing was replaced." >&2; exit 1; }
+    # Do not follow nested symlinks, which could otherwise pull in unrelated data.
+    SYMLINK="$(find "$DATA" -type l -print -quit)" || { echo "Could not examine the U1 profile; nothing was replaced." >&2; exit 1; }
+    if [[ -n "$SYMLINK" ]]; then
+      echo "The U1 profile contains symlinks; create a reviewed backup before installing." >&2
+      exit 1
+    fi
+    (umask 077; mkdir -p "$SNAPSHOTS")
+    SNAPSHOT="$(mktemp -d "$SNAPSHOTS/release-install.XXXXXXXX")"
+    chmod 700 "$SNAPSHOT"
+    ditto "$DATA" "$SNAPSHOT/data"
+    diff -qr "$DATA" "$SNAPSHOT/data" >/dev/null || { echo "Profile backup did not match; nothing was replaced." >&2; exit 1; }
+    echo "Verified local profile snapshot: $SNAPSHOT"
+  fi
   install_cmd mv "$DEST" "$OLD"
 fi
 install_cmd mv "$NEW" "$DEST"
+# Recheck after the destination-volume move before declaring success or
+# retaining the prior bundle at its normal recovery location.
+if ! install_cmd codesign --verify --deep --strict "$DEST"; then
+  echo "Installed app did not pass signature verification. Restoring the previous bundle if available." >&2
+  install_cmd mv "$DEST" "$STAGE/Failed.app" || { echo "Verification failed; prior app remains at $OLD." >&2; exit 1; }
+  exit 1
+fi
 if install_cmd test -d "$OLD"; then
   BACKUP="$DEST_DIR/U1 Ai previous ${STAGE##*.}.app"
   if [[ -e "$BACKUP" || -L "$BACKUP" ]] || ! install_cmd mv "$OLD" "$BACKUP"; then
     echo "Previous copy retained at $OLD"
   else
-    echo "For rollback, quit U1 Ai and restore $BACKUP as $DEST."
+    echo "Previous app retained at $BACKUP. Review compatibility and security before any manual rollback; never discard the newer profile."
   fi
 fi
 
