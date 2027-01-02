@@ -20,6 +20,8 @@ const sentence = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
 /** Plugins: the ones installed with their files, the small helpers for every chat, and more to add. */
 export function PluginsTab({
+  conversationId,
+  onPullSource,
   plugins,
   installed,
   onDisk,
@@ -30,6 +32,8 @@ export function PluginsTab({
   onAdd,
   onFind,
 }: {
+  conversationId?:string;
+  onPullSource?:(url:string)=>void;
   plugins: PluginItem[];
   installed: InstalledPlugin[];
   onDisk: PluginOnDisk[];
@@ -45,25 +49,27 @@ export function PluginsTab({
   const on = helpers.filter((plugin) => plugin.enabled).length;
   return (
     <>
-      <CommunityRadar initialKind="plugins" />
+      <Section title="Workspace plugins" note="Manage installed capabilities, reviewed source instructions, and native helpers.">
+        <div className="cat-plugin-overview"><div><strong>{installed.length}</strong><span>Installed</span></div><div><strong>{installed.filter(item=>item.enabled).length}</strong><span>Enabled external</span></div><div><strong>{plugins.filter(item=>item.builtin&&item.enabled).length}</strong><span>Enabled native</span></div></div>
+      </Section>
       <Note>
-        Drop in any SKILL.md, MCP or agent plugin, and U1 adapts it and runs it here.{' '}
+        U1 reads supported Claude/Codex plugin instructions; MCP connectors require separate approval and setup. Full external imports start disabled; compatibility and unsupported parts are shown in Details.{' '}
         <button type="button" className="link" onClick={onFind}>
           Find more
         </button>
       </Note>
-      <InstalledPlugins installed={installed} onDisk={onDisk} matches={matches} run={runPlugin} />
-      <Section title="Helpers for every chat" note={`${on} of ${helpers.length} on. Each one adds a short instruction to every answer.`}>
+      <InstalledPlugins conversationId={conversationId} installed={installed} onDisk={onDisk} matches={matches} run={runPlugin} />
+      <Section title="Helpers for every chat" note={`${on} of ${helpers.length} on. Native settings and instructions remain subject to your privacy, tool and model permissions.`}>
         <Grid label="Helpers for every chat">
           {helpers.map((plugin, index) => (
             <Card
               key={plugin.id}
               index={index}
               on={plugin.enabled}
-              logo={<LogoTile of={[plugin.name]} size="l" fallback={<KindIcon kind={plugin.category} />} />}
+              logo={<LogoTile of={[]} size="l" fallback={<KindIcon kind={plugin.category} />} />}
               title={plugin.name}
-              by={plugin.builtin ? 'Comes with U1' : 'Yours'}
-              badges={<><Badge>{sentence(plugin.category)}</Badge><Badge tone={plugin.enabled ? 'aqua' : 'neutral'}>{plugin.enabled ? 'On for every chat' : 'Off'}</Badge></>}
+              by={plugin.builtin ? 'Native U1 library' : 'Yours'}
+              badges={<><Badge>{sentence(plugin.category)}</Badge><Badge>{plugin.settingKey?'Setting controlled':'Instruction only'}</Badge><Badge tone={plugin.enabled ? 'aqua' : 'neutral'}>{plugin.enabled ? 'On for every chat' : 'Off'}</Badge></>}
               more={<CatalogInstructions instructions={plugin.instruction} />}
               side={<input type="checkbox" role="switch" aria-label={`Use ${plugin.name}`} checked={plugin.enabled} onChange={() => onToggle(plugin)} />}
               actions={
@@ -79,6 +85,7 @@ export function PluginsTab({
           ))}
         </Grid>
       </Section>
+      <CommunityRadar onPullSource={onPullSource} conversationId={conversationId} initialKind="plugins" />
       {more.length > 0 && (
         <Section title="Add more" note="Ready-made helpers. Each one is on for every chat once added.">
           <Grid label="Helpers to add">
@@ -86,7 +93,7 @@ export function PluginsTab({
               <Card
                 key={plugin.name}
                 index={index}
-                logo={<LogoTile of={[plugin.name]} size="l" fallback={<KindIcon kind={plugin.category} />} />}
+                logo={<LogoTile of={[]} size="l" fallback={<KindIcon kind={plugin.category} />} />}
                 title={plugin.name}
                 badges={<><Badge>{sentence(plugin.category)}</Badge><Badge>Every chat when added</Badge></>}
                 more={<CatalogInstructions instructions={plugin.instruction} />}

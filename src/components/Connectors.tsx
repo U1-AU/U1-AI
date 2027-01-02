@@ -6,7 +6,7 @@ import { api } from '../lib/api';
 import { CommunityRadar } from './catalog/plugins/CommunityRadar';
 import { sure } from './Sure';
 import { Badge, Panel } from '../ui';
-import { Card, Grid, Live, LogoTile, Note, Pills, SearchField, Section } from './catalog/parts';
+import { Card, Grid, Live, LogoTile, SourceLogoTile, Note, Pills, SearchField, Section } from './catalog/parts';
 
 interface Draft {
   name: string;
@@ -34,6 +34,10 @@ function readKeys(text: string): Record<string, string> {
   );
 }
 
+function ConnectorMark({item,size='l'}:{item:{name:string;target:string;page?:string};size?:'m'|'l'}) {
+  const known=SUGGESTED_CONNECTORS.find(entry=>entry.name===item.name&&entry.target===item.target);
+  return known?<LogoTile of={[known.name,known.target]} size={size} fallback={<Plug/>}/>:<SourceLogoTile source={item.page} size={size} fallback={<Plug/>}/>;
+}
 const RISK = 'It runs as a program on this computer, with the same access to your files and the internet as you have. Add it only if you trust who made it.';
 
 function stateOf(server: McpServerConfig): string {
@@ -46,10 +50,12 @@ function stateOf(server: McpServerConfig): string {
 /** The tools of other apps, for every model that can use tools. */
 export function Connectors({
   servers,
+  conversationId,
   onServers,
   onToast,
 }: {
   servers: McpServerConfig[];
+  conversationId?:string;
   onServers: (servers: McpServerConfig[]) => void;
   onToast: (message: string, kind?: 'info' | 'success' | 'error') => void;
 }) {
@@ -110,9 +116,10 @@ export function Connectors({
     if (server?.status === 'online') onToast(`${server.name} is ready, with ${stateOf(server)}`, 'success');
     else if (server?.needsSignIn && !server.keyNames?.length) await signIn(server.id);
   };
-  const add = (event: FormEvent) => {
+  const add = async (event: FormEvent) => {
     event.preventDefault();
     if (!draft) return;
+    if(!await sure('Approve this connector?', 'Add connector', draft.target+'\n\n'+(startsProgram(draft.target)?RISK:'This external service can receive tool inputs and may use your account or incur provider fees.')))return;
     void run('new', async () => {
       const wanted = draft.suggested?.keys ?? [];
       const keys = wanted.length
@@ -128,7 +135,7 @@ export function Connectors({
     });
   };
   const bring = async (item: FoundConnector) => {
-    if (startsProgram(item.target) && !(await sure(`Add ${item.name}?`, 'Add', `${item.target}\n\n${RISK}`))) return;
+    if (!(await sure(`Add ${item.name}?`, 'Add connector', item.target+'\n\n'+(startsProgram(item.target)?RISK:'This external service may receive tool inputs and use your account.')))) return;
     void run(item.target, async () => {
       await added(await api.connectors('/found', 'POST', { app: item.app, target: item.target, trusted: true }));
       setFound((list) => list?.filter((other) => other !== item) ?? null);
@@ -145,7 +152,7 @@ export function Connectors({
         <Panel
           title={
             <span className="cat-feature-title">
-              {suggested && <LogoTile of={[suggested.name, suggested.target, suggested.page, suggested.maker]} size="m" fallback={<Plug />} />}
+              {suggested && <ConnectorMark item={suggested} size="m" />}
               {suggested ? `Add ${suggested.name}` : 'Add a connector'}
             </span>
           }
@@ -241,7 +248,7 @@ export function Connectors({
         <Card
           key={item.target}
           index={index}
-          logo={<LogoTile of={[item.name, item.target, item.page, item.maker]} size="l" fallback={<Plug />} />}
+          logo={<ConnectorMark item={item} />}
           title={item.name}
           by={item.maker}
           badges={
@@ -263,7 +270,7 @@ export function Connectors({
   );
   return (
     <>
-      <CommunityRadar initialKind="connectors" />
+      <CommunityRadar initialKind="connectors" conversationId={conversationId} />
       <div className="cat-toolbar">
         <Note>A connector gives models the tools of another app, in chats and in code. U1 asks before a tool runs.</Note>
         <button type="button" className="btn primary" onClick={() => setDraft(EMPTY)}>
@@ -279,7 +286,7 @@ export function Connectors({
               return (
                 <li key={server.id} className="cat-row" data-state={state} data-off={!server.enabled || undefined}>
                   <div className="cat-row-main">
-                    <LogoTile of={[server.name, server.url, server.command, server.args?.join(' ')]} size="l" fallback={<Plug />} />
+                    <ConnectorMark item={{name:server.name,target:server.url??[server.command,...(server.args??[])].join(' ')}}/>
                     <span className="cat-row-name">
                       <b>{server.name}</b>
                       <small role="status">
@@ -381,7 +388,7 @@ export function Connectors({
               {found.map((item) => (
                 <li key={item.target} className="cat-row">
                   <div className="cat-row-main">
-                    <LogoTile of={[item.name, item.target]} size="m" fallback={<Plug />} />
+                    <ConnectorMark item={item} size="m" />
                     <span className="cat-row-name">
                       <b>{item.name}</b>
                       <small className="cat-facts">

@@ -49,6 +49,7 @@ function BotMark({ bot }: { bot: Bot }) {
 
 /** Bots: helpers with their own instructions and model, built from a sentence. */
 export function BotsTab({
+  conversationId,
   bots,
   matches,
   building,
@@ -59,6 +60,7 @@ export function BotsTab({
   onChange,
   onDelete,
 }: {
+  conversationId?:string;
   bots: Bot[];
   matches: Matches;
   building: boolean;
@@ -75,7 +77,7 @@ export function BotsTab({
   const shown = bots.filter((bot) => matches(bot.name, bot.description, bot.jobTitle ?? '', BOT_DOMAINS[botProfileCategory(bot)].label));
   return (
     <>
-      <CommunityRadar initialKind="bots" onDraft={repo=>setGoal('Build a U1 research assistant that assesses the public repository '+repo+' using original sources, compares documented features and safety boundaries, and suggests first-party workflows. Do not download or execute external code.')} />
+      <CommunityRadar conversationId={conversationId} initialKind="bots" onDraft={repo=>setGoal('Build a U1 research assistant that assesses the public repository '+repo+' using original sources, compares documented features and safety boundaries, and suggests first-party workflows. Do not download or execute external code.')} />
       {tradingBot && <Section title={tradingBot.name} note="This manual evaluation review belongs to the selected trading bot only."><LucidEvaluation key={tradingBot.id} /><button type="button" className="btn" onClick={() => setTradingBotId(undefined)}>Close trading review</button></Section>}
       <Section title="Build an AI agent or bot" note="Say what it should do. U1 creates a specialist profile and, when permitted, searches for general domain references without sharing your original goal. Creating a bot does not start background work or grant permissions. You can also type “build a bot to …” in any chat.">
         <SearchField

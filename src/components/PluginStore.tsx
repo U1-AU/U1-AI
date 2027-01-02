@@ -59,7 +59,7 @@ function ItemRow({ item, checked, own, onCheck }: { item: PackItem; checked: boo
   );
 }
 
-function Detail({ plugin, library, installed, run, onBack, onToast }: { plugin: StorePlugin; library: Library; installed?: InstalledPlugin; run: RunPlugin; onBack: () => void; onToast: Toast }) {
+function Detail({ plugin, library, installed, run, onBack, onToast,conversationId }: { conversationId?:string; plugin: StorePlugin; library: Library; installed?: InstalledPlugin; run: RunPlugin; onBack: () => void; onToast: Toast }) {
   const [installing, setInstalling] = useState(false);
   const [pack, setPack] = useState<Pack>();
   const [error, setError] = useState('');
@@ -134,8 +134,9 @@ function Detail({ plugin, library, installed, run, onBack, onToast }: { plugin: 
             className="btn primary cat-detail-install"
             disabled={installing}
             onClick={async () => {
+              if(!await sure('Install external plugin files?', 'Install disabled','This copies the repository files, including any scripts. Skills, hooks and connectors remain disabled until separately reviewed and enabled.'))return;
               setInstalling(true);
-              await run(() => pluginsApi.install(plugin.link, plugin.name, plugin.parts), `Installed ${plugin.name}. U1 uses its skills when they fit, and you can pick them with / in the message box.`);
+              await run(() => pluginsApi.install(plugin.link, plugin.name, plugin.parts,conversationId), `Installed ${plugin.name} disabled. Review its permissions before enabling.`);
               setInstalling(false);
             }}
           >
@@ -144,7 +145,7 @@ function Detail({ plugin, library, installed, run, onBack, onToast }: { plugin: 
           </button>
         )}
       </header>
-      {!installed && <Note>Install keeps the plugin as it was made, with its scripts and connectors. Nothing in it runs until you allow it.</Note>}
+      {!installed && <Note>Full import copies repository files and starts disabled. Claude/Codex compatibility varies; scripts and MCP connectors have separate permission gates. Use Pull plugin from source for a pinned text-only review.</Note>}
       {error && <Note alert>{error}</Note>}
       {!pack && !error && (
         <p className="cat-loading" role="status">
@@ -153,7 +154,7 @@ function Detail({ plugin, library, installed, run, onBack, onToast }: { plugin: 
       )}
       {installed ? (
         <Panel>
-          <PluginDetails plugin={installed} run={run} />
+          <PluginDetails plugin={installed} run={run} conversationId={conversationId} />
         </Panel>
       ) : (
         pack &&
@@ -302,20 +303,20 @@ function OwnPacks({ library, onToast }: { library: Library; onToast: Toast }) {
 }
 
 /** Plugins that others share on GitHub, to look into and pull. */
-export function PluginStore({ library, installed, run, onToast }: { library: Library; installed: InstalledPlugin[]; run: RunPlugin; onToast: Toast }) {
+export function PluginStore({ library, installed, run, onToast,conversationId,onPullSource }: { onPullSource?:(url:string)=>void; library: Library; installed: InstalledPlugin[]; run: RunPlugin; onToast: Toast;conversationId?:string }) {
   const [plugins, setPlugins] = useState<StorePlugin[]>();
   const [error, setError] = useState('');
   const [query, setQuery] = useState('');
   const [group, setGroup] = useState('');
   const [shown, setShown] = useState(PAGE);
   const [open, setOpen] = useState<StorePlugin>();
-  const [view,setView]=useState<'trending'|'catalog'|'month'|'year'|'all-time'>('trending');
+  const [view,setView]=useState<'trending'|'catalog'>('trending');
   const load = () => {
     setError('');
     pullsApi.store().then(setPlugins, (failure) => setError(errorText(failure)));
   };
   const installedAs = (plugin: StorePlugin) => installed.find((item) => item.from === plugin.link && item.name.length > 0 && (!plugin.parts || String(item.parts) === String(plugin.parts)));
-  if (open) return <Detail plugin={open} library={library} installed={installedAs(open)} run={run} onBack={() => setOpen(undefined)} onToast={onToast} />;
+  if (open) return <Detail conversationId={conversationId} plugin={open} library={library} installed={installedAs(open)} run={run} onBack={() => setOpen(undefined)} onToast={onToast} />;
 
   const link = /^(https?:\/\/)?(www\.)?github\.com\/[\w.-]+\/[\w.-]+/i.test(query.trim()) ? query.trim() : '';
   const words = query.trim().toLowerCase().split(/\s+/);
@@ -343,11 +344,9 @@ export function PluginStore({ library, installed, run, onToast }: { library: Lib
       </SearchField>
       <Section title="Discover community tools">
         <Pills label="Discovery ranking" items={[
-          {id:'trending',label:'Trending'},{id:'catalog',label:'Browse catalog'},
-          {id:'month',label:'Top downloaded · month'},{id:'year',label:'Top downloaded · year'},{id:'all-time',label:'Top downloaded · all-time'},
+          {id:'trending',label:'GitHub Community'},{id:'catalog',label:'Browse catalog'},
         ]} value={view} onChange={value=>{setView(value);setShown(PAGE);if(value==='catalog'&&!plugins)load();}} />
-        {view==='trending'&&<CommunityRadar initialKind="plugins" chooseCategory query={query}/>}
-        {view!=='trending'&&view!=='catalog'&&<Note>Download rankings for this period are unavailable. The source marketplaces do not publish complete per-plugin download histories; repository stars are not download counts. Choose Trending for current public repository interest, or Browse catalog for the real source lists.</Note>}
+        {view==='trending'&&<CommunityRadar initialKind="plugins" chooseCategory query={query} conversationId={conversationId} onPullSource={onPullSource}/>}
       </Section>
       {!query && !group && <OwnPacks library={library} onToast={onToast} />}
       {view==='catalog'&&<Section title="Shared by others"  note="Plugins people publish on GitHub. U1 shows what is inside before anything is added.">
