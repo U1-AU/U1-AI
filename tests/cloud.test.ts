@@ -165,7 +165,7 @@ async function compatible(t: { after: (fn: () => void) => void }) {
     const good = (req.headers['x-goog-api-key'] ?? req.headers.authorization?.replace('Bearer ', '')) === KEY;
     if (path === 'models' && side === 'router') {
       const model = (id: string, extra = {}) => ({ id, name: id, created: 5, context_length: 9000, architecture: { input_modalities: ['text', 'image'], output_modalities: ['text'] }, pricing: { prompt: '0.000001', completion: '0.000002' }, supported_parameters: ['tools', 'reasoning'], ...extra });
-      return void res.end(JSON.stringify({ data: [model('a/old', { created: 1 }), model('b/new'), model('c/no-tools', { supported_parameters: [] }), model('d/pictures', { architecture: { output_modalities: ['image'] } })] }));
+      return void res.end(JSON.stringify({ data: [model('a/old', { created: 1 }), model('b/new'), model('c/no-tools', { supported_parameters: [] }), model('d/pictures', { architecture: { output_modalities: ['image'] } }), model('e/free:free', {pricing:{prompt:'0',completion:'0'}}), model('f/unknown',{pricing:{}})] }));
     }
     if (!good) return side === 'google' ? void res.writeHead(400).end('{"error":{"details":[{"reason":"API_KEY_INVALID"}]}}') : void res.writeHead(401).end('{"error":{"message":"No"}}');
     if (path === 'key') return void res.end('{"data":{}}');
@@ -212,8 +212,11 @@ test('Gemini and OpenRouter answer, use tools and say what they cost', async (t)
     return { wrong, models: await listCloudModels() };`);
   assert.equal(wrong.length, 2);
   for (const message of wrong) assert.match(message, /did not accept the key/);
-  assert.deepEqual(models.map((model: any) => model.name), ['google:gemini-4-argon', 'google:gemini-3.5-flash', 'openrouter:b/new', 'openrouter:a/old']);
+  assert.deepEqual(models.map((model: any) => model.name), ['google:gemini-4-argon', 'google:gemini-3.5-flash', 'openrouter:e/free:free', 'openrouter:b/new', 'openrouter:f/unknown', 'openrouter:a/old']);
   assert.equal(models[2].prices, undefined);
+  assert.equal(models.find((m:any)=>m.name==="openrouter:e/free:free").usageCost,"free");
+  assert.equal(models.find((m:any)=>m.name==="openrouter:b/new").usageCost,"paid");
+  assert.equal(models.find((m:any)=>m.name==="openrouter:f/unknown").usageCost,"unknown");
 
   const ask = (model: string) => run(root, url, `
     store.updateSettings({ dailyLimit: 0.4 });

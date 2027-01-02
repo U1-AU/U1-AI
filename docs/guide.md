@@ -81,7 +81,7 @@ What a page or an app says is information for U1, not an order. A page can still
 Type `/image`, or describe a picture and press *Make this as a picture*. Choose who makes it, its shape and its quality. *Change* starts a new picture from one you have. All pictures are in Library.
 
 - **OpenAI** makes them with your API key. The price is shown under each picture.
-- **On your computer**: open an app that offers the Stable Diffusion web UI interface, such as [Draw Things](https://drawthings.ai) with its HTTP server switched on (port 7860). U1 finds it by itself.
+- **Free, on your computer (default)**: open an app that offers the Stable Diffusion web UI interface, such as [Draw Things](https://drawthings.ai) with its HTTP server switched on (port 7860). Another candidate for Intel Macs is [stable-diffusion.cpp](https://github.com/leejet/stable-diffusion.cpp), which supports CPU inference and a compatible server API. Use a suitably small checkpoint, e.g. [Stable Diffusion 1.5](https://huggingface.co/stable-diffusion-v1-5/stable-diffusion-v1-5), after reviewing its licence, disk and memory requirements. Bind the server to loopback (127.0.0.1), not your network. U1 detects the running API; the engine and checkpoint are not bundled. Actual speed varies by device. Ordinary chat image requests do not automatically use a paid image provider when the free engine is missing; choose a paid maker explicitly in Picture mode.
 
 ## Models
 
@@ -90,7 +90,7 @@ Type `/image`, or describe a picture and press *Make this as a picture*. Choose 
 - **Can it do a job?** gives a model three small tasks with real files in an empty folder, and checks the files afterwards.
 - **Model catalog** browses downloadable models and shows hardware-fit information. Downloads show their progress in the sidebar and continue while you chat.
 - **Tags** say what a model can do and how it was made, and each tag explains itself. *Uncensored*, *Abliterated* and *Heretic* models were changed to refuse less. They can give harmful or wrong answers more easily.
-- **Cloud** connects Anthropic and OpenAI with an API key. They bill you for each use. With a *monthly limit*, U1 stops using them when the estimated cost reaches your amount. The answer that crosses it is still finished. A Claude or ChatGPT subscription is separate and cannot be used here.
+- **Cloud** connects Anthropic, OpenAI, Google and OpenRouter with your own account. OpenRouter supports a one-time **Sign in with OpenRouter** authorization (or manual key) and lists live free variants first. Free variants have usage limits; paid models remain optional. Sign in and approve on OpenRouter, then return to U1. They bill you for each use. With a *monthly limit*, U1 stops using them when the estimated cost reaches your amount. The answer that crosses it is still finished. A Claude or ChatGPT subscription is separate and cannot be used here.
 
 **Models, Pull** recommends models by what you want to do: everyday, code and hard questions, or uncensored. Each card says what the model is good for and how it should run on your computer, judged from its size. The i button adds what it is not good at and what its labels mean. Uncensored, abliterated, heretic, obliterated and jailbroken models rarely refuse, so check what they say. U1's own rules stay the same with them.
 

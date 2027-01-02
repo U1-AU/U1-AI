@@ -88,7 +88,7 @@ export function ModelPicker({
   };
   const tagsOf = (item: InstalledModel) => (item.cloud ? [] : tagsOfInstalled(item));
   // Typing "uncensored" or "vision" finds every model with that tag.
-  const words = (item: InstalledModel) => `${displayModelName(item)} ${item.name}${tagWords(tagsOf(item))}`.toLowerCase();
+  const words = (item: InstalledModel) => `${displayModelName(item)} ${item.name} ${item.usageCost ?? ''}${tagWords(tagsOf(item))}`.toLowerCase();
   const found = models.filter((item) => words(item).includes(query.trim().toLowerCase()));
   const move = (event: React.KeyboardEvent<HTMLDivElement>) => {
     if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
@@ -157,6 +157,7 @@ export function ModelPicker({
                           </span>
                           <span className="ov-item-label">
                             <span className="ov-item-name">{displayModelName(item)}</span>
+                            {item.usageCost && <small>{item.usageCost === 'free' ? 'Free inference (limited)' : item.usageCost === 'paid' ? 'Paid cloud model' : item.usageCost === 'zero-listed' ? '$0 listed; account limits apply' : 'Price unknown'}</small>}
                             <Tags tags={tagsOf(item).filter((tag) => tag.kind !== 'made' && tag.id !== 'online')} max={3} />
                           </span>
                           {place === 'local' && item.sizeBytes > 0 && <small className="ov-item-meta num">{formatBytes(item.sizeBytes)}</small>}

@@ -23,7 +23,7 @@ const ABOUT: Record<CloudProviderId, string> = {
   anthropic: 'From Anthropic',
   openai: 'From OpenAI',
   google: 'From Google',
-  openrouter: 'Hundreds of models from many companies, with one key',
+  openrouter: 'Optional cloud connection · free and paid models',
 };
 
 function Provider({ provider, index, models, blocked, onChange }: { provider: CloudProvider; index: number; models: InstalledModel[]; blocked: boolean; onChange: (providers: CloudProvider[]) => Promise<void> }) {
@@ -31,6 +31,25 @@ function Provider({ provider, index, models, blocked, onChange }: { provider: Cl
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const connected = Boolean(provider.keyEnding);
+  const [authorization,setAuthorization] = useState<{id:string;url:string}>();
+  useEffect(() => {
+    if (!authorization) return;
+    let stopped = false;
+    let checking = false;
+    const check = async () => {
+      if (checking || stopped) return;
+      checking = true;
+      try {
+        const status = await api.openRouterAuthorizationStatus(authorization.id);
+        if (stopped) return;
+        if (status === 'connected') { stopped = true; setAuthorization(undefined); await onChange(await api.getProviders()); }
+        else if (status === 'failed' || status === 'cancelled') { stopped = true; setAuthorization(undefined); setError('Authorization did not finish. You can try again.'); }
+      } catch { if (!stopped) setError('Unable to check authorization yet.'); }
+      finally { checking = false; }
+    };
+    const timer = window.setInterval(() => void check(), 1000);
+    return () => { stopped = true; window.clearInterval(timer); };
+  }, [authorization]);
   const run = async (work: () => Promise<CloudProvider[]>) => {
     setBusy(true);
     setError('');
@@ -74,6 +93,7 @@ function Provider({ provider, index, models, blocked, onChange }: { provider: Cl
                 <li key={model.name}>
                   <BrandIcon of={[model.name, model.label]} size={15} />
                   <b>{displayModelName(model)}</b>
+                  {model.usageCost && <Badge tone={model.usageCost === 'free' ? 'aqua' : 'neutral'}>{model.usageCost === 'free' ? 'Free inference' : model.usageCost === 'paid' ? 'Paid' : model.usageCost === 'zero-listed' ? '$0 listed' : 'Price unknown'}</Badge>}
                   {noteFor(model.name)?.about && <small>{noteFor(model.name)?.about}</small>}
                 </li>
               ))}
@@ -94,6 +114,21 @@ function Provider({ provider, index, models, blocked, onChange }: { provider: Cl
             void run(() => api.setProviderKey(provider.id, key.trim()));
           }}
         >
+          {provider.id === 'openrouter' && (
+            <div className="cat-form-actions">
+              {authorization ? <>
+                <a className="btn primary" href={authorization.url} target="_blank" rel="noreferrer">Authorize in OpenRouter <ExternalLink /></a>
+                <button type="button" className="btn quiet" onClick={() => { void api.cancelOpenRouterAuthorization(authorization.id); setAuthorization(undefined); }}>Cancel</button>
+                <small>After you approve, U1 configures the connection automatically.</small>
+              </> : <button type="button" className="btn primary" disabled={busy || blocked} onClick={async () => {
+                setBusy(true); setError('');
+                try { setAuthorization(await api.startOpenRouterAuthorization()); }
+                catch (failure) { setError(errorText(failure)); }
+                finally { setBusy(false); }
+              }}>Sign in with OpenRouter</button>}
+            </div>
+          )}
+          {provider.id === 'openrouter' && <small>Free variants are rate-limited. Paid models are optional. Your personal key is stored locally, not bundled.</small>}
           <label>
             API key
             <span className="cat-key-field">
@@ -197,7 +232,7 @@ export function CloudModels({
       <div className="cat-callout">
         <ShieldCheck aria-hidden="true" />
         <p>
-          These models run on the provider’s servers. They receive your messages, attached files, and saved memory context, and bill your account for each answer. A Claude, ChatGPT or Gemini
+          These models run on the provider’s servers. They receive your permitted messages, attached files, and saved memory context. Some models have free inference subject to limits; paid models bill your account. A Claude, ChatGPT or Gemini
           subscription doesn’t include API usage. Your key stays stored locally on this computer.
         </p>
       </div>

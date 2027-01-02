@@ -33,12 +33,15 @@ export function ImageBar({ mode, onAddKey }: { mode: ImageMode; onAddKey: () => 
         </small>
       ) : !makers.length ? (
         <small className="image-setup">
-          <span>Use OpenAI’s image models with your own key, or a free app on this computer, such as Draw Things with its API server on.</span>
+          <span>Use a free local image engine with its HTTP API on port 7860. Draw Things or Stable Diffusion-compatible engines can work without a paid API.</span>
           <button type="button" className="btn" onClick={onAddKey}>
-            Add a key
+            Optional paid API key
           </button>
           <a className="btn" href="https://drawthings.ai" target="_blank" rel="noreferrer">
             Get Draw Things
+          </a>
+          <a className="btn" href="https://github.com/leejet/stable-diffusion.cpp" target="_blank" rel="noreferrer">
+            Free CPU / GPU engine
           </a>
           <button type="button" className="btn quiet" onClick={mode.look}>
             Look again
@@ -47,9 +50,10 @@ export function ImageBar({ mode, onAddKey }: { mode: ImageMode; onAddKey: () => 
       ) : (
         <>
           <select aria-label="Made with" value={choice.maker} title={makers.find((item) => item.id === choice.maker)?.about} onChange={(event) => mode.choose({ maker: event.target.value })}>
+            {!choice.maker && <option value="" disabled>Choose an optional paid maker</option>}
             {makers.map((item) => (
               <option key={item.id} value={item.id}>
-                {item.name}
+                {item.name}{item.id.startsWith('openai:') ? ' (paid)' : ' (local)'}
               </option>
             ))}
           </select>

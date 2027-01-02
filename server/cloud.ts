@@ -39,8 +39,9 @@ export function listProviders(): CloudProvider[] {
 }
 
 /** Tries the key first, so that a wrong one is never saved. */
-export async function connectProvider(id: CloudProviderId, key: string): Promise<void> {
+export async function connectProvider(id: CloudProviderId, key: string, maySave: () => boolean = () => true): Promise<void> {
   const models = await fetchModels(id, key);
+  if (!maySave()) throw new Error("Connection cancelled.");
   saveKeys({ ...loadKeys(), [id]: key });
   lists.set(id, { at: Date.now(), models });
 }

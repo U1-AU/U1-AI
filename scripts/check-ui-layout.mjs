@@ -117,6 +117,21 @@ try {
   await assertBrand('Mac narrow reopened');
   await page.getByRole('button', { name: 'Collapse sidebar', exact: true }).click();
   await page.locator('.rail.sb').waitFor({ state: 'hidden' });
+  // Focus restoration in Chromium can programmatically scroll overflow:hidden
+  // containers. The workspace frame itself must never scroll; only its transcript
+  // and individual content panes should scroll.
+  const outerScroll = await page.evaluate(() => {
+    const main = document.querySelector('.studio > main');
+    const marker = document.createElement('div');
+    marker.style.cssText = 'position:absolute; top:calc(100% + 100px); width:1px; height:1px;';
+    main.append(marker);
+    main.scrollTop = 13;
+    const result = main.scrollTop;
+    main.scrollTop = 0;
+    marker.remove();
+    return result;
+  });
+  assert.equal(outerScroll, 0, 'Closing a drawer must not let the workspace scroll under the Mac title strip');
   // A fast browser can detach the motion rail before React has committed the
   // final chat-header layout. Wait for the real controls to settle, never pass
   // an obscured or missing header. Include diagnostics if this still fails.

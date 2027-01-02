@@ -23,14 +23,14 @@ export function wantsPicture(text: string, hasAttachedImage = false): boolean {
   return true;
 }
 
-/** Prefers a maker on this computer, then the quick cloud model. */
+/** Plain chat image requests are free/local; a paid cloud maker requires an explicit choice. */
 export function pickPictureMaker(makers: ImageMaker[]): ImageRequest | undefined {
-  const maker = makers.find((m) => m.id === 'local') ?? makers.find((m) => /flare/i.test(m.id)) ?? makers[0];
+  const maker = makers.find((m) => m.id === 'local');
   return maker ? { maker: maker.id, shape: 'auto', quality: 'auto' } : undefined;
 }
 
 export const NO_PICTURE_MAKER =
-  'To make pictures, add an OpenAI key under Models → Cloud, or open Draw Things or Stable Diffusion on this Mac. Then ask again.';
+  'To make pictures for free locally, open Draw Things or a Stable Diffusion-compatible engine on this computer with its HTTP API on (port 7860). Then ask again. You can also explicitly choose a paid image maker in Picture mode.';
 
 const SITE = /\b(website|web site|site|landing page|home ?page|web page|webpage|portfolio|online store|web app)\b/i;
 const BUILD = /\b(make|build|create|design|code|generate|set up|give me|spin up)\b/i;

@@ -69,6 +69,13 @@ interface RouterModel {
   supported_parameters?: string[];
 }
 
+function routerCost(model: RouterModel): NonNullable<CloudModel['usageCost']> {
+  const values = [model.pricing?.prompt, model.pricing?.completion];
+  if (values.some(v => typeof v !== 'string' || !v.trim() || !Number.isFinite(Number(v)) || Number(v) < 0)) return 'unknown';
+  if (values.some(v => Number(v) > 0)) return 'paid';
+  return model.id.endsWith(':free') || model.id === 'openrouter/free' ? 'free' : 'zero-listed';
+}
+
 export async function routerModels(key: string): Promise<CloudModel[]> {
   const headers = { Authorization: `Bearer ${key}` };
   // Anyone can read the list, so the key is tried on its own page.
@@ -76,19 +83,20 @@ export async function routerModels(key: string): Promise<CloudModel[]> {
   const { data } = await readList<{ data: RouterModel[] }>(`${BASES.openrouter()}/models`, headers);
   return data
     .filter((model) => model.supported_parameters?.includes('tools') && (model.architecture?.output_modalities ?? ['text']).join() === 'text')
-    .sort((a, b) => b.created - a.created)
+    .sort((a, b) => Number(routerCost(b) === 'free') - Number(routerCost(a) === 'free') || b.created - a.created)
     .map((model) => {
       const reasons = model.supported_parameters?.includes('reasoning');
       return {
         name: `openrouter:${model.id}`,
         label: model.name,
         cloud: 'openrouter' as const,
+        usageCost: routerCost(model),
         sizeBytes: 0,
         modifiedAt: new Date(model.created * 1000).toISOString(),
         contextLength: model.context_length,
         capabilities: ['chat', 'tools', ...(model.architecture?.input_modalities?.includes('image') ? ['vision'] : []), ...(reasons ? ['thinking'] : [])],
         efforts: reasons ? ['low', 'medium', 'high'] : undefined,
-        prices: { read: Number(model.pricing?.prompt) || 0, write: Number(model.pricing?.completion) || 0 },
+        prices: routerCost(model) === 'unknown' ? undefined : { read: Number(model.pricing?.prompt), write: Number(model.pricing?.completion) },
       };
     });
 }
