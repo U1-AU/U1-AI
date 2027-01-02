@@ -290,7 +290,14 @@ export function Setup({ onFinish, verifyInstalled }: Props) {
           <Mark looking />
           <h1>Looking at this computer</h1>
           {error ? (
-            <p role="alert">{error}</p>
+            <>
+              <p role="alert">{error}</p>
+              <div className="welcome-actions">
+                <button type="button" className="btn quiet" disabled={busy} onClick={() => {setError("");void look();}}>Try again</button>
+                <button type="button" className="btn primary" disabled={busy} onClick={() => void finish(true)}>Continue without a model</button>
+              </div>
+              <p className="welcome-hint">You can still explore U1 and finish model setup later.</p>
+            </>
           ) : (
             <ProgressBar label="Looking at this computer" />
           )}
@@ -318,7 +325,7 @@ export function Setup({ onFinish, verifyInstalled }: Props) {
         ? "Open Ollama first. U1 needs it to run a model on this computer."
         : `Free up some storage, or pick a smaller model. ${picked!.id} needs ${picked!.sizeGb} GB and some room to spare.`
     : choice === CLOUD
-      ? "Next, you add your Anthropic or OpenAI key."
+      ? "Next, review OpenRouter in Models. No connection or paid access is enabled automatically."
       : downloads
         ? `U1 downloads ${picked!.sizeGb} GB first.`
         : "It is already on this computer, so you can start now.";
@@ -526,24 +533,18 @@ export function Setup({ onFinish, verifyInstalled }: Props) {
               <span className="welcome-cloud-logos" aria-hidden="true">
                 <span className="brand-tile">
                   <BrandIcon
-                    of="claude"
-                    size={18}
-                    fallback={<Cloud className="welcome-brand-fallback" />}
-                  />
-                </span>
-                <span className="brand-tile">
-                  <BrandIcon
-                    of="openai"
+                    of="openrouter"
                     size={18}
                     fallback={<Cloud className="welcome-brand-fallback" />}
                   />
                 </span>
               </span>
               <span className="welcome-cloud-text">
-                <b>Claude or ChatGPT</b>
+                <b>OpenRouter — optional free models</b>
                 <small>
-                  Uses your own API key. Messages go to Anthropic or OpenAI, and
-                  they charge you for use.
+                  Authorise your own account and choose individual free models.
+                  Online access is optional; messages leave this computer only
+                  when you use an enabled cloud model. Paid access is separate.
                 </small>
               </span>
               <span className="welcome-card-tick" aria-hidden="true">
@@ -605,7 +606,7 @@ export function Setup({ onFinish, verifyInstalled }: Props) {
               onClick={() => void finish(false)}
             >
               {choice === CLOUD
-                ? "Continue to add a key"
+                ? "Continue to OpenRouter"
                 : downloads
                   ? `Download ${choice} and start`
                   : verifyInstalled

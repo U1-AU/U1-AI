@@ -83,8 +83,15 @@ router.get('/api/state', (_req, res) => {
 });
 
 router.get('/api/system/launch-health',(req,res)=>{
-  if(req.query.download==='1'){res.attachment('u1-launch-health.json').json(readLaunchHealth());return;}
-  res.setHeader('Cache-Control','no-store').json({report:readLaunchHealth(),connection:launchHealthConnection()});
+  const saved=readLaunchHealth();
+  res.setHeader('Cache-Control','no-store');
+  if(req.query.download==='1'){
+    if(!saved){res.status(404).json({error:'Launch health diagnostics are not ready yet.'});return;}
+    // Manual support exports contain only the existing allowlisted numeric/build fields.
+    res.attachment('u1-launch-health.json').json(saved.report);return;
+  }
+  try{res.json({report:saved,connection:launchHealthConnection()});}
+  catch{res.json({report:saved,connection:{configured:false,repository:'U1-AU/U1-AI',public:true,unavailable:true}});}
 });
 router.put('/api/system/launch-health/connection',(req,res)=>{
   try{res.json(configureLaunchHealth(typeof req.body?.token==='string'?req.body.token.trim():'',req.body?.consent===true));}

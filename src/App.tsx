@@ -134,7 +134,7 @@ export default function App() {
   /** What was said right after "Hey U1" */
   const [wokenWith, setWokenWith] = useState('');
   const [setupOpen, setSetupOpen] = useState(false);
-  const [modelsTab, setModelsTab] = useState<'cloud' | 'hub' | 'suggested' | undefined>();
+  const [modelsTab, setModelsTab] = useState<'cloud' | 'openrouter' | 'hub' | 'suggested' | undefined>();
   const [libraryTab, setLibraryTab] = useState<LibraryTab>('tools');
   const [studySource, setStudySource] = useState<StudySource>();
   const forgetSource = useCallback(() => setStudySource(undefined), []);
@@ -490,7 +490,7 @@ export default function App() {
     setActiveSuperpower(null);
     if (narrow()) setSidebarOpen(false);
   };
-  const openModels = (tab?: 'cloud' | 'hub' | 'suggested') => {
+  const openModels = (tab?: 'cloud' | 'openrouter' | 'hub' | 'suggested') => {
     openDock('models');
     setModelsTab(tab);
   };
@@ -1841,7 +1841,7 @@ export default function App() {
           if (download) library.setDownloads((await api.startDownload(download)).downloads ?? []);
           await applyUpdateSettings(patch);
           setSetupOpen(false);
-          if (cloud) openModels('cloud');
+          if (cloud) openModels('openrouter');
           if (download) pushToast(`Downloading ${download}. Choose it in setup when it is ready.`, 'info');
         }}
         onDismissToast={(id) => setToasts((prev) => prev.filter((toast) => toast.id !== id))}
