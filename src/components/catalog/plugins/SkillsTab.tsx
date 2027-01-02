@@ -7,6 +7,8 @@ import { SUPERPOWERS, type SuperpowerGroup } from '../../../lib/superpowers';
 import { Badge } from '../../../ui';
 import { Card, Grid, LogoTile, Note, Pills, SearchField, Section } from '../parts';
 import { CatalogInstructions } from './CatalogInstructions';
+import { CommunityRadar } from './CommunityRadar';
+import { SourceLogoTile } from '../parts';
 import { SkillSourceCatalog } from './SkillSourceCatalog';
 
 type Matches = (...texts: string[]) => boolean;
@@ -50,6 +52,7 @@ export function SkillsTab({
   const builtIn = SUPERPOWERS.filter((skill) => matches(skill.label, skill.shortDesc, GROUPS[skill.group].title));
   return (
     <>
+      <CommunityRadar initialKind="skills" />
       <Note>A skill is a way of working for one chat. Pick one here, or under Options in the message box.</Note>
       <Pills
         label="Where skills come from"
@@ -83,7 +86,7 @@ export function SkillsTab({
                   key={skill.id}
                   index={index}
                   on
-                  logo={<LogoTile of={[skill.name, skill.plugin, skill.from?.pack]} size="l" fallback={<Wand2 />} />}
+                  logo={<SourceLogoTile source={skill.from?.link} fallback={<Wand2 />} />}
                   title={skill.name}
                   by={(skill.plugin ?? skill.from?.pack) ? `From ${skill.plugin ?? skill.from!.pack}` : skill.from ? 'Imported from GitHub' : 'Yours'}
                   badges={<><Badge>Chat skill</Badge><Badge>{skill.plugin ? 'Plugin' : skill.from ? 'Imported' : 'Local'}</Badge></>}
@@ -160,7 +163,7 @@ export function SkillsTab({
               <Card
                 key={skill.link}
                 index={index}
-                logo={<LogoTile of={[skill.name, skill.by, 'github']} size="l" fallback={<Wand2 />} />}
+                logo={<SourceLogoTile source={skill.link} fallback={<Wand2 />} />}
                 title={skill.name}
                 by={`By ${skill.by}`}
                 badges={<><Badge>GitHub</Badge><Badge>Review before adding</Badge></>}

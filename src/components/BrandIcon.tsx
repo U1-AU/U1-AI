@@ -1,9 +1,11 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { brandOf, loadBrand } from '../lib/brands';
+import { BRAND_SLUGS, brandOf, loadBrand } from '../lib/brands';
 
 interface Props {
   /** A model id, a company, a connector's name, address or command: the first that fits a company decides. */
   of: Array<string | undefined | null> | string | undefined;
+  /** Explicit verified bundled source mark. Never an external URL. */
+  slug?: string;
   size?: number;
   /** Shown when no company's logo fits, such as one of U1's own skills */
   fallback?: ReactNode;
@@ -11,8 +13,8 @@ interface Props {
 }
 
 /** The company's own logo, at icon size, beside the thing it makes. */
-export function BrandIcon({ of, size = 18, fallback = null, className }: Props) {
-  const slug = brandOf(...(Array.isArray(of) ? of : [of]));
+export function BrandIcon({ of, slug: sourceMark, size = 18, fallback = null, className }: Props) {
+  const slug = sourceMark ? (BRAND_SLUGS.has(sourceMark) ? sourceMark : undefined) : brandOf(...(Array.isArray(of) ? of : [of]));
   const [loaded, setLoaded] = useState<{ slug: string; svg: string }>();
   useEffect(() => {
     let live = true;

@@ -1,6 +1,7 @@
 import type { SuggestedConnector } from '../shared/connectors.js';
 import type { ModelOption, Pack, PackItem, StorePlugin } from '../shared/pulls.js';
 import { linkTo, rawUrl, readSkillLink, readText, readTree } from './directory.js';
+import { store } from './store.js';
 
 /** Finds what can be pulled: the versions of a model on ollama.com, and plugins on GitHub. Nothing is added from here. */
 
@@ -137,6 +138,7 @@ export function fromList(plugin: ListedPlugin, list: { repo: string; by: string 
 }
 
 export async function pluginStore(): Promise<StorePlugin[]> {
+  if (store.getSettings().blockOutside) throw new Error('Outside connections are blocked. U1’s built-in packs remain available.');
   return remember('plugins', 180, async () => {
     const lists = await Promise.allSettled(
       LISTS.map(async (list) => {

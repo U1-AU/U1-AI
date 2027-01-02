@@ -3,6 +3,7 @@ import { ArrowLeft, Loader2, Plug, Plus, RefreshCw, Search, Trash2 } from 'lucid
 import { CONNECTOR_GROUPS, startsProgram, SUGGESTED_CONNECTORS, type SuggestedConnector } from '../../shared/connectors';
 import type { FoundConnector, McpServerConfig } from '../../shared/types';
 import { api } from '../lib/api';
+import { CommunityRadar } from './catalog/plugins/CommunityRadar';
 import { sure } from './Sure';
 import { Badge, Panel } from '../ui';
 import { Card, Grid, Live, LogoTile, Note, Pills, SearchField, Section } from './catalog/parts';
@@ -262,6 +263,7 @@ export function Connectors({
   );
   return (
     <>
+      <CommunityRadar initialKind="connectors" />
       <div className="cat-toolbar">
         <Note>A connector gives models the tools of another app, in chats and in code. U1 asks before a tool runs.</Note>
         <button type="button" className="btn primary" onClick={() => setDraft(EMPTY)}>

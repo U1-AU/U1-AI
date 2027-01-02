@@ -13,7 +13,8 @@ import { ProgressBar } from './ProgressBar';
 import { sure } from './Sure';
 import { Badge, Panel } from '../ui';
 import { errorText } from './catalog/discover';
-import { Card, Grid, LogoTile, Note, Pills, Placeholders, SearchField, Section } from './catalog/parts';
+import { CommunityRadar } from './catalog/plugins/CommunityRadar';
+import { Card, Grid, LogoTile, SourceLogoTile, Note, Pills, Placeholders, SearchField, Section } from './catalog/parts';
 
 type Toast = (message: string, kind?: 'info' | 'success' | 'error') => void;
 
@@ -111,7 +112,7 @@ function Detail({ plugin, library, installed, run, onBack, onToast }: { plugin: 
         <ArrowLeft /> All plugins
       </button>
       <header className="cat-detail-hero">
-        <LogoTile of={[plugin.name, plugin.by]} size="xl" />
+        <SourceLogoTile source={plugin.link} size="xl" />
         <div>
           <h3 className="display">{plugin.name}</h3>
           <p>{installed?.about || plugin.about}</p>
@@ -308,11 +309,11 @@ export function PluginStore({ library, installed, run, onToast }: { library: Lib
   const [group, setGroup] = useState('');
   const [shown, setShown] = useState(PAGE);
   const [open, setOpen] = useState<StorePlugin>();
+  const [view,setView]=useState<'trending'|'catalog'|'month'|'year'|'all-time'>('trending');
   const load = () => {
     setError('');
     pullsApi.store().then(setPlugins, (failure) => setError(errorText(failure)));
   };
-  useEffect(load, []);
   const installedAs = (plugin: StorePlugin) => installed.find((item) => item.from === plugin.link && item.name.length > 0 && (!plugin.parts || String(item.parts) === String(plugin.parts)));
   if (open) return <Detail plugin={open} library={library} installed={installedAs(open)} run={run} onBack={() => setOpen(undefined)} onToast={onToast} />;
 
@@ -340,8 +341,16 @@ export function PluginStore({ library, installed, run, onToast }: { library: Lib
       >
         {link && <button className="btn primary">Look inside</button>}
       </SearchField>
+      <Section title="Discover community tools">
+        <Pills label="Discovery ranking" items={[
+          {id:'trending',label:'Trending'},{id:'catalog',label:'Browse catalog'},
+          {id:'month',label:'Top downloaded · month'},{id:'year',label:'Top downloaded · year'},{id:'all-time',label:'Top downloaded · all-time'},
+        ]} value={view} onChange={value=>{setView(value);setShown(PAGE);if(value==='catalog'&&!plugins)load();}} />
+        {view==='trending'&&<CommunityRadar initialKind="plugins" chooseCategory query={query}/>}
+        {view!=='trending'&&view!=='catalog'&&<Note>Download rankings for this period are unavailable. The source marketplaces do not publish complete per-plugin download histories; repository stars are not download counts. Choose Trending for current public repository interest, or Browse catalog for the real source lists.</Note>}
+      </Section>
       {!query && !group && <OwnPacks library={library} onToast={onToast} />}
-      <Section title="Shared by others" note="Plugins people publish on GitHub. U1 shows what is inside before anything is added.">
+      {view==='catalog'&&<Section title="Shared by others"  note="Plugins people publish on GitHub. U1 shows what is inside before anything is added.">
         <Pills
           label="Kind"
           items={['', ...groups, 'Yours'].map((name) => ({ id: name, label: name || 'All' }))}
@@ -370,7 +379,7 @@ export function PluginStore({ library, installed, run, onToast }: { library: Lib
                   key={plugin.id}
                   index={index % PAGE}
                   on={own || undefined}
-                  logo={<LogoTile of={[plugin.name, plugin.by]} size="l" />}
+                  logo={<SourceLogoTile source={plugin.link} size="l" />}
                   title={plugin.name}
                   by={`By ${plugin.by}`}
                   side={
@@ -401,7 +410,7 @@ export function PluginStore({ library, installed, run, onToast }: { library: Lib
           </div>
         )}
         {!link && plugins && !found.length && <Note>{group === 'Yours' ? 'You have not installed or pulled a plugin from these lists yet.' : 'No plugin matches. Try one word, or paste a link to any plugin on GitHub.'}</Note>}
-      </Section>
+      </Section>}
     </>
   );
 }
