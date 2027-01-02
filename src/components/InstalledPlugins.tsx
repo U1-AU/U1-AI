@@ -187,10 +187,10 @@ export function PluginDetails({ plugin, run }: { plugin: InstalledPlugin; run: R
         </p>
       )}
       <div className="cat-form-actions">
-        <button type="button" className="btn" disabled={Boolean(busy)} onClick={() => void work('update', () => pluginsApi.update(plugin.id), `${plugin.title} has the newest files`)}>
+        {plugin.reviewedSource?<p className="cat-note">Reviewed text only · {plugin.reviewedSource.license} · <code>{plugin.reviewedSource.commit.slice(0,12)}</code>. To update, pull and review a new source.</p>:<button type="button" className="btn" disabled={Boolean(busy)} onClick={() => void work('update', () => pluginsApi.update(plugin.id), `${plugin.title} has the newest files`)}>
           {busy === 'update' && <LoaderCircle className="cat-spin" />}
           {online ? 'Update' : 'Copy again'}
-        </button>
+        </button>}
         <button
           type="button"
           className="btn quiet danger"

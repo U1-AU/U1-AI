@@ -1,4 +1,4 @@
-import type { InstalledPlugin, PluginOnDisk } from '../../shared/plugins';
+import type { InstalledPlugin, PluginOnDisk, PluginSourcePreview } from '../../shared/plugins';
 import type { ChatGoal, CommandRule, Conversation, Extras, HandsStatus, McpServerConfig, SearchService, SearchServiceState, Skill } from '../../shared/types';
 import { request } from './local';
 
@@ -14,6 +14,8 @@ const one = (id: string) => `/api/plugins/${encodeURIComponent(id)}`;
 
 export const pluginsApi = {
   list: () => request<PluginState & { onDisk: PluginOnDisk[] }>('/api/plugins'),
+  previewSource: (link:string,conversationId?:string) => request<PluginSourcePreview>('/api/plugins/source/preview','POST',{link,conversationId}),
+  installSource: (token:string,conversationId?:string) => request<PluginState>('/api/plugins/source/install','POST',{token,conversationId,approved:true}),
   install: (link: string, name: string, parts?: string[]) => request<PluginState>('/api/plugins', 'POST', { link, name, parts }),
   copy: (path: string) => request<PluginState>('/api/plugins', 'POST', { path }),
   update: (id: string) => request<PluginState>(`${one(id)}/update`, 'POST', {}),

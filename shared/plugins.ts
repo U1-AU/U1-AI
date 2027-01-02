@@ -37,6 +37,7 @@ export interface InstalledPlugin {
   /** The person read what its hooks run, and switched them on */
   hooksOn: boolean;
   installedAt: number;
+  reviewedSource?: {commit:string;license:string};
   skills: PluginPart[];
   commands: PluginPart[];
   agents: PluginPart[];
@@ -51,4 +52,17 @@ export interface PluginOnDisk {
   path: string;
   name: string;
   app: 'Claude' | 'Codex';
+}
+
+/** Reviewed, text-only source preview. No connector, hook or program is installed. */
+export interface PluginSourcePreview {
+  token: string;
+  name: string;
+  description: string;
+  repository: string;
+  commit: string;
+  license: string;
+  madeFor: 'Claude' | 'Codex';
+  manifest: string;
+  skills: Array<{path:string;text:string}>;
 }
