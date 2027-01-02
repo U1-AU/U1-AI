@@ -1,14 +1,21 @@
 {
   "mac": {
     "run": 53272411203,
-    "commit": "b5fc24c39676b1493b7b41e89fc482d8e513e780"
+    "commit": "b5fc24c39676b1493b7b41e89fc482d8e513e780",
+    "workflow": 472596302
   },
   "windows": {
     "run": 53271465432,
-    "commit": "8d3407476e711ae175dd1b131bf394b39a3e2cb2"
+    "commit": "8d3407476e711ae175dd1b131bf394b39a3e2cb2",
+    "workflow": 477542187,
+    "artifact": 18455056484,
+    "digest": "sha256:12f4e8a5efe9611dd17e8d67ff4cd2784f5d053096280f78e05d573f9c9dfa47"
   },
   "android": {
     "run": 53271465386,
-    "commit": "8d3407476e711ae175dd1b131bf394b39a3e2cb2"
+    "commit": "8d3407476e711ae175dd1b131bf394b39a3e2cb2",
+    "workflow": 477565560,
+    "artifact": 18455207097,
+    "digest": "sha256:d48250cc4d96e0af359aa669daa2ae11fb8db03c2e1a99e943f96dbef6362aa6"
   }
 }
