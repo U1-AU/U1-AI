@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { randomBytes, randomUUID } from 'node:crypto';
-import { chmod, copyFile, mkdtemp, rm, stat, utimes } from 'node:fs/promises';
+import { chmod, copyFile, mkdtemp, realpath, rm, stat, utimes } from 'node:fs/promises';
 import { createServer } from 'node:net';
 import { createServer as createHttpServer } from 'node:http';
 import { tmpdir } from 'node:os';
@@ -13,7 +13,13 @@ const reservation = createServer();
 await new Promise((resolve, reject) => reservation.listen(0, '127.0.0.1', resolve).once('error', reject));
 const { port } = reservation.address();
 await new Promise(resolve => reservation.close(resolve));
-const profile = await mkdtemp(join(tmpdir(), 'u1-ui-smoke-'));
+// macOS's temporary-directory spelling can contain an OS-owned alias
+// (/var -> /private/var). Pass the real, private directory we just created
+// to the backend; never relax the cleaner's production symlink checks.
+const createdProfile = await mkdtemp(join(tmpdir(), 'u1-ui-smoke-'));
+const profile = await realpath(createdProfile);
+await chmod(profile, 0o700);
+console.log('Synthetic test profile uses its canonical path' + (createdProfile !== profile ? ' (temporary-directory ancestor alias resolved)' : '') + '.');
 const key = randomBytes(24).toString('hex');
 const base = `http://127.0.0.1:${port}`;
 const app = spawn(process.execPath, ['dist-server/server/index.js'], {
@@ -89,6 +95,13 @@ try {
   await chmod(duplicate, 0o600);
   const stale = new Date(Date.now() - 2 * 86400000);
   await utimes(duplicate, stale, stale);
+  // Report a precise backend failure instead of obscuring it as a locator timeout.
+  const cleanupPreflight = await fetch(`${base}/api/upkeep/cleanup/preview`, { headers });
+  const cleanupPreview = await cleanupPreflight.json();
+  assert.ok(cleanupPreflight.ok, `Synthetic cleanup preview failed: HTTP ${cleanupPreflight.status}: ${cleanupPreview.error ?? 'no error detail'}`);
+  assert.equal(cleanupPreview.files, 1, 'Exactly one synthetic stale duplicate must qualify');
+  assert.equal(cleanupPreview.bytes, (await stat(retained)).size);
+  assert.ok((await stat(duplicate)).isFile(), 'Backend preview must not delete anything');
   await page.getByRole('button', { name: /This computer/ }).click();
   await page.getByRole('menuitem', { name: /^Settings/ }).click();
   await page.getByRole('button', { name: 'Updates and improvements', exact: true }).click();

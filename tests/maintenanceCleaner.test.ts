@@ -91,3 +91,23 @@ test('replacing the profile with a different directory after preview fails close
   assert.ok(fs.existsSync(file));
   assert.ok(fs.existsSync(path.join(oldDir,path.basename(file))));
 });
+
+
+test('an aliased ancestor is refused, but the same newly created private fixture works at its canonical path', {skip:process.platform==='win32'}, (t) => {
+  const {dir,temporary} = fixture(t);
+  const stale = temporary();
+  const parent = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'u1-cleaner-alias-')));
+  t.after(()=>fs.rmSync(parent,{recursive:true,force:true}));
+  const alias = path.join(parent,'ancestor');
+  fs.symlinkSync(path.dirname(dir),alias,'dir');
+  const aliased = path.join(alias,path.basename(dir));
+  assert.notEqual(aliased,fs.realpathSync(aliased));
+  assert.throws(()=>new MaintenanceCleaner(aliased,()=>true).preview(), /not a verified local directory/i);
+  assert.ok(fs.existsSync(stale));
+  const canonical = fs.realpathSync(aliased);
+  const cleaner = new MaintenanceCleaner(canonical,()=>true);
+  const plan = cleaner.preview();
+  assert.equal(plan.files,1);
+  assert.equal(cleaner.apply(plan.id!,true).removed,1);
+  assert.equal(fs.existsSync(stale),false);
+});
